@@ -53,9 +53,9 @@ export default async ({ base, page: newPage, ok, devices, info }) => {
   const open = async (p, hash = '#/worldradio') => { await p.goto(`${base}${hash}`); await p.locator('.wr-row').first().waitFor({ timeout: 20000 }); };
   const row = (p, name) => p.locator('.wr-row').filter({ has: p.locator('.wr-row-name', { hasText: new RegExp(`^${name}$`) }) });
   const status = (p) => p.locator('.wr-status').innerText();
-  const audio = (p) => p.evaluate(() => { const a = document.querySelector('body > audio'); return a && { paused: a.paused, src: a.getAttribute('src') || '', t: a.currentTime, inView: !!a.closest('.view'), volume: a.volume }; });
+  const audio = (p) => p.evaluate(() => { const a = document.querySelector('body > audio[data-radio="live"]'); return a && { paused: a.paused, src: a.getAttribute('src') || '', t: a.currentTime, inView: !!a.closest('.view'), volume: a.volume }; });
   const until = async (p, fn, arg, ms = 20000) => p.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
-  const playing = (p, name, ms) => until(p, (n) => document.querySelector('.wr-name')?.textContent === n && /^Playing/.test(document.querySelector('.wr-status')?.textContent || '') && !document.querySelector('body > audio')?.paused, name, ms);
+  const playing = (p, name, ms) => until(p, (n) => document.querySelector('.wr-name')?.textContent === n && /^Playing/.test(document.querySelector('.wr-status')?.textContent || '') && !document.querySelector('body > audio[data-radio="live"]')?.paused, name, ms);
   const eventually = async (fn, ms = 8000) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise((r) => setTimeout(r, 100))) if (fn()) return true; return !!fn(); };
   const why = async (p, name) => (await row(p, name).locator('.wr-row-state').innerText().catch(() => '')).trim();
 
@@ -89,8 +89,9 @@ export default async ({ base, page: newPage, ok, devices, info }) => {
   await row(pc, 'Test Tone FM').locator('.wr-row-main').click();
   ok(await playing(pc, 'Test Tone FM'), `a station plays (${await status(pc)})`);
   let a = await audio(pc);
-  ok(a && !a.inView && a.src === 'https://ok.stream.test/tone.mp3', `the site's one player, outside the tab (${JSON.stringify(a)})`);
-  ok(await until(pc, () => document.querySelector('body > audio').currentTime > 0.5), 'its sound goes on');
+  ok(a && !a.inView && a.src === 'https://ok.stream.test/tone.mp3', `the site's player, outside the tab (${JSON.stringify(a)})`);
+  ok((await pc.locator('body > audio').count()) === 2, 'two decks (the next station connects on the other — to-do #41)');
+  ok(await until(pc, () => document.querySelector('body > audio[data-radio="live"]').currentTime > 0.5), 'its sound goes on');
   ok((await row(pc, 'Test Tone FM').getAttribute('aria-current')) === 'true' && /Playing/.test(await why(pc, 'Test Tone FM')), 'its row says it plays (aria-current)');
   ok(/India/.test(await pc.locator('.wr-now .wr-meta').first().innerText()) && /MP3 · 128 kbps/.test(await pc.locator('.wr-now').innerText()), 'its details: country, language, genres, format');
   const site = pc.locator('.wr-now a[href="https://tone.example/"]');
@@ -102,7 +103,7 @@ export default async ({ base, page: newPage, ok, devices, info }) => {
   const n0 = streams.length;
   await pc.locator('.wr-bar').getByRole('button', { name: 'Pause' }).click();
   a = await audio(pc);
-  ok(await status(pc) === 'Paused' && a.paused && !a.src, `Pause: paused, and the stream let go (${JSON.stringify(a)})`);
+  ok(await status(pc) === 'Paused' && a.paused && a.src === 'https://ok.stream.test/tone.mp3', `Pause: paused, its source kept — the lock screen keeps its card, with Play (${JSON.stringify(a)})`);
   ok((await pc.evaluate(() => navigator.mediaSession.playbackState)) === 'paused', 'the lock screen says paused');
   await pc.locator('.wr-bar').getByRole('button', { name: 'Play' }).click();
   ok(await playing(pc, 'Test Tone FM') && streams.length > n0, 'Play: connected again (live, not a stale buffer)');
@@ -112,8 +113,24 @@ export default async ({ base, page: newPage, ok, devices, info }) => {
   // ---------------------------------------------------------------- Next past stations that do not play: each skipped, said, marked
   await row(pc, 'Test Tone FM').locator('.wr-row-main').click();
   await playing(pc, 'Test Tone FM');
+  // the lock screen's card stays through Next (to-do #41): at every moment one deck has a source — the one before is let go only once the
+  // new station sounds —, and the session names the new station at once
+  await pc.evaluate(() => {
+    const decks = [...document.querySelectorAll('body > audio')], log = (window.__decks = []);
+    const srcs = () => decks.map((d) => d.getAttribute('src') || '');
+    for (const d of decks) {
+      d.addEventListener('playing', () => log.push(['playing', decks.indexOf(d), d.getAttribute('src'), srcs()]));
+      new MutationObserver(() => log.push(['src', decks.indexOf(d), d.getAttribute('src') || '', srcs()])).observe(d, { attributes: true, attributeFilter: ['src'] });
+    }
+  });
   await pc.locator('.wr-bar').getByRole('button', { name: 'Next' }).click();
+  const ms1 = await pc.evaluate(() => ({ t: navigator.mediaSession.metadata?.title, s: navigator.mediaSession.playbackState }));
+  ok(ms1.t !== 'Test Tone FM' && ms1.s === 'playing', `Next: the lock screen names the next station at once, still "playing" (${JSON.stringify(ms1)})`);
   const hls = await playing(pc, 'HLS Wave', 30000);
+  const dlog = await pc.evaluate(() => window.__decks);
+  const gone = dlog.findIndex((e) => e[0] === 'src' && e[2] === '' && e[3].every((x) => x === '') ), sounded = dlog.findIndex((e) => e[0] === 'playing' && /hls/.test(e[2] || ''));
+  const toneGone = dlog.findIndex((e) => e[0] === 'src' && e[2] === '' && dlog.some((f) => /tone\.mp3/.test(f[3][e[1]] || '')));
+  ok(gone < 0 && sounded >= 0 && toneGone > sounded, `… one deck kept its source the whole way (the station before, paused), let go only after HLS Wave sounded (${JSON.stringify(dlog.map((e) => [e[0], e[1], (e[2] || '').replace(/^https:\/\//, '')]))})`);
   ok(hls, `Next: Plain HTTP Radio, Dead Air FM and WMA Classic do not play — skipped — and HLS Wave (an HLS stream) plays (${await status(pc)})`);
   ok(/3 stations did not play/.test(await pc.locator('.wr-note').innerText()), `… said when it plays (${await pc.locator('.wr-note').innerText()})`);
   ok(/plain HTTP/.test(await why(pc, 'Plain HTTP Radio')), `marked: plain HTTP only (${await why(pc, 'Plain HTTP Radio')})`);
@@ -121,7 +138,7 @@ export default async ({ base, page: newPage, ok, devices, info }) => {
   ok(/cannot play its kind of stream \(WMA\)/.test(await why(pc, 'WMA Classic')), `marked: a format the browser cannot play (${await why(pc, 'WMA Classic')})`);
   ok(!streams.some((u) => u.includes('wma.stream.test')), '… which was not even asked for (the browser said it cannot play WMA)');
   ok(streams.some((u) => u === 'https://plain.stream.test/live') && !streams.some((u) => u.startsWith('http://')), 'a plain-HTTP stream is asked for over HTTPS only');
-  if (hls) ok(await until(pc, () => document.querySelector('body > audio').currentTime > 0.5), 'the HLS stream\'s sound goes on');
+  if (hls) ok(await until(pc, () => document.querySelector('body > audio[data-radio="live"]').currentTime > 0.5), 'the HLS stream\'s sound goes on');
   await pc.locator('.wr-bar').getByRole('button', { name: 'Next' }).click();
   ok(await playing(pc, 'Second Tone FM', 30000), `Next: Refusing Radio (403) and RTSP Radio skipped, Second Tone FM plays (${await status(pc)})`);
   ok(/did not send the stream — it is off the air, or it refused/.test(await why(pc, 'Refusing Radio')) && /not a web stream/.test(await why(pc, 'RTSP Radio')), `marked: refused, not a web stream (${await why(pc, 'Refusing Radio')} | ${await why(pc, 'RTSP Radio')})`);
@@ -213,13 +230,13 @@ export default async ({ base, page: newPage, ok, devices, info }) => {
   await pc.locator('.radio-mini').waitFor({ timeout: 10000 });
   a = await audio(pc);
   ok(!a.paused && a.src && await pc.locator('.radio-mini-title').innerText() === 'Test Tone FM', 'another app open: the station plays on, in the small player at the foot of the page');
-  ok(await until(pc, (t0) => document.querySelector('body > audio').currentTime > t0 + 0.5, a.t), '… its sound going on');
+  ok(await until(pc, (t0) => document.querySelector('body > audio[data-radio="live"]').currentTime > t0 + 0.5, a.t), '… its sound going on');
   const mini = await pc.locator('.radio-mini').boundingBox(), vh = pc.viewportSize().height;
   ok(mini && mini.y + mini.height <= vh && mini.y > vh - 120, `… at the foot of the window (${mini && Math.round(mini.y)})`);
   await pc.locator('.radio-mini').getByRole('button', { name: 'Pause' }).click();
   ok((await audio(pc)).paused && /Paused/.test(await pc.locator('.radio-mini-state').innerText()), 'its Pause pauses');
   await pc.locator('.radio-mini').getByRole('button', { name: 'Play' }).click();
-  ok(await until(pc, () => !document.querySelector('body > audio').paused && /Playing/.test(document.querySelector('.radio-mini-state')?.textContent || '')), 'its Play plays again');
+  ok(await until(pc, () => !document.querySelector('body > audio[data-radio="live"]').paused && /Playing/.test(document.querySelector('.radio-mini-state')?.textContent || '')), 'its Play plays again');
   await pc.goto(`${base}#/`);
   ok(await pc.locator('.radio-mini').isVisible() && !(await audio(pc)).paused, 'the start page too');
   await pc.locator('.radio-mini-name').click();
@@ -259,6 +276,16 @@ export default async ({ base, page: newPage, ok, devices, info }) => {
   a = await audio(vo);
   ok(a.paused && /The sleep timer stopped the radio/.test(await vo.locator('.wr-note').innerText()) && await vo.locator('.wr-controls select[aria-label="Sleep timer"]').inputValue() === '0', 'after 15 minutes: stopped, said, the timer off');
   ok(Math.abs(a.volume - 0.3) < 0.001 || a.volume === 0.3, `… and the volume as it was for the next time (${a.volume})`);
+  // paused, the connection is let go after two minutes (the lock screen's card with it); Play connects again
+  await row(vo, 'Test Tone FM').locator('.wr-row-main').click();
+  ok(await playing(vo, 'Test Tone FM'), 'played again');
+  await vo.locator('.wr-bar').getByRole('button', { name: 'Pause' }).click();
+  await vo.clock.runFor(60000);
+  ok(!!(await audio(vo)).src, 'paused a minute: the source kept (the card on the lock screen)');
+  await vo.clock.runFor(61000);
+  ok(await vo.evaluate(() => [...document.querySelectorAll('body > audio')].every((d) => !d.getAttribute('src'))) && await status(vo) === 'Paused', 'paused two minutes: the connection let go, the station still shown as paused');
+  await vo.locator('.wr-bar').getByRole('button', { name: 'Play' }).click();
+  ok(await playing(vo, 'Test Tone FM'), '… and Play connects again');
 
   // ---------------------------------------------------------------- the directory down, and back
   const dn = await page({ viewport: { width: 1280, height: 900 } });

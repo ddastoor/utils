@@ -36,7 +36,7 @@ suggestion (docs/potentials.md "Suggested order", ≈ 2 MB in all; the size give
 on a PC (102, 112, 20, 63). The bigger ones (U3, 4, 2, 55) wait for their own size check. Picking group 1 approves its data hosts;
 this environment's network allows them since 28 Nov (radio-browser de1 / de2 / all, Wikimedia, Met, AIC, Cleveland, NASA). Each app
 committed and pushed when done and taken off potentials.md. **World Radio (116) — DONE** (`worldradio`, Media, PC + mobile: Radio Browser's
-stations, India first; the site's one player — skips a station that does not play and says why, Pause lets the stream go, the lock screen,
+stations, India first; the site's player (two decks since to-do #41, so the lock screen's card stays through Next) — skips a station that does not play and says why, the lock screen,
 the sleep timer —; favourites in the Settings; "Keep playing in other apps" with a small player on the other pages; no hls.js — the owner's
 browsers play HLS; CLAUDE.md §3 "World Radio"; unit `radio` 47, `settings` 46; e2e `worldradio` 82; the sweeps — settings, no-external,
 lazy, every-tab, a11y, touch-targets, scroll-focus, other-device, junk-files, engine-download, camera, os, shell — green; 31 KB, the site
@@ -75,7 +75,8 @@ built; with them the owner's rule that an app says plainly when the phone lacks 
 `links`, 1.9 MB): ClearURLs 1.28.0's cleaning ported (its rules pinned at 7c30a16), the product rule, the PSL (psl 2.1.266), UTS #39 look-alikes
 (unicode-security 0.1.3, Unicode 18), brands, wording of scam messages, UPI links. Unit `links` 39 — 815 links cleaned as ClearURLs' own code
 cleans them (`tests/lib/clearurls-ref.mjs`), the PSL as publicsuffixlist reads it, skeletons as Unicode 18's confusables and ICU make them.
-**Next:** the two tabs on it, then to-do #41. **Now:** 83 Scam & QR Check, then 101 Clean Link — one link checker for both (devcore-links.wasm: the WHATWG URL, the Public Suffix List, UTS #39
+**To-do #41 (World Radio's lock-screen card after Next) — DONE 28 Nov 2026** (two `<audio>` decks; e2e worldradio 90, settings 96).
+**Next:** the two tabs on it (todo.md has no open item left). **Now:** 83 Scam & QR Check, then 101 Clean Link — one link checker for both (devcore-links.wasm: the WHATWG URL, the Public Suffix List, UTS #39
 look-alikes, the brands' own domains, ClearURLs' rules pinned at a commit) (docs/potentials.md, "Suggested order").
 **▶▶ 27 Nov 2026 — DONE: the owner's "Go ahead with all items in todo" (to-do #33 – #36), each committed and pushed:**
 **#36** (the start page's note of the other device's apps), **#34** (Watermark: the first page of a document with or without

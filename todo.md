@@ -13,15 +13,19 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
 
 3. _(withdrawn by the owner on 20 Nov 2026: the "Export Python utility" for the YouTube Clip tab — do not build it.)_
 
-41. **World Radio on a phone: the lock screen's card goes away after Next** (owner, 28 Nov 2026, asked to fix: "in the mobile
-   version of the world radio app, i start a radio station.. it's playing... then i lock the screen.. on the locked screen i
-   can see the card on the locked screen with previous/next.. when i press next , it starts playing another song but that
-   locked screen world radio card stops being shown again... fix this.."). The next station plays, but the lock screen's
-   media card (Media Session: the station, Previous / Pause / Next) is not shown again — it must stay through Next and
-   Previous, with the new station's name, as long as something plays. To do after the work in hand (the link checker of
-   #83 / #101, `docs/RESUME.md`).
-
 ## Done
+- **41. World Radio on a phone: the lock screen's card goes away after Next** (owner, 28 Nov 2026: "in the mobile version of the
+  world radio app, i start a radio station.. it's playing... then i lock the screen.. on the locked screen i can see the card on the
+  locked screen with previous/next.. when i press next , it starts playing another song but that locked screen world radio card stops
+  being shown again... fix this..") — done 28 Nov 2026: a phone shows a page's media card while one of its media players lives, and
+  Next gave the site's one `<audio>` a new source, which tears its player down — the card went, and the next station's player did not
+  bring it back on a locked phone. The player has two `<audio>` "decks" now: the next station connects on the other deck while the one
+  before waits, paused, with its source (the card kept, naming the new station at once), and is let go once the new station sounds.
+  Pause only pauses (the card stays, with Play; the connection is let go after 2 minutes); Play connects afresh, so it is still live. On
+  iPhones the other deck gets the first tap too, so that Next from the lock screen can play on it. `src/lib/radioplayer.ts`; e2e
+  `worldradio` 90 (a deck holds a source the whole way through Next past three stations that do not play, the old one let go only
+  after the new one sounds; Pause keeps the source a minute, lets it go after two). A phone's real lock screen cannot be driven from
+  here: tell me if the card still goes.
 - **40. EPUB Reader: "Remember book", its place and its reading voice in the Settings** — done 28 Nov 2026: a switch "Remember
   book" beside the title; "Processing…" over the page while the file's fingerprint is made (XXH128 by hash-wasm — measured the
   fastest: 2.6 GB/s against BLAKE3's 0.56, MD5's 0.58); the book, its title and its exact place (the page's first words and their

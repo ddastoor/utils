@@ -3195,15 +3195,22 @@ play) is skipped and the reason is said, never a silent failure" (28 Nov).
   name (as it is typed, 450 ms), a country (India first, then by stations; English names from the browser's Intl), a language and a genre (the
   directory's, with at least 5 / 15 stations; India's first in a group of their own), the order (most listened, most liked, A → Z, surprise me);
   a page of 60, **More stations**. Back to nothing chosen: India's most listened.
-- **The player** (`src/lib/radioplayer.ts` — one `<audio>` for the whole site, appended to the page's body, outside every tab): a station is
+- **The player** (`src/lib/radioplayer.ts` — two `<audio>` "decks" for the whole site, appended to the page's body, outside every tab): a station is
   tried (`tryStation`): **not a web stream** (rtsp:, mms:) → said; a codec the browser says it cannot play (`canPlayType`: WMA …; an HLS stream
   where the browser has no HLS) → said without asking for it; **a plain-HTTP stream is asked for over HTTPS** (a secure page plays no other) and,
   failing, said as "plain HTTP only — or off the air"; else the stream is asked for and given 15 s to start (`CONNECT_MS`) — no answer, a refusal,
   a stream that is no sound: "its server did not send the stream — it is off the air, or it refused" (or "off the air — the directory could not
   reach it either" when its last check failed). **In a list, or with Next, a station that does not play is skipped:** marked in the list with its
   reason, the next one tried — at most five in a row (`MAX_SKIPS`), then it stops and says so; once one plays, the line says which did not
-  ("Plain HTTP Radio did not play (…) — playing HLS Wave instead"). Chosen again by hand, a marked station is tried again. **Pause lets the stream go**
-  (Play connects again: live, not a stale buffer); Stop; Previous / Next past the marked ones. A stream that breaks off or ends is connected again
+  ("Plain HTTP Radio did not play (…) — playing HLS Wave instead"). Chosen again by hand, a marked station is tried again. **The lock screen's card stays
+  through Next and Previous** (to-do #41, owner, 28 Nov 2026: after Next on a locked phone "that locked screen world radio card stops being
+  shown"): a phone shows a page's media card while one of its media players lives, and a new source on an element tears its player down —
+  so the next station connects on the other deck while the one before waits, paused, with its source (the card kept, naming the new station
+  at once), and is let go once the new station sounds (a station skipped on the way is tried on the same other deck). **Pause only
+  pauses** — the card stays, with Play — and the connection is let go after 2 minutes (`RELEASE_MS`); **Play connects afresh** on the other
+  deck (live, not a stale buffer). On iPhones, which let a page start sound only from a tap, element by element, the other deck is given
+  the first tap too, so that Next from the lock screen can play on it. Stop lets both go (the card with them); Previous / Next past the
+  marked ones. A stream that breaks off or ends is connected again
   once — again after it has played for 30 s and more, not for ever ('pause' comes before 'ended' at a stream's end: it is not a pause). The
   directory's count of listeners: once a station a visit (`/json/url/<id>`, which the directory asks clients to call). **Volume** (kept in the
   Settings without a file of its own; not on iPhones — Safari ignores it: the phone's buttons), **sleep timer** (15 min – 2 h: the sound fades out
@@ -5260,7 +5267,7 @@ Owner: "make the full site faster, more responsive and memory efficient — load
    (the tab is gone; no stray error toast). Coming back re-creates them (HTTP cache makes it fast).
    `globalThis.__superutilsLive()` → `{ workers, resources }` (used by the test: 0 after leaving).
    **The one exception — World Radio's sound** (owner, 28 Nov 2026): with "Keep playing in other apps" on, the station plays on after
-   the tab is left — the site's one `<audio>` lives outside every tab (`src/lib/radioplayer.ts`), with a small player at the foot of
+   the tab is left — the site's two `<audio>` decks live outside every tab (`src/lib/radioplayer.ts`), with a small player at the foot of
    the other pages; off (the default), leaving stops it as every tab lets its things go. Nothing else of the tab stays.
 4. **Limitation:** libraries that load into the main thread as ES modules stay in memory until the page reloads
    (the browser never unloads an imported module): MuPDF (its wasm heap), zxing-cpp, the MediaPipe runtime,

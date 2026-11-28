@@ -3750,6 +3750,15 @@ Found while building it (each fixed, with a check in the suites):
 - **The rows' buttons named "Play <station>"** did not contain the text they show (WCAG 2.5.3, axe's label-content-name-mismatch): named by what
   they show now. **The green "Playing" on the lit row** was 4.42 : 1 (#15803d on #eef0ff): the accent there.
 - **The note's link to Radio Browser** was an 18 px target on a phone (the touch-target sweep): a button-sized link of its own.
+- **The lock screen's card went away after Next on a phone** (to-do #41, the owner, 28 Nov 2026: "when I press next, it starts playing another
+  song but that locked screen world radio card stops being shown"): a phone shows a page's media card while one of the page's media players
+  lives, and Next gave the one `<audio>` a new source, which tears its player down — the session had no player, Android took the card away,
+  and the next station's player did not bring it back while the phone was locked. Two `<audio>` decks now: the next station connects on the
+  other deck while the one before waits paused with its source, let go once the new one sounds. Pause, which let the stream go at once (the
+  entry above), took the card too: it only pauses now, the connection let go after 2 minutes, and Play still connects afresh (live). On iPhones
+  the other deck gets the first tap as well (a page may start sound only from a tap, element by element). e2e: a deck holds a source through
+  Next past three stations that do not play, the one before let go only after the new one sounds; the card names the new station at once;
+  Pause keeps the source a minute and lets it go after two. A real lock screen cannot be driven from the sandbox: the owner to confirm.
 - **Volume changes rebuilt the whole list** (the store's listener redrew every row on each move of the slider — and the focus went): only the
   stars and the chip's count are painted now.
 - **The favourites shown on coming back** were the list as it was before they changed on the Settings page: read again from the store.
