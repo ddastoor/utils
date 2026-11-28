@@ -3884,3 +3884,27 @@ Found while building it (each fixed, with a check in the suites):
 - **The tab:** the outlines on the picture drifted from it at some widths (the SVG was sized apart from the picture: both now in one box,
   `.rc-pin`); a card showed its title twice; waiting for the verdict alone found the verdict of the picture before (the newest picture wins): the
   suite waits until the caption under the picture names the new file.
+
+## Scam & QR Check and Clean Link (28 Nov 2026; built — potentials #83, #101)
+Found while building them (each fixed, with a check in the suites):
+- **A refund that asks you to pay first was no scam:** "Pay the token amount to verify.officer@ybl now to get your refund" and "Send Rs 10 to
+  refund.desk@ybl to receive your refund" passed with no sign. Two faults: the wording rules skipped any phrase that ran over a link or a UPI ID
+  (meant to keep "kyc-update" inside an address from counting), and no rule named paying first to receive. The rules now read the message with
+  every link, e-mail address and UPI ID masked (each byte an X — offsets stay the text's own), so a sentence that runs over one is read and the
+  words inside one are not; a new danger sign, **pay first to receive** (a refund, a prize, a loan, earnings, a parcel; "pay … to claim / withdraw
+  / release"), and "token amount" among the fees. "Pay Rs 99 to unlock premium features" stays no sign (unit links: 6 messages).
+- **A phone number inside scam wording lost its mark:** "contact our officer 9876543210" was one mark of the wording, the number unmarked — the
+  page marked one span a place. The message is now cut at every span's ends and each piece carries every mark over it (the number's outline and
+  the wording's underline together); the legend names only what the message has.
+- **A redirect said it went to Google:** Clean Link's "It goes to google.com — Google's own address" under a link that leads to example.org: the
+  line now names where a redirect leads (the engine's `leadsTo`).
+- **YouTube was Google:** youtu.be showed "Google's own address"; YouTube is a brand of its own now (its addresses and its name in look-alikes).
+- **Wording:** a UPI amount as typed (₹4999 — now ₹4,999, ₹1,25,000, another currency by its code); "4 signs" in the banner with three named
+  ("…; and 1 more" now); signs joined in one line kept their capitals ("…; Asks YOU to pay …"); ClearURLs' rule names in small letters ("for
+  amazon" → Amazon); "it puts in front of itself indiapost.gov.in" → "it puts “indiapost.gov.in” in front of its own name"; "The QR code holds a
+  upi payment" → "a UPI payment request".
+- **Search:** "upi qr" and "scan qr" opened Scam & QR Check (its keywords "upi qr check", "scan qr scam") instead of the QR Generator and the
+  Scanner; the keywords now say "fake upi qr", "qr scam", and the QR Generator has "upi qr" of its own.
+- **The suites' own faults:** a folded list read as empty (innerText of a closed `<details>` — textContent now); Flipkart's clean link held to
+  ClearURLs alone, which drops the variant (`pid`) and keeps the words searched (`q`) — ours keeps the variant as Flipkart's Share gives it, so
+  the check is that both keep the product's code.

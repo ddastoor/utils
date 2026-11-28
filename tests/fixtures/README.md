@@ -290,3 +290,6 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   scripts/make-links-reference.py`): the Public Suffix List as publicsuffixlist 1.1.2.20261128 reads it, UTS #39 skeletons from
   Unicode's confusables.txt 18.0.0 and as ICU 74.2 makes them, ICU's restriction levels with UTS #39's identifier profile
   (unicode-org/unicodetools at 013a597, fetched into node_modules/.cache/superutils-links).
+  `qr-refund.png`, `qr-shop.jpg`, `qr-two.png` (`python3 scripts/make-scam-qr.py`, segno + Pillow): a made-up “refund” UPI request that asks you
+  to pay ₹4,999, a made-up shop's UPI sticker photographed on a desk (turned 7°, soft, a JPEG), and two codes in one picture — a look-alike of a
+  bank's address with a Cyrillic а and the bank's own address; read by zbar as the Scam & QR Check tab reads them (CC0, made by the script).

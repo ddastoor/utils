@@ -2208,3 +2208,37 @@ Looked at first (STANDING RULE #1):
 - **Decision:** ExifTool and Tesseract as they are; our own WebAssembly from libjpeg-turbo's source for the coefficients; our C in imgproc for the
   rest; the signs, the text checks and the verdict in TypeScript (`src/lib/realcheck.ts`: rules over the engines' numbers, regular expressions on
   the OCR's rows).
+
+### 212. `scamcheck` — Scam & QR Check (28 Nov 2026; potentials #83)
+- **What it needs:** a message (SMS, WhatsApp, e-mail), a link, a UPI ID or a QR code → where every link really goes (the site that owns the
+  address, not what it looks like), the brand it is or imitates (look-alike letters of other alphabets, a brand's name put in front of another
+  site, one letter away), short links, sites anyone can make, app files, a QR that asks you to pay; the wording scams use; a verdict and what to do.
+- **The QR code — existing WebAssembly:** zxing-cpp (`zxing-wasm`, on the site — `findCodes` of `src/lib/codesread.ts`, PDF Redact's).
+- **The site an address belongs to — the Public Suffix List:** looked at: **tldts** and **psl** (npm; JavaScript, the list compiled into a trie)
+  — no WebAssembly module of the list exists; the browsers have it inside but do not hand it to a page. Ours: the Rust **psl** crate 2.1.266
+  (the list compiled into code, its private section — github.io, web.app, s3.amazonaws.com — told apart), held to the Python package
+  publicsuffixlist on the same list version (unit suite).
+- **Look-alike letters — UTS #39:** the skeletons of Unicode's confusables and the restriction levels of mixed scripts. Looked at: **ICU4X**'s
+  official WebAssembly build (`icu`, Rust → wasm) — no spoof checker (UTS #39 is not in ICU4X; 20 MB for what it has); **ICU4C**'s
+  SpoofChecker — in no maintained WebAssembly build; the browsers' own IDN display rules — not exposed to a page. Ours: the **unicode-security**
+  crate 0.1.3 (Unicode 18.0's confusables and identifier profile) with **unicode-script**, held to Unicode's own confusables.txt 18.0 and to ICU
+  74's SpoofChecker (PyICU) where the two Unicode versions agree.
+- **Reading addresses:** the **url** crate (WHATWG URL parsing, as the browser's own `URL`) and **idna** 1.1 (UTS #46: what xn--… shows as,
+  fullwidth letters folded) — the browser's `URL` would do the first in TypeScript, but the checks around it are Rust, so the parse is too.
+  **linkify** 0.12 (the Rust port of linkify-it's rules) finds links and e-mail addresses in a message; regex-lite the rest (UPI IDs, phone
+  numbers, the wording).
+- **ClearURLs' cleaning** (shared with Clean Link, 213): a browser extension in JavaScript; its rules are data (`data.min.json`, LGPL-3.0, pinned
+  by commit and SHA-256). Ours: a Rust port of its `pureCleaning` (removeFieldsFormURL, the redirect decoder, the local-address skip), held to the
+  extension's own code run in Node on 815 links — a sample for 196 of its 206 providers, 400 with the parts every site loses
+  (`tests/lib/clearurls-ref.mjs`).
+- **Decision:** zxing-cpp as it is; our own WebAssembly from open-source crates and our rules for the rest — **devcore-links.wasm** (a feature of
+  wasm/devcore, 1.9 MB), shared by both tabs, fetched with the first text. The wording rules, the brands' own addresses, shorteners and services
+  are ours (`src/links_data.rs`); the verdict and the page are TypeScript (`src/lib/links.ts`, `src/tools/scamcheck.ts`).
+
+### 213. `cleanlink` — Clean Link (28 Nov 2026; potentials #101)
+- **What it needs:** a link — or a text with links — without its tracking parts (utm_, fbclid, gclid, igsh, si …), Amazon's and Flipkart's
+  product links cut to the product's own address, redirect wrappers (Google, Facebook, YouTube) unwrapped, and where the link really goes.
+- **Existing:** **ClearURLs** (the extension; JavaScript and its rules), **Neat URL**, **link-cleaner** (JavaScript) — none a module; no
+  WebAssembly URL cleaner exists. **Decision:** devcore-links.wasm (212): ClearURLs' cleaning ported to Rust on its own rules file, our product
+  rule beside it (Amazon: /dp/ and the code; Flipkart: /p/itm…, its variant `pid` kept as Flipkart's own Share gives it), and the checks of 212
+  for where it goes. The page is TypeScript (`src/tools/cleanlink.ts`).

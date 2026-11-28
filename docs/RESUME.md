@@ -74,13 +74,19 @@ built; with them the owner's rule that an app says plainly when the phone lacks 
 Then, at the owner's word the same day: round 12, infrared (#182 – #186 — a page cannot reach a phone's IR blaster; the camera, ToF depth,
 a headphone-socket dongle and USB-C thermal cameras it can), and round 13, a song recogniser (#187 a recognition service — Shazam's has no
 public API —, #188 your own songs on the device). Waiting for the owner's pick.
-**Link checker engine — DONE, in progress for the two tabs (28 Nov 2026):** devcore-links.wasm (`wasm/devcore/src/links.rs`, feature
-`links`, 1.9 MB): ClearURLs 1.28.0's cleaning ported (its rules pinned at 7c30a16), the product rule, the PSL (psl 2.1.266), UTS #39 look-alikes
-(unicode-security 0.1.3, Unicode 18), brands, wording of scam messages, UPI links. Unit `links` 39 — 815 links cleaned as ClearURLs' own code
-cleans them (`tests/lib/clearurls-ref.mjs`), the PSL as publicsuffixlist reads it, skeletons as Unicode 18's confusables and ICU make them.
-**To-do #41 (World Radio's lock-screen card after Next) — DONE 28 Nov 2026** (two `<audio>` decks; e2e worldradio 90, settings 96).
-**Next:** the two tabs on it (todo.md has no open item left). **Now:** 83 Scam & QR Check, then 101 Clean Link — one link checker for both (devcore-links.wasm: the WHATWG URL, the Public Suffix List, UTS #39
-look-alikes, the brands' own domains, ClearURLs' rules pinned at a commit) (docs/potentials.md, "Suggested order").
+**Scam & QR Check (83) and Clean Link (101) — DONE 28 Nov 2026** (`scamcheck`, `cleanlink`, Security, PC + mobile) on one link checker,
+devcore-links.wasm (`wasm/devcore/src/links.rs`, feature `links`, 1.9 MB): ClearURLs 1.28.0's cleaning ported (its rules pinned at 7c30a16), the
+product rule (Amazon /dp/, Flipkart /p/ with its variant), the PSL (psl 2.1.266), UTS #39 look-alikes (unicode-security 0.1.3, Unicode 18), brands
+(YouTube its own), the wording of scam messages read with links and UPI IDs masked, pay-first-to-receive, UPI links (₹4,999). Scam & QR Check: a
+message, link, UPI ID or QR code (a picture, Paste image, the camera) → a verdict, the message marked, the signs, each link's real site and what it
+imitates, what to do (1930, cybercrime.gov.in, Chakshu). Clean Link: links without their tracking parts, redirects unwrapped and where they lead,
+a text with clean links, a scam's link handed to Scam & QR Check. CLAUDE.md §3 "Scam & QR Check", "Clean Link"; unit `links` 40 (815 links cleaned
+as ClearURLs' own code cleans them — `tests/lib/clearurls-ref.mjs`; the PSL as publicsuffixlist reads it; skeletons as Unicode 18's confusables and
+ICU make them; 42 links, 20 messages); e2e `scamcheck` 42 (QR pictures by `scripts/make-scam-qr.py`), `cleanlink` 35; the site 670.7 MB.
+**Group 2 is done.** **To-do #41 (World Radio's lock-screen card after Next) — DONE 28 Nov 2026** (two `<audio>` decks; e2e worldradio 90,
+settings 96). todo.md has no open item left.
+**Next:** group 3, the camera round 2 — 100 Magnifier, 80 Measure from a Photo, 98 Old Photo Album Scanner, 103 Handwriting Analysis,
+92 Social Media Sizer (docs/potentials.md, "Suggested order").
 **▶▶ 27 Nov 2026 — DONE: the owner's "Go ahead with all items in todo" (to-do #33 – #36), each committed and pushed:**
 **#36** (the start page's note of the other device's apps), **#34** (Watermark: the first page of a document with or without
 the mark), **#33** (Cartoonizer: how cartoony, in grades), **#35** (Text Diff: Side by side, the lines of a change paired by the

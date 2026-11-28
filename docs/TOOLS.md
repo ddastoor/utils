@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**205 tabs** in 11 categories — 137 PC + mobile, 65 PC only, 3 mobile only.
+**207 tabs** in 11 categories — 139 PC + mobile, 65 PC only, 3 mobile only.
 
 ## Images (24)
 
@@ -68,7 +68,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `rent` | Rent Receipt | PC + mobile | Monthly rent receipts for HRA claims. | rent receipt, hra, house rent, landlord, tenant, receipt, income tax, pan, … |
 | `resume` | Resume Builder | PC + mobile | Fill a form and get a clean PDF resume. | resume, cv, cv maker, resume maker, curriculum vitae, biodata, job application, pdf resume |
 
-## Security (7)
+## Security (9)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -79,6 +79,8 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `password` | Password Generator | PC + mobile | Strong random passwords. | password, generate, random, strong, secure, pin |
 | `passphrase` | Passphrase Generator | PC + mobile | Memorable diceware passphrases. | passphrase, diceware, words, memorable, eff, password |
 | `realcheck` | Is This Screenshot Real? | PC + mobile | A payment screenshot or a photo checked for signs of editing — an amount painted over, a part copied, an editing app, what a payment app never writes. Signs, never a proof. | is this screenshot real, fake screenshot, fake payment screenshot, fake upi screenshot, fake gpay screenshot, fake phonepe screenshot, fake paytm screenshot, payment screenshot check, … |
+| `scamcheck` | Scam & QR Check | PC + mobile | Is this message, link, QR code or UPI request a scam? The site a link really goes to, look-alike names, the tricks scam messages use — checked on the phone. | scam check, is this a scam, scam message, scam sms, fake sms, fake message, phishing, phishing link, … |
+| `cleanlink` | Clean Link | PC + mobile | A link without its tracking parts (utm_, fbclid, si, igsh …) — Amazon and Flipkart links cut to the product, redirects unwrapped — and where it really goes. | clean link, clean url, remove tracking, remove tracking from link, tracking parameters, strip tracking, link cleaner, url cleaner, … |
 
 ## Media (11)
 
