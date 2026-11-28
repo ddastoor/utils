@@ -75,7 +75,10 @@ Then, at the owner's word the same day: round 12, infrared (#182 – #186 — a 
 a headphone-socket dongle and USB-C thermal cameras it can), and round 13, a song recogniser (#187 a recognition service — Shazam's has no
 public API —, #188 your own songs on the device). Waiting for the owner's pick. And round 14, India — government sites, Aadhaar,
 PAN and other Indian services (#189 – #212: offline readers of e-KYC, Form 16 / AIS, EPF passbooks and statements; the papers offices ask for; IFSC and
-PIN finders on the data already on the site; small savings, gratuity, exam ages, vaccination; the camera; official links) — waiting for the owner's pick.
+PIN finders on the data already on the site; small savings, gratuity, exam ages, vaccination; the camera; official links) — waiting for the owner's pick. Round 15, world religions
+(#213 – #228: prayer times, the crescent, Panchang, anniversaries by religious calendars, the Parsi calendar and gahs, Sikh, Christian, Jewish,
+Buddhist, Jain and Bahá'í calendars, a festivals calendar, a bead counter, public-domain sacred texts, places of worship, visiting customs) —
+waiting for the owner's pick.
 **Scam & QR Check (83) and Clean Link (101) — DONE 28 Nov 2026** (`scamcheck`, `cleanlink`, Security, PC + mobile) on one link checker,
 devcore-links.wasm (`wasm/devcore/src/links.rs`, feature `links`, 1.9 MB): ClearURLs 1.28.0's cleaning ported (its rules pinned at 7c30a16), the
 product rule (Amazon /dp/, Flipkart /p/ with its variant), the PSL (psl 2.1.266), UTS #39 look-alikes (unicode-security 0.1.3, Unicode 18), brands
