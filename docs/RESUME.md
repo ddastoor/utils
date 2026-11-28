@@ -71,6 +71,9 @@ of the 418 unedited; CLAUDE.md §3 "Is This Screenshot Real?"; unit `realcheck` 
 **28 Nov 2026 — the owner asked for mobile-only apps on the phone's hardware:** 62 suggested as round 11 of docs/potentials.md
 (#120 – #181; the camera and its light, the microphone, motion, location, Bluetooth, NFC, the battery) — waiting for the owner's pick, none
 built; with them the owner's rule that an app says plainly when the phone lacks what it needs (CLAUDE.md, the 📱 note at the top).
+Then, at the owner's word the same day: round 12, infrared (#182 – #186 — a page cannot reach a phone's IR blaster; the camera, ToF depth,
+a headphone-socket dongle and USB-C thermal cameras it can), and round 13, a song recogniser (#187 a recognition service — Shazam's has no
+public API —, #188 your own songs on the device). Waiting for the owner's pick.
 **Link checker engine — DONE, in progress for the two tabs (28 Nov 2026):** devcore-links.wasm (`wasm/devcore/src/links.rs`, feature
 `links`, 1.9 MB): ClearURLs 1.28.0's cleaning ported (its rules pinned at 7c30a16), the product rule, the PSL (psl 2.1.266), UTS #39 look-alikes
 (unicode-security 0.1.3, Unicode 18), brands, wording of scam messages, UPI links. Unit `links` 39 — 815 links cleaned as ClearURLs' own code

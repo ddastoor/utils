@@ -424,11 +424,41 @@ something like 'sorry your phone doesn't support necessary hardware/feature'".
 **Claude's favourites of this round:** 159 Train Stop Alarm, 125 Medicine Expiry Check, 160 Field Area by Walking, 143 Sound Identifier,
 124 Bowling Speed, 148 Sound Share, 136 What's in Front of Me?, 161 Auto & Taxi Fare Meter.
 
+## Round 12 — infrared, mobile only (owner, 28 Nov 2026)
+Owner, 28 Nov 2026: "add to potential.md ideas for mobile only... for phones with infrared sensors". What a web page can reach:
+- **Not reachable from any browser:** a phone's built-in **IR blaster** (Xiaomi, Redmi, POCO, Vivo, iQOO, Honor, Huawei …: Android gives it to
+  installed apps only — ConsumerIrManager), the **infrared proximity sensor**, the **face-unlock infrared cameras** (an iPhone's Face ID). An app
+  built on them would show the "sorry, your phone doesn't support …" message on every phone, so none is suggested.
+- **Reachable:** the **camera sees near-infrared** (a TV remote's LED, a night-vision camera's lights — the front camera often best: many lack the
+  filter the main camera has); **infrared time-of-flight depth sensors** through WebXR's depth sensing (Chrome on Android ARCore phones); an
+  **infrared dongle in the headphone socket**, driven by sound; **USB-C thermal cameras**, which show up as a camera.
+
+| # | New tab | Engine | Platform | Status |
+|---|---|---|---|---|
+| 182 | **Remote Control Tester**: point a TV, AC or set-top box remote at the phone's camera and press a button → its infrared LED flashing is seen (the camera shows it as a purple-white light), the blinking spot found → "the remote sends" or "no light — the batteries?", the flashes shown slowed down. The code itself cannot be read: a camera takes 30 – 240 pictures a second, a remote's signal changes 38,000 times a second | the live camera + imgproc's brightness per frame (on the site) · ≈ 0 MB | mobile (the front camera recommended; an iPhone's main cameras filter infrared) | waiting |
+| 183 | **Hidden Camera Finder** (a hotel room, a changing room): in the dark, a night-vision camera's infrared lights glow in the phone's camera — points the eye cannot see, marked; with the torch on, a lens shines back as a sharp point while you move round (it reflects the light straight back) — points that stay bright marked. Said plainly: it finds some cameras, and never proves a room has none | the live camera + the torch, imgproc (on the site) · ≈ 0 MB | mobile (the torch on Android; an iPhone: the infrared part) | waiting |
+| 184 | **TV & AC Remote by the Headphone Socket**: a 3.5 mm infrared dongle (₹100 – 300; on a USB-C phone with its audio adapter) → the page plays remote codes as sound (a 19 kHz tone, the two channels opposite, makes the dongle's LEDs flash at 38 kHz in the NEC, RC-5, RC-6, Sony and Samsung patterns) → a remote for TVs, set-top boxes, ACs, fans and projectors by make and model; no learning of codes (a phone has no infrared receiver) | Web Audio + our code generator (C → WebAssembly); codes from an open collection of remote codes, bundled — its licence checked when picked · ≈ 1 – 5 MB (est.) | mobile (any phone whose audio output passes 19 kHz — some USB-C adapters cut it off: said) | waiting |
+| 185 | **Depth Camera** (infrared time-of-flight, where the phone has it): the distance to what is in the middle of the screen, a coloured view of how far everything is, a depth photo (the background blurred by its distance), a quick 3D scan of an object (a point cloud saved as .ply) | WebXR depth sensing (Chrome's ARCore Depth API; sharper with a ToF sensor) · ≈ 0 MB | mobile — Android ARCore phones (Chrome); iPhone: the sorry message (Safari has no WebXR) | waiting |
+| 186 | **Thermal Camera Viewer**: a USB-C thermal camera (TOPDON TC001, InfiRay P2 Pro …) shows up as a camera whose picture carries every point's temperature → colour palettes, the hottest and coldest spots, the temperature under your finger, a picture saved with its scale — a hot wire or charger, a damp wall, a draughty window (not for fevers) | the camera (getUserMedia) + our decoder of the camera's raw frame (as open projects document it), imgproc's palettes · ≈ 0 MB | mobile — Android phones that take a USB camera (a PC too); rugged phones with a built-in thermal camera (Cat S62, Ulefone Armor …) keep it for their own app: the sorry message | waiting |
+
+## Round 13 — a song recogniser (owner, 28 Nov 2026)
+Owner, 28 Nov 2026: "also add to potential.md.. a 'now playing'/shazam clone". To recognise a song, a phone's ten seconds of sound are matched
+against fingerprints of millions of songs — which only the recognition services have. **Shazam's servers have no public API** (the apps that
+use them took it apart — not legal to build on), and a Pixel's own "Now Playing" keeps its song list inside the phone's system. So:
+
+| # | New tab | Engine | Platform | Status |
+|---|---|---|---|---|
+| 187 | **Song ID ("What's this song?")**: tap, the microphone listens ten seconds → the song, artist, album, year and cover, links to it on Spotify, YouTube and Apple Music (as the service gives them), the lyrics' first lines where given; the songs found this visit in a list (to copy or share). Only the ten-second clip is sent, on your tap | a music-recognition service with a free tier — **AudD** or **ACRCloud** (tens of millions of songs, Bollywood and India's regional music among them; whichever lets a page call it and gives the better free use, checked when picked) — with a key of your own (a free account) typed in once and kept in this browser (a new kind of setting: your word needed); the clip recorded by the browser · ≈ 0 MB; the service's host approved when picked | both (the microphone — a PC too) | waiting |
+| 188 | **Song ID for your own music** (no service): your own songs indexed once (a folder of MP3s on a PC, files on a phone) → the microphone recognises which of them is playing, on the device — a party playlist, a wedding DJ's set, a radio recording | Olaf (Overly Lightweight Acoustic Fingerprinting, Joren Six, C, AGPL-3.0; its WebAssembly build) · ≈ 0.2 MB; the index kept while the page is open (keeping it between visits is a new kind of storage: your word needed) | both | waiting |
+
+Not suggested: **"what is playing on this World Radio station"** from the stream itself (the song titles many stations send inside their stream):
+a page can read them only from stations that let it (CORS), which few do.
+
 ## Notes
 - **Cheapest wins:** the "reuse engines" tabs still waiting (17, 18), Duplicate Photo Finder, WireGuard Config.
 - **Heavy ones:** Pandoc, Demucs, the upscaler models, LaTeX and Sky Map download only when their tab is used.
 - **JavaScript-only (tier 4, reason recorded if accepted):** Excalidraw and CircuitJS1 have no compiled equivalent.
-- **Data API:** #29, #52, #53 and round 11's 167 – 171 and 178 contact another host, each only after the owner approves it
+- **Data API:** #29, #52, #53, round 11's 167 – 171 and 178, and #187 contact another host, each only after the owner approves it
   (CLAUDE.md §3a "Approved data APIs").
 - **Round 7 favourites (Claude's pick when suggesting them):** 76 Screenshot Finder, 77 Paper Deadlines, 78 Bill Splitter
   by Photo, 83 Scam & QR Check, 85 Lecture Video → Slides.
