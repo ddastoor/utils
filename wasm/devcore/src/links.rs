@@ -1003,12 +1003,33 @@ fn handle_of(id: &str) -> Option<&'static str> {
     UPI_HANDLES.iter().find(|(a, _)| *a == h).map(|x| x.1)
 }
 
+/// An amount as India writes it: 4999 → 4,999; 125000.5 → 1,25,000.5 (lakhs and crores). Anything that is not a plain
+/// decimal number is left as it was written.
+fn indian(am: &str) -> String {
+    let (int, frac) = am.split_once('.').map(|(a, b)| (a, Some(b))).unwrap_or((am, None));
+    if int.is_empty() || int.len() > 15 || !int.bytes().all(|b| b.is_ascii_digit()) || frac.is_some_and(|f| !f.bytes().all(|b| b.is_ascii_digit())) {
+        return am.to_string();
+    }
+    let int = int.trim_start_matches('0');
+    let int = if int.is_empty() { "0" } else { int };
+    let mut out = String::new();
+    let n = int.len();
+    for (i, c) in int.chars().enumerate() {
+        let left = n - i; // digits from here to the end
+        if i > 0 && (left == 3 || (left > 3 && (left - 3) % 2 == 0)) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    match frac { Some(f) if !f.is_empty() => format!("{out}.{f}"), _ => out }
+}
+
 fn upi_link(raw: &str, u: &Url, mut signs: Vec<Value>) -> Value {
     let what = u.host_str().map(|h| h.to_ascii_lowercase()).unwrap_or_else(|| u.path().trim_matches('/').to_ascii_lowercase());
     let q: Vec<(String, String)> = u.query_pairs().map(|(k, v)| (k.to_ascii_lowercase(), v.trim().to_string())).collect();
     let get = |k: &str| q.iter().find(|(a, _)| a == k).map(|x| x.1.clone()).unwrap_or_default();
     let (pa, pn, am, tn, cu, mc) = (get("pa"), get("pn"), get("am"), get("tn"), get("cu"), get("mc"));
-    let money = if am.is_empty() { "money".to_string() } else { format!("{}{am}", if cu.is_empty() || cu.eq_ignore_ascii_case("INR") { "₹" } else { "" }) };
+    let money = if am.is_empty() { "money".to_string() } else if cu.is_empty() || cu.eq_ignore_ascii_case("INR") { format!("₹{}", indian(&am)) } else { format!("{am} {}", cu.to_ascii_uppercase()) };
     let to = if pn.is_empty() { pa.clone() } else { format!("{pn} ({pa})") };
     if what == "mandate" || q.iter().any(|(k, _)| k == "mn" || k == "recur") {
         signs.push(sign("danger", "upi-mandate", format!("Sets up a mandate (AutoPay) for {to}: once approved, {money} can be taken from your account again and again.")));
@@ -1075,6 +1096,10 @@ static RULES: &[Rule] = &[
       "It asks you to scan a code or enter your UPI PIN to receive money. A PIN only ever sends money out: you never need it, or a QR code, to receive."),
     r("receive", "danger", r"\b(?:receive|get|claim)\b[^.!?\n]{0,40}?\b(?:money|payment|amount|refund|cash ?back|reward|prize)\b[^.!?\n]{0,50}?\b(?:scan|pin|qr)\b", false,
       "It asks you to scan a code or enter your UPI PIN to receive money. A PIN only ever sends money out: you never need it, or a QR code, to receive."),
+    r("payfirst", "danger", r"\b(?:pay|send|transfer|deposit)\b[^.!?\n]{0,60}?\b(?:to|and|then) (?:get|receive|claim|release|unlock|process|activate|withdraw)\b[^.!?\n]{0,30}?\b(?:refund\w*|prize\w*|lottery|winnings?|loan|salary|earnings?|money|parcel|package)\b", true,
+      "It asks you to pay first to receive something — a refund, a prize, a loan, your earnings or a parcel. What is yours never needs a payment from you first."),
+    r("payfirst", "danger", r"\b(?:pay|send|transfer|deposit)\b[^.!?\n]{0,60}?\bto (?:claim|withdraw|release)\b", true,
+      "It asks you to pay first to receive something — a refund, a prize, a loan, your earnings or a parcel. What is yours never needs a payment from you first."),
     r("collect", "warn", r"\b(?:accept|approve|confirm|authori[sz]e)\b[^.!?\n]{0,40}?\b(?:request|collect request|payment request|mandate|autopay)\b", true,
       "It asks you to approve a payment request. Approving a UPI request pays the other side — money you receive needs nothing from you."),
     r("remote", "danger", r"\b(?:any ?desk|team ?viewer|quick ?support|rust ?desk|airdroid|ultra ?viewer|supremo|screen[- ]?shar(?:e|ing))\b", false,
@@ -1101,7 +1126,7 @@ static RULES: &[Rule] = &[
       "It offers a prize or a reward. Nobody gives money away by message; a prize that needs a fee, your card or your PIN is a scam."),
     r("refund", "info", r"\b(?:refund\w*|cash ?back)\b", false,
       "It speaks of a refund or cashback. Scams offer them to make you scan a code, enter your PIN or call a number to 'receive' them — a real refund needs nothing from you."),
-    r("fee", "warn", r"\b(?:registration|processing|security|joining|verification|activation|refundable|advance|clearance|release) (?:fee|fees|charges?|deposit|amount)\b", false,
+    r("fee", "warn", r"\b(?:registration|processing|security|joining|verification|activation|refundable|advance|clearance|release|token) (?:fee|fees|charges?|deposit|amount)\b", false,
       "It asks for a fee or a deposit first. A real job, loan, prize or parcel never makes you pay to receive it."),
     r("job", "warn", r"\b(?:part[- ]?time (?:job|work|income)|work from home|home[- ]based (?:job|work)|earn (?:rs\.?|inr|₹)?\s?\d[\d,]*|(?:daily|per day|per hour) (?:income|earning|salary|payment|pay)|like (?:and|&) subscribe|online task|simple task|prepaid task|task[- ]based)\b|\b(?:like|rate|review|follow)\b[^.!?\n]{0,25}?\b(?:videos?|youtube|hotels?|products?|pages?)\b", false,
       "It offers easy money for small tasks. Such 'jobs' end with you paying 'deposits' to get your earnings back."),
@@ -1214,21 +1239,27 @@ pub fn scan(input: &[u8]) -> R {
         phones.push(json!({"text": t, "code": code, "country": country, "abroad": intl && code != "91", "tollFree": toll}));
         phone_spans.push((m.start(), m.end()));
     }
-    // the wording
+    // the wording — read with every link, e-mail address and UPI ID masked (each of its bytes an X, so that every offset stays the
+    // text's own): the words inside an address are not the message's ("refund.desk@ybl", "sbi-kyc-update.in"), but a sentence
+    // that runs over one is ("pay … to verify.officer@ybl to get your refund").
+    let mut masked = text.as_bytes().to_vec();
+    for (a, b) in &taken { for x in &mut masked[*a..*b] { *x = b'X'; } }
+    let masked = String::from_utf8(masked).unwrap_or_else(|_| text.to_string());
     let mut words: Vec<Value> = Vec::new();
     COMPILED_RULES.with(|c| {
         let rx = c.get_or_init(|| RULES.iter().map(|r| regex_lite::Regex::new(&format!("(?i){}", r.pattern)).expect(r.pattern)).collect());
         for (rule, re) in RULES.iter().zip(rx) {
-            for m in re.find_iter(text) {
+            for m in re.find_iter(&masked) {
                 if rule.negatable && negated(text, m.start(), m.end()) { continue; }
-                if taken.iter().any(|(a, b)| m.start() < *b && m.end() > *a) { continue; }
+                if taken.iter().any(|(a, b)| m.start() >= *a && m.end() <= *b) { continue; }
+                let said = &text[m.start()..m.end()];
                 if words.iter().any(|w| w.get("id").and_then(|x| x.as_str()) == Some(rule.id) && w.get("level").and_then(|x| x.as_str()) == Some(rule.level)) {
                     // one sign a kind; every place it was said is marked
-                    items.push(json!({"kind": "words", "id": rule.id, "text": m.as_str(), "start": u16_at(text, m.start()), "end": u16_at(text, m.end())}));
+                    items.push(json!({"kind": "words", "id": rule.id, "text": said, "start": u16_at(text, m.start()), "end": u16_at(text, m.end())}));
                     continue;
                 }
-                items.push(json!({"kind": "words", "id": rule.id, "text": m.as_str(), "start": u16_at(text, m.start()), "end": u16_at(text, m.end())}));
-                words.push(json!({"id": rule.id, "level": rule.level, "text": rule.text, "said": m.as_str()}));
+                items.push(json!({"kind": "words", "id": rule.id, "text": said, "start": u16_at(text, m.start()), "end": u16_at(text, m.end())}));
+                words.push(json!({"id": rule.id, "level": rule.level, "text": rule.text, "said": said}));
             }
         }
     });

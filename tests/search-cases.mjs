@@ -58,6 +58,8 @@ export default [
   ['pgp', 'pgp'], ['gpg', 'pgp'], ['openpgp', 'pgp'], ['public key encrypt', 'pgp'], ['verify signature', 'pgp'], ['rfc 9580', 'pgp'], ['openpgp v6 key', 'pgp'], ['sequoia', 'pgp'],
   ['encrypt file', 'sodium'], ['libsodium', 'sodium'], ['argon2', 'sodium'], ['decrypt file', 'sodium'],
   ['share secret', 'sharelink'], ['encrypted link', 'sharelink'], ['secret message', 'sharelink'], ['encrypted note', 'sharelink'], ['onetimesecret', 'sharelink'], ['privnote', 'sharelink'], ['password protected link', 'sharelink'],
+  ['scam check', 'scamcheck'], ['is this a scam', 'scamcheck'], ['phishing link', 'scamcheck'], ['is this link safe', 'scamcheck'], ['kyc scam', 'scamcheck'], ['fake sms', 'scamcheck'], ['is this qr safe', 'scamcheck'], ['fake upi qr', 'scamcheck'], ['qr code scam', 'scamcheck'], ['electricity bill scam', 'scamcheck'], ['lookalike website', 'scamcheck'], ['phising', 'scamcheck'],
+  ['clean link', 'cleanlink'], ['remove tracking from link', 'cleanlink'], ['utm remover', 'cleanlink'], ['fbclid', 'cleanlink'], ['clean amazon link', 'cleanlink'], ['shorten amazon link', 'cleanlink'], ['url cleaner', 'cleanlink'], ['clearurls', 'cleanlink'],
   ['sha256', 'hash'], ['md5', 'hash'], ['checksum', 'hash'], ['hash file', 'hash'], ['crc32', 'hash'], ['blake3', 'hash'], ['xxhash', 'hash'], ['verify iso download', 'hash'], ['sha256sum', 'hash'], ['identical files', 'hash'], ['certutil hashfile', 'hash'],
   ['password generator', 'password'], ['random password', 'password'], ['strong password', 'password'],
   ['passphrase', 'passphrase'], ['diceware', 'passphrase'],

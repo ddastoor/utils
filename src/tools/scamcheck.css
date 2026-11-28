@@ -1,0 +1,49 @@
+/* Scam & QR Check (src/tools/scamcheck.ts) */
+.sc-buttons { gap: .5rem; }
+.sc-examples { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.sc-verdict { border-radius: var(--radius); padding: .9rem 1rem; border: 1px solid var(--border); background: var(--surface); }
+.sc-verdict h2 { margin: 0 0 .25rem; font-size: 1.35rem; }
+.sc-verdict p { margin: .2rem 0 0; }
+.sc-verdict-danger { background: var(--err-soft); border-color: var(--err); }
+.sc-verdict-danger h2 { color: var(--err); }
+.sc-verdict-warn { background: var(--warn-soft); border-color: var(--warn); }
+.sc-verdict-good { background: var(--ok-soft); border-color: var(--ok); }
+.sc-verdict-none { background: var(--accent-soft); border-color: var(--border); }
+.sc-msg { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; padding: .6rem .75rem; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
+.sc-m { padding: 0 .15em; border-radius: 3px; color: inherit; }
+.sc-m-link, .sc-m-email { background: var(--accent-soft); outline: 1px solid var(--accent); }
+.sc-m-phone { background: var(--warn-soft); outline: 1px solid var(--warn); }
+.sc-m-upi { background: var(--ok-soft); outline: 1px solid var(--ok); }
+.sc-m-words.sc-m-danger { background: var(--err-soft); outline: 1px solid var(--err); }
+.sc-m-words.sc-m-warn { background: var(--warn-soft); text-decoration: underline wavy var(--warn); }
+.sc-m-words.sc-m-info { text-decoration: underline dotted var(--hint); background: transparent; }
+/* a link, number or UPI ID inside words scams use: its own look, and the words' underline */
+.sc-m-words.sc-m-link, .sc-m-words.sc-m-email { background: var(--accent-soft); outline: 1px solid var(--accent); }
+.sc-m-words.sc-m-phone { background: var(--warn-soft); outline: 1px solid var(--warn); }
+.sc-m-words.sc-m-upi { background: var(--ok-soft); outline: 1px solid var(--ok); }
+.sc-m[data-words] { text-decoration: underline wavy var(--warn); }
+.sc-m[data-words="danger"] { text-decoration: underline wavy var(--err); }
+.sc-m[data-words="info"] { text-decoration: underline dotted var(--hint); }
+.sc-signs { display: grid; gap: .6rem; }
+.sc-group h4 { margin: 0 0 .25rem; font-size: .95rem; }
+.sc-group ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
+.sc-group.sc-danger h4 { color: var(--err); }
+.sc-group.sc-warn h4 { color: var(--warn); }
+.sc-link-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.sc-link.sc-v-danger { border-color: var(--err); }
+.sc-link.sc-v-warn { border-color: var(--warn); }
+.sc-site { margin: .2rem 0; }
+.sc-domain { font-family: var(--mono); font-size: 1.05rem; overflow-wrap: anywhere; }
+.sc-label { color: var(--muted); }
+.sc-break { overflow-wrap: anywhere; word-break: break-word; }
+.sc-brand { margin: .2rem 0; font-weight: 600; }
+.sc-own { color: var(--ok); }
+.sc-fake { color: var(--err); }
+.sc-upi { margin: .2rem 0 .4rem; }
+.sc-kv { margin: .2rem 0 .5rem; }
+.sc-leads { border-left: 3px solid var(--border); padding-left: .75rem; margin-top: .5rem; }
+.sc-leads .pill { margin-left: .5rem; }
+.sc-clean { margin-top: .5rem; }
+.sc-phones { margin: 0; padding-left: 1.2rem; }
+.sc-key { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem .75rem; margin: .5rem 0 0; padding: 0; color: var(--muted); }
+.sc-key .sc-m { padding: 0 .3em; }

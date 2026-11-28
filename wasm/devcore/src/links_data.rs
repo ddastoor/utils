@@ -92,8 +92,9 @@ pub static BRANDS: &[Brand] = &[
     b("FedEx", "FedEx", &["fedex.com"], &["fedex"]),
     b("DHL", "DHL", &["dhl.com", "dhl.co.in", "dhl.de", "dhl"], &["dhl"]),
     // the world's
-    b("Google", "Google", &["google.com", "google.co.in", "google", "gmail.com", "youtube.com", "youtu.be", "youtube-nocookie.com", "ytimg.com", "goo.gl", "g.co", "forms.gle", "gstatic.com", "googleapis.com", "googleusercontent.com", "googlevideo.com", "android.com", "withgoogle.com", "blogger.com", "googleadservices.com", "googlesyndication.com", "doubleclick.net", "app.goo.gl", "chrome.com"],
-      &["google", "gmail", "youtube", "googleplay", "playstore"]),
+    b("Google", "Google", &["google.com", "google.co.in", "google", "gmail.com", "goo.gl", "g.co", "forms.gle", "gstatic.com", "googleapis.com", "googleusercontent.com", "googlevideo.com", "android.com", "withgoogle.com", "blogger.com", "googleadservices.com", "googlesyndication.com", "doubleclick.net", "app.goo.gl", "chrome.com"],
+      &["google", "gmail", "googleplay", "playstore"]),
+    b("YouTube", "YouTube", &["youtube.com", "youtu.be", "youtube-nocookie.com", "ytimg.com"], &["youtube"]),
     b("Microsoft", "Microsoft", &["microsoft.com", "live.com", "outlook.com", "office.com", "office365.com", "microsoftonline.com", "microsoft365.com", "bing.com", "skype.com", "xbox.com", "windows.com", "azure.com", "1drv.ms", "msn.com", "aka.ms", "sharepoint.com", "onedrive.com"],
       &["microsoft", "outlook", "office365", "hotmail", "onedrive", "microsoftonline"]),
     b("Apple", "Apple", &["apple.com", "icloud.com", "apple", "itunes.com", "me.com", "apple.co"], &["apple", "icloud", "appleid", "itunes"]),

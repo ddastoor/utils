@@ -1,0 +1,13 @@
+/* Clean Link (src/tools/cleanlink.ts) */
+.cl-examples { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.cl-buttons { gap: .5rem; flex-wrap: wrap; }
+.cl-url { font-size: 1.05rem; overflow-wrap: anywhere; word-break: break-all; padding: .6rem .75rem; margin: .3rem 0 .5rem; border-radius: var(--radius-sm);
+  background: var(--surface-2); border: 1px solid var(--border); cursor: text; user-select: all; }
+.cl-same { color: var(--ok); font-weight: 600; margin: .3rem 0; }
+.cl-removed summary { cursor: pointer; font-weight: 600; min-height: var(--tap); display: flex; align-items: center; }
+.cl-removed ul { margin: .2rem 0 0; padding-left: 1.2rem; display: grid; gap: .3rem; }
+.cl-part { overflow-wrap: anywhere; }
+.cl-where { margin: .5rem 0 0; }
+.cl-label { color: var(--muted); }
+.cl-fake { color: var(--err); }
+.cl-bad strong.mono { color: var(--err); }

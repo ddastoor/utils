@@ -281,11 +281,21 @@ export default async (t, { load, wasm }) => {
   t.ok(!bad.length, `${cases.length} links: the verdict, its signs and the brand${bad.length ? ' — ' + bad.join('\n    ') : ''}`);
   t.ok(A('https://hdfcbаnk.com/').signs.find((s) => s.id === 'lookalike').text.includes('‘а’ (Cyrillic letters) where hdfcbank has ‘a’'), 'a look-alike says which letter, and its alphabet');
   t.ok(!A('https://ɑmazon.in/').signs.find((s) => s.id === 'lookalike').text.includes('Latin letters'), '…but not "Latin" for a Latin look-alike');
+  const pay = (am, cu) => A(`upi://pay?pa=a@ybl&pn=X&am=${am}${cu ? `&cu=${cu}` : ''}`).signs.find((s) => s.id === 'upi-pay').text;
+  const amounts = [['4999', '₹4,999'], ['1', '₹1'], ['250.50', '₹250.50'], ['125000', '₹1,25,000'], ['12345678.9', '₹1,23,45,678.9'], ['007', '₹7'], ['1e5', '₹1e5'], ['-5', '₹-5']]
+    .filter(([am, want]) => !pay(am).includes(`pay ${want} to`));
+  t.ok(!amounts.length && pay('20', 'usd').includes('pay 20 USD to'), `a UPI amount as India writes it (lakhs, crores), another currency by its code${amounts.length ? ' — ' + amounts.map(([a]) => `${a}: ${pay(a)}`).join('; ') : ''}`);
 
   // ---- messages: known answers
   const S = (text) => call('links:scan', { text });
   const msgs = [
     ['123456 is your OTP for login to HDFC Bank NetBanking. Do not share it with anyone. -HDFC Bank', 'none', []],
+    ['Pay the token amount to verify.officer@ybl now to get your refund of Rs 25,000', 'danger', ['payfirst', 'fee']],
+    ['Send Rs 10 to refund.desk@ybl to receive your refund of Rs 5,000', 'danger', ['payfirst']],
+    ['Never pay anyone to receive a refund. A real refund needs nothing from you.', 'none', []],
+    ['Your KBC lottery prize of Rs 25,00,000 is ready. Pay the processing fee of Rs 12,500 to claim.', 'danger', ['payfirst', 'prize', 'fee']],
+    ['Pay Rs 99 to unlock premium features for a month.', 'none', []],
+    ['Your SBI account https://bit.ly/3xyz will be blocked', 'warn', ['threat']],
     ['Rs.2,500.00 debited from A/c XX1234 on 28-11-26 to VPA shop@okicici. Not you? Call 18002586161 - SBI', 'none', []],
     ['Your Amazon order #402-1234567-1234567 has been delivered. Details: https://www.amazon.in/gp/your-account/order-details?orderID=402-1234567-1234567', 'none', []],
     ['ALERT: Never share your OTP, PIN or CVV with anyone. SBI never asks for them.', 'none', []],
