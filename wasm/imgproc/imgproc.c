@@ -2956,6 +2956,29 @@ API void p_scroll_match(const uint8_t *a, const int32_t *sa, const uint8_t *b, c
     free(tex); free(fit); free(inf);
 }
 
+/*
+ * The Magnifier's looks, as the page draws them live with CSS filters, so that a picture saved looks as it did on the screen:
+ * grey by Rec. 709's weights (CSS grayscale(1)), its contrast around the middle — (v − 127.5)·k + 127.5, held to 0 … 255
+ * (CSS contrast(k)) —, then: mode 1 that grey; 2 white on black (CSS invert(1)); 3 yellow on black (inverted, then multiplied by
+ * yellow: blue 0); 4 black on yellow (multiplied by yellow). k = contrast_x100 / 100; mode 0 leaves the picture as it is.
+ */
+API void p_look(uint8_t *px, int n, int mode, int contrast_x100) {
+    if (mode <= 0 || mode > 4) return;
+    float k = contrast_x100 / 100.0f;
+    uint8_t lut[256];
+    for (int v = 0; v < 256; v++) {
+        float c = ((float)v - 127.5f) * k + 127.5f;
+        int q = (int)lrintf(c < 0 ? 0 : c > 255 ? 255 : c);
+        lut[v] = (uint8_t)(mode == 2 || mode == 3 ? 255 - q : q);
+    }
+    for (int i = 0; i < n; i++) {
+        uint8_t *o = px + (size_t)i * 4;
+        float g = 0.2126f * o[0] + 0.7152f * o[1] + 0.0722f * o[2];
+        uint8_t v = lut[(int)lrintf(g > 255 ? 255 : g)];
+        o[0] = v; o[1] = v; o[2] = mode >= 3 ? 0 : v;
+    }
+}
+
 #include "flatten.c" /* the Book Page Flattener (uses cm_label above) */
 #include "kindle.c" /* PDF for Kindle: where a region of a page may be cut */
 #include "flat.c" /* the Clipart Maker's flat colours, the Image to SVG tab's black and white */

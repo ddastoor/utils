@@ -348,6 +348,8 @@ export function bindImgproc(e: any) {
       try { return into(img, w, h, (s, d) => { if (!e.p_warp_quad(s, img.width, img.height, d, w, h, qp)) throw new Error('Those corners do not form a usable page outline.'); }); } finally { e.p_free(qp); }
     },
     docEnhance: (img: Img, mode: 0 | 1 | 2) => inplace(img, (p) => e.p_doc_enhance(p, img.width, img.height, mode)),
+    /** the Magnifier's looks (0 as it is, 1 grey with contrast, 2 white on black, 3 yellow on black, 4 black on yellow) — as CSS draws them */
+    look: (img: Img, mode: 0 | 1 | 2 | 3 | 4, contrast: number) => inplace(img, (p) => e.p_look(p, n(img), mode, Math.round(contrast * 100))),
     // ---- PaddleOCR around its networks (the second reader for soft photos: src/lib/paddle.ts)
     /** cv2.resize with INTER_LINEAR (8-bit RGBA). */
     resizeLinear: (img: Img, w: number, h: number) => into(img, w, h, (s, d) => e.p_resize_linear(s, img.width, img.height, d, w, h)),
