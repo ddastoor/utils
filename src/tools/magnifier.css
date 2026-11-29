@@ -1,28 +1,44 @@
 /* Magnifier (src/tools/magnifier.ts) */
 .mg-wrap { position: relative; }
-.mg-view { position: relative; overflow: hidden; background: #000; border-radius: var(--radius); width: 100%; max-height: min(72vh, calc(100dvh - 220px));
-  aspect-ratio: 16 / 9; margin: 0 auto; touch-action: none; cursor: grab; outline-offset: 3px; }
+/* the view takes the camera's shape exactly (--ar, --arn set from the frame), as wide as it can be within --mh of height */
+.mg-view { --mh: min(72vh, calc(100dvh - 220px)); --ar: 16 / 9; --arn: 1.7778;
+  position: relative; overflow: hidden; background: #000; border-radius: var(--radius);
+  width: min(100%, calc(var(--mh) * var(--arn))); aspect-ratio: var(--ar);
+  margin: 0 auto; touch-action: none; cursor: grab; outline-offset: 3px; }
 .mg-view:active { cursor: grabbing; }
-.mg-stage { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }
+.mg-stage { --k: 2; position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }
 .mg-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 .mg-media[hidden] { display: none; }
 /* the looks, drawn by the browser (imgproc's p_look makes the same for a picture saved) */
-.mg-look-grey { filter: grayscale(1) contrast(var(--k, 2)); }
-.mg-look-invert, .mg-look-yellow { filter: grayscale(1) contrast(var(--k, 2)) invert(1); }
-.mg-look-onyellow { filter: grayscale(1) contrast(var(--k, 2)); }
+.mg-look-grey { filter: grayscale(1) contrast(var(--k)); }
+.mg-look-invert, .mg-look-yellow { filter: grayscale(1) contrast(var(--k)) invert(1); }
+.mg-look-onyellow { filter: grayscale(1) contrast(var(--k)); }
 .mg-tint { position: absolute; inset: 0; background: #ff0; mix-blend-mode: multiply; pointer-events: none; }
 .mg-badge, .mg-frozen { position: absolute; top: 10px; padding: 4px 10px; border-radius: 999px; font-weight: 700; font-size: 18px;
   color: #fff; background: rgba(0, 0, 0, .62); pointer-events: none; }
 .mg-badge { left: 10px; }
-.mg-frozen { right: 10px; background: rgba(160, 30, 30, .8); }
+.mg-frozen { right: 10px; background: rgba(160, 30, 30, .85); }
 .mg-zoom { flex-wrap: nowrap; align-items: center; gap: .5rem; }
 .mg-zoom .slider { flex: 1; min-width: 0; }
 .mg-actions > .btn { min-height: 52px; font-size: 17px; }
 .mg-more { gap: .5rem; flex-wrap: wrap; }
 /* full screen: the view fills the window (an overlay where the browser has no full screen for a page — iPhones) */
-.mg-wrap.mg-full { position: fixed; inset: 0; z-index: 200; background: #000; display: flex; align-items: center; justify-content: center; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-.mg-wrap.mg-full .mg-view { max-height: 100dvh; max-width: 100vw; width: auto; height: 100dvh; border-radius: 0; }
+.mg-fullbar { display: none; }
+.mg-wrap.mg-full { position: fixed; inset: 0; z-index: 200; background: #000; display: flex; align-items: center; justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.mg-wrap.mg-full .mg-view { --mh: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border-radius: 0; }
+.mg-wrap.mg-full .mg-fullbar { display: flex; justify-content: center; gap: 10px; position: absolute; left: 0; right: 0; padding: 0 12px;
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)); z-index: 2; }
+.mg-fullbar > .btn { min-height: 52px; font-size: 17px; background: rgba(0, 0, 0, .72); color: #fff; border-color: rgba(255, 255, 255, .55); }
 html.mg-full-open { overflow: hidden; }
+/* a wide screen: the controls beside the picture */
+@media (min-width: 1000px) {
+  .mg-card:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+  .mg-card .mg-view { --mh: min(78vh, calc(100dvh - 210px)); }
+}
+/* a phone: the zoom under the picture in sight; the bar at the foot in words only (three buttons in a row) */
 @media (max-width: 720px) {
-  .mg-view { max-height: min(62vh, calc(100dvh - 260px)); }
+  .mg-view { --mh: min(56vh, calc(100dvh - 330px)); }
+  .mg-actions > .btn > .ic { display: none; }
+  .mg-actions > .btn { font-size: 16px; padding: 0 6px; }
 }

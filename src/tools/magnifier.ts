@@ -5,7 +5,7 @@
 // (`p_look`) for a picture saved; the light (the torch) where the phone lets a page switch it on, else said; full screen; the
 // screen kept on while it runs. Nothing at open: the camera with Start, imgproc with the first picture saved; leaving the tab
 // closes the camera. Nothing is stored or sent.
-import { h, button, note, slider, segmented, toast, reveal, downloadBlob, shareOrDownload, type Mount } from '../ui';
+import { h, button, note, slider, segmented, toast, reveal, downloadBlob, canShareFiles, type Mount } from '../ui';
 import { cameraError } from '../lib/camera';
 import { onLeave } from '../lifecycle';
 import { screenOn } from '../lib/wakelock';
@@ -58,9 +58,11 @@ export const mount: Mount = (root, ctx) => {
     badge.textContent = `${z}×`;
     zoomCtl.value = Math.log(zoom);
   };
+  /** the view takes the frame's shape exactly (a phone turned gives the other shape), so the stage is the frame */
   const fit = () => {
     const w = frozen ? still.width : video.videoWidth, hh = frozen ? still.height : video.videoHeight;
-    if (w && hh) view.style.aspectRatio = `${w} / ${hh}`;
+    if (!w || !hh) return;
+    view.style.setProperty('--ar', `${w} / ${hh}`); view.style.setProperty('--arn', String(w / hh));
   };
   const showLook = () => {
     stage.className = `mg-stage mg-look-${look}`;
@@ -118,7 +120,7 @@ export const mount: Mount = (root, ctx) => {
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size === 2 && pinch0 > 0) { const [a, b] = [...pts.values()]; setZoom(zoom0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch0, true); }
   });
-  const up = (e: PointerEvent) => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; if (pts.size === 2) said.textContent = `${badge.textContent} zoom`; };
+  const up = (e: PointerEvent) => { const pinched = pts.size === 2; pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; if (pinched) said.textContent = `${badge.textContent} zoom`; };
   view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
   view.addEventListener('wheel', (e) => {
     if (!stream || !(e.ctrlKey || wrap.classList.contains('mg-full'))) return; // the page scrolls; Ctrl + the wheel (or full screen) zooms
@@ -154,12 +156,12 @@ export const mount: Mount = (root, ctx) => {
       still.getContext('2d')!.drawImage(video, 0, 0);
       frozen = true; frozenHw = hw;
       video.hidden = true; still.hidden = false; frozenBadge.hidden = false;
-      freezeBtn.hidden = true; liveBtn.hidden = false;
+      freezeBtn.hidden = true; liveBtn.hidden = false; fsFreeze.setLabel('Live');
       status.textContent = 'Frozen: zoom and move around the picture. “Live” goes back to the camera.';
     } else {
       frozen = false;
       video.hidden = false; still.hidden = true; frozenBadge.hidden = true;
-      freezeBtn.hidden = false; liveBtn.hidden = true;
+      freezeBtn.hidden = false; liveBtn.hidden = true; fsFreeze.setLabel('Freeze');
       status.textContent = '';
       setZoom(zoom, true);
     }
@@ -176,9 +178,12 @@ export const mount: Mount = (root, ctx) => {
     lightBtn.setLabel(torch ? 'Light off' : 'Light');
   };
   const lightNote = h('p', { class: 'small muted', hidden: true },
-    'The light: this phone’s browser does not let a page switch it on (iPhones never do). Use a lamp, or the phone’s own torch from its quick settings.');
+    'The light: this browser does not let a page switch on the phone’s light (Chrome on Android does on most phones). Use a lamp, or the torch from the phone’s quick settings.');
 
   const wrap = h('div', { class: 'mg-wrap' });
+  const fsFreeze = button('Freeze', () => void toggleFreeze());
+  const fsLeave = button('Leave full screen', () => void setFull(false), { icon: 'Minimize' });
+  const fullBar = h('div', { class: 'mg-fullbar' }, fsFreeze, fsLeave);
   const fullBtn = button('Full screen', () => void setFull(!wrap.classList.contains('mg-full')), { icon: 'Maximize' });
   const setFull = async (on: boolean) => {
     wrap.classList.toggle('mg-full', on);
@@ -213,9 +218,30 @@ export const mount: Mount = (root, ctx) => {
     if (!blob) { toast('The picture could not be kept — the device is short of memory.', 'err'); return; }
     const t = new Date(), p = (n: number) => String(n).padStart(2, '0');
     const name = `magnifier-${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}${p(t.getSeconds())}.jpg`;
-    if (phone) await shareOrDownload(blob, name); else downloadBlob(blob, name);
-    status.textContent = `Saved ${name} (${w} × ${hh}${look === 'none' ? '' : `, ${LOOKS.find(([k]) => k === look)![1].toLowerCase()}`}).`;
+    const what = `${w} × ${hh}${look === 'none' ? '' : `, ${LOOKS.find(([k]) => k === look)![1].toLowerCase()}`}`;
+    const file = new File([blob], name, { type: 'image/jpeg' });
+    shot = null; shareBtn.hidden = true;
+    if (phone && canShareFiles([file])) {
+      try { await navigator.share({ files: [file] }); status.textContent = `Shared ${name} (${what}).`; return; }
+      catch (e: any) {
+        if (e?.name === 'AbortError') { status.textContent = 'Not shared.'; return; }
+        // the tap was used up while the picture was made (Safari): Share is a tap of its own
+        shot = file; shareBtn.hidden = false;
+        status.textContent = `${name} is ready (${what}) — tap “Share the picture” to save it to Photos or send it.`;
+        return;
+      }
+    }
+    downloadBlob(blob, name);
+    status.textContent = `Saved ${name} (${what}).`;
   }, { icon: 'Download' });
+  let shot: File | null = null;
+  const shareBtn = button('Share the picture', async () => {
+    const f = shot;
+    if (!f) return;
+    try { await navigator.share({ files: [f] }); status.textContent = `Shared ${f.name}.`; shot = null; shareBtn.hidden = true; }
+    catch (e: any) { if (e?.name !== 'AbortError') { downloadBlob(f, f.name); status.textContent = `Saved ${f.name}.`; } }
+  }, { icon: 'Share2', variant: 'primary' });
+  shareBtn.hidden = true;
   const switchBtn = button('Switch camera', () => { cam = (cam + 1) % Math.max(1, cams.length); void start(); }, { icon: 'SwitchCamera', variant: 'ghost' });
   switchBtn.hidden = true;
   const stopBtn = button('Stop', () => stop(), { icon: 'X', variant: 'ghost' });
@@ -229,13 +255,13 @@ export const mount: Mount = (root, ctx) => {
     frozen = false; torch = false; hasTorch = false; hasHw = false; hw = 1; zoom = 1; cx = cy = 0.5;
     video.hidden = false; still.hidden = true; frozenBadge.hidden = true;
     freezeBtn.hidden = false; liveBtn.hidden = true;
-    live.hidden = true; startBtn.hidden = false; lightBtn.hidden = true; lightNote.hidden = true;
-    status.textContent = why;
+    live.hidden = true; viewCard.hidden = true; startCard.hidden = false; startBar.hidden = false; lightBtn.hidden = true; lightNote.hidden = true; shot = null; shareBtn.hidden = true; fsFreeze.setLabel('Freeze');
+    status.textContent = ''; startStatus.textContent = why;
   };
   const start = async () => {
     const my = ++req;
     release();
-    status.textContent = 'Asking for the camera…';
+    startStatus.textContent = 'Asking for the camera…';
     let s: MediaStream;
     try {
       s = await navigator.mediaDevices.getUserMedia({ audio: false, video: phone ? { facingMode: { ideal: 'environment' }, ...SIZE } : { ...(cams[cam] ? { deviceId: { exact: cams[cam] } } : {}), ...SIZE } });
@@ -246,11 +272,12 @@ export const mount: Mount = (root, ctx) => {
     if (my !== req || gone) { s.getTracks().forEach((t) => t.stop()); return; }
     stream = s; track = s.getVideoTracks()[0] ?? null;
     video.srcObject = s; video.play().catch(() => {});
-    live.hidden = false; startBtn.hidden = true; status.textContent = '';
+    live.hidden = false; viewCard.hidden = false; startCard.hidden = true; startBar.hidden = true; status.textContent = ''; startStatus.textContent = '';
     track?.addEventListener('ended', () => { if (stream === s) { stop(); toast('The camera stopped — it was unplugged, or another app took it.', 'err'); } });
     const caps: any = track?.getCapabilities?.() ?? {};
-    hasHw = !!(caps.zoom && caps.zoom.max > (caps.zoom.min ?? 1));
-    if (hasHw) { hwMin = caps.zoom.min ?? 1; hwMax = caps.zoom.max; hwStep = caps.zoom.step || 0.1; hw = track?.getSettings?.().zoom ?? hwMin; wantHw = hw; }
+    hasHw = !!(caps.zoom && caps.zoom.max > Math.max(1, caps.zoom.min ?? 1));
+    // below 1× (an ultra-wide lens) is no magnifier's: the camera's own zoom from 1× up
+    if (hasHw) { hwMin = Math.max(1, caps.zoom.min ?? 1); hwMax = caps.zoom.max; hwStep = caps.zoom.step || 0.1; hw = Math.max(hwMin, track?.getSettings?.().zoom ?? hwMin); wantHw = hw; }
     hasTorch = caps.torch === true;
     lightBtn.hidden = !hasTorch; lightNote.hidden = hasTorch || !phone;
     torch = false; lightBtn.setAttribute('aria-pressed', 'false'); lightBtn.setLabel('Light');
@@ -267,6 +294,11 @@ export const mount: Mount = (root, ctx) => {
     view.focus();
   };
   const startBtn = button('Start the magnifier', () => void start(), { variant: 'primary', icon: 'ZoomIn' });
+  // on phones `.actions` is the fixed bar at the foot: Start's while the camera is off, Freeze's while it runs
+  const startBar = h('div', { class: 'actions' }, startBtn);
+  const startStatus = h('div', { class: 'field-hint', 'aria-live': 'polite' });
+  // a phone turned: the camera's picture takes the other shape
+  video.addEventListener('resize', () => { if (stream && !frozen) { fit(); place(); } });
 
   // ---------------------------------------------------------------- looks
   const lookCtl = segmented(LOOKS, look, (v) => { look = keptLook = v; showLook(); said.textContent = LOOKS.find(([k]) => k === v)![1]; });
@@ -276,28 +308,27 @@ export const mount: Mount = (root, ctx) => {
   const live = h('div', { class: 'stack', hidden: true },
     h('div', { class: 'mg-zoom row' }, zoomOut, zoomCtl, zoomIn),
     h('div', { class: 'actions mg-actions' }, freezeBtn, liveBtn, lightBtn, fullBtn),
-    h('div', { class: 'row mg-more' }, saveBtn, switchBtn, stopBtn),
+    h('div', { class: 'row mg-more' }, saveBtn, shareBtn, switchBtn, stopBtn),
     lightNote,
     h('div', { class: 'stack' }, h('div', { class: 'field-label' }, 'Look'), lookCtl, contrastCtl));
-  wrap.append(view, said);
-  const viewCard = h('div', { class: 'card stack mg-card' }, h('div', { class: 'mg-live', hidden: false }, wrap), live, status);
-  // the view is part of the page only while the camera runs
-  const showView = () => { (viewCard.firstChild as HTMLElement).hidden = !stream; };
-  new MutationObserver(showView).observe(live, { attributes: true, attributeFilter: ['hidden'] });
-  showView();
+  wrap.append(view, fullBar, said);
+  // the picture and its controls are part of the page only while the camera runs
+  // on a wide screen the controls stand beside the picture (all of them in sight), on a phone under it
+  const viewCard = h('div', { class: 'card stack mg-card', hidden: true }, wrap, h('div', { class: 'stack mg-side' }, live, status));
   showLook(); place();
 
-  root.append(
-    card0(),
-    viewCard,
-    note('Everything stays on this device: the camera’s picture is not recorded or sent. Hold the phone steady a hand’s width above the print; for very small print, zoom in, then Freeze and move around the picture.', 'info'));
-  function card0() {
-    return h('div', { class: 'card stack' },
+  // the words on how to use it, and Start: shown while the camera is off (the picture takes their place)
+  const startCard = h('div', { class: 'card stack' },
       h('p', { class: 'muted' }, phone
         ? 'Your phone’s back camera as a magnifying glass — medicine labels, bills, small print. Zoom with two fingers or the slider, freeze the picture to read it in comfort, and choose a look that is easier on the eyes.'
         : 'Your webcam as a magnifying glass — hold small print up to it. Zoom with the slider, + and −, or Ctrl and the wheel; freeze the picture and move around it with the mouse or the arrow keys.'),
-      h('div', { class: 'actions' }, startBtn));
-  }
+      startBar, startStatus);
+  root.append(
+    startCard,
+    viewCard,
+    note(phone
+      ? 'Everything stays on this phone: the camera’s picture is not recorded or sent. Hold the phone steady a hand’s width above the print; for very small print, zoom in, then Freeze and move around the picture.'
+      : 'Everything stays on this computer: the webcam’s picture is not recorded or sent. Hold the print a hand’s width from the webcam, in good light; zoom in, then Freeze and move around the picture.', 'info'));
 
   onLeave('magnifier', () => { gone = true; stop(); awake.dispose(); document.removeEventListener('fullscreenchange', fsChange); document.documentElement.classList.remove('mg-full-open'); });
   return () => { gone = true; stop(); awake.dispose(); document.removeEventListener('fullscreenchange', fsChange); document.documentElement.classList.remove('mg-full-open'); };

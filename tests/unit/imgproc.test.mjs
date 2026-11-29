@@ -21,6 +21,34 @@ export default async (t, { load, wasm }) => {
   const half = ip.resize(checker, 16, 16); t.ok(Math.abs(px(half, 8, 8)[0] - 128) < 12, 'downscaled checkerboard ≈ mid-grey (antialiased)');
   const transparent = ip.resize(img(10, 10, (x) => (x < 5 ? [255, 0, 0, 255] : [0, 255, 0, 0])), 5, 5); t.ok(px(transparent, 2, 2)[1] < 40, 'premultiplied: transparent green does not bleed');
   t.ok(Math.abs(mean(ip.blur(grad, 3)) - mean(grad)) < 1.5, 'blur preserves mean');
+  // the Magnifier's looks (p_look): the CSS filters the tab shows — grayscale(1) (Rec. 709's weights), contrast(k) round the
+  // middle, invert(1), and a yellow layer multiplied (#ff0) — on the pixels saved; held to those filters' formulas
+  {
+    const N = 4096, rnd = (() => { let s = 12345; return () => (s = (s * 1103515245 + 12345) >>> 0) / 2 ** 32; })();
+    const src = img(64, 64, () => [Math.floor(rnd() * 256), Math.floor(rnd() * 256), Math.floor(rnd() * 256), Math.floor(rnd() * 256)]);
+    const css = (r, g, b, mode, k) => {
+      const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      let v = Math.min(255, Math.max(0, (L - 127.5) * k + 127.5));
+      if (mode === 2 || mode === 3) v = 255 - v;
+      return [v, v, mode >= 3 ? 0 : v];
+    };
+    for (const k of [1, 1.5, 2, 3, 4]) for (const mode of [1, 2, 3, 4]) {
+      const out = ip.look({ data: src.data.slice(), width: 64, height: 64 }, mode, k);
+      let worst = 0, alpha = true;
+      for (let i = 0; i < N; i++) {
+        const o = i * 4, want = css(src.data[o], src.data[o + 1], src.data[o + 2], mode, k);
+        for (let c = 0; c < 3; c++) worst = Math.max(worst, Math.abs(out.data[o + c] - want[c]));
+        if (out.data[o + 3] !== src.data[o + 3]) alpha = false;
+      }
+      // the grey is rounded once before the contrast (a table of 256): at most half a step × k, and the last rounding
+      t.ok(worst <= Math.ceil(k / 2) + 1 && alpha, `look ${mode} at contrast ${k}×: every pixel as the CSS filters make it (worst ${worst}), alpha kept`);
+    }
+    t.eq(px(ip.look(img(1, 1, () => [255, 255, 255]), 2, 2), 0, 0), [0, 0, 0, 255], 'white on black: white paper turns black');
+    t.eq(px(ip.look(img(1, 1, () => [0, 0, 0]), 3, 2), 0, 0), [255, 255, 0, 255], 'yellow on black: black ink turns yellow');
+    t.eq(px(ip.look(img(1, 1, () => [255, 255, 255]), 4, 2), 0, 0), [255, 255, 0, 255], 'black on yellow: white paper turns yellow');
+    t.eq(px(ip.look(img(1, 1, () => [192, 64, 32]), 1, 1), 0, 0), [89, 89, 89, 255], 'high contrast at 1×: the grey of Rec. 709 (192, 64, 32 → 89)');
+    t.eq(Array.from(ip.look({ data: src.data.slice(), width: 64, height: 64 }, 0, 2).data), Array.from(src.data), 'Normal leaves every pixel as it was');
+  }
   // the busiest part (Wallpapers: a crop that keeps the subject when no face is found)
   {
     const busy = img(600, 400, (x, y) => (x >= 400 && x < 520 && y >= 60 && y < 180 ? (((x >> 2) + (y >> 2)) % 2 ? [30, 30, 30] : [230, 230, 230]) : [120 + (x >> 4), 160, 200 - (y >> 4)]));
