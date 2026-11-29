@@ -2242,3 +2242,14 @@ Looked at first (STANDING RULE #1):
   WebAssembly URL cleaner exists. **Decision:** devcore-links.wasm (212): ClearURLs' cleaning ported to Rust on its own rules file, our product
   rule beside it (Amazon: /dp/ and the code; Flipkart: /p/itm…, its variant `pid` kept as Flipkart's own Share gives it), and the checks of 212
   for where it goes. The page is TypeScript (`src/tools/cleanlink.ts`).
+
+### 214. `magnifier` — Magnifier (29 Nov 2026; potentials #100)
+- **What it needs:** the camera as a magnifying glass — the camera's own zoom and light, digital zoom beyond it, a frozen frame, looks for reading
+  (grey with more contrast, inverted, yellow on black, black on yellow) on the live picture, and a picture saved in the look shown.
+- **The live picture:** the browser's own CSS filters (`grayscale`, `contrast`, `invert`, a yellow layer multiplied — compiled C++, on the GPU) on
+  the video: thirty frames a second need nothing of ours; a WebAssembly filter would have to copy every frame out of the video and back.
+- **A picture saved:** **existing** — jSquash's codecs have no filters; OpenCV.js could (a colour conversion and a look-up table) but is 8 MB for
+  two loops; the canvas's `ctx.filter` would match the screen but Safari has it only lately. **Decision:** imgproc.wasm, on the site already —
+  `p_look` (ours, a few lines of C: Rec. 709's grey, a table of 256 for the contrast round the middle and the inversion, the yellow), held to the
+  CSS filters' formulas (unit) and to the screen (e2e: within a few levels). The camera's zoom and light are the browser's (getUserMedia's
+  constraints); the page is TypeScript (`src/tools/magnifier.ts`).

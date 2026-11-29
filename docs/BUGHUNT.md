@@ -3908,3 +3908,24 @@ Found while building them (each fixed, with a check in the suites):
 - **The suites' own faults:** a folded list read as empty (innerText of a closed `<details>` — textContent now); Flipkart's clean link held to
   ClearURLs alone, which drops the variant (`pid`) and keeps the words searched (`q`) — ours keeps the variant as Flipkart's Share gives it, so
   the check is that both keep the product's code.
+
+## Magnifier (29 Nov 2026; built — potentials #100)
+Found while building it (unit `imgproc` 104, e2e `magnifier` 69; screenshots on a PC and an iPhone 13):
+- **What was saved was not what was shown:** the view was 16 : 9 under a height limit, the camera's picture fitted inside it with bars, and the
+  zoom's shift counted in the view's widths — moved round, the saved part and the shown part drifted apart. The view now takes the camera's shape
+  exactly (as wide as the height limit allows), so the stage is the frame; the e2e suite saves at 2× in the middle and moved and finds the blocks
+  where the view shows them.
+- **An empty bar at the foot of a phone:** Start's bar (a phone's `.actions` is fixed at the foot) stayed while the camera ran, a strip with no
+  button in it under Freeze's. Hidden with Start; the suite counts one fixed bar.
+- **No way out of full screen on an iPhone:** where a page gets no full screen (the overlay), there is no Esc; a bar over the picture now has Freeze
+  and "Leave full screen". Its buttons first wrapped word by word (`left: 50%` leaves an absolute box half the width): left and right 0 now.
+- **Share after the tap was used up:** making the picture (and, the first time, fetching imgproc.wasm) can outlast Safari's leave to share; the
+  picture is kept and "Share the picture" is a tap of its own (the suite refuses the first share as Safari would).
+- **A pinch's end was never said:** the count of fingers was read after the lifted one was taken out (never 2).
+- **An ultra-wide lens (zoom 0.5×) put the slider below its range:** the camera's own zoom is used from 1× up.
+- **On a PC the controls were under the picture,** below the window's edge: on a wide screen they stand beside it; on a phone "Full screen"
+  broke over two lines in the bar (words only there now), and the words on how to use it pushed the picture down (they give way while it runs).
+- **The suite's own slips** (fixed in the suite, the tab right): the browser writes a transform with six digits; "imgproc" matched the JavaScript
+  chunk's name, not only the WebAssembly; an arrow key went to the Save button the click had left the focus on; the screen was sampled with the
+  picture scrolled out of view; a hidden control has no role to be found by.
+- **css-vars:** the view's shape and the contrast are custom properties set by the page; their defaults are declared in the stylesheet now.

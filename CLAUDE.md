@@ -88,7 +88,8 @@ that affects it.
 >    textcore.wasm; the reading Tesseract, already on the site): **668.5 MB**; with Is This Screenshot Real? (0.2 MB — jpegcoef.wasm 125 KB,
 >    imgproc.wasm 12 KB more, the tab and its worker 55 KB; ExifTool and Tesseract already on the site): **668.7 MB**; with Scam & QR Check and
 >    Clean Link (1.9 MB — devcore-links.wasm 1.9 MB with the Public Suffix List, Unicode's confusables and ClearURLs' rules inside; the two tabs
->    25 KB with their styles; zxing-cpp already on the site): **670.7 MB**.
+>    25 KB with their styles; zxing-cpp already on the site): **670.7 MB**; with the Magnifier (14 KB — its looks for a picture
+>    saved a few hundred bytes of imgproc.wasm): **670.7 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -392,7 +393,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **207 tabs in 11 categories — 139 PC + mobile, 65 PC only, 3 Mobile only** (regenerate with
+Current total: **208 tabs in 11 categories — 140 PC + mobile, 65 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -563,7 +564,8 @@ Glob Tester. Left out: API client (CORS/CSP), DNS/WHOIS/ping/port scan (need net
 "Visiting Card → Contact") · `zip` Create Zip · `unzip` Extract Archive
 
 **Everyday** (all both): `deadlines` Paper Deadlines → Calendar (**BUILT** 28 Nov 2026, potentials #77 — §3 "Paper Deadlines → Calendar") ·
-`worldclock` World Clock (**BUILT** 28 Nov 2026, potentials #73 — §3 "World Clock") · `stopwatch` · `countdown` · `pomodoro` · `interval` · `dice` · `coin` · `rng` ·
+`worldclock` World Clock (**BUILT** 28 Nov 2026, potentials #73 — §3 "World Clock") · `magnifier` Magnifier (**BUILT** 29 Nov 2026, potentials #100 —
+§3 "Magnifier") · `stopwatch` · `countdown` · `pomodoro` · `interval` · `dice` · `coin` · `rng` ·
 `picker` · `teams`
 
 **Device** (all both): `webcam` · `mic` · `speaker` · `keyboard` · `pixels` · `touch` · `screen` · `level` ·
@@ -3032,6 +3034,40 @@ Sydney, Hong Kong, Singapore … use the common code from time converter".
   357 zones (389) to the second, as zoneinfo over tzdata 2026e gives it (the unit suite runs on Node's Intl; the e2e suite on Chromium's:
   New York, London, Sydney, Lord Howe's half hour).
 
+### Magnifier — BUILT (potentials #100; owner, 21 Nov 2026; built 29 Nov 2026 — the first of group 3 of the suggested order)
+(`magnifier` in `src/tools/magnifier.ts` + `.css`, the looks for a picture saved imgproc.wasm's `p_look`; unit `tests/unit/imgproc.test.mjs` (the
+looks held to the CSS filters' formulas), e2e `tests/e2e/magnifier.e2e.mjs` 69.) The owner's words (potentials #100): "the phone's back camera (or a
+PC's webcam) as a magnifying glass — zoom (the camera's own where the browser gives it), freeze the frame and move around it, high contrast,
+inverted and yellow-on-black, the torch — medicine labels, bills, small print".
+- **The camera:** Start asks for the back camera on phones, the webcam on PCs (a second webcam: Switch camera), up to 4K, its continuous focus
+  where it has one — by its own getUserMedia, not the shared live camera (`livecam.ts` takes photos; a magnifier needs the camera's zoom and
+  light on a running view). The screen is kept on while it runs (`screenOn`); refusals in words (`cameraError`); a camera that stops is said; one
+  that answers after the tab was left is closed at once.
+- **Zoom:** the camera's own zoom first (`applyConstraints({ advanced: [{ zoom }] })` where `getCapabilities()` offers it — Chrome on Android;
+  from 1× up, an ultra-wide's 0.5× not used), digital beyond it (the picture scaled, up to 8× more, 40× in all); a webcam without its own zoom
+  1 – 8×. Pinch, drag, Ctrl + the wheel (the wheel alone in full screen), the slider (logarithmic), − and +, the keys (+, −, the arrows, 0, F,
+  L); the zoom in a badge ("2.5×"); the view held at the picture's edges.
+- **The view takes the camera's shape exactly** (`--ar` / `--arn` from the frame; a phone turned gives the other shape): what is shown is the
+  frame round the point chosen at the zoom, and Save gives exactly that.
+- **Freeze / Live:** the frame kept in a canvas, zoomed and moved round; Live goes back to the camera.
+- **Looks for reading:** Normal, High contrast (grey, the contrast raised round the middle), White on black, Yellow on black, Black on yellow; the
+  contrast 1 – 4× (2× at first). On the screen by the browser's own filters (`grayscale(1) contrast(k) invert(1)`, a yellow layer multiplied); in
+  a picture saved by imgproc.wasm's `p_look` — the same arithmetic (Rec. 709's grey, a table of 256). The look is kept while the page is open.
+- **The light:** the camera's torch (`advanced: [{ torch }]`) where it has one (Chrome on Android); else, on a phone, a line says to use a lamp or
+  the torch of the phone's quick settings.
+- **Full screen:** the picture fills the screen (the Fullscreen API; an overlay where a page has none — iPhones) with a bar of its own: Freeze /
+  Live and "Leave full screen" (Esc on a PC).
+- **Save picture:** what is in view at the camera's own pixels (a 1280 × 720 webcam at 2× → 640 × 360), in the look shown, JPEG 92,
+  `magnifier-YYYYMMDD-HHMMSS.jpg`; PCs download it; phones share it in the tap (to Photos), and where the browser used the tap up while the
+  picture was made (Safari), "Share the picture" is a tap of its own.
+- **The layout:** a wide screen (1,000 px and more): the controls beside the picture, all in sight; a phone: the zoom under the picture, Freeze,
+  Light and Full screen in the bar at the foot (words only, three in a row); the words on how to use it give way to the picture while it runs.
+- **Nothing at open:** the camera with Start, imgproc.wasm with the first picture saved in a look; leaving the tab closes the camera and lets the
+  screen go. Nothing is stored or sent.
+- **Measured** (e2e, a stand-in camera showing a known picture): the saved picture's size and its blocks where the view shows them, at 2× in the
+  middle and moved; each look's pixels in the file and on the screen alike (within a few levels); the camera's own zoom to its 5× and digital
+  beyond (10× = 5 × 2); a pinch from 80 to 160 px apart → 2×; the light on and off; Freeze keeping the frame while the camera's picture changes.
+
 ### Everyday timers and randomness — as built after the Nov 2026 bug hunt
 (`src/tools/everyday.ts`; e2e `stopwatch` 21, `countdown` 44, `pomodoro` 37, `interval` 23, `dice` 21, `coin` 18, `rng` 37,
 `picker` 18, `teams` 18; docs/BUGHUNT.md tabs 157 – 165, docs/WASM-AUDIT.md 154 – 155.)
@@ -4986,7 +5022,7 @@ stay **public** (the source of the deployed site is then available to every user
 | **libsodium.js** — `libsodium-wrappers-sumo` 0.8.4 (libsodium **1.0.22**; the sumo build: the standard one has no Argon2) | C | the libsodium project (official WebAssembly build, embedded in the module) — binding `src/wasm/libsodium.ts`, format `src/lib/usodium.ts`, in `src/workers/crypto.worker.ts` | sodium, sharelink: Argon2id + XChaCha20-Poly1305 secretstream (`docs/WASM-AUDIT.md`, tab 101); password, passphrase, dice, coin: randombytes_uniform (tabs 104, 105, 155) |
 | imgproc (adjustments, resize, OpenCV's area resize (`p_resize_area`, equal to cv2's INTER_AREA), lossless orient/crop, filters, matting, warp + homography, doc enhance, the page in a photo (`p_page_quad`) and whether an outline is a page's (`p_quad_steps`: the step across each edge; `p_quad_text`: the letters it leaves outside), an outline fitted to the photo's edges (`p_refine_quad`), strips of the desk along a straightened page painted (`p_clear_border`), which way up the text stands and how its lines slant (`p_text_turns`: the letters; `p_text_lines`: projection profiles), where the text is (`p_ink_window`), a watermark's broad strokes taken out (`p_clear_wash`), the views of a scrolling
 screenshot placed against each other (`p_scroll_sig`, `p_scroll_match`: rows that stay put, the shift by the overlap's
-difference over its detail, the overlap's pixels), **a mosaic that leaves nothing to match against** (`p_mosaic_rect`: the Screenshot Annotator's Pixelate — the grid at a random place, slivers at the edges joined to their neighbours, each block's colour moved by up to ±20), ruled lines and list marks cleared and the columns counted (`p_clear_marks`); **book pages flattened** (`flatten.c`: `p_book_fit`, `p_book_render`, `p_book_locate` — page-dewarp's method, Levenberg–Marquardt, the gutter, the margins); **where a region of a PDF page may be cut for a Kindle's screen** (`kindle.c`: `p_blank_rows` — rows with no ink outside the letters' bodies, figures and formulas; `p_next_cut` — the lowest paragraph gap past 65 % of the room, else the lowest gap); PaddleOCR's steps around its networks, as RapidOCR takes them in OpenCV's arithmetic (`p_resize_linear` / `p_net_planes`: cv2.resize INTER_LINEAR in its own fixed point; `p_db_boxes`: DBPostProcess, its box score over cv2.fillPoly's exact pixels; `p_crop_quad`: get_rotate_crop_image; `p_ctc`: CTC's greedy reading); **flat colours, masks, black and white and ink lines for Image to SVG and the Clipart Maker** (`flat.c`: `p_clip_flat` — greedy k-means++ in CIE Lab, a mode filter, specks taken in, each colour the mean of its own pixels; `p_clip_mask`, `p_clip_lines` — Winnemöller's DoG inside the subject, not at its edge; `p_bw` — a threshold or Otsu's; `p_u2_planes` / `p_u2_mask` — U²-Net's input and output as rembg makes them); AnimeGAN v2's input and output as its own code makes them (`p_anime_in` / `p_anime_out`, the Cartoonizer's anime looks); the busiest part of a picture for a crop (`p_busy_window`: gradient energy on a 240-px copy, an integral image, a slight pull to the middle — the Wallpapers); **screenshots placed against each other** (`stitch.c`: `p_st_rows` — each row's bands, detail and mean, a soft copy's bands over three rows; `p_st_pair` — votes for the shift, Kadane's best stretch of matching rows, bands that stay put left out, a quarter of a row; `p_st_seam` — where their pixels agree; `p_st_same` — the bars); **a picture looked at for signs of editing** (`forensic.c`: `p_jpeg_ghost` / `p_jpeg_grid` — Farid's JPEG ghosts in a picture's pixels, each block's error at every quality and how close it sits to each quality's grid; `p_ela` — error levels as a picture; `p_copy_move` — Fridrich's search for copied areas; `p_cell_diff` — a preview against the picture; `p_block_clip` — the blocks a decoder clipped)) | C (own code) | **us** (`wasm/imgproc`) | image tools, scanner, passport, cartoon, ocr and photodict (pages found, set upright and level, rules and list marks cleared — to-do #18; the second reader's pixel work), bookflat, wallpapers, nasa, stitch, annotate (the mosaic), finder (a picture made ready: turned light, cleaned up, a screenshot told from a photo), realcheck (a PNG's ghosts, error levels, copied areas, the preview compared) |
+difference over its detail, the overlap's pixels), **a mosaic that leaves nothing to match against** (`p_mosaic_rect`: the Screenshot Annotator's Pixelate — the grid at a random place, slivers at the edges joined to their neighbours, each block's colour moved by up to ±20), ruled lines and list marks cleared and the columns counted (`p_clear_marks`); **book pages flattened** (`flatten.c`: `p_book_fit`, `p_book_render`, `p_book_locate` — page-dewarp's method, Levenberg–Marquardt, the gutter, the margins); **where a region of a PDF page may be cut for a Kindle's screen** (`kindle.c`: `p_blank_rows` — rows with no ink outside the letters' bodies, figures and formulas; `p_next_cut` — the lowest paragraph gap past 65 % of the room, else the lowest gap); PaddleOCR's steps around its networks, as RapidOCR takes them in OpenCV's arithmetic (`p_resize_linear` / `p_net_planes`: cv2.resize INTER_LINEAR in its own fixed point; `p_db_boxes`: DBPostProcess, its box score over cv2.fillPoly's exact pixels; `p_crop_quad`: get_rotate_crop_image; `p_ctc`: CTC's greedy reading); **flat colours, masks, black and white and ink lines for Image to SVG and the Clipart Maker** (`flat.c`: `p_clip_flat` — greedy k-means++ in CIE Lab, a mode filter, specks taken in, each colour the mean of its own pixels; `p_clip_mask`, `p_clip_lines` — Winnemöller's DoG inside the subject, not at its edge; `p_bw` — a threshold or Otsu's; `p_u2_planes` / `p_u2_mask` — U²-Net's input and output as rembg makes them); AnimeGAN v2's input and output as its own code makes them (`p_anime_in` / `p_anime_out`, the Cartoonizer's anime looks); the busiest part of a picture for a crop (`p_busy_window`: gradient energy on a 240-px copy, an integral image, a slight pull to the middle — the Wallpapers); **screenshots placed against each other** (`stitch.c`: `p_st_rows` — each row's bands, detail and mean, a soft copy's bands over three rows; `p_st_pair` — votes for the shift, Kadane's best stretch of matching rows, bands that stay put left out, a quarter of a row; `p_st_seam` — where their pixels agree; `p_st_same` — the bars); ****the Magnifier's looks for a picture saved** (`p_look`: Rec. 709's grey, the contrast round the middle, inverted, yellow — the arithmetic of the CSS filters it shows); **a picture looked at for signs of editing** (`forensic.c`: `p_jpeg_ghost` / `p_jpeg_grid` — Farid's JPEG ghosts in a picture's pixels, each block's error at every quality and how close it sits to each quality's grid; `p_ela` — error levels as a picture; `p_copy_move` — Fridrich's search for copied areas; `p_cell_diff` — a preview against the picture; `p_block_clip` — the blocks a decoder clipped)) | C (own code) | **us** (`wasm/imgproc`) | image tools, scanner, passport, cartoon, ocr and photodict (pages found, set upright and level, rules and list marks cleared — to-do #18; the second reader's pixel work), bookflat, wallpapers, nasa, stitch, annotate (the mosaic), finder (a picture made ready: turned light, cleaned up, a screenshot told from a photo), realcheck (a PNG's ghosts, error levels, copied areas, the preview compared), magnifier (the looks of a picture saved) |
 | jpegcoef: **libjpeg-turbo 3.1.3**'s decoder as far as the stored DCT coefficients (`jpeg_read_coefficients`: baseline, progressive, arithmetic-coded; no pixel decoded) + our C (`glue.c`): the quantization tables and sampling, each block's error at every quality from the stored coefficients (exact, where decoded pixels are rounded and clipped), how close they sit to each quality's grid, and the reading of both (`jc_analyse`: an earlier save, its quality, the areas not saved like the rest) | C | **us** (`wasm/jpegcoef`, 125 KB; no WebAssembly build gives a JPEG's coefficients — jSquash's MozJPEG and every browser decoder give pixels: `docs/WASM-AUDIT.md`, tab 211) | realcheck |
 | metacore (EXIF → JSON, lossless metadata strip JPEG/PNG/WebP, JPEG DPI, image sniffing) | C (own code) | **us** (`wasm/metacore`) | exif, image loading, passport/formphoto DPI |
 | BusyBox 1.38.0 (130 applets) + compat shims | C | **us** (`wasm/busybox`) | terminal, bc console |
@@ -5130,6 +5166,9 @@ Nov 2026 (Paper Deadlines → Calendar, potentials #77): `src/lib/deadlines.ts` 
 paper's lines made into sentences, dates counted on with the browser's Date in UTC, the iCalendar file written as text: string glue
 around the readers' output (`docs/WASM-AUDIT.md`, tab 194).
 Nov 2026 (the Settings page, to-do #39): `src/settings.ts`, `src/lib/settingsfile.ts` — values checked by a comparison or two, the browser's JSON, localStorage, IndexedDB and File System Access: nothing for an engine to do (`docs/WASM-AUDIT.md`, 201).
+Nov 2026 (Magnifier, potentials #100): `src/tools/magnifier.ts` — where the picture stands (a scale and a shift a frame, the camera's zoom
+asked for), the pointers and keys; the looks on the screen are the browser's CSS filters (compiled C++), on a picture saved imgproc.wasm's
+`p_look` (`docs/WASM-AUDIT.md`, tab 214).
 Nov 2026 (Scam & QR Check and Clean Link, potentials #83, #101): `src/lib/links.ts` — the engine's answers typed, a text with each link replaced by its
 clean form (spans in UTF-16 units), an amount as India writes it, the examples; the pages mark the message by those spans. Every check is
 devcore-links.wasm's (`docs/WASM-AUDIT.md`, tabs 212, 213).

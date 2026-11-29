@@ -93,8 +93,10 @@ as ClearURLs' own code cleans them — `tests/lib/clearurls-ref.mjs`; the PSL as
 ICU make them; 42 links, 20 messages); e2e `scamcheck` 42 (QR pictures by `scripts/make-scam-qr.py`), `cleanlink` 35; the site 670.7 MB.
 **Group 2 is done.** **To-do #41 (World Radio's lock-screen card after Next) — DONE 28 Nov 2026** (two `<audio>` decks; e2e worldradio 90,
 settings 96). todo.md has no open item left.
-**Next:** group 3, the camera round 2 — 100 Magnifier, 80 Measure from a Photo, 98 Old Photo Album Scanner, 103 Handwriting Analysis,
-92 Social Media Sizer (docs/potentials.md, "Suggested order").
+**Group 3, the camera round 2 (docs/potentials.md, "Suggested order"): #100 Magnifier — DONE 29 Nov 2026** (`magnifier`, Everyday, PC + mobile:
+the camera's own zoom and light where the browser gives them, digital zoom beyond, Freeze, looks for reading drawn by the browser's filters and,
+in a picture saved, by imgproc's new `p_look`; CLAUDE.md §3 "Magnifier"; unit `imgproc` 104, e2e `magnifier` 69 + the sweeps; 14 KB, the site
+670.7 MB). **Next:** 80 Measure from a Photo, then 98 Old Photo Album Scanner, 103 Handwriting Analysis, 92 Social Media Sizer.
 **▶▶ 27 Nov 2026 — DONE: the owner's "Go ahead with all items in todo" (to-do #33 – #36), each committed and pushed:**
 **#36** (the start page's note of the other device's apps), **#34** (Watermark: the first page of a document with or without
 the mark), **#33** (Cartoonizer: how cartoony, in grades), **#35** (Text Diff: Side by side, the lines of a change paired by the
