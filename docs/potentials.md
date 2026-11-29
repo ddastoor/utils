@@ -540,11 +540,72 @@ religions?" How they would work:
 
 In all, about 5 MB if every one were built (the texts the most, each fetched only when opened); one data API (#227), asked for first.
 
+## Round 16 — location, mobile only (owner, 29 Nov 2026)
+Owner, 29 Nov 2026: "any more cool ideas to add to potentials.md for mobile only involving location services?" Only new ones: round 11's
+location apps (#159 – #172 — the train stop alarm, a field's area, the fare meter, the speedometer, back to a spot, the Qibla, solar panels,
+the sun's path, the ISS, earthquakes, air quality, "Where am I?", nearby places, lightning), #24 Sky Map, #31 DIGIPIN & Plus Codes, #213 and
+#227 are not repeated. As in round 11:
+- **Mobile only** (`platform: 'mobile'`); **code** only from this site, **data** (the hosts named) from their servers while the app runs, each
+  host approved when the app is picked. **The phone says when it cannot:** no location given, or only an approximate one (Android's "approximate
+  location", an iPhone with "Precise" off — a circle kilometres wide) — the app's first page says so, and where to switch precise location on.
+- **On screen only:** a web page gets no location with the screen off or another app in front — the apps that watch keep the screen on (and say
+  to plug the phone in on a long trip). **Opened while online:** the site has no offline install (the owner's rule), but once a page is open the
+  GPS needs no signal — on a trek, on a train, on a plane in airplane mode.
+- **No map** (maps were left out in Nov 2026): directions are arrows and distances, a route is a line drawn on its own, a track is a GPX file for
+  any map app; OpenStreetMap's data taken at build time is credited (ODbL).
+
+**On the move**
+| # | New tab | Engine | Platform | Status |
+|---|---|---|---|---|
+| 229 | **Walk, Run & Ride Tracker**: a walk, run, ride or trek recorded while the screen is on — distance, pace, each kilometre's split said aloud, time moving, the climb, the route drawn; **Follow it back** (the way you came, by an arrow); a GPX loaded to follow, or to race as a ghost runner; saved as GPX, KML or CSV, and a day's trips as Excel for a travel claim | Geolocation; our C (a Kalman filter that smooths the fixes), geo.wasm and sheet.wasm (on the site) · ≈ 0 MB | mobile | waiting |
+| 230 | **Window Seat**: on a train, a bus or a plane — the towns, rivers, hills and landmarks you pass, by the side they are on ("Nashik, 12 km to your left"), your speed and height, the next big town and the time to it; GPS works by a window in airplane mode on most phones (open the page before boarding) | Geolocation; OpenStreetMap's towns, rivers, peaks and lakes of India and the world's big cities, taken at build time (ODbL), and the World Clock's 2,149 cities (on the site) · ≈ 3 – 6 MB (est.) | mobile | waiting |
+| 231 | **Route Watch** (is the cab going the right way?): the destination chosen → the shortest road route → a warning when the ride leaves it or the distance left stops falling; the ride and the route saved as GPX for a complaint — for night rides and new cities | Geolocation; OSRM's public routing server (data; meant for light use — its policy to check) · ≈ 0 MB | mobile | waiting |
+| 232 | **Dashcam with GPS**: the phone on the dashboard films the road with the time, speed and place stamped on the picture, keeping the last few minutes in memory; Save keeps the clip with its track (GPX, and the speed as SRT subtitles) — for an accident or a dispute | the live camera, MediaRecorder / WebCodecs and mediabunny (on the site) · ≈ 0 MB | mobile (the screen on, the phone plugged in) | waiting |
+
+**Around you**
+| # | New tab | Engine | Platform | Status |
+|---|---|---|---|---|
+| 233 | **Wikipedia Around Me**: the Wikipedia articles about places near you — a fort, a temple, a stepwell, a station, an old bungalow — nearest first, with an arrow and the distance; a tap reads the summary; **Walk mode** reads the next one aloud as you come near it — a heritage walk through Old Delhi, Hampi, Fort Kochi or Varanasi's ghats | Wikipedia's GeoSearch (en.wikipedia.org — a host approved already), the voices (on the site) · ≈ 0 MB | mobile | waiting |
+| 234 | **Nature Around Me**: the plants, birds, butterflies and animals people have photographed near you, with their names and the months they are seen — what is in flower now; a nature walk's checklist for children | iNaturalist's open API (data; only photos under Creative Commons licences, each credited; whether its picture host answers a page — CORS — to check) · ≈ 0 MB | mobile | waiting |
+| 235 | **Planes Overhead (AR)**: point the phone at a plane → its flight number and airline, its type, height and speed, and where it flies from and to where the network knows the route; without the camera, a list of the planes above you | the planes' own ADS-B broadcasts as an open network collects them — adsb.lol or the OpenSky Network (data, anonymous; CORS to check); the camera and the compass · ≈ 0 MB | mobile | waiting |
+| 236 | **Peak Finder**: point the phone at a range → each peak named with its height and distance on the skyline — Kanchenjunga from Darjeeling, Nanda Devi from Kausani, the Dhauladhar from McLeod Ganj | our C draws the skyline from open elevation tiles (AWS's Terrain Tiles — data, about 10 MB a view, est.), the earth's curve and the air's bending allowed for; the peaks from OpenStreetMap at build time · ≈ 1 MB (est.) | mobile | waiting |
+| 237 | **Talking Surroundings** (for blind people): turn and listen — which way you face, the road you are on, the next crossing, the bus stop, the shops and gates ahead and how far, read aloud as you turn (BlindSquare's idea) | OpenStreetMap's Overpass (data — the host of #171 and #227), the compass, the voices (on the site) · ≈ 0 MB | mobile | waiting |
+
+**Pointing the way**
+| # | New tab | Engine | Platform | Status |
+|---|---|---|---|---|
+| 238 | **Point to Any Place & Find Each Other**: an arrow along the great circle to any city, coordinates, a DIGIPIN or Plus Code (#31), the place a photo was taken (its EXIF), or a friend's "I am here" link — which way is home, Kashi, Amritsar or Bodh Gaya; at the Kumbh, a stadium or a beach, each phone sends the other its link and follows it (the place in the link's # part, which no server sees; sent again as you move — a page cannot share live without a server, and there is none); the halfway point of two links | geo.wasm, the compass, ExifTool (on the site) · ≈ 0 MB | mobile | waiting |
+| 239 | **GPS Treasure Hunt**: walk round marking spots, each with a clue → one link or QR code holds the hunt, encrypted so the players cannot peek; their phones say warmer or colder, show an arrow near the end, and open each clue only within 10 m of its spot — no server, no account, nothing hidden in the garden (#142 hides QR cards) | geo.wasm, libsodium.js and zxing-wasm (on the site; the Encrypted Share Link's way) · ≈ 0 MB | mobile | waiting |
+| 240 | **Compass Darts** (a game): "Point to Tokyo!" — turn, aim, tap → how many degrees off, and how far it is; rounds of cities, countries and wonders — the earth's shape surprises (from Mumbai, New York lies to the north-north-west, not the west) | geo.wasm, the compass, the World Clock's cities (on the site) · ≈ 0 MB | mobile | waiting |
+
+**Records with the place**
+| # | New tab | Engine | Platform | Status |
+|---|---|---|---|---|
+| 241 | **Geotag Photo Camera**: photos with the place, date, time, direction and height stamped on them and written into their EXIF — as India's "GPS map camera" apps do for site inspections, scheme verification, insurance claims and deliveries; a day's photos → one PDF report (each photo with its stamp, a table of the places, the points as KML); the address where Nominatim is approved, else the coordinates, a DIGIPIN and a Plus Code — not an official geotag where a scheme asks for its own app (said) | the live camera, ExifTool (writes the GPS tags) and MuPDF (on the site); OpenStreetMap's Nominatim for the address (data, the host of #170) · ≈ 0 MB | mobile | waiting |
+| 242 | **Waypoint Logger**: mark points — a borewell, boundary stones, the trees of a plantation drive, electric poles, a field's corners — each averaged over a minute for a better position, with its likely error, a name, a note and a photo → CSV, Excel, KML or GPX | Geolocation, geo.wasm and sheet.wasm (on the site) · ≈ 0 MB | mobile | waiting |
+
+**Height, north and the sun**
+| # | New tab | Engine | Platform | Status |
+|---|---|---|---|---|
+| 243 | **Altitude & Trek Helper**: your height above sea level (a phone that gives the height above the WGS-84 ellipsoid is corrected by the geoid — in India the two differ by up to about 100 m), the day's climb, water's boiling point there (why dal and rice take longer), the air's oxygen as a share of sea level's, and the Wilderness Medical Society's rule above 3,000 m (sleep no more than 500 m higher a night, a rest day every 3 – 4 days) with the signs of altitude sickness — for Ladakh, Spiti, Kedarnath, Everest Base Camp; an aid, not medical advice | Geolocation; the EGM96 geoid grid (15′, 2.1 MB, public domain, as GeographicLib ships it) read by our C · ≈ 2 MB | mobile | waiting |
+| 244 | **True North** (an upgrade of the Compass, and of every app here that points): the magnetic declination where you are, so the needle shows true north — a degree or two across India, about 13° west in New York, 15° east in Seattle; a phone case's magnet or a car's steel turns it more (said, with how to calibrate) | the World Magnetic Model 2025 (NOAA and the British Geological Survey, public domain), its spherical harmonics in our C · ≈ 0 MB | mobile | waiting |
+| 245 | **Solar Time & Sundial Maker**: the sun's own time where you stand — India's clocks keep the time of 82.5° E, so the sun is highest at about 12:40 in Mumbai and 11:25 in Guwahati (on average over the year) — the equation of time through the year, and a sundial for your latitude to print and set up (its gnomon at your latitude, pointed at true north): a school project | mathcore's sun, #244's declination, MuPDF (on the site) · ≈ 0 MB | mobile | waiting |
+| 246 | **Location Test** (Device): how good the phone's location is right now — the accuracy as it settles, the fixes as dots round their centre, the time to the first fix, precise or only approximate (and where to switch precise on), the speed, heading and height as reported — when a cab app puts you on the wrong street | Geolocation · ≈ 0 MB | mobile | waiting |
+
+**Upgrades to ideas already here:** #159 Train Stop Alarm could take the metro and bus stops of OpenStreetMap too; #162 the Speedometer the
+road's speed limit where OpenStreetMap has it; #152 Height Meter a height by its shadow (the sun's height where you are).
+
+**Claude's favourites of this round:** 230 Window Seat, 233 Wikipedia Around Me, 241 Geotag Photo Camera, 229 Tracker, 236 Peak Finder,
+239 GPS Treasure Hunt.
+
+In all, about 6 – 10 MB if every one were built (Window Seat's places and the geoid the most); the data hosts — OSRM, iNaturalist, an ADS-B
+network, the terrain tiles, Overpass and Nominatim — asked for first.
+
 ## Notes
 - **Cheapest wins:** the "reuse engines" tabs still waiting (17, 18), Duplicate Photo Finder, WireGuard Config.
 - **Heavy ones:** Pandoc, Demucs, the upscaler models, LaTeX and Sky Map download only when their tab is used.
 - **JavaScript-only (tier 4, reason recorded if accepted):** Excalidraw and CircuitJS1 have no compiled equivalent.
-- **Data API:** #29, #52, #53, round 11's 167 – 171 and 178, #187 and #227 contact another host, each only after the owner approves it
+- **Data API:** #29, #52, #53, round 11's 167 – 171 and 178, #187, #227 and round 16's 231, 234 – 237 and 241 contact another host, each only after the owner approves it
   (CLAUDE.md §3a "Approved data APIs").
 - **Round 7 favourites (Claude's pick when suggesting them):** 76 Screenshot Finder, 77 Paper Deadlines, 78 Bill Splitter
   by Photo, 83 Scam & QR Check, 85 Lecture Video → Slides.
