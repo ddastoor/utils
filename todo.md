@@ -95,8 +95,9 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
   burst of changes, downloaded — or, on a PC with Chrome or Edge, written into a folder chosen once (a normal window only: Chromium closes
   itself when a private window reads a remembered folder back — kept for the visit there); a switch turns the files off; **Export
   settings now**; **Import settings…** puts back the sections a file holds and names what it left out. `src/settings.ts`,
-  `src/settingspage.ts`, `src/lib/settingsfile.ts`; unit `settings` 32, e2e `settings` 96. **Still to come:** the World Radio section
-  (its favourite stations — with World Radio, `docs/potentials.md` #116) and the EPUB Reader's remembered books (#40).
+  `src/settingspage.ts`, `src/lib/settingsfile.ts`; unit `settings` 32, e2e `settings` 96. **Added since, 28 Nov 2026:** the World Radio
+  section (its favourite stations, "Keep playing in other apps", the volume — with World Radio, potentials #116) and the EPUB Reader's
+  remembered books and reading voice (#40).
 - **37. OCR and Photo Dictionary: an image from the clipboard** (owner, 27 Nov 2026: "Make both ocr app and photo dictionary app
   take images, as input, from the clipboard", then "Make a paste button for ocr and photo dictionary apps on the pc too") —
   done 27 Nov 2026: a **"Paste image"** button beside "Use webcam" / "Use camera" in both tabs, on PCs and phones. It reads
