@@ -46,6 +46,21 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
       figure, a table, a display equation) — on arvix1 and the test PDFs.
     - **Not taken:** a LaTeX round trip — a PDF holds no LaTeX, only glyphs at places; getting it back needs a large neural
       model that guesses (and can make up or repeat text): content would be lost, not kept.
+    - **The owner's go and his rule (29 Nov 2026, later — standing for the tab):** "do what you have to do to fix the broken
+      inline math … it's a normal standard EPUB that has to read properly with reflow text on a Kindle device or any other Kobo
+      device … my 100% requirement is that the integrity of the inline expressions should not SUFFER, but the reflow text
+      around it should be normal text that can be reflowed"; then: "the reader reading the converted technical document on his
+      Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of the
+      content matter. This is very, very important. and actually not just the inline math, but the content integrity of the
+      entire PDF should be maintained. The whole point is it should be reflowable text … The page splitting is very good.
+      Keep that. Don't remove that." The approach told to him (he asked "case by case?"): **case by case** — (1) text in the
+      sentence where it is exact (letters, Greek, digits, operators, brackets, primes, one level of sub- / superscript,
+      standard accents; every glyph the PDF draws checked off, else (2)); (2) a sharp picture of exactly that expression inside
+      the line, sized in em, its text as the picture's alt, when text cannot carry it but it is about a line high (a glyph
+      without Unicode, a vector arrow, nested or stacked scripts); (3) a picture on a line of its own with the sentence going
+      on after it only when it is too tall (an inline fraction, a sum with limits, a matrix); display equations and the page
+      splitting as they are; never a word of the sentence inside a picture; a check of every page against the PDF's words.
+    - **Status: IN PROGRESS** (started 29 Nov 2026; `docs/RESUME.md` has the diagnosis and the next steps).
 
 ## Done
 - **41. World Radio on a phone: the lock screen's card goes away after Next** (owner, 28 Nov 2026: "in the mobile version of the

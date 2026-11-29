@@ -5,6 +5,16 @@ session knows everything that was only said in chat. CLAUDE.md = rules and spec,
 this file = the owner's latest wishes, how the tests are written, and the traps already found. Keep it current.
 
 ## 1. The owner (from chat)
+- **PDF → EPUB: the whole PDF's content intact, reflowable (owner, 29 Nov 2026 — to-do #42, IN PROGRESS):** "the reader
+  reading the converted technical document on his Kindle or Kobo should understand 100% what the document means. Technically,
+  there should be a 100% integrity of the content matter. This is very, very important. and actually not just the inline math,
+  but the content integrity of the entire PDF should be maintained. The whole point is it should be reflowable text … The page
+  splitting is very good. Keep that. Don't remove that." Inline expressions case by case (text where exact, else a picture of
+  exactly the expression in the line, or on its own line when too tall — never a word of the sentence in a picture);
+  references [n] as clickable footnotes. The test pair arvix1.pdf / .epub was uploaded in chat — ask for it again in a new
+  session. Status and next steps: docs/RESUME.md, the hand-off block at the top.
+- **Usage limit (owner, 29 Nov 2026):** "My weekly usage limit is fast approaching … Start making sync points and handoff
+  points so I can pick up when the window opens." — push after every step; RESUME.md's top block says what is half-done.
 - **Code from the site, data from anywhere (owner, 28 Nov 2026):** "should not depend on external libraries at runtime"
   means no JavaScript / Node libraries through CDN links or any other site as the page loads — supporting code is built
   in and hosted on the site; but while an app runs it may fetch *data* (a wallpaper API, a world radio's station streams).
@@ -355,6 +365,24 @@ wheels): delete a model's folder after its run; `uv cache clean <package>` frees
 environments in `~/.cache/uv/archive-v0` (folders with a `pyvenv.cfg`) hold hard links to them.
 
 ## 7. Limits (usage / session time)
+- **Tracing the PDF → EPUB engine (to-do #42):** a scratch unit file (not committed — it needs a PDF the repository does not
+  have) prints a page's lines as `readPage` makes them and the items `pdfToEpub` lays out (`globalThis.__epubDebug`):
+  save as `tests/unit/zzepub.test.mjs`, run `PDF=/path/a.pdf PAGE=2 Y0=340 Y1=380 ITEMS=1 UNIT_VERBOSE=1 node tests/unit.mjs zzepub`,
+  delete it before a commit:
+  ```js
+  import { readFileSync } from 'node:fs';
+  export default async (t, { load, wasm }) => {
+    const E = await load('/src/lib/pdf2epub.ts'), { bindTextcore } = await load('/src/wasm/textcore.ts'), { bindImgproc } = await load('/src/wasm/imgproc.ts');
+    const m = await import('mupdf'), tc = bindTextcore(await wasm('textcore')), ip = bindImgproc(await wasm('imgproc'));
+    const doc = m.Document.openDocument(readFileSync(process.env.PDF), 'application/pdf').asPDF();
+    const pi = +(process.env.PAGE || 1) - 1, y0 = +(process.env.Y0 || 0), y1 = +(process.env.Y1 || 2000), p = doc.loadPage(pi), [bx0, by0, bx1, by1] = p.getBounds();
+    for (const l of E.readPage(p, bx1 - bx0, by1 - by0).lines) if (l.y1 >= y0 && l.y0 <= y1) t.ok(true, `line y ${l.y0}–${l.y1} x ${l.x0}–${l.x1} ${JSON.stringify(l.runs)}`);
+    if (!process.env.ITEMS) return;
+    globalThis.__epubDebug = (n, items) => { for (const it of items) if (it.box.y1 >= y0 && it.box.y0 <= y1) t.ok(true, `item ${it.kind} pos ${it.pos} part ${it.part} ${JSON.stringify(it.box)} ${JSON.stringify(it.text)}`); };
+    const JPEG = readFileSync(new URL('../fixtures/images/coffee.jpg', import.meta.url));
+    await E.pdfToEpub(doc, { mode: 'reflow', width: 1236, grey: true, removeHeaders: true, labels: true, pages: [pi] }, undefined, { m, tc, ip, jpeg: async () => new Uint8Array(JPEG) });
+  };
+  ```
 - Commit + push at least every ~45 minutes, with RESUME.md saying exactly what is half-done.
 - If a usage limit is close, schedule a `send_later` to this session for just after the reset time.
 - **No scheduled check-ins exist** (creating them was blocked by the session's permission check on 16 Nov 2026). If a

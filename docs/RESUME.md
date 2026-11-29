@@ -15,6 +15,37 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
+## ▶▶▶▶▶▶ HAND-OFF — 29 Nov 2026 (the owner's weekly limit is near; read this first)
+**In progress: to-do #42 — PDF → EPUB keeps the whole PDF's content intact** (`todo.md` #42 has the owner's words and the
+approach he was told; CLAUDE.md §3 "PDF → EPUB", "The owner's integrity rule"). The test pair is the owner's upload
+**arvix1.pdf / arvix1.epub** (an arXiv paper, REVTeX two columns, 18 pages, 212 internal links): it lives only in this
+session (`/root/.claude/uploads/…/bfcc78e8-arvix1.pdf`, the scratchpad's `arvix-pdf/in.pdf`) — **a new session asks the owner to
+upload it again** (not committed: arXiv's licence).
+**What breaks, found on arvix1 page 2** (trace: the scratch harness in `docs/HANDOFF.md`, "Tracing the PDF → EPUB engine"):
+1. `readPage` (src/lib/pdf2epub.ts) splits ONE printed line into three "lines" when its glyphs stand at other heights —
+   "ion field. Since F_µν" | the CMEX wide tilde (U+FFFD; MuPDF's box for it 365–375, below the baseline: CMEX's metrics) | "F^µν is
+   odd under parity transforma-": `fits()` closes a line when a full-size span overlaps the line's text by less than 0.6 of its
+   height, and the CMEX glyph's box does not.
+2. The display-equation grouping in `pdfToEpub` takes the pic-only piece for a display equation (`inPara` needs letters) and its
+   `stacked` rule then swallows "ion field. Since F_µν" (≤ 30 characters, right beside it) into the equation's picture
+   (i0002.jpg in the owner's EPUB) — words of the sentence lost from the text.
+3. The superscript µν of F̃ is marked `sub` (the third piece's baseline comes from a span whose box is 12 pt tall).
+4. A combining mark MuPDF gives before its letter ("⃗x" — U+20D7 first), TeX's pieced arrows ("−→" = − and → overlapped),
+   a lone spacing accent at a piece's end ("and ˜" + "F" in the next piece: F̃), spaces inside `<i>`.
+**Next steps, in order:** (a) the integrity check first — a unit-suite library that reads a PDF's words (MuPDF, the text fonts'
+words, in reading order) and the EPUB's text + every picture's alt, and reports words lost, words inside pictures that are not a
+figure / table / display equation, and order; run it on arvix1 and the repository's test PDFs (tests/fixtures/pdf) and record the
+numbers before any change; (b) `readPage`: join the pieces of one printed line (same row by baseline, touching horizontally;
+maths-extension glyphs by their x, never by their box) before anything else; (c) the display grouping never takes a piece
+of a text line, nor a line with words of the text font; a picture-only piece inside a text row stays inline; (d) inline
+expressions case by case as told to the owner (text where every glyph is accounted for; else a picture of exactly the expression
+— letter, accent and scripts together — in the line, em-sized, alt = its text; taller than ~1.5 lines: its own line, the sentence
+after it); (e) references [n] → EPUB 3 noteref links to the bibliography (the PDF's own links first — `page.getLinks()`,
+`#nameddest=cite.…` —, else by number), entries with back links; (f) a generated test PDF (inline maths, accents, arrows, citations)
+for unit + e2e, epubcheck clean, docs (CLAUDE.md §3, BUGHUNT, WASM-AUDIT, todo Done), push. The page splitting stays as it is.
+**Paused: Handwriting Analysis (#103)** — see the block below ("29 Nov 2026 — new to-do #42"); then the Social Media Sizer (#92),
+then groups 4 – 7 of the suggested order.
+
 ## ▶ NOW — 26 Nov 2026, morning (read this first)
 **▶▶▶▶▶ 29 Nov 2026 — new to-do #42 (owner): PDF → EPUB keeps inline maths whole in the sentence and makes the
 references clickable** — written in todo.md with the owner's words, what goes wrong in arvix1.pdf and the plan; waiting

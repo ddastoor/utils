@@ -4522,6 +4522,14 @@ commands, not a leak; a new core loads from the browser's cache in a second or t
   also in Chrome on Windows (the Windows check, run 18: 196 / 196, read back by the native FFmpeg 9.1 there).
 
 ### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 94 + `xycut.test.mjs` 33, e2e `tests/e2e/epub.e2e.mjs` 52)
+**The owner's integrity rule (29 Nov 2026; standing — to-do #42, in progress):** "the reader reading the converted technical
+document on his Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of
+the content matter. This is very, very important. and actually not just the inline math, but the content integrity of the entire
+PDF should be maintained. The whole point is it should be reflowable text … The page splitting is very good. Keep that. Don't
+remove that." And of inline expressions: "the integrity of the inline expressions should not SUFFER, but the reflow text around it
+should be normal text that can be reflowed." → a standard EPUB of reflowing text for Kindle and Kobo; an inline expression is text
+where it is exact, else a picture of exactly that expression (in the line, or on its own line when too tall); never a word of the
+sentence inside a picture; every word of the PDF accounted for (the check of to-do #42); the page splitting kept as it is.
 **Owner's rule for the reading order (21 Nov 2026; standing):** "in the original PDF, whenever there are multiple columns
 or things which are not exactly top to bottom, then you should make it top to bottom in the EPUB and space it out
 correctly, and add your own little text and markers saying … this section of the original page is now the next section
