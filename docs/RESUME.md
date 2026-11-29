@@ -91,7 +91,13 @@ mark by a picture; a single word of the text font in a display ("Gamma(N, 1)") i
 stacked under a raised one stays with its letter (P^{−1/2}_{rx} broke its line in two); the bracket after a lowered mark is
 outside it; a maths letter alone sets its line's size (w_laser); a line with an equation's number is a display ((4) ran into its
 paragraph); a space round a fraction in a line; TeX's long arrow with 3mu of overlap is one arrow; spaces round relations inside
-one span. arvix1: 0 lost, 0 sentence words in pictures, **1 maths pair** off (p. 10 "L_p").
+one span. A mark of a mark is written inside it (e^{−βL_{path}}: "path" was raised with "−βL"). **arvix1: 0 words lost of 10,966, no
+sentence word in a formula picture, 0 of 804 maths pairs out of place** (`ARVIX=…/arvix1.pdf node tests/unit.mjs pdf2epub`: 126/126).
+**Next (to-do #42):** (1) references [n] → EPUB 3 noterefs to the bibliography (the PDF's own links first — `page.getLinks()`,
+`#nameddest=cite.…` —, else by number), entries with back links; the bibliography's entries one paragraph each ("J." / "Test. Phys."
+broke); (2) an in-line picture taller than ~1.5 lines on a line of its own, the sentence after it; alt text for in-line pictures;
+(3) the e2e suite (`epub`) on the maths paper; (4) docs: CLAUDE.md §3 PDF → EPUB, docs/BUGHUNT.md, todo.md Done; then tell the owner
+(and ask him to send arvix1 through the tab again).
 **The owner was told** (chat, 29 Nov): small pictures stay inside the line,
 em-sized (standard in a reflowable EPUB — Kindle, Kobo, Apple Books), tall ones on their own line with the sentence after; every
 picture on its own line is one setting away if he wants it.

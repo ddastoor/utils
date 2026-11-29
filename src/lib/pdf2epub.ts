@@ -54,7 +54,7 @@ type Box = { x0: number; y0: number; x1: number; y1: number };
 type Fig = Box;
 /** A piece of a line: text with its marks, or a piece the PDF gives no text for (a formula in a font without a Unicode
  *  map) — drawn as a small picture in the line. */
-type Run = { t: string; sup?: boolean; sub?: boolean; b?: boolean; i?: boolean; box?: Box } | { pic: Box; html?: string };
+type Run = { t: string; sup?: boolean; sub?: boolean; in?: 'sup' | 'sub'; b?: boolean; i?: boolean; box?: Box } | { pic: Box; html?: string };
 export type Line = Box & {
   size: number; bold: boolean; italic: boolean;
   /** the plain text (U+FFFC where a piece is drawn as a picture) */
@@ -129,7 +129,7 @@ const ACCENT_ONLY = /^[\s¨´`ˆ˜¯˘˙˚ˇ˝\u0300-\u036F\u20D0-\u20FF]+$/u;
 type SpanMeta = { name: string; size: number; bold: boolean; italic: boolean };
 type SpanCh = { c: string; x0: number; y0: number; x1: number; y1: number; oy: number };
 type Span = Box & { font: boolean; size: number; base: number; bold: boolean; italic: boolean; fam: string; math: boolean; text: string; n: number; bad: number; pic: boolean; script: 0 | 1 | -1;
-  meta: SpanMeta; chs: SpanCh[]; bar?: Box; open?: boolean; close?: boolean };
+  meta: SpanMeta; chs: SpanCh[]; bar?: Box; open?: boolean; close?: boolean; nest?: 1 | -1 };
 type Acc = { spans: Span[]; ms: number; base: number; cy0: number; cy1: number; x0: number; x1: number };
 
 /** The lines of a page. MuPDF's spans (each in one font) are joined into lines across its blocks — a block may end in
@@ -291,6 +291,13 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
       const prev = ss[k - 1];
       if (!off && s.size <= 0.75 * size && prev && !/^\s/.test(s.text) && s.x0 - prev.x1 < 0.15 * size && Math.abs(s.base - base) >= 0.05 * size) off = s.base - base;
       s.script = s.size <= 0.85 * size && off ? (off < 0 ? 1 : -1) : 0;
+      // a mark of a mark: smaller than the raised or lowered mark right before it, and off its baseline — e^{−βL_{path}}
+      // (written inside it: "path" was raised with "−βL", to-do #42)
+      const p2 = ss[k - 1];
+      if (s.script && p2?.script && s.size <= 0.85 * p2.size && s.x0 - p2.x1 < 0.3 * size) {
+        const d2 = s.base - p2.base;
+        if (Math.abs(d2) > 0.12 * p2.size) { s.nest = d2 > 0 ? -1 : 1; s.script = p2.script; }
+      } else if (s.script && p2?.nest && p2.script === s.script && Math.abs(s.size - p2.size) <= 0.5 && Math.abs(s.base - p2.base) <= 0.12 * p2.size && s.x0 - p2.x1 < 0.3 * size) s.nest = p2.nest;
     }
     // a picture standing over a letter (a wide accent of TeX's extension font that has no Unicode meaning, F̃'s tilde) is drawn
     // with that letter and its marks: the accent alone, drawn apart from its letter, would say nothing (to-do #42)
@@ -332,11 +339,11 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
             && !(prevS && ACCENT_ONLY.test(prevS.text) && prevS.x0 < s.x1 && prevS.x1 > s.x0)) t = ' ' + t;
           if (ACCENT_ONLY.test(t)) t = t.trim();
         }
-        const f = { sup: s.script === 1, sub: s.script === -1, b: s.bold, i: s.italic };
+        const f = { sup: s.script === 1, sub: s.script === -1, in: s.nest === 1 ? 'sup' as const : s.nest === -1 ? 'sub' as const : undefined, b: s.bold, i: s.italic };
         if (s.script) t = t.trim();                                    // a mark keeps no space of its own inside <sup>
         if (s.close && !s.script) t = t.replace(/\s+$/, '') + ')';
-        if (r && !('pic' in r) && !!r.sup === f.sup && !!r.sub === f.sub && !!r.b === f.b && !!r.i === f.i) { r.t += t; r.box = r.box ? union(r.box, s) : box(s); }
-        else runs.push({ t, ...(f.sup ? { sup: true } : {}), ...(f.sub ? { sub: true } : {}), ...(f.b ? { b: true } : {}), ...(f.i ? { i: true } : {}), box: box(s) });
+        if (r && !('pic' in r) && !!r.sup === f.sup && !!r.sub === f.sub && r.in === f.in && !!r.b === f.b && !!r.i === f.i) { r.t += t; r.box = r.box ? union(r.box, s) : box(s); }
+        else runs.push({ t, ...(f.sup ? { sup: true } : {}), ...(f.sub ? { sub: true } : {}), ...(f.in ? { in: f.in } : {}), ...(f.b ? { b: true } : {}), ...(f.i ? { i: true } : {}), box: box(s) });
         if (s.close && s.script) runs.push({ t: ')' });                 // after a lowered mark, not inside it: √(P_rx)
       }
       if (!ACCENT_ONLY.test(s.text)) prevX1 = Math.max(prevX1, s.x1);   // an accent stands over the next letter: no gap from it
@@ -592,6 +599,7 @@ function lineHtml(l: Line, marks: boolean, dehyphen = false): string {
     // white space outside the italics and the bold (a sentence's space is no part of a formula's letter)
     const lead = /^\s*/.exec(s)![0], tail = /\s*$/.exec(s.slice(lead.length))![0], core = s.slice(lead.length, s.length - tail.length);
     if (core && marks && (r.i || r.b)) s = lead + (r.b ? `<b>${r.i ? `<i>${core}</i>` : core}</b>` : `<i>${core}</i>`) + tail;
+    if (r.in) s = `<${r.in}>${s}</${r.in}>`;
     if (r.sup) s = `<sup>${s}</sup>`; else if (r.sub) s = `<sub>${s}</sub>`;
     out += s;
   }
