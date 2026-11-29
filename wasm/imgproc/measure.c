@@ -205,3 +205,110 @@ API int p_plane_warp(const uint8_t *src, int sw, int sh, const float *quad, floa
     }
     return 1;
 }
+
+/* The luma of the picture at a point (bilinear; pixel (i, j) covers [i, i + 1) × [j, j + 1), its centre at i + ½, j + ½). */
+static float ms_luma(const uint8_t *px, int w, int h, float x, float y) {
+    x -= 0.5f; y -= 0.5f;
+    if (x < 0) x = 0; if (y < 0) y = 0;
+    if (x > w - 1.001f) x = w - 1.001f; if (y > h - 1.001f) y = h - 1.001f;
+    int x0 = (int)x, y0 = (int)y; float fx = x - x0, fy = y - y0;
+    const uint8_t *a = px + ((size_t)y0 * w + x0) * 4, *b = a + 4, *c = a + (size_t)w * 4, *d = c + 4;
+    #define LU(p) (0.299f * (p)[0] + 0.587f * (p)[1] + 0.114f * (p)[2])
+    float top = LU(a) + (LU(b) - LU(a)) * fx, bot = LU(c) + (LU(d) - LU(c)) * fx;
+    #undef LU
+    return top + (bot - top) * fy;
+}
+static int ms_cmpf(const void *a, const void *b) { float x = *(const float *)a, y = *(const float *)b; return x < y ? -1 : x > y; }
+
+/* A reference's corners snapped to its edges, whichever side is lighter (a white sheet on a dark table, a dark card on a white wall —
+   imgproc's p_refine_quad looks for a light page only): along each edge, across it within ±search px, the strongest step of brightness
+   (to a sub-pixel by a parabola), the side that most steps say is lighter kept, a line through them by least squares (twice, the
+   points far from the first line left out); the corners where neighbouring lines meet. An edge with too few steps keeps its line through
+   the corners given; a corner that would move more than twice `search`, or a result that is not convex, keeps the corners given.
+   out: TL, TR, BR, BL. Returns the number of edges fitted (0: the corners as they were). */
+#define MS_SAMPLES 300
+API int p_snap_quad(const uint8_t *px, int w, int h, const float *q, float search, float *out) {
+    double L[4][4]; /* each edge's line: a point (x, y) and a unit direction (dx, dy) */
+    int fitted = 0;
+    if (search < 1) search = 1;
+    for (int i = 0; i < 8; i++) out[i] = q[i];
+    for (int e = 0; e < 4; e++) {
+        double ax = q[2 * e], ay = q[2 * e + 1], bx = q[2 * ((e + 1) % 4)], by = q[2 * ((e + 1) % 4) + 1];
+        double len = hypot(bx - ax, by - ay), dx = (bx - ax) / (len > 0 ? len : 1), dy = (by - ay) / (len > 0 ? len : 1);
+        L[e][0] = ax; L[e][1] = ay; L[e][2] = dx; L[e][3] = dy;
+        if (len < 8) continue;
+        double nx = -dy, ny = dx;
+        int N = (int)(len / 3); if (N < 12) N = 12; if (N > MS_SAMPLES) N = MS_SAMPLES;
+        static float off[MS_SAMPLES], mag[MS_SAMPLES], sgn[MS_SAMPLES], tmp[MS_SAMPLES];
+        double vote = 0;
+        for (int k = 0; k < N; k++) {
+            double t = 0.12 + 0.76 * (k + 0.5) / N, cx = ax + t * (bx - ax), cy = ay + t * (by - ay);
+            float best = 0, bo = 0, bs = 0;
+            for (float o = -search; o <= search + 1e-6f; o += 0.5f) {
+                float d = ms_luma(px, w, h, (float)(cx + (o + 0.5f) * nx), (float)(cy + (o + 0.5f) * ny)) - ms_luma(px, w, h, (float)(cx + (o - 0.5f) * nx), (float)(cy + (o - 0.5f) * ny));
+                if (fabsf(d) > best) { best = fabsf(d); bo = o; bs = d > 0 ? 1.0f : -1.0f; }
+            }
+            /* a parabola through the strength at bo − ½, bo, bo + ½ */
+            float m0 = fabsf(ms_luma(px, w, h, (float)(cx + bo * nx), (float)(cy + bo * ny)) - ms_luma(px, w, h, (float)(cx + (bo - 1) * nx), (float)(cy + (bo - 1) * ny)));
+            float m2 = fabsf(ms_luma(px, w, h, (float)(cx + (bo + 1) * nx), (float)(cy + (bo + 1) * ny)) - ms_luma(px, w, h, (float)(cx + bo * nx), (float)(cy + bo * ny)));
+            float den = m0 - 2 * best + m2, sub = den < -1e-6f ? 0.25f * (m0 - m2) / den : 0;
+            if (sub > 0.5f) sub = 0.5f; if (sub < -0.5f) sub = -0.5f;
+            off[k] = bo + sub; mag[k] = best; sgn[k] = bs;
+            vote += bs * best;
+        }
+        float pol = vote >= 0 ? 1.0f : -1.0f;
+        int m = 0;
+        for (int k = 0; k < N; k++) if (sgn[k] == pol) tmp[m++] = mag[k];
+        if (m < 6) continue;
+        qsort(tmp, m, sizeof(float), ms_cmpf);
+        float floor_ = tmp[m / 2] * 0.35f; if (floor_ < 6) floor_ = 6;
+        /* the steps kept: on the side most of them agree on, strong enough */
+        static double ex[MS_SAMPLES], ey[MS_SAMPLES];
+        int ne = 0;
+        for (int k = 0; k < N; k++) {
+            if (sgn[k] != pol || mag[k] < floor_) continue;
+            double t = 0.12 + 0.76 * (k + 0.5) / N;
+            ex[ne] = ax + t * (bx - ax) + off[k] * nx; ey[ne] = ay + t * (by - ay) + off[k] * ny; ne++;
+        }
+        if (ne < 6 || ne < N * 0.3) continue;
+        /* a line by least squares (the principal direction), then again without the points far from it */
+        double lx = 0, ly = 0, ldx = dx, ldy = dy;
+        for (int pass = 0; pass < 2; pass++) {
+            double sx = 0, sy = 0; int c = 0;
+            static double dist[MS_SAMPLES];
+            double lim = 1e30;
+            if (pass) {
+                for (int k = 0; k < ne; k++) dist[k] = fabs((ex[k] - lx) * -ldy + (ey[k] - ly) * ldx);
+                static float dd[MS_SAMPLES];
+                for (int k = 0; k < ne; k++) dd[k] = (float)dist[k];
+                qsort(dd, ne, sizeof(float), ms_cmpf);
+                lim = 2.5 * dd[ne / 2]; if (lim < 1.0) lim = 1.0;
+            }
+            for (int k = 0; k < ne; k++) if (!pass || dist[k] <= lim) { sx += ex[k]; sy += ey[k]; c++; }
+            if (c < 6) break;
+            double mx = sx / c, my = sy / c, sxx = 0, syy = 0, sxy = 0;
+            for (int k = 0; k < ne; k++) if (!pass || dist[k] <= lim) { double u = ex[k] - mx, v = ey[k] - my; sxx += u * u; syy += v * v; sxy += u * v; }
+            double th = 0.5 * atan2(2 * sxy, sxx - syy);
+            lx = mx; ly = my; ldx = cos(th); ldy = sin(th);
+            if (ldx * dx + ldy * dy < 0) { ldx = -ldx; ldy = -ldy; }
+        }
+        L[e][0] = lx; L[e][1] = ly; L[e][2] = ldx; L[e][3] = ldy;
+        fitted++;
+    }
+    if (!fitted) return 0;
+    float nq[8];
+    for (int c = 0; c < 4; c++) {
+        const double *A = L[(c + 3) % 4], *B = L[c];
+        double det = A[2] * B[3] - A[3] * B[2];
+        if (fabs(det) < 1e-9) return 0;
+        double s = ((B[0] - A[0]) * B[3] - (B[1] - A[1]) * B[2]) / det;
+        nq[2 * c] = (float)(A[0] + s * A[2]); nq[2 * c + 1] = (float)(A[1] + s * A[3]);
+        if (hypot(nq[2 * c] - q[2 * c], nq[2 * c + 1] - q[2 * c + 1]) > 2 * search) { nq[2 * c] = q[2 * c]; nq[2 * c + 1] = q[2 * c + 1]; }
+    }
+    for (int i = 0; i < 4; i++) {
+        float ax = nq[2 * i], ay = nq[2 * i + 1], bx = nq[2 * ((i + 1) % 4)], by = nq[2 * ((i + 1) % 4) + 1], cx = nq[2 * ((i + 2) % 4)], cy = nq[2 * ((i + 2) % 4) + 1];
+        if ((bx - ax) * (cy - by) - (by - ay) * (cx - bx) <= 0) return 0;
+    }
+    for (int i = 0; i < 8; i++) out[i] = nq[i];
+    return fitted;
+}

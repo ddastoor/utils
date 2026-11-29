@@ -167,6 +167,33 @@ export default async (t, { load, wasm }) => {
     t.ok(good === n, `drawn straight, each 50 mm square of the slanted checkerboard is where it lies on the wall (${good} of ${n})`);
   }
 
+  // ---- the corners snapped to the reference's edges, whichever side is lighter (a white sheet on a dark table, a dark card on a light wall)
+  {
+    const W = 640, H = 480, truth = [[132.3, 96.8], [478.6, 121.4], [455.2, 377.9], [151.7, 352.2]];
+    const inside = (x, y) => truth.every((a, i) => { const b = truth[(i + 1) % 4]; return (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]) >= 0; });
+    const draw = (fg, bg, blur) => {
+      const g = new Float32Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        let c = 0; for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 4; sx++) c += inside(x + (sx + 0.5) / 4, y + (sy + 0.5) / 4) ? 1 : 0;
+        g[y * W + x] = bg + (fg - bg) * c / 16;
+      }
+      let o = g;
+      if (blur) { o = new Float32Array(W * H); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { let sum = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) sum += g[(y + dy) * W + x + dx]; o[y * W + x] = sum / 9; } }
+      const img = { width: W, height: H, data: new Uint8ClampedArray(W * H * 4) };
+      for (let i = 0; i < W * H; i++) { const v = o[i] + (rnd() - 0.5) * 8; img.data.set([v, v, v, 255], i * 4); }
+      return img;
+    };
+    for (const [name, fg, bg, blur] of [['a white sheet on a dark table', 235, 60, false], ['a dark card on a light wall', 40, 220, false], ['a soft photo of a sheet', 230, 90, true]]) {
+      const img = draw(fg, bg, blur), start = truth.flatMap(([x, y]) => [x + (rnd() - 0.5) * 6, y + (rnd() - 0.5) * 6]);
+      const r = ip.snapQuad(img, start, 6);
+      const err = Math.max(...truth.map(([x, y], i) => Math.hypot(r.corners[2 * i] - x, r.corners[2 * i + 1] - y)));
+      t.ok(r.edges === 4 && err < 0.45, `${name}: corners placed 3 px off snapped to its edges, within ${err.toFixed(2)} px (4 edges)`);
+    }
+    const flat = { width: W, height: H, data: new Uint8ClampedArray(W * H * 4).fill(128) }, start = truth.flat();
+    const r = ip.snapQuad(flat, start, 6);
+    t.ok(r.edges === 0 && r.corners.every((v, i) => Math.abs(v - start[i]) < 1e-3), 'no edges to snap to: the corners as they were');
+  }
+
   // ---- the page's arithmetic: units, a TV's size, which way round
   t.eq(M.fmtLen(1234.5, 'cm'), '123.5 cm', 'cm with one decimal');
   t.eq(M.fmtLen(1234.5, 'm'), '1.23 m', 'm with two decimals');

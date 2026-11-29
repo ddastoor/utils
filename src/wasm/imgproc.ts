@@ -305,6 +305,13 @@ export function bindImgproc(e: any) {
         return { value: r.slice(0, 3), lo: r.slice(3, 6), hi: r.slice(6, 9), sd: r.slice(9, 12), lost: r[12] };
       } finally { e.p_free(q); e.p_free(p); e.p_free(o); }
     },
+    /** A reference's corners snapped to its edges, whichever side is lighter (p_snap_quad): along each edge the strongest step of
+     *  brightness within ±search px, a line through them, the corners where the lines meet. `edges` 0: the corners as they were. */
+    snapQuad(img: Img, corners: number[], search: number): { corners: number[]; edges: number } {
+      const s = put(img.data), q = e.p_malloc(32), o = e.p_malloc(32);
+      try { new Float32Array(mem(), q, 8).set(corners); const n = e.p_snap_quad(s, img.width, img.height, q, search, o); return { corners: Array.from(new Float32Array(mem(), o, 8)), edges: n }; }
+      finally { e.p_free(s); e.p_free(q); e.p_free(o); }
+    },
     /** A reference's surface drawn straight (p_plane_warp): w × h px, pixel (x, y) the surface's point (x0 + (x + ½)·mpp,
      *  y0 + (y + ½)·mpp) mm read from the picture; outside it, or beyond the horizon, `fill` (0xAABBGGRR). null when the corners make
      *  no rectangle. */

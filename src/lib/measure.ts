@@ -86,3 +86,22 @@ export const fmtSpread = (m: Measured, k: number, u: Unit, area = false) => (are
 /** How surely a point can be placed, in the photo's pixels: about 0.4 of a screen pixel at the size it was shown (with the loupe),
  *  at least one pixel of the photo. */
 export const placeSigma = (photoPxPerCssPx: number) => Math.max(1, 0.4 * photoPxPerCssPx);
+
+/** the focal length in pixels from the photo's 35 mm-equivalent (EXIF FocalLengthIn35mmFilm; the diagonal of 35 mm film, 43.27 mm),
+ *  0 when the photo does not say it */
+export function focalPx(f35: number | undefined, w: number, h: number): number {
+  if (!f35 || !(f35 > 0) || !(w > 0) || !(h > 0)) return 0;
+  return (f35 * Math.hypot(w, h)) / 43.267;
+}
+/** a round length for a scale bar (1, 2, 5 × a power of ten mm) near `mm` */
+export function roundLen(mm: number): number {
+  const p = 10 ** Math.floor(Math.log10(Math.max(mm, 1e-9)));
+  return [1, 2, 5, 10].map((k) => k * p).reduce((best, v) => (Math.abs(v - mm) < Math.abs(best - mm) ? v : best), p);
+}
+/** the area of a polygon (any units), its corners in order */
+export function polyArea(p: number[][]): number {
+  let a = 0;
+  for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; }
+  return Math.abs(a) / 2;
+}
+
