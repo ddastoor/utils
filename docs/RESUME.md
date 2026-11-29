@@ -78,10 +78,12 @@ pictures in the wrong order. **The check now has a second half** (`symbolCheck` 
 formula that touch must stand side by side in the EPUB's text (raised marks stacked at one place: one of them is enough), and words
 set wholly in maths fonts are left to it. arvix1: **0 words lost of 10,966, 0 of 861 maths pairs out of place**; 1 text word in a
 formula picture (p. 14 "gamma"). PDF for Kindle's "drawn exactly" check compared sub-pixel glyph positions (a 1/50 px nudge: 0.4 →
-8.8 of 255): it allows a pixel of give now (kindlepdf 68/68). **Open:** p. 4's display (16) "S^{1/2}_{θ,shot} = √(hc/2QE·Prx·λ)"
-— its line sized by the scripts (two full-size glyphs of eleven: no raised marks, "S1/2θ,shot"), the tall radical's ink taken for a
-figure that swallows half the fraction (its denominator written again as text); the check cannot see lost raised / lowered marks
-(it compares text without them) — to add: a glyph's level (raised, lowered) in both.
+8.8 of 255): it allows a pixel of give now (kindlepdf 68/68). **Then:** p. 4's display (16) "S^{1/2}_{θ,shot} = √(hc/2QE·Prx·λ)"
+is one picture with its number — a line's size is that of glyphs on one baseline with every smaller glyph off it (two full-size
+glyphs of eleven: "S1/2θ,shot" lost its raised marks), a tall radical's ink outside MuPDF's box is the formula's, not a figure,
+and a fraction's parts are found by their baselines (the display's closing comma made the denominator's box start above the bar).
+**Open:** the check cannot see lost raised / lowered marks (it compares text without them) — to add: a glyph's level in both;
+p. 14 "gamma" in a formula picture; two-column-paper's "e e".
 **The owner was told** (chat, 29 Nov): small pictures stay inside the line,
 em-sized (standard in a reflowable EPUB — Kindle, Kobo, Apple Books), tall ones on their own line with the sentence after; every
 picture on its own line is one setting away if he wants it.

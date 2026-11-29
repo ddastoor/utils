@@ -262,7 +262,13 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
     const bySize = new Map<number, number>(); for (const s of ss) bySize.set(s.size, (bySize.get(s.size) || 0) + s.n);
     const all = ss.reduce((k, s) => k + s.n, 0);
     let size = ss[0].size, most = -1; for (const [z, k] of bySize) if (k > most || (k === most && z > size)) { most = k; size = z; }
-    for (const [z, k] of [...bySize].sort((p, q) => q[0] - p[0])) if (k >= 0.25 * all) { size = z; break; }
+    // (or the largest size on one baseline with every smaller span raised or lowered off it: a formula's line of scripts,
+    // "S^{1/2}_{θ,shot} =" — two glyphs of eleven at the text's size, to-do #42)
+    for (const [z, k] of [...bySize].sort((p, q) => q[0] - p[0])) {
+      if (k >= 0.25 * all) { size = z; break; }
+      const big = ss.filter((x) => Math.abs(x.size - z) <= 0.5), b0 = big[0].base;
+      if (k >= 2 && big.every((x) => Math.abs(x.base - b0) <= 0.12 * z) && ss.every((x) => x.size > z - 0.5 || Math.abs(x.base - b0) > 0.12 * z)) { size = z; break; }
+    }
     const mains = ss.filter((s) => Math.abs(s.size - size) <= 0.5);
     let base = mains[0].base, bn = -1; for (const s of mains) if (s.n > bn) { bn = s.n; base = s.base; }
     const cy0 = Math.min(...mains.map((s) => s.y0)), cy1 = Math.max(...mains.map((s) => s.y1));
@@ -943,14 +949,20 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // line's ink is text — also of the running headers left out, or their ink would come back as a "figure"), minus rules
       // (a footnote's, a table's)
       const skip = [...pg.lines, ...pg.vertical, ...tables].map((l) => [l.x0 * sx - 2, l.y0 * sy - 2, (l.x1 - l.x0) * sx + 4, (l.y1 - l.y0) * sy + 4] as [number, number, number, number]);
+      // (the page's text size, before the figures are known: what most characters of its lines are set in)
+      const body0 = (() => { const m2 = new Map<number, number>(); for (const l of lines) { const k2 = Math.round(l.size * 2) / 2; m2.set(k2, (m2.get(k2) || 0) + l.text.length); } return [...m2].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] || 10; })();
       const ink = ip.inkRegions(small, skip, { thr: 215, dil: 7, minArea: Math.round(36 * 36 * sx * sy) }).filter((r) => r.w > 4 && r.h > 4).map((r) => ({ x0: r.x / sx, y0: r.y / sy, x1: (r.x + r.w) / sx, y1: (r.y + r.h) / sy }));
       const decoration = (f: Fig) => o.removeHeaders && band(f) && ((imageCount.get(imageKey(f)) || 0) >= repeatMin || headers.some((l) => Math.min(l.y1, f.y1) - Math.max(l.y0, f.y0) > 0));
       // a picture with running text over it (a slide's background) stands before the page's text exactly as it is, and the
       // text is read as text
       const backdrops = pics.filter((p) => area(p.vis) >= 0.3 * pg.W * pg.H && lines.some((l) => running(l) && centreIn(l, p.vis, 1)));
       const shown = pics.filter((p) => !backdrops.includes(p)).map((p) => ({ x0: p.vis.x0, y0: p.vis.y0, x1: p.vis.x1, y1: p.vis.y1 }));
-      // a picture's own ink is no drawing (it would widen its figure)
-      const drawings = ink.filter((f) => f.x1 - f.x0 >= 24 && f.y1 - f.y0 >= 18 && !decoration(f) && !pics.some((p) => meetArea(f, { x0: p.vis.x0 - 6, y0: p.vis.y0 - 6, x1: p.vis.x1 + 6, y1: p.vis.y1 + 6 }) >= 0.9 * area(f)));
+      // a picture's own ink is no drawing (it would widen its figure); nor is a formula's: a tall radical or bracket of TeX's
+      // extension font draws far outside the box MuPDF gives it (display (16) of arvix1: the radical's ink became a "figure" that
+      // took half the fraction — to-do #42)
+      const formulaInk = (f: Fig) => f.y1 - f.y0 <= 4 * body0 && f.x1 - f.x0 <= 0.5 * pg.W
+        && lines.some((l) => touches(l, f, 2) && (l.runs.some((r) => 'pic' in r) || (l.math >= 0.5 * l.chars && l.math >= 2)));
+      const drawings = ink.filter((f) => f.x1 - f.x0 >= 24 && f.y1 - f.y0 >= 18 && !decoration(f) && !formulaInk(f) && !pics.some((p) => meetArea(f, { x0: p.vis.x0 - 6, y0: p.vis.y0 - 6, x1: p.vis.x1 + 6, y1: p.vis.y1 + 6 }) >= 0.9 * area(f)));
       let figs = mergeBoxes([...shown, ...drawings].filter((f) => !inTable(f)));
       // lines inside a figure (labels in a diagram) and short lines touching it belong to the figure
       const label = (l: Line, f: Fig) => inside(l, f, 1) || (touches(l, f, 6) && l.text.length <= 40 && l.x1 - l.x0 <= 0.6 * (f.x1 - f.x0) && !/^(fig(ure)?|table|tab\.)\s*\d/i.test(l.text));
@@ -1038,8 +1050,10 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         // (a numerator or denominator holds no word of a sentence: a heading over a column's rule with text under it is none)
         const fitsBar = (l: Line) => !running(l) && (l.x0 + l.x1) / 2 >= r.x0 - 1 && (l.x0 + l.x1) / 2 <= r.x1 + 1 && l.x0 >= r.x0 - 0.6 * body && l.x1 <= r.x1 + 0.6 * body
           && !l.runs.some((q) => !('pic' in q) && !q.sup && !q.sub && /\p{L}{3}/u.test(q.t));
-        const over = rest.filter((l) => fitsBar(l) && l.y1 <= r.y0 + 1.5 && r.y0 - l.y1 <= 0.6 * body);
-        const under = rest.filter((l) => fitsBar(l) && l.y0 >= r.y1 - 1.5 && l.y0 - r.y1 <= 0.6 * body);
+        // by their baselines (a display's closing comma, set on its main baseline, makes the denominator's box start above the
+        // bar: "2 QE P_rx λ," of arvix1's (16))
+        const over = rest.filter((l) => fitsBar(l) && l.base < r.y0 && r.y0 - l.base <= 1.0 * body && l.y1 <= r.y1 + 0.3 * body);
+        const under = rest.filter((l) => fitsBar(l) && l.base > r.y1 && l.base - r.y1 <= 1.3 * body && l.y0 >= r.y0 - 1.0 * body);
         if (!over.length || !under.length) continue;
         const unit = [...over, ...under];
         for (const l of unit) fracOf.set(l, [...(fracOf.get(l) || []), ...unit]);
