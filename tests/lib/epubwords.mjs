@@ -59,7 +59,7 @@ export function pdfPageWords(page) {
 export function epubPageWords(xhtml) {
   const body = xhtml.replace(/<head>[\s\S]*?<\/head>/, ' ').replace(/<p class="pgno">[^<]*<\/p>|<h4 class="part">[^<]*<\/h4>/g, ' ');
   const alts = [...body.matchAll(/<img\b[^>]*\balt="([^"]*)"/g)].map((m) => m[1]);
-  const text = body.replace(/<\/?(?:sub|sup)>|<br\s*\/?>|<\/(?:p|div|h\d|li|td|th|dt|dd)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  const text = body.replace(/<\/?(?:sub|sup)>|<br\s*\/?>|<img\b[^>]*>|<\/(?:p|div|h\d|li|td|th|dt|dd)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   const words = (s) => (skel(s).match(/[\p{L}\p{N}]+/gu) || []).filter((w) => w.length >= 2);
   return { text: words(text), alt: alts.flatMap(words) };
 }

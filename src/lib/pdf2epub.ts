@@ -54,7 +54,7 @@ type Box = { x0: number; y0: number; x1: number; y1: number };
 type Fig = Box;
 /** A piece of a line: text with its marks, or a piece the PDF gives no text for (a formula in a font without a Unicode
  *  map) — drawn as a small picture in the line. */
-type Run = { t: string; sup?: boolean; sub?: boolean; b?: boolean; i?: boolean } | { pic: Box; html?: string };
+type Run = { t: string; sup?: boolean; sub?: boolean; b?: boolean; i?: boolean; box?: Box } | { pic: Box; html?: string };
 export type Line = Box & {
   size: number; bold: boolean; italic: boolean;
   /** the plain text (U+FFFC where a piece is drawn as a picture) */
@@ -219,8 +219,12 @@ export function readPage(page: any, W: number, H: number): { lines: Line[]; vert
     const cy0 = Math.min(...mains.map((s) => s.y0)), cy1 = Math.max(...mains.map((s) => s.y1));
     // a raised / lowered mark: smaller, and off the baseline — by its origin, or by its box (a rise MuPDF's origin does not show)
     const mid = (cy0 + cy1) / 2;
-    for (const s of ss) {
-      const off = Math.abs(s.base - base) > 0.12 * size ? s.base - base : Math.abs((s.y0 + s.y1) / 2 - mid) > 0.2 * size ? (s.y0 + s.y1) / 2 - mid : 0;
+    for (const [k, s] of ss.entries()) {
+      let off = Math.abs(s.base - base) > 0.12 * size ? s.base - base : Math.abs((s.y0 + s.y1) / 2 - mid) > 0.2 * size ? (s.y0 + s.y1) / 2 - mid : 0;
+      // a span of TeX's script size (0.7 of the text) set against the glyph before it is raised or lowered by however little
+      // it is moved: a caption's g_aγγ is 1 pt lower (it was written "gaγγ", to-do #42)
+      const prev = ss[k - 1];
+      if (!off && s.size <= 0.75 * size && prev && !/^\s/.test(s.text) && s.x0 - prev.x1 < 0.15 * size && Math.abs(s.base - base) >= 0.05 * size) off = s.base - base;
       s.script = s.size <= 0.85 * size && off ? (off < 0 ? 1 : -1) : 0;
     }
     // a picture standing over a letter (a wide accent of TeX's extension font that has no Unicode meaning, F̃'s tilde) is drawn
@@ -262,8 +266,8 @@ export function readPage(page: any, W: number, H: number): { lines: Line[]; vert
         }
         const f = { sup: s.script === 1, sub: s.script === -1, b: s.bold, i: s.italic };
         if (s.script) t = t.trim();                                    // a mark keeps no space of its own inside <sup>
-        if (r && !('pic' in r) && !!r.sup === f.sup && !!r.sub === f.sub && !!r.b === f.b && !!r.i === f.i) r.t += t;
-        else runs.push({ t, ...(f.sup ? { sup: true } : {}), ...(f.sub ? { sub: true } : {}), ...(f.b ? { b: true } : {}), ...(f.i ? { i: true } : {}) });
+        if (r && !('pic' in r) && !!r.sup === f.sup && !!r.sub === f.sub && !!r.b === f.b && !!r.i === f.i) { r.t += t; r.box = r.box ? union(r.box, s) : box(s); }
+        else runs.push({ t, ...(f.sup ? { sup: true } : {}), ...(f.sub ? { sub: true } : {}), ...(f.b ? { b: true } : {}), ...(f.i ? { i: true } : {}), box: box(s) });
       }
       if (!ACCENT_ONLY.test(s.text)) prevX1 = Math.max(prevX1, s.x1);   // an accent stands over the next letter: no gap from it
     }
@@ -1144,7 +1148,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           // the formula's ink beyond MuPDF's boxes — a wide accent over its letter (TeX's extension font: F̃'s tilde stands in the
           // line above's descenders), a tall bracket — taken in: drawn with room above and below, the ink that runs out of that
           // room (the lines above and below) whitened, what is left the formula's (to-do #42: the accent was cut off)
-          const R = { x0: Math.max(0, core.x0), y0: Math.max(0, core.y0 - 0.6 * z), x1: Math.min(pg.W, core.x1), y1: Math.min(pg.H, core.y1 + 0.6 * z) };
+          const R = { x0: Math.max(0, core.x0 - 0.3 * z), y0: Math.max(0, core.y0 - 0.6 * z), x1: Math.min(pg.W, core.x1 + 0.3 * z), y1: Math.min(pg.H, core.y1 + 0.6 * z) };
           const img = draw(R, sc), w = img.width, h = img.height, d = img.data;
           const lab = new Int32Array(w * h).fill(-1), comps: Array<{ x0: number; y0: number; x1: number; y1: number; keep: boolean }> = [];
           const cx0 = Math.floor((core.x0 - R.x0) * sc), cy0 = Math.floor((core.y0 - R.y0) * sc), cx1 = Math.ceil((core.x1 - R.x0) * sc), cy1 = Math.ceil((core.y1 - R.y0) * sc);
@@ -1164,25 +1168,62 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
                 if (lab[j] < 0 && isDark(j)) { lab[j] = k; stack.push(j); }
               }
             }
-            // the formula's: inside the room on every side, or meeting its own box without running out of the room above or below
+            // the formula's: inside the room on every side, and over or under its own box or meeting it (a neighbour's glyph runs
+            // out of the room at the side; the lines above and below run out of it at the top or the bottom)
             const inside = c.x0 > 0 && c.y0 > 0 && c.x1 < w - 1 && c.y1 < h - 1;
-            const meets = c.x1 >= cx0 && c.x0 <= cx1 && c.y1 >= cy0 && c.y0 <= cy1 && c.y0 > 0 && c.y1 < h - 1;
-            c.keep = inside || meets;
+            c.keep = inside && c.x1 >= cx0 && c.x0 <= cx1;
+            // above or below the formula's own box, in another line's letters (an i's dot of the next line; not the line above's
+            // descenders, where TeX's wide accents stand): that line's
+            if (c.keep && (c.y0 > cy1 || c.y1 < cy0)) {
+              const px2 = R.x0 + (c.x0 + c.x1) / 2 / sc, py2 = R.y0 + (c.y0 + c.y1) / 2 / sc, below = c.y0 > cy1;
+              if (pg.lines.some((o) => o !== l && px2 >= o.x0 && px2 <= o.x1 && py2 >= o.base - 0.8 * o.size && py2 <= o.base + (below ? 0.25 : 0.05) * o.size)) c.keep = false;
+            }
             comps.push(c);
           }
           let qx0 = cx0, qy0 = cy0, qx1 = cx1, qy1 = cy1;
           for (const c of comps) if (c.keep) { qx0 = Math.min(qx0, c.x0); qy0 = Math.min(qy0, c.y0); qx1 = Math.max(qx1, c.x1 + 1); qy1 = Math.max(qy1, c.y1 + 1); }
           qx0 = Math.max(0, qx0 - 1); qy0 = Math.max(0, qy0 - 1); qx1 = Math.min(w, qx1 + 1); qy1 = Math.min(h, qy1 + 1);
+          // only the formula's ink and the soft edge round it (two pixels): the faint edges of what was whitened go too
+          const mine = new Uint8Array(w * h);
+          for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && comps[lab[i]].keep) {
+            const x = i % w, y = (i - x) / w;
+            for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && !(lab[yy * w + xx] >= 0 && !comps[lab[yy * w + xx]].keep)) mine[yy * w + xx] = 1; }
+          }
           const ow = qx1 - qx0, oh = qy1 - qy0, out = new Uint8ClampedArray(ow * oh * 4);
           for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
-            const i = (y + qy0) * w + x + qx0, o2 = (y * ow + x) * 4, other = lab[i] >= 0 && !comps[lab[i]].keep;
-            out[o2] = other ? 255 : d[4 * i]; out[o2 + 1] = other ? 255 : d[4 * i + 1]; out[o2 + 2] = other ? 255 : d[4 * i + 2]; out[o2 + 3] = 255;
+            const i = (y + qy0) * w + x + qx0, o2 = (y * ow + x) * 4, keep = mine[i];
+            out[o2] = keep ? d[4 * i] : 255; out[o2 + 1] = keep ? d[4 * i + 1] : 255; out[o2 + 2] = keep ? d[4 * i + 2] : 255; out[o2 + 3] = 255;
           }
           const top = R.y0 + qy0 / sc, bottom = R.y0 + qy1 / sc, left = R.x0 + qx0 / sc, right = R.x0 + qx1 / sc;
           const em = (v: number) => `${(v / z).toFixed(2)}em`;
           run.html = await addImage({ data: out, width: ow, height: oh }, `class="m" alt="formula" style="height:${em(bottom - top)};width:${em(right - left)};vertical-align:-${em(Math.max(0, bottom - l.base))}"`);
           reg('inline', { x0: left, y0: top, x1: right, y1: bottom });
         }
+      };
+      // a rule inside a line above its baseline — a radical's line over what is under it (3.03√(λL/π)), an inline fraction's bar,
+      // an overline — makes what stands over and under it one picture with it: as text the radical's sign alone said nothing of
+      // how far it reaches, a fraction's parts came out raised and lowered (to-do #42). Only runs that stand under the rule
+      // (or the sign at its start); a run that reaches well beyond it keeps the line as it was
+      const ruled = (l: Line) => {
+        const z = l.size;
+        const rs = hr.filter((r) => r.x1 - r.x0 >= 0.3 * z && r.x0 >= l.x0 - 1 && r.x1 <= l.x1 + 1 && (r.y0 + r.y1) / 2 < l.base - 0.15 * z && (r.y0 + r.y1) / 2 > l.y0 - 0.5 * z);
+        for (const r of rs) {
+          const bOf = (run: Run) => ('pic' in run ? run.pic : run.box);
+          const idx: number[] = [];
+          let spill = false;
+          l.runs.forEach((run, k) => {
+            const b = bOf(run);
+            if (!b || b.x1 <= r.x0 + 0.3 || b.x0 >= r.x1 - 0.3) return;
+            if (b.x0 < r.x0 - 0.6 * z || b.x1 > r.x1 + 0.6 * z) spill = true; else idx.push(k);
+          });
+          if (spill || !idx.length) continue;
+          let a = Math.min(...idx);
+          const e = Math.max(...idx), before = l.runs[a - 1];
+          if (before && 'pic' in before && Math.abs(before.pic.x1 - r.x0) <= 2.5) a--;     // the radical's sign
+          const pieces = l.runs.slice(a, e + 1), bs = pieces.map(bOf).filter((b): b is Box => !!b);
+          l.runs.splice(a, e - a + 1, { pic: unionAll([r, ...bs]) });
+        }
+        l.text = l.runs.map((r) => ('pic' in r ? '\uFFFC' : r.t)).join('');
       };
       const parts: string[] = [];
       let partNo = 0;
@@ -1198,7 +1239,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         }
         // text as text (formulas in its lines as small pictures); a figure, a table, an equation as a picture
         let run: Line[] = [];
-        const emit = async () => { if (!run.length) return; for (const l of run) await inline(l); parts.push(toHtml(run, body, pagePitch)); run = []; };
+        const emit = async () => { if (!run.length) return; for (const l of run) { ruled(l); await inline(l); } parts.push(toHtml(run, body, pagePitch)); run = []; };
         for (const it of s.items) {
           if (it.kind === 'line') { run.push(it.l); continue; }
           await emit();

@@ -63,7 +63,13 @@ to right; a thicker line sorts first) made a "table" over both columns of arvix1
 pieces of a rule are joined only where they meet; every rule is clipped to the clip path it is drawn under; inline formula pictures
 are drawn at three times a Paperwhite's text size (about 170 px to the em), sharp in a large font. The check now: arvix1 **8 lost**
 (p. 7 "aγγ circular", p. 9 "laser", p. 12 "technical", p. 14 "03 λl", p. 16 "turn", p. 18 "ho"), the formula pictures hold no
-sentence; the test PDFs: two-column-paper's "e e" (2). **The owner was told** (chat, 29 Nov): small pictures stay inside the line,
+sentence; the test PDFs: two-column-paper's "e e" (2).
+**Fixed too (29 Nov, later still):** a piece set at script size beside the text without a space is a raised or lowered mark (aγγ's
+γγ); a radical's bar (a rule over the line's letters) is drawn into one picture with its √ and what stands under it (p. 14's
+√(λL/π)); an inline picture keeps only the ink of its own expression — its dark components inside the drawn region that overlap it,
+not a speck in another line's letters (an i-dot of the next line under the radical), with a soft 2-px edge. The check: arvix1
+**2 lost of 11,041** (p. 7 "circular", p. 12 "technical"), no sentence word in a formula picture; two-column-paper's "e e" (2).
+**The owner was told** (chat, 29 Nov): small pictures stay inside the line,
 em-sized (standard in a reflowable EPUB — Kindle, Kobo, Apple Books), tall ones on their own line with the sentence after; every
 picture on its own line is one setting away if he wants it.
 **Next steps, in order:** (a) the integrity check first — a unit-suite library that reads a PDF's words (MuPDF, the text fonts'
