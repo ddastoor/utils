@@ -1016,13 +1016,34 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         ...tables.map((f) => ({ kind: 'table' as const, f })), ...eqs, ...hrs,
       ];
       const boxOf = (it: Item) => (it.kind === 'line' ? it.l : it.f);
+      // for the reading order an equation is where its symbols are: the picture takes in ink beyond MuPDF's boxes (up to an em
+      // each way), which reached into the gutter of two columns and joined them — their lines were then read across the page,
+      // one from each column in turn (the owner's arvix1, p. 8, 29 Nov 2026)
+      // and the page's text columns come from its running lines: what only juts into a gutter (an equation set wider than its
+      // column — TeX's overfull line, 15 pt past it on arvix1 p. 8 —, a figure a little wide) is read as part of its own column
+      const gutters = (() => {
+        const rl = rest.filter(running), cols: Array<[number, number, number]> = [];
+        for (const l of [...rl].sort((a2, b2) => a2.x0 - b2.x0)) { const c = cols[cols.length - 1]; if (c && l.x0 <= c[1] + 1) { c[1] = Math.max(c[1], l.x1); c[2]++; } else cols.push([l.x0, l.x1, 1]); }
+        const out: Array<[number, number]> = [];
+        for (let i = 1; i < cols.length; i++) if (cols[i - 1][2] >= 3 && cols[i][2] >= 3 && cols[i][0] - cols[i - 1][1] >= 6) out.push([cols[i - 1][1], cols[i][0]]);
+        return out;
+      })();
+      const toColumn = (b: Box): Box => {
+        let r = b;
+        for (const [ga, gb] of gutters) {
+          if (r.x0 < ga - 1 && r.x1 > ga && r.x1 <= gb + 2) r = { ...r, x1: ga };        // the left column's, jutting right
+          else if (r.x1 > gb + 1 && r.x0 < gb && r.x0 >= ga - 2) r = { ...r, x0: gb };   // the right column's, jutting left
+        }
+        return r;
+      };
+      const layoutOf = (it: Item) => toColumn(it.kind === 'eq' && it.lines.length ? unionAll(it.lines) : boxOf(it));
       // an equation, a table or a rule stands in its text column: for the reading order it is as wide as the lines just
       // above and below it (a short line beside a centred equation is no column of its own) — unless something stands
       // beside it on its own rows
       const wide = new Map<Item, Box>();
       for (const it of items) {
         if (it.kind === 'line' || it.kind === 'fig') continue;
-        const f = it.f;
+        const f = layoutOf(it);
         if (rest.some((l) => Math.min(l.y1, f.y1) - Math.max(l.y0, f.y0) > 1 && (l.x1 <= f.x0 || l.x0 >= f.x1))) continue;
         const near = rest.filter((l) => (l.y1 <= f.y0 + 1 ? f.y0 - l.y1 : l.y0 >= f.y1 - 1 ? l.y0 - f.y1 : Infinity) <= 6 * body && l.x0 < f.x1 && l.x1 > f.x0);
         if (near.length) wide.set(it, { x0: Math.min(f.x0, ...near.map((l) => l.x0)), y0: f.y0, x1: Math.max(f.x1, ...near.map((l) => l.x1)), y1: f.y1 });
@@ -1030,9 +1051,9 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // gutters from 0.45 × the body text (the Federal Register's are 7.5 pt); a column holds three lines and is a tenth
       // of the page high (a note in the margin is none); a figure or a table beside text is a part of its own
       const heavy = items.map((it) => (it.kind === 'fig' || it.kind === 'table') && area(it.f) >= 0.015 * pg.W * pg.H);
-      const r = tc.xycut(items.map((it) => { const b = wide.get(it) || boxOf(it); return [b.x0, b.y0, b.x1, b.y1]; }), Math.max(3, 0.45 * body), 2, pg.H * 0.1, heavy, 0.8 * body);
+      const r = tc.xycut(items.map((it) => { const b = wide.get(it) || layoutOf(it); return [b.x0, b.y0, b.x1, b.y1]; }), Math.max(3, 0.45 * body), 2, pg.H * 0.1, heavy, 0.8 * body);
       const partOf = r.part || r.order.map(() => 0);
-      (globalThis as any).__epubDebug?.(pageNo, items.map((it, i) => ({ kind: it.kind, box: boxOf(it), xy: wide.get(it), text: it.kind === 'line' ? it.l.text : it.kind === 'eq' ? it.label : '', pos: r.order.indexOf(i), part: partOf[r.order.indexOf(i)] })));
+      (globalThis as any).__epubDebug?.(pageNo, items.map((it, i) => ({ kind: it.kind, box: boxOf(it), xy: wide.get(it), text: it.kind === 'line' ? it.l.text : it.kind === 'eq' ? `${it.label} ⟨${it.lines.map((l) => `${l.text}@${l.x0.toFixed(0)}–${l.x1.toFixed(0)}`).join(' | ')}⟩` : '', pos: r.order.indexOf(i), part: partOf[r.order.indexOf(i)] })));
       // the page's usual line pitch (top to top, same column) decides what counts as a blank line
       const sorted = [...rest].sort((a, b) => a.x0 - b.x0 || a.cy0 - b.cy0), pagePitch = median(sorted.slice(1).map((l, i) => l.cy0 - sorted[i].cy0).filter((g, i) => g > 0 && g < 40 && Math.abs(sorted[i + 1].x0 - sorted[i].x0) < 30));
       // segments: runs of one part (the whole page when nothing stands side by side)

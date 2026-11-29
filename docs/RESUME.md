@@ -41,6 +41,13 @@ federal-register-3p 3,711 words, 10 lost (its running head's words? — to look 
 side-by-side-subfig, two-different-pages 0 lost; vicksburg-ocr all in its page picture; **arvix1 11,041 words, 220 lost, 15 sentence
 words inside formula pictures** (p. 2: "ion field. Since"; pp. 4, 6, 7, 8, 9, 13, 14, 16 the most). A scratch runner like the tracing
 harness (`tests/unit/zzint.test.mjs`, not committed): convert each PDF with `pdfToEpub`, `integrity(...)`, print the lost words.
+**Fixed (29 Nov, pushed):** two columns read line by line in turn where a display equation juts into the gutter (TeX's overfull
+line, arvix1 p. 8 — its words were glued across the columns by the de-hyphenation): the reading order lays equations out by
+their symbols' boxes and clips what only juts into a gutter to its own column (`toColumn`, gutters from the running lines). The
+check now: arvix1 21 lost (pp. 2, 4, 6, 7, 9, 11, 12, 13, 14), 16 sentence words in formula pictures (p. 2's "ion field.
+Since"; LaTeX's sin, cos, exp, min are set in the text font — not sentences, to be left out of that count); the test PDFs 2 lost
+(two-column-paper's "e e"). MuPDF's own order is no reliable reference for `order` (the Federal Register's pp. 2 – 3: 0.59 / 0.72
+against MuPDF, right against poppler).
 **Next steps, in order:** (a) the integrity check first — a unit-suite library that reads a PDF's words (MuPDF, the text fonts'
 words, in reading order) and the EPUB's text + every picture's alt, and reports words lost, words inside pictures that are not a
 figure / table / display equation, and order; run it on arvix1 and the repository's test PDFs (tests/fixtures/pdf) and record the

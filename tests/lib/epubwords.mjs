@@ -57,7 +57,7 @@ export function pdfPageWords(page) {
 export function epubPageWords(xhtml) {
   const body = xhtml.replace(/<head>[\s\S]*?<\/head>/, ' ').replace(/<p class="pgno">[^<]*<\/p>|<h4 class="part">[^<]*<\/h4>/g, ' ');
   const alts = [...body.matchAll(/<img\b[^>]*\balt="([^"]*)"/g)].map((m) => m[1]);
-  const text = body.replace(/<\/?(?:sub|sup)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  const text = body.replace(/<\/?(?:sub|sup)>|<br\s*\/?>|<\/(?:p|div|h\d|li|td|th|dt|dd)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
   const words = (s) => (skel(s).match(/[\p{L}\p{N}]+/gu) || []).filter((w) => w.length >= 2);
   return { text: words(text), alt: alts.flatMap(words) };
 }
@@ -82,16 +82,30 @@ export function integrity(doc, epub, report) {
     const textFont = [...byFont].sort((a, b) => b[1] - a[1])[0]?.[0];
     const regions = rep.regions || [];
     const res = { page: rep.page, words: pw.length, text: 0, pictured: {}, lost: [], sentenceInPicture: [] };
-    for (const w of pw) {
+    // the words outside every region first: they must be text (a figure's label "balloon" must not use up its caption's)
+    const regionOf = (w) => regions.find((r) => within(w.box, r));
+    const outside = pw.filter((w) => !regionOf(w)), insideR = pw.filter((w) => regionOf(w));
+    for (const w of insideR) {
+      const r = regionOf(w);
+      // a sentence's words must never be in a formula's picture
+      if ((r[0] === 'eq' || r[0] === 'inline') && w.fonts.includes(textFont) && w.t.length >= 3 && /\p{L}{3}/u.test(w.t)) res.sentenceInPicture.push({ word: w.t, kind: r[0], box: w.box.map((v) => +v.toFixed(1)) });
+    }
+    for (const w of outside) {
       if (w.done) { res.text++; continue; }
-      const inR = regions.find((r) => within(w.box, r));
-      // a sentence's words must never be in a formula's picture: count them before anything else
-      if (inR && (inR[0] === 'eq' || inR[0] === 'inline') && w.fonts.includes(textFont) && w.t.length >= 3 && /\p{L}{3}/u.test(w.t)) res.sentenceInPicture.push({ word: w.t, kind: inR[0], box: w.box.map((v) => +v.toFixed(1)) });
       if (w.joined && take(bag, w.joined)) { res.text++; w.partner.done = true; continue; }
       if (w.t.length >= 2 && take(bag, w.t)) { res.text++; continue; }
-      if (inR) { res.pictured[inR[0]] = (res.pictured[inR[0]] || 0) + 1; continue; }
       if (take(alts, w.t)) { res.pictured.alt = (res.pictured.alt || 0) + 1; continue; }
       res.lost.push({ word: w.t, box: w.box.map((v) => +v.toFixed(1)), fonts: w.fonts });
+    }
+    for (const w of insideR) {
+      if (w.done || (w.joined && take(bag, w.joined)) || take(bag, w.t)) { res.text++; if (w.joined && w.partner) w.partner.done = true; continue; }
+      const k = regionOf(w)[0]; res.pictured[k] = (res.pictured[k] || 0) + 1;
+    }
+    {
+      const a = ew.text, b = pw.filter((w) => w.t.length >= 2).map((w) => w.t);
+      let prev = new Uint16Array(b.length + 1), cur = new Uint16Array(b.length + 1);
+      for (let i = 1; i <= a.length; i++) { for (let j = 1; j <= b.length; j++) cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]); [prev, cur] = [cur, prev]; }
+      res.order = b.length ? prev[b.length] / b.length : 1;
     }
     pages.push(res);
   }
