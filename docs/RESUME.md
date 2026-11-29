@@ -58,6 +58,14 @@ descenders, nothing of the neighbouring lines); spaces outside `<i>` / `<b>`; no
 arvix1 p. 2 now: "…axion field. Since F<sub>µν</sub> [picture: F̃^µν] is odd under parity transformations (x⃗ ⟶−x⃗, where F ⟶ F and
 F̃ ⟶−F̃), while the axion transforms as a →−a, …". The check: arvix1 14 words lost (pp. 7, 9, 12, 13, 14, 16, 18), the formula
 pictures hold no sentence (sin, cos, exp, min are LaTeX's operator names — left out of that count now).
+**Fixed too (29 Nov, later):** a plot's tick mark "joined" to a √ bar 340 pt away (the rule-joining step assumed pieces come left
+to right; a thicker line sorts first) made a "table" over both columns of arvix1 p. 13 and swallowed the right column's line ends —
+pieces of a rule are joined only where they meet; every rule is clipped to the clip path it is drawn under; inline formula pictures
+are drawn at three times a Paperwhite's text size (about 170 px to the em), sharp in a large font. The check now: arvix1 **8 lost**
+(p. 7 "aγγ circular", p. 9 "laser", p. 12 "technical", p. 14 "03 λl", p. 16 "turn", p. 18 "ho"), the formula pictures hold no
+sentence; the test PDFs: two-column-paper's "e e" (2). **The owner was told** (chat, 29 Nov): small pictures stay inside the line,
+em-sized (standard in a reflowable EPUB — Kindle, Kobo, Apple Books), tall ones on their own line with the sentence after; every
+picture on its own line is one setting away if he wants it.
 **Next steps, in order:** (a) the integrity check first — a unit-suite library that reads a PDF's words (MuPDF, the text fonts'
 words, in reading order) and the EPUB's text + every picture's alt, and reports words lost, words inside pictures that are not a
 figure / table / display equation, and order; run it on arvix1 and the repository's test PDFs (tests/fixtures/pdf) and record the

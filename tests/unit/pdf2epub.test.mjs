@@ -142,7 +142,9 @@ export default async (t, { load, wasm }) => {
   // a formula in a font without a Unicode map inside a sentence: a small picture in the line, sized in em, no U+FFFD
   const inl = await convert(mk([{ fonts: fffd, content: [para(72, 720, filler(2)), 'BT /F1 11 Tf 72 680 Td (The first paper on ) Tj /F3 11 Tf (ABAB) Tj /F1 11 Tf ( was published in 1905 and is still read.) Tj ET', para(72, 666, ['by many people who study the history of physics.'])].join('\n') }]));
   t.ok(/The first paper on <img src="images\/i0001\.jpg" class="m" alt="formula" style="height:[\d.]+em;width:[\d.]+em;vertical-align:-[\d.]+em"\/> was published in 1905/.test(inl.pages[0]) && !/\uFFFD/.test(inl.pages[0]), 'a formula without text inside a sentence: a picture in the line, the sentence goes on');
-  t.ok(inl.drawn.length === 1 && inl.drawn[0].h < 4 * 1236 / 22 && inl.drawn[0].dark > 20, `… drawn once, at a line's height (${JSON.stringify(inl.drawn)})`);
+  // (at three times a Paperwhite's text size, about 170 px to the em, so that it stays sharp in a large font: a line's height
+  // is 2 em at most, at least an em)
+  t.ok(inl.drawn.length === 1 && inl.drawn[0].h < 2 * 3 * 1236 / 22 && inl.drawn[0].h >= 3 * 1236 / 22 && inl.drawn[0].dark > 20, `… drawn once, at a line's height, three times as sharp (${JSON.stringify(inl.drawn)})`);
   // a display equation and its number: one picture, the number as text beside it
   const disp = await convert(mk([{ fonts: fffd, content: [para(72, 720, filler(3)), para(220, 660, ['ABBA = BAAB'], 'F3', 12), para(520, 660, ['(3)']), para(72, 620, filler(3).map((l) => l.replace(/w/g, 'v')))].join('\n') }]));
   t.ok(/w0x0[\s\S]*<div class="fig"><img src="[^"]+" alt="equation" style="width:[\d.]+em;max-width:100%;height:auto"\/><\/div>\s*<p class="eqno">\(3\)<\/p>[\s\S]*v0x0/.test(disp.pages[0]) && disp.report[0].equations === 1, 'a numbered equation: one picture sized in em, then its number, between the paragraphs');

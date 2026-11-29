@@ -386,10 +386,20 @@ export function readRules(m: any, page: any, doc?: any): { h: Box[]; v: Box[]; s
     pics.push({ ...b, vis, seq: seq++, mask, over: false, w: image.getWidth(), h: image.getHeight(), lossy: mask ? false : lossy, x,
       plain: !mask && alpha >= 0.999 && !clipped && !groups.some(Boolean) && Math.abs(ctm[1]) < 1e-6 && Math.abs(ctm[2]) < 1e-6 && ctm[0] > 0 && ctm[3] > 0 });
   };
+  // a rule as far as its clip lets it show: a plot's line drawn long and clipped at the plot's frame reached across the page,
+  // joined a column's fraction bars to the plot's grid and made both columns one "table" (the owner's arvix1, p. 13, to-do #42)
+  const rule = (r: Box, dir: 'h' | 'v') => {
+    const cl = clipNow();
+    if (cl) {
+      if (dir === 'h') { if ((r.y0 + r.y1) / 2 < cl.y0 || (r.y0 + r.y1) / 2 > cl.y1) return; r = { ...r, x0: Math.max(r.x0, cl.x0), x1: Math.min(r.x1, cl.x1) }; if (r.x1 - r.x0 < 3) return; }
+      else { if ((r.x0 + r.x1) / 2 < cl.x0 || (r.x0 + r.x1) / 2 > cl.x1) return; r = { ...r, y0: Math.max(r.y0, cl.y0), y1: Math.min(r.y1, cl.y1) }; if (r.y1 - r.y0 < 3) return; }
+    }
+    (dir === 'h' ? h : v).push(r);
+  };
   const thin = (b: number[]) => {
     const w = b[2] - b[0], ht = b[3] - b[1];
-    if (ht <= 2.5 && w >= 3) { h.push({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] }); return true; }
-    if (w <= 2.5 && ht >= 3) { v.push({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] }); return true; }
+    if (ht <= 2.5 && w >= 3) { rule({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] }, 'h'); return true; }
+    if (w <= 2.5 && ht >= 3) { rule({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] }, 'v'); return true; }
     return false;
   };
   let budget = 100000; // straight pieces walked on a page at most (a plot of a million points has no table in it)
@@ -418,8 +428,8 @@ export function readRules(m: any, page: any, doc?: any): { h: Box[]; v: Box[]; s
         let sx = 0, sy = 0, px = 0, py = 0;
         const seg = (ax: number, ay: number, bx: number, by: number) => {
           if (--budget < 0) return;
-          if (Math.abs(by - ay) <= 0.5 && Math.abs(bx - ax) >= 3) h.push({ x0: Math.min(ax, bx), y0: (ay + by) / 2 - lw / 2, x1: Math.max(ax, bx), y1: (ay + by) / 2 + lw / 2 });
-          else if (Math.abs(bx - ax) <= 0.5 && Math.abs(by - ay) >= 3) v.push({ x0: (ax + bx) / 2 - lw / 2, y0: Math.min(ay, by), x1: (ax + bx) / 2 + lw / 2, y1: Math.max(ay, by) });
+          if (Math.abs(by - ay) <= 0.5 && Math.abs(bx - ax) >= 3) rule({ x0: Math.min(ax, bx), y0: (ay + by) / 2 - lw / 2, x1: Math.max(ax, bx), y1: (ay + by) / 2 + lw / 2 }, 'h');
+          else if (Math.abs(bx - ax) <= 0.5 && Math.abs(by - ay) >= 3) rule({ x0: (ax + bx) / 2 - lw / 2, y0: Math.min(ay, by), x1: (ax + bx) / 2 + lw / 2, y1: Math.max(ay, by) }, 'v');
         };
         path.walk({
           moveTo(x: number, y: number) { [px, py] = xf(x, y); sx = px; sy = py; },
@@ -446,7 +456,9 @@ export function readRules(m: any, page: any, doc?: any): { h: Box[]; v: Box[]; s
       let at: Box | undefined;
       for (let k = out.length - 1; k >= 0 && !at; k--) {
         const q = out[k];
-        if (dir === 'h' ? Math.abs((q.y0 + q.y1) / 2 - (r.y0 + r.y1) / 2) <= 1 && r.x0 <= q.x1 + 2.5 : Math.abs((q.x0 + q.x1) / 2 - (r.x0 + r.x1) / 2) <= 1 && r.y0 <= q.y1 + 2.5) at = q;
+        // (they must meet: sorted by their top edge, a thicker line comes first, and a tick at the left of a plot was joined to
+        // a √ bar 340 pt to its right — the owner's arvix1, p. 13)
+        if (dir === 'h' ? Math.abs((q.y0 + q.y1) / 2 - (r.y0 + r.y1) / 2) <= 1 && r.x0 <= q.x1 + 2.5 && r.x1 >= q.x0 - 2.5 : Math.abs((q.x0 + q.x1) / 2 - (r.x0 + r.x1) / 2) <= 1 && r.y0 <= q.y1 + 2.5 && r.y1 >= q.y0 - 2.5) at = q;
       }
       if (at) Object.assign(at, union(at, r)); else out.push({ ...r });
     }
@@ -1126,7 +1138,8 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       const inline = async (l: Line) => {
         for (const run of l.runs) {
           if (!('pic' in run) || run.html) continue;
-          const b = run.pic, z = l.size, sc = pxEm / z;
+          // drawn at three times a Paperwhite's text size (about 170 px to the em): sharp when the reader makes the font large
+          const b = run.pic, z = l.size, sc = (3 * pxEm) / z;
           const core = { x0: b.x0 - 0.6, y0: Math.min(b.y0, l.cy0) - 0.4, x1: b.x1 + 0.6, y1: Math.max(b.y1, l.cy1) + 0.4 };
           // the formula's ink beyond MuPDF's boxes — a wide accent over its letter (TeX's extension font: F̃'s tilde stands in the
           // line above's descenders), a tall bracket — taken in: drawn with room above and below, the ink that runs out of that
