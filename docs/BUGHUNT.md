@@ -3929,3 +3929,29 @@ Found while building it (unit `imgproc` 104, e2e `magnifier` 69; screenshots on 
   chunk's name, not only the WebAssembly; an arrow key went to the Save button the click had left the focus on; the screen was sampled with the
   picture scrolled out of view; a hidden control has no role to be found by.
 - **css-vars:** the view's shape and the contrast are custom properties set by the page; their defaults are declared in the stylesheet now.
+
+## Measure from a Photo (29 Nov 2026; built — potentials #80)
+Found while building it (unit `measure` 62, e2e `measure` 51; screenshots on a PC and an iPhone 13):
+- **A small sheet on a wall was out of the page finder's reach:** it takes a page of 2 % of the photo and more; an A4 sheet on a wall photographed to
+  measure the wall is under 1 %. One tap inside the reference finds it now (`p_seed_quad`); the page finder's corners are taken only in the
+  reference's shape (a window is no A4 sheet).
+- **The snap took the print for the sheet's edge:** searching ±0.8 % of the photo round corners found from a tap reached the lines of print inside a
+  small sheet (14 px in), whose steps beat the paper's against a cream wall — 21 px off. A found reference is searched a little way round (four
+  pixels of the copy it was found on), and every snap now takes the reference's own edge: the side its edges step to by a vote of the first strong
+  step from inside, then the strongest step that way — on a floor of tiles the far side of a joint had been taken half the time (3 px off).
+- **Its first "first edge outwards" was biased on soft photos** (it measured from a point still inside the blur: 0.6 – 0.9 px off); the strongest
+  step of the right side is unbiased under a symmetric blur. And single-pixel profiles let noise move the step: each profile is averaged over five
+  lines along the edge now (the worst render 1.3 → 0.5 px).
+- **How sure the corners are was a guess** (0.7 px for any snapped corner): on rendered photos the real error ran from 0.02 px (sharp) to 0.9 px (soft
+  and noisy). The snap returns its fit's scatter; `cornerSigma` = 5 × rms ÷ √(points an edge), at least ¼ px, held by the unit suite to the error
+  over nine rendered photos (RMS 0.72 of it, none above 1.23 — an honest sigma's eight coordinates exceed 1.58 σ one time in a hundred).
+- **A tap near a handle grabbed the handle** (a phone's small photo puts a TV's corner beside the sheet's): a tap that does not drag places a new
+  point there; on a tie the newest shape's point is taken (it is drawn on top).
+- **"Width × height" pressed read white on lilac:** the button's primary class against the shared pressed style; `aria-pressed` alone now. The line
+  under the photo kept "Corner 4 of 4" after a shape was done; Cancel stayed hidden while a shape was being drawn.
+- **A rug was "a 111″ screen", a window "71″":** a screen only by a screen's shape (4 : 3 … 21 : 9, within 3 %) and size (≤ 122″).
+- **"Tap its corners" took the first tap as a tap inside** (the reference found there, the other three taps then lengths): it asks for four corners.
+- **The ± of a rectangle was its width's only:** each side's range is said ("width ± 6.4 cm, height ± 3.8 cm"); "a A4 sheet" → "an A4 sheet".
+- **The suite's own slips** (fixed in the suite, the tab right): a click through the sticky tab rows opened another tab (the points are scrolled into
+  the part of the window that shows them now); an inline axe script under the page's CSP (a page with `bypassCSP` for axe, as the other suites);
+  a drag of a point shared by three shapes moved the newest one.

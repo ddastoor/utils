@@ -2253,3 +2253,18 @@ Looked at first (STANDING RULE #1):
   `p_look` (ours, a few lines of C: Rec. 709's grey, a table of 256 for the contrast round the middle and the inversion, the yellow), held to the
   CSS filters' formulas (unit) and to the screen (e2e: within a few levels). The camera's zoom and light are the browser's (getUserMedia's
   constraints); the page is TypeScript (`src/tools/magnifier.ts`).
+
+### 215. `measure` — Measure from a Photo (29 Nov 2026; potentials #80)
+- **What it needs:** one homography from a reference's four corners to its rectangle (mm) and every tapped point through it; which way round the
+  reference lies; each measurement's range from how surely the corners and points were placed and the reference's tolerance; the surface drawn
+  straight; the reference found from a tap and its corners snapped to its edges.
+- **Existing:** **OpenCV.js** (`getPerspectiveTransform`, `warpPerspective`, `findContours`, `approxPolyDP`, `floodFill`; 8 – 10 MB) would cover the
+  homography, the warp and a flood fill — not the reference's shape from its corners, the ranges, or snapping to the reference's own edge (its
+  `cornerSubPix` refines corners of a chessboard, not a sheet's edge beside a joint or its print); **jsfeat** (JavaScript, unmaintained) the same
+  part. No WebAssembly module measures from a reference. **Decision:** imgproc.wasm, on the site already, carried the homography and the warp for the
+  Doc Scanner; **`measure.c` (ours, in imgproc)** adds the rest: `p_plane_map` (Hartley-normalised, double precision), `p_rect_shape` (Zhang and He,
+  2007), `p_measure` (a jitter of 400 from a fixed seed, the range by percentiles), `p_plane_warp`, `p_seed_quad` (a region inside the edges at five
+  levels, its holes filled, the largest quadrilateral on its hull — O(h²) over the hull's corners), `p_snap_quad` / `p_snap_quad_in` (profiles
+  averaged along the edge, the reference's own side by a vote, the strongest step that way, a line by least squares; the fit's scatter returned).
+  26 KB more of imgproc.wasm. The page finder (DocCornerNet on ONNX Runtime) is the Doc Scanner's, on the site; the references and words are
+  TypeScript (`src/lib/measure.ts`).

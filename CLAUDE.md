@@ -89,7 +89,8 @@ that affects it.
 >    imgproc.wasm 12 KB more, the tab and its worker 55 KB; ExifTool and Tesseract already on the site): **668.7 MB**; with Scam & QR Check and
 >    Clean Link (1.9 MB — devcore-links.wasm 1.9 MB with the Public Suffix List, Unicode's confusables and ClearURLs' rules inside; the two tabs
 >    25 KB with their styles; zxing-cpp already on the site): **670.7 MB**; with the Magnifier (14 KB — its looks for a picture
->    saved a few hundred bytes of imgproc.wasm): **670.7 MB**.
+>    saved a few hundred bytes of imgproc.wasm): **670.7 MB**; with Measure from a Photo (55 KB — its engine 26 KB of imgproc.wasm, `measure.c`;
+>    the tab 29 KB with its styles; the Doc Scanner's page finder already on the site): **670.8 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -393,7 +394,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **208 tabs in 11 categories — 140 PC + mobile, 65 PC only, 3 Mobile only** (regenerate with
+Current total: **209 tabs in 11 categories — 141 PC + mobile, 65 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -565,7 +566,8 @@ Glob Tester. Left out: API client (CORS/CSP), DNS/WHOIS/ping/port scan (need net
 
 **Everyday** (all both): `deadlines` Paper Deadlines → Calendar (**BUILT** 28 Nov 2026, potentials #77 — §3 "Paper Deadlines → Calendar") ·
 `worldclock` World Clock (**BUILT** 28 Nov 2026, potentials #73 — §3 "World Clock") · `magnifier` Magnifier (**BUILT** 29 Nov 2026, potentials #100 —
-§3 "Magnifier") · `stopwatch` · `countdown` · `pomodoro` · `interval` · `dice` · `coin` · `rng` ·
+§3 "Magnifier") · `measure` Measure from a Photo (**BUILT** 29 Nov 2026, potentials #80 — §3 "Measure from a Photo") · `stopwatch` · `countdown` ·
+`pomodoro` · `interval` · `dice` · `coin` · `rng` ·
 `picker` · `teams`
 
 **Device** (all both): `webcam` · `mic` · `speaker` · `keyboard` · `pixels` · `touch` · `screen` · `level` ·
@@ -3068,6 +3070,59 @@ inverted and yellow-on-black, the torch — medicine labels, bills, small print"
   middle and moved; each look's pixels in the file and on the screen alike (within a few levels); the camera's own zoom to its 5× and digital
   beyond (10× = 5 × 2); a pinch from 80 to 160 px apart → 2×; the light on and off; Freeze keeping the frame while the camera's picture changes.
 
+### Measure from a Photo — BUILT (potentials #80; owner, 21 Nov 2026; built 29 Nov 2026 — group 3 of the suggested order)
+(`measure` in `src/tools/measure.ts` + `.css`, the references, units and words `src/lib/measure.ts` (no DOM), the engine `wasm/imgproc/measure.c` in
+imgproc.wasm; unit `tests/unit/measure.test.mjs` 62, e2e `tests/e2e/measure.e2e.mjs` 51 (+ the camera sweep's entry); fixtures `tests/fixtures/measure/` —
+five photos drawn through a pinhole camera, with `truth.json` (every corner's place in the photo, every object's size in mm), made by `python3
+scripts/make-measure-photos.py`.) The owner's words (potentials #80): "an A4 sheet or a bank card (85.6 × 54 mm) in the picture → tap its corners →
+measure anything in the same plane — a window, a wall, a sofa, a TV — straightened by one homography".
+- **The references** (`REFS`): A4 (ISO 216: ±2 mm), a bank card, Aadhaar, PAN or driving licence (ISO/IEC 7810 ID-1, 85.60 × 53.98 mm), US Letter, A5,
+  the ₹500, ₹200 and the new series' ₹100, ₹50, ₹20 and ₹10 notes (RBI's sizes, ±1 mm), floor tiles of 600 and 300 mm, or a size of one's own; each
+  with its tolerance, which goes into every measurement's range. The choice is kept while the page is open.
+- **Finding it:** with each photo the Doc Scanner's page finder (DocCornerNet, else the paper's outline) — taken only when its corners make the
+  reference's shape within 12 % (a window is no A4 sheet) and cover 0.05 – 70 % of the photo; else **one tap inside the reference** finds it
+  (`p_seed_quad`: on a copy at most 1,024 px long, the region of the tapped colour that stays inside the edges round it — no pixel on a step steeper
+  than the level's —, grown at five levels; its holes filled (the print on a sheet, a card's chip and number); the largest quadrilateral with its
+  corners on the region's hull; the region that fills its quadrilateral best and is largest; a region that runs off the photo — a wall, a table —
+  is none); a tap that finds nothing is the first of four corners; **"Tap its corners"** asks for the four corners only.
+- **Snapped to its own edges** (`p_snap_quad_in`): along each side, samples every 3 px, each profile averaged over five lines along the edge (±1.2
+  px); which way the reference's own edge steps (lighter or darker inwards) by a vote of the first strong step from inside; then each sample's
+  strongest step that way, to a fraction of a pixel (a parabola); a line through them (least squares, then again without the points far from it);
+  the corners where the lines meet. A tile's own edge, not the far side of the joint round it; a sheet's edge, not the print beyond it. A little way
+  round (four pixels of the 1,024-px copy) a reference found from a tap; 0.8 % of the photo's longer side round corners found or tapped. The
+  snap reports its points' scatter about their lines: **how surely the corners are placed** = 5 × that scatter ÷ √(points an edge), at least a
+  quarter pixel (`cornerSigma` — on rendered photos of a printed sheet, sharp and soft, with a phone's noise, the corners' real error was 0.8 – 2.5 ×
+  2·rms/√points; the unit suite holds it: over nine photos the RMS error is 0.72 of the sigma said, no photo above 1.23).
+- **Which way round it lies** (`p_rect_shape`, Z. Zhang and L.-W. He's whiteboard method): the ratio of its two sides from its four corners and the
+  lens — the photo's own focal length from its EXIF (FocalLengthIn35mmFilm), else found from the corners —, so an A4 sheet lying across is read as
+  297 × 210; its shape against the reference's said when 8 % off ("check that they sit on its corners …"); "Turn it" for the other way round.
+- **Measuring** (`p_measure`): every point tapped maps onto the surface by the one homography from the reference's corners to its rectangle (mm;
+  Hartley-normalised, double precision; a point beyond the surface's horizon is "not on the reference's surface"). **Length** (two taps), **Width ×
+  height** (four corners: each side the mean of the two opposite ones, the diagonal — and, where it has a screen's shape (4 : 3, 3 : 2, 16 : 10, 16 :
+  9, 18 : 9, 19.5 : 9, 21 : 9, within 3 %) and size (≤ 122″), "a 55″ screen"), **Area** (tap round it; the first corner again, or "Close the shape";
+  its perimeter). **Each with its 95 % range**: the reference's corners (by `cornerSigma`, or 0.4 of a screen pixel where placed by hand), the points
+  (0.4 of a screen pixel at the zoom they were placed at, at least a pixel) and the reference's size (its tolerance) jittered 400 times from a fixed
+  seed, the range read from the 2.5 and 97.5 % points (a few jitters that tip the surface past its horizon would swamp a mean square); wider than a
+  quarter of the value, or past the horizon in one jitter in twenty: "too uncertain — it could be anything from … to …: put the reference nearer
+  what you measure, come closer, or use a larger reference".
+- **The tab:** a photo (or the camera; drop, paste) at most 4,096 px long; the photo on a canvas the shape of the photo, the reference outlined in
+  yellow with its size ("A4 sheet: 297 × 210 mm"), each measurement in its colour with its value; **drag a point** (a loupe four times as large beside
+  the finger), a tap on a point places a new one there (handles lie close together on a phone); zoom by pinching, Ctrl + the wheel, − / + and "Whole
+  photo"; the keyboard: a crosshair moved by the arrows (Shift: further), Enter places a point or picks up the one under it, Escape, + / −, 0; units
+  cm, m, mm, feet and inches, inches (kept while the page is open); the list — each measurement, its range ("95 % sure: width ± 6.4 cm, height ± 3.8
+  cm · diagonal 180.6 cm"), Remove; **Save the picture** (the photo at its own size with the reference and the measurements drawn on it,
+  `<photo>-measured.jpg`; phones share it in the tap, else "Share the picture"); **Draw it straight** (the surface round the reference and the
+  measurements as seen square on, ~2,000 px, with a scale bar — `p_plane_warp`; at most 25 × the reference's size from it; saved as
+  `<photo>-straight.jpg`); **Copy the measurements** (text). Phones: Length, Width × height and Area in the bar at the foot. The line under the photo
+  says what to tap next. Nothing is stored or sent. **Lazy:** at open the tab's code (27 KB, 2 KB of styles); imgproc.wasm, metacore (the EXIF) and
+  the page finder (its worker, ONNX Runtime and DocCornerNet) with the first photo.
+- **Measured** (the photos drawn through a pinhole camera, the truth the scene's millimetres): the surface's points from 200 random views back within
+  µm a metre; on the five photos — a window (1,200 × 1,350 mm) beside a small A4 sheet on a cream wall, a phone beside a large sheet on a desk, a
+  book's area beside a bank card on a wooden table, a 55-inch TV beside a sheet lying across, a rug beside a 600-mm tile — the reference found from a
+  tap and snapped within 0.04 – 0.42 px, which way round it lies right, every object's size inside the range given and within 0.5 % (the window
+  1203.9 × 1351.5 mm, the TV a 55″ screen); in the browser the same through taps at the page's resolution, within 2 % (a phone's whole-photo view
+  too); the page finder takes the large sheet by itself and leaves the small one to a tap.
+
 ### Everyday timers and randomness — as built after the Nov 2026 bug hunt
 (`src/tools/everyday.ts`; e2e `stopwatch` 21, `countdown` 44, `pomodoro` 37, `interval` 23, `dice` 21, `coin` 18, `rng` 37,
 `picker` 18, `teams` 18; docs/BUGHUNT.md tabs 157 – 165, docs/WASM-AUDIT.md 154 – 155.)
@@ -4057,7 +4112,8 @@ the photo with a webcam if it's a PC app." No engine to fetch: the browser's get
   `reveal(el)` (`src/ui.ts`) brings the view and its buttons in between the sticky tab rows and the screen's foot.
 - **Where:** built into `imageInput` — Image Editor, Photo & Signature Resizer, Background Remover, Cartoonizer, Image to SVG, Clipart Maker, Blur &
   Redact, Text on Image, OCR, Signature Maker, Sign PDF, Photo Dictionary (21 Nov 2026), and the camera helpers of 27 – 28 Nov
-  2026 — Router Sticker → Wi-Fi QR, Visiting Card → Contact, Paper Deadlines → Calendar, Bill Splitter by Photo, Camera Reader, and the Screenshot Annotator (28 Nov 2026 — several pictures: the camera stays open, every Snap a picture of the guide) (`camera: false` for Passport
+  2026 — Router Sticker → Wi-Fi QR, Visiting Card → Contact, Paper Deadlines → Calendar, Bill Splitter by Photo, Camera Reader, the Screenshot Annotator (28 Nov 2026 — several pictures: the camera stays open, every Snap a picture of the guide) and Measure
+  from a Photo (29 Nov 2026) (`camera: false` for Passport
   Photo, which has a camera of its own); `imagePicker` (a file picker with the camera, photos arriving as files) — Batch Images,
   HEIC → JPG, Watermark (photos and the logo), Collage, Doc Scanner, Images → PDF, Slideshow (several photos each), Safe ID
   Copy (a card's sides), the Screenshot Finder (28 Nov 2026 — every Snap a picture to search; "Choose a folder" beside the camera on PCs), the
@@ -5022,7 +5078,7 @@ stay **public** (the source of the deployed site is then available to every user
 | **libsodium.js** — `libsodium-wrappers-sumo` 0.8.4 (libsodium **1.0.22**; the sumo build: the standard one has no Argon2) | C | the libsodium project (official WebAssembly build, embedded in the module) — binding `src/wasm/libsodium.ts`, format `src/lib/usodium.ts`, in `src/workers/crypto.worker.ts` | sodium, sharelink: Argon2id + XChaCha20-Poly1305 secretstream (`docs/WASM-AUDIT.md`, tab 101); password, passphrase, dice, coin: randombytes_uniform (tabs 104, 105, 155) |
 | imgproc (adjustments, resize, OpenCV's area resize (`p_resize_area`, equal to cv2's INTER_AREA), lossless orient/crop, filters, matting, warp + homography, doc enhance, the page in a photo (`p_page_quad`) and whether an outline is a page's (`p_quad_steps`: the step across each edge; `p_quad_text`: the letters it leaves outside), an outline fitted to the photo's edges (`p_refine_quad`), strips of the desk along a straightened page painted (`p_clear_border`), which way up the text stands and how its lines slant (`p_text_turns`: the letters; `p_text_lines`: projection profiles), where the text is (`p_ink_window`), a watermark's broad strokes taken out (`p_clear_wash`), the views of a scrolling
 screenshot placed against each other (`p_scroll_sig`, `p_scroll_match`: rows that stay put, the shift by the overlap's
-difference over its detail, the overlap's pixels), **a mosaic that leaves nothing to match against** (`p_mosaic_rect`: the Screenshot Annotator's Pixelate — the grid at a random place, slivers at the edges joined to their neighbours, each block's colour moved by up to ±20), ruled lines and list marks cleared and the columns counted (`p_clear_marks`); **book pages flattened** (`flatten.c`: `p_book_fit`, `p_book_render`, `p_book_locate` — page-dewarp's method, Levenberg–Marquardt, the gutter, the margins); **where a region of a PDF page may be cut for a Kindle's screen** (`kindle.c`: `p_blank_rows` — rows with no ink outside the letters' bodies, figures and formulas; `p_next_cut` — the lowest paragraph gap past 65 % of the room, else the lowest gap); PaddleOCR's steps around its networks, as RapidOCR takes them in OpenCV's arithmetic (`p_resize_linear` / `p_net_planes`: cv2.resize INTER_LINEAR in its own fixed point; `p_db_boxes`: DBPostProcess, its box score over cv2.fillPoly's exact pixels; `p_crop_quad`: get_rotate_crop_image; `p_ctc`: CTC's greedy reading); **flat colours, masks, black and white and ink lines for Image to SVG and the Clipart Maker** (`flat.c`: `p_clip_flat` — greedy k-means++ in CIE Lab, a mode filter, specks taken in, each colour the mean of its own pixels; `p_clip_mask`, `p_clip_lines` — Winnemöller's DoG inside the subject, not at its edge; `p_bw` — a threshold or Otsu's; `p_u2_planes` / `p_u2_mask` — U²-Net's input and output as rembg makes them); AnimeGAN v2's input and output as its own code makes them (`p_anime_in` / `p_anime_out`, the Cartoonizer's anime looks); the busiest part of a picture for a crop (`p_busy_window`: gradient energy on a 240-px copy, an integral image, a slight pull to the middle — the Wallpapers); **screenshots placed against each other** (`stitch.c`: `p_st_rows` — each row's bands, detail and mean, a soft copy's bands over three rows; `p_st_pair` — votes for the shift, Kadane's best stretch of matching rows, bands that stay put left out, a quarter of a row; `p_st_seam` — where their pixels agree; `p_st_same` — the bars); ****the Magnifier's looks for a picture saved** (`p_look`: Rec. 709's grey, the contrast round the middle, inverted, yellow — the arithmetic of the CSS filters it shows); **a picture looked at for signs of editing** (`forensic.c`: `p_jpeg_ghost` / `p_jpeg_grid` — Farid's JPEG ghosts in a picture's pixels, each block's error at every quality and how close it sits to each quality's grid; `p_ela` — error levels as a picture; `p_copy_move` — Fridrich's search for copied areas; `p_cell_diff` — a preview against the picture; `p_block_clip` — the blocks a decoder clipped)) | C (own code) | **us** (`wasm/imgproc`) | image tools, scanner, passport, cartoon, ocr and photodict (pages found, set upright and level, rules and list marks cleared — to-do #18; the second reader's pixel work), bookflat, wallpapers, nasa, stitch, annotate (the mosaic), finder (a picture made ready: turned light, cleaned up, a screenshot told from a photo), realcheck (a PNG's ghosts, error levels, copied areas, the preview compared), magnifier (the looks of a picture saved) |
+difference over its detail, the overlap's pixels), **a mosaic that leaves nothing to match against** (`p_mosaic_rect`: the Screenshot Annotator's Pixelate — the grid at a random place, slivers at the edges joined to their neighbours, each block's colour moved by up to ±20), ruled lines and list marks cleared and the columns counted (`p_clear_marks`); **book pages flattened** (`flatten.c`: `p_book_fit`, `p_book_render`, `p_book_locate` — page-dewarp's method, Levenberg–Marquardt, the gutter, the margins); **where a region of a PDF page may be cut for a Kindle's screen** (`kindle.c`: `p_blank_rows` — rows with no ink outside the letters' bodies, figures and formulas; `p_next_cut` — the lowest paragraph gap past 65 % of the room, else the lowest gap); PaddleOCR's steps around its networks, as RapidOCR takes them in OpenCV's arithmetic (`p_resize_linear` / `p_net_planes`: cv2.resize INTER_LINEAR in its own fixed point; `p_db_boxes`: DBPostProcess, its box score over cv2.fillPoly's exact pixels; `p_crop_quad`: get_rotate_crop_image; `p_ctc`: CTC's greedy reading); **flat colours, masks, black and white and ink lines for Image to SVG and the Clipart Maker** (`flat.c`: `p_clip_flat` — greedy k-means++ in CIE Lab, a mode filter, specks taken in, each colour the mean of its own pixels; `p_clip_mask`, `p_clip_lines` — Winnemöller's DoG inside the subject, not at its edge; `p_bw` — a threshold or Otsu's; `p_u2_planes` / `p_u2_mask` — U²-Net's input and output as rembg makes them); AnimeGAN v2's input and output as its own code makes them (`p_anime_in` / `p_anime_out`, the Cartoonizer's anime looks); the busiest part of a picture for a crop (`p_busy_window`: gradient energy on a 240-px copy, an integral image, a slight pull to the middle — the Wallpapers); **screenshots placed against each other** (`stitch.c`: `p_st_rows` — each row's bands, detail and mean, a soft copy's bands over three rows; `p_st_pair` — votes for the shift, Kadane's best stretch of matching rows, bands that stay put left out, a quarter of a row; `p_st_seam` — where their pixels agree; `p_st_same` — the bars); **the Magnifier's looks for a picture saved** (`p_look`: Rec. 709's grey, the contrast round the middle, inverted, yellow — the arithmetic of the CSS filters it shows); **a picture looked at for signs of editing** (`forensic.c`: `p_jpeg_ghost` / `p_jpeg_grid` — Farid's JPEG ghosts in a picture's pixels, each block's error at every quality and how close it sits to each quality's grid; `p_ela` — error levels as a picture; `p_copy_move` — Fridrich's search for copied areas; `p_cell_diff` — a preview against the picture; `p_block_clip` — the blocks a decoder clipped); **a flat surface measured from a reference lying on it** (`measure.c`: `p_plane_map` — one homography from the reference's corners to its rectangle, Hartley-normalised, in double precision; `p_rect_shape` — which way round it lies, from its corners and the lens (Zhang and He); `p_measure` — a length, a rectangle's sides or an area with its 95 % range, the corners, the points and the reference's size jittered; `p_plane_warp` — the surface drawn straight; `p_seed_quad` — the reference from one tap inside it; `p_snap_quad` / `p_snap_quad_in` — its corners snapped to its own edges, with the fit's scatter)) | C (own code) | **us** (`wasm/imgproc`) | image tools, scanner, passport, cartoon, ocr and photodict (pages found, set upright and level, rules and list marks cleared — to-do #18; the second reader's pixel work), bookflat, wallpapers, nasa, stitch, annotate (the mosaic), finder (a picture made ready: turned light, cleaned up, a screenshot told from a photo), realcheck (a PNG's ghosts, error levels, copied areas, the preview compared), magnifier (the looks of a picture saved), measure (the reference found, snapped and measured from) |
 | jpegcoef: **libjpeg-turbo 3.1.3**'s decoder as far as the stored DCT coefficients (`jpeg_read_coefficients`: baseline, progressive, arithmetic-coded; no pixel decoded) + our C (`glue.c`): the quantization tables and sampling, each block's error at every quality from the stored coefficients (exact, where decoded pixels are rounded and clipped), how close they sit to each quality's grid, and the reading of both (`jc_analyse`: an earlier save, its quality, the areas not saved like the rest) | C | **us** (`wasm/jpegcoef`, 125 KB; no WebAssembly build gives a JPEG's coefficients — jSquash's MozJPEG and every browser decoder give pixels: `docs/WASM-AUDIT.md`, tab 211) | realcheck |
 | metacore (EXIF → JSON, lossless metadata strip JPEG/PNG/WebP, JPEG DPI, image sniffing) | C (own code) | **us** (`wasm/metacore`) | exif, image loading, passport/formphoto DPI |
 | BusyBox 1.38.0 (130 applets) + compat shims | C | **us** (`wasm/busybox`) | terminal, bc console |
@@ -5166,6 +5222,9 @@ Nov 2026 (Paper Deadlines → Calendar, potentials #77): `src/lib/deadlines.ts` 
 paper's lines made into sentences, dates counted on with the browser's Date in UTC, the iCalendar file written as text: string glue
 around the readers' output (`docs/WASM-AUDIT.md`, tab 194).
 Nov 2026 (the Settings page, to-do #39): `src/settings.ts`, `src/lib/settingsfile.ts` — values checked by a comparison or two, the browser's JSON, localStorage, IndexedDB and File System Access: nothing for an engine to do (`docs/WASM-AUDIT.md`, 201).
+Nov 2026 (Measure from a Photo, potentials #80): `src/lib/measure.ts` — the references' sizes, four tapped corners put in order (a sort by angle),
+units and words; every geometric computation — the homography, the reference's shape, the jitter, the straight picture, the region from a tap, the
+snapping — is imgproc.wasm's (`measure.c`; `docs/WASM-AUDIT.md`, tab 215).
 Nov 2026 (Magnifier, potentials #100): `src/tools/magnifier.ts` — where the picture stands (a scale and a shift a frame, the camera's zoom
 asked for), the pointers and keys; the looks on the screen are the browser's CSS filters (compiled C++), on a picture saved imgproc.wasm's
 `p_look` (`docs/WASM-AUDIT.md`, tab 214).

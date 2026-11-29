@@ -59,7 +59,8 @@ Kindle, PDF and ID tools for India, the owner's larger asks, camera helpers) was
    ours, devcore-links.wasm — the Public Suffix List, UTS #39's look-alike letters, ClearURLs' rules ported to Rust, the wording scams use; 1.9 MB).
    **Group 2 is done.**
 3. **The camera, round 2** — ~~100 Magnifier~~ (**built 29 Nov 2026** — CLAUDE.md §3 "Magnifier"; the camera's own zoom and light, digital zoom beyond,
-   looks for reading by the browser's filters and imgproc's p_look; 14 KB) · 80 Measure from a Photo · 98 Old Photo Album Scanner · 103 Handwriting Analysis ·
+   looks for reading by the browser's filters and imgproc's p_look; 14 KB) · ~~80 Measure from a Photo~~ (**built 29 Nov 2026** — CLAUDE.md §3
+   "Measure from a Photo"; a reference found from a tap, measured by imgproc's measure.c with each value's range; 55 KB) · 98 Old Photo Album Scanner · 103 Handwriting Analysis ·
    92 Social Media Sizer. Shared: the live camera, the page finder and the homography, MediaPipe's faces. ≈ 0 MB.
 4. **Frames of a video** — 99 Best Shot from a Video · 17 Video Face Blur · 85 Lecture Video → Slides · 64 Subtitle Sync · 6 GIF
    Maker. Shared: WebCodecs + mediabunny reading frames, the faces, the OCR. ≈ 0.7 MB (gifski).
@@ -268,7 +269,6 @@ Slides, Regex from Examples — works the same on Windows and Linux (Chrome or E
 | # | New tab | Engine | Platform | Status |
 |---|---|---|---|---|
 | 79 | **Phone ⇄ PC Beam**: send files or text between a phone and a PC straight over the Wi-Fi — no app, account or server: the two screens connect by scanning each other's QR codes (the connection offer and answer, compressed), then the browser's own peer-to-peer link carries the files | WebRTC data channels (the browser's, compiled C++) + zxing (on the site) + fflate; to check first: networks that keep devices apart (guest / office Wi-Fi), iPhone Safari | both | waiting |
-| 80 | **Measure from a Photo**: an A4 sheet or a bank card (85.6 × 54 mm) in the picture → tap its corners → measure anything in the same plane — a window, a wall, a sofa, a TV — straightened by one homography | imgproc's warp + homography (on the site) | both | waiting |
 | 85 | **Lecture Video → Slides PDF**: drop a recorded class or webinar → each slide caught once when it changes → a searchable PDF of the slides (and their text as .txt) | WebCodecs + mediabunny or ffmpeg.wasm, imgproc (slide changes), Tesseract, MuPDF — all on the site | PC (long videos) | waiting |
 | 86 | **Your Handwriting as a Font**: print a grid, fill it by hand, photograph it → a .ttf / .otf of your own handwriting to use anywhere | imgproc (the page found and straightened) + tracing (potrace / vtracer — #1's) + a font writer: candidates Google's `write-fonts` (Rust, Apache-2.0 / MIT) as own wasm, fontTools in the Python tab's CPython | both | waiting |
 | 90 | **Family Emergency Card**: a wallet card (85.6 × 54 mm) and a bag sticker with blood group, allergies, medicines and emergency numbers, as text and a QR any phone reads offline → printable PDF; "Save details / Load details" as a file of your own, like the GST Invoice | zxing + MuPDF's HTML layout with Noto Sans (on the site) | both | waiting |

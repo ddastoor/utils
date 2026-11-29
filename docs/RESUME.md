@@ -96,7 +96,10 @@ settings 96). todo.md has no open item left.
 **Group 3, the camera round 2 (docs/potentials.md, "Suggested order"): #100 Magnifier — DONE 29 Nov 2026** (`magnifier`, Everyday, PC + mobile:
 the camera's own zoom and light where the browser gives them, digital zoom beyond, Freeze, looks for reading drawn by the browser's filters and,
 in a picture saved, by imgproc's new `p_look`; CLAUDE.md §3 "Magnifier"; unit `imgproc` 104, e2e `magnifier` 69 + the sweeps; 14 KB, the site
-670.7 MB). **Next:** 80 Measure from a Photo, then 98 Old Photo Album Scanner, 103 Handwriting Analysis, 92 Social Media Sizer.
+670.7 MB). **#80 Measure from a Photo — DONE 29 Nov 2026** (`measure`, Everyday, PC + mobile: an A4 sheet, a bank card, a note or a tile in the
+photo found by the page finder or from one tap (imgproc's new `measure.c`: `p_seed_quad`, `p_snap_quad_in`), lengths, width × height (a screen's
+size), areas, each with its 95 % range; the surface drawn straight; CLAUDE.md §3 "Measure from a Photo"; unit `measure` 62, e2e `measure` 51 + the
+sweeps; 55 KB, the site 670.8 MB). **Next:** 98 Old Photo Album Scanner, then 103 Handwriting Analysis, 92 Social Media Sizer.
 **▶▶ 27 Nov 2026 — DONE: the owner's "Go ahead with all items in todo" (to-do #33 – #36), each committed and pushed:**
 **#36** (the start page's note of the other device's apps), **#34** (Watermark: the first page of a document with or without
 the mark), **#33** (Cartoonizer: how cartoony, in grades), **#35** (Text Diff: Side by side, the lines of a change paired by the

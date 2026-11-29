@@ -293,3 +293,10 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   `qr-refund.png`, `qr-shop.jpg`, `qr-two.png` (`python3 scripts/make-scam-qr.py`, segno + Pillow): a made-up “refund” UPI request that asks you
   to pay ₹4,999, a made-up shop's UPI sticker photographed on a desk (turned 7°, soft, a JPEG), and two codes in one picture — a look-alike of a
   bank's address with a Cyrillic а and the bank's own address; read by zbar as the Scam & QR Check tab reads them (CC0, made by the script).
+- `measure/` — the test photos of Measure from a Photo, made by `python3 scripts/make-measure-photos.py` (numpy and Pillow): scenes drawn through a
+  pinhole camera (1,800 × 1,350, 2 × 2 samples a pixel, a slight blur and a phone's noise, JPEG with FocalLengthIn35mmFilm 26 in its EXIF) —
+  `wall-a4.jpg` (a window of 1,200 × 1,350 mm beside an A4 sheet taped to a cream wall, seen from the right), `table-card.jpg` (a bank card and a
+  book of 152 × 229 mm turned beside it on a wooden table), `tv-a4.jpg` (a 55-inch TV, 1,217.6 × 684.9 mm, with a sheet lying across beside it),
+  `floor-tile.jpg` (a rug of 1,600 × 2,300 mm on a floor of 600-mm tiles), `desk-a4.jpg` (a large sheet on a dark desk, a phone of 71.5 × 147 mm
+  beside it — the page finder's case). `truth.json`: each reference's corners and each object's corners in the photo's pixels, their sizes in mm, a
+  point to tap on the reference. Made up (CC0); no real card, note or design is drawn.
