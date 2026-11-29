@@ -327,6 +327,65 @@ export function bindImgproc(e: any) {
       try { const f = e.p_seed_quad(s, img.width, img.height, x, y, o); return f > 0 ? { corners: Array.from(new Float32Array(mem(), o, 8)), fill: f / 100 } : null; }
       finally { e.p_free(s); e.p_free(o); }
     },
+    /** A picture w × h drawn from another through H (3 × 3, row by row): its point (x, y) is the other's H·(x, y) — pixel i's middle at
+     *  i + ½ —, read bilinearly (p_warp_h); outside the other, or where it is see-through, see-through black. */
+    warpH(img: Img, H: number[], w: number, h: number): Img {
+      const m = e.p_malloc(36);
+      try { new Float32Array(mem(), m, 9).set(H); return into(img, w, h, (s, d) => e.p_warp_h(s, img.width, img.height, m, d, w, h)); }
+      finally { e.p_free(m); }
+    },
+    /** The homography for warpH that draws the output frame Wo × Ho from a shot (p_album_map): the frame's point to the small frame
+     *  ws × hs the shots were lined up in, through A (the first shot's small frame → this shot's; null: none), to the shot's pixels
+     *  through its corners (TL, TR, BR, BL). null when the corners make no quadrilateral. */
+    albumMap(quad: number[], ws: number, hs: number, A: number[] | null, Wo: number, Ho: number): number[] | null {
+      const q = e.p_malloc(32), a = e.p_malloc(36), o = e.p_malloc(36);
+      try {
+        new Float32Array(mem(), q, 8).set(quad);
+        if (A) new Float32Array(mem(), a, 9).set(A);
+        return e.p_album_map(q, ws, hs, A ? a : 0, Wo, Ho, o) ? Array.from(new Float32Array(mem(), o, 9)) : null;
+      } finally { e.p_free(q); e.p_free(a); e.p_free(o); }
+    },
+    /** Two straightened shots of one print lined up (p_align_h: Lucas–Kanade on a pyramid — a homography with a gain and an offset of
+     *  the brightness, Tukey's weights, glare left out): H takes T's pixels to I's; `sigma` the residual's robust scale (levels), `used`
+     *  the share of T's pixels compared at the finest level, `settled` whether it settled. null when they cannot be lined up. */
+    alignH(T: Img, I: Img): { H: number[]; sigma: number; used: number; settled: boolean; iterations: number } | null {
+      const t = put(T.data), i = put(I.data), o = e.p_malloc(36), f = e.p_malloc(16);
+      try {
+        if (!e.p_align_h(t, i, T.width, T.height, o, f)) return null;
+        const r = new Float32Array(mem(), f, 4);
+        return { H: Array.from(new Float32Array(mem(), o, 9)), sigma: r[0], used: r[1], settled: r[2] > 0, iterations: r[3] };
+      } finally { e.p_free(t); e.p_free(i); e.p_free(o); e.p_free(f); }
+    },
+    /** Shots of one print drawn into one frame joined (p_fuse): each shot's colours matched to the first's, at every pixel the shots
+     *  weighted by exp(−(L − L_min) / tau) of their brightness above the darkest — glare only adds light. `moved` the share of the print
+     *  taken from other shots where the first shone, `gains` each shot's (r, g, b), `shone` each shot's share of the print where it shone. */
+    fuse(stack: Img[], tau = 10): { img: Img; moved: number; gains: number[][]; shone: number[] } {
+      const K = stack.length, w = stack[0].width, h = stack[0].height, n = w * h * 4;
+      const s = e.p_malloc(K * n), o = e.p_malloc(n), f = e.p_malloc((1 + 4 * K) * 4);
+      try {
+        stack.forEach((im, k) => new Uint8Array(mem(), s + k * n, n).set(im.data));
+        if (!e.p_fuse(s, K, w, h, tau, o, f)) throw new Error('The shots could not be joined');
+        const r = new Float32Array(mem(), f, 1 + 4 * K);
+        return { img: { data: take(o, n), width: w, height: h }, moved: r[0], gains: stack.map((_, k) => Array.from(r.subarray(1 + 3 * k, 4 + 3 * k))), shone: Array.from(r.subarray(1 + 3 * K, 1 + 4 * K)) };
+      } finally { e.p_free(s); e.p_free(o); e.p_free(f); }
+    },
+    /** The prints in one picture — on a scanner's glass, a table, an album's page (p_find_prints): each one's corners (TL, TR, BR, BL in
+     *  the picture's pixels; top to bottom, then left to right) and how well it fills them (0.85 – 1). `minDiff`: how far a print's
+     *  colour must lie from the background's at least. */
+    findPrints(img: Img, minDiff = 18, max = 32): { corners: number[]; fill: number }[] {
+      const s = put(img.data), o = e.p_malloc(max * 32), f = e.p_malloc(max * 4);
+      try {
+        const n = e.p_find_prints(s, img.width, img.height, minDiff, o, f, max), q = new Float32Array(mem(), o, 8 * n), fl = new Float32Array(mem(), f, n);
+        return Array.from({ length: n }, (_, i) => ({ corners: Array.from(q.subarray(8 * i, 8 * i + 8)), fill: fl[i] }));
+      } finally { e.p_free(s); e.p_free(o); e.p_free(f); }
+    },
+    /** A faded print's colours stretched, channel by channel, from their 0.5 % to their 99.5 % point (p_auto_levels; `strength` 0 – 1). */
+    autoLevels: (img: Img, strength = 1) => inplace(img, (p) => e.p_auto_levels(p, img.width, img.height, strength)),
+    /** How alike two pictures of one size are (p_ncc): the correlation of their luma over the pixels both have (−1 – 1). */
+    ncc(a: Img, b: Img): number {
+      const p = put(a.data), q = put(b.data);
+      try { return e.p_ncc(p, q, a.width, a.height); } finally { e.p_free(p); e.p_free(q); }
+    },
     /** A reference's surface drawn straight (p_plane_warp): w × h px, pixel (x, y) the surface's point (x0 + (x + ½)·mpp,
      *  y0 + (y + ½)·mpp) mm read from the picture; outside it, or beyond the horizon, `fill` (0xAABBGGRR). null when the corners make
      *  no rectangle. */

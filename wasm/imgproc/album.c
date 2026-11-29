@@ -194,7 +194,8 @@ done:
 /* K pictures of w × h (one after another in stack — each shot sampled into the same frame, see-through where it has nothing) → out: each
    shot's colours matched to the first's (a gain a channel: the median of their ratios where neither shines nor is dark), then at every pixel
    the shots weighted by exp(−(L − L_min) / tau) of their brightness L above the darkest there — glare only adds light. info = [the share of
-   the print whose colour came mostly from shots other than the first because the first shone there, the shots' gains (3 × K)]. */
+   the print whose colour came mostly from shots other than the first because the first shone there, the shots' gains (3 × K), each shot's
+   share of the print where it shone — brighter than the darkest there by more than 2·tau — (K)]. */
 API int p_fuse(const uint8_t *stack, int K, int w, int h, float tau, uint8_t *out, float *info) {
     size_t n = (size_t)w * h;
     float gain[3 * 32];
@@ -220,7 +221,7 @@ API int p_fuse(const uint8_t *stack, int K, int w, int h, float tau, uint8_t *ou
         gain[k * 3 + c] = g < 0.5f ? 0.5f : g > 2 ? 2 : g;
     }
     free(ra);
-    size_t moved = 0, inprint = 0;
+    size_t moved = 0, inprint = 0, shone[32] = {0};
     for (size_t i = 0; i < n; i++) {
         float v[32][3], L[32], lmin = 1e9f;
         int have[32], any = 0;
@@ -241,6 +242,7 @@ API int p_fuse(const uint8_t *stack, int K, int w, int h, float tau, uint8_t *ou
             float wk = expf(-(L[k] - lmin) / tau);
             for (int c = 0; c < 3; c++) acc[c] += wk * v[k][c];
             ws += wk; if (k == 0) w0 = wk;
+            if (L[k] - lmin > 2 * tau) shone[k]++;
         }
         for (int c = 0; c < 3; c++) { float x = acc[c] / ws; o[c] = (uint8_t)(x < 0 ? 0 : x > 255 ? 255 : x + 0.5f); }
         o[3] = 255;
@@ -249,6 +251,7 @@ API int p_fuse(const uint8_t *stack, int K, int w, int h, float tau, uint8_t *ou
     }
     info[0] = inprint ? (float)moved / inprint : 0;
     for (int k = 0; k < K; k++) for (int c = 0; c < 3; c++) info[1 + k * 3 + c] = gain[k * 3 + c];
+    for (int k = 0; k < K; k++) info[1 + 3 * K + k] = inprint ? (float)shone[k] / inprint : 0;
     return 1;
 }
 
@@ -259,6 +262,222 @@ API int p_fuse(const uint8_t *stack, int K, int w, int h, float tau, uint8_t *ou
    at least 85 % of it. out: up to `max` quads (8 floats each, TL, TR, BR, BL in the picture's pixels, top to bottom, then left to right),
    fills: how well each part fills its quad. Returns how many. */
 #define PR_MAX 1200
+/* A part's sides fitted with lines: each point of its outline (the edges between its pixels and the others') to the nearest side of the
+   quad q (TL, TR, BR, BL; small px) where it lies along that side, each side's line by least squares reweighted with Tukey's weights (the
+   points of a corner hidden under a photo corner or a thumb, a notch where the print is the background's colour, fall away), the corners
+   where neighbouring lines meet. q is replaced when the four lines give a convex quad near it; returns 1 then. */
+/* a line through weighted points: (a, b) its unit normal, c = a·x + b·y — the points' principal axis, reweighted 8 times with Tukey's
+   weights on their distances from it (the points of a corner cut off, a notch, fall away); 0 when too few points carry weight */
+static int pr_line(const float *pt, const unsigned char *grp, int np, int g, double *L) {
+    double a = 0, b = 0, c = 0, sc = 1e9;
+    float *r = malloc(sizeof(float) * (np + 1));
+    if (!r) return 0;
+    for (int it = 0; it < 9; it++) {
+        double sw_ = 0, mx = 0, my = 0, sxx = 0, sxy = 0, syy = 0, tk = 4.685 * sc;
+        #define PR_W(i) (it == 0 ? 1.0 : (fabs((a * pt[2 * (i)] + b * pt[2 * (i) + 1] - c) / tk) < 1 ? \
+            (1 - pow((a * pt[2 * (i)] + b * pt[2 * (i) + 1] - c) / tk, 2)) * (1 - pow((a * pt[2 * (i)] + b * pt[2 * (i) + 1] - c) / tk, 2)) : 0))
+        for (int i = 0; i < np; i++) { if (grp[i] != g) continue; double w = PR_W(i); sw_ += w; mx += w * pt[2 * i]; my += w * pt[2 * i + 1]; }
+        if (sw_ < 6) { free(r); return 0; }
+        mx /= sw_; my /= sw_;
+        for (int i = 0; i < np; i++) {
+            if (grp[i] != g) continue;
+            double w = PR_W(i), ex = pt[2 * i] - mx, ey = pt[2 * i + 1] - my;
+            sxx += w * ex * ex; sxy += w * ex * ey; syy += w * ey * ey;
+        }
+        #undef PR_W
+        double th = 0.5 * atan2(2 * sxy, sxx - syy);
+        a = -sin(th); b = cos(th); c = a * mx + b * my;
+        int m = 0;
+        for (int i = 0; i < np; i++) if (grp[i] == g) r[m++] = (float)fabs(a * pt[2 * i] + b * pt[2 * i + 1] - c);
+        qsort(r, m, sizeof(float), ms_cmpf);
+        sc = 1.4826 * r[m / 2]; if (sc < 0.6) sc = 0.6;
+    }
+    free(r);
+    L[0] = a; L[1] = b; L[2] = c;
+    return 1;
+}
+/* A part's quad from the directions of its outline: the outline's normals (from the part's mask blurred) gathered by direction — a print's
+   sides come in two pairs of near-parallel lines; a corner cut by a photo corner, a notch's walls, go another way and are left out —, each
+   pair split by which side of the middle a point lies, a line through each side, the corners where the lines meet. */
+static int pr_fit_dirs(const uint8_t *mask, int sw, int sh, int id, int x0, int y0, int x1, int y1, const float *q0, float *q) {
+    int bx0 = x0 - 3 < 0 ? 0 : x0 - 3, by0 = y0 - 3 < 0 ? 0 : y0 - 3, bx1 = x1 + 3 >= sw ? sw - 1 : x1 + 3, by1 = y1 + 3 >= sh ? sh - 1 : y1 + 3;
+    int bw = bx1 - bx0 + 1, bh = by1 - by0 + 1, cap = 4 * (bw + bh) * 3 + 64, np = 0, ok = 0;
+    float *f = malloc(sizeof(float) * (size_t)bw * bh), *g = malloc(sizeof(float) * (size_t)bw * bh), *pt = malloc(sizeof(float) * 2 * cap), *th = malloc(sizeof(float) * cap), *wt = malloc(sizeof(float) * cap);
+    unsigned char *grp = malloc(cap);
+    if (!f || !g || !pt || !th || !wt || !grp) goto out;
+    for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) f[y * bw + x] = mask[(by0 + y) * sw + bx0 + x] == id ? 1.0f : 0.0f;
+    for (int pass = 0; pass < 2; pass++) { /* a binomial blur twice each way */
+        for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) { float l = f[y * bw + (x > 0 ? x - 1 : x)], r = f[y * bw + (x < bw - 1 ? x + 1 : x)]; g[y * bw + x] = 0.25f * l + 0.5f * f[y * bw + x] + 0.25f * r; }
+        for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) { float u = g[(y > 0 ? y - 1 : y) * bw + x], d = g[(y < bh - 1 ? y + 1 : y) * bw + x]; f[y * bw + x] = 0.25f * u + 0.5f * g[y * bw + x] + 0.25f * d; }
+    }
+    double hist[36] = {0};
+    for (int y = 1; y < bh - 1; y++) for (int x = 1; x < bw - 1; x++) {
+        int X = bx0 + x, Y = by0 + y;
+        if (mask[Y * sw + X] != id) continue;
+        int edge = (X == 0 || mask[Y * sw + X - 1] != id) || (X == sw - 1 || mask[Y * sw + X + 1] != id) || (Y == 0 || mask[(Y - 1) * sw + X] != id) || (Y == sh - 1 || mask[(Y + 1) * sw + X] != id);
+        if (!edge || np >= cap) continue;
+        float gx = f[y * bw + x + 1] - f[y * bw + x - 1], gy = f[(y + 1) * bw + x] - f[(y - 1) * bw + x], m = sqrtf(gx * gx + gy * gy);
+        if (m < 1e-3f) continue;
+        float t = atan2f(gy, gx); /* inwards */
+        pt[2 * np] = X + 0.5f - 0.5f * gx / m; pt[2 * np + 1] = Y + 0.5f - 0.5f * gy / m;
+        th[np] = t; wt[np] = m;
+        float tm = t < 0 ? t + 3.14159265f : t; if (tm >= 3.14159265f) tm -= 3.14159265f;
+        hist[(int)(tm / 3.14159265f * 36) % 36] += m;
+        np++;
+    }
+    if (np < 40) goto out;
+    double sm[36];
+    for (int i = 0; i < 36; i++) sm[i] = hist[(i + 35) % 36] + 2 * hist[i] + hist[(i + 1) % 36];
+    int p1 = 0, p2 = -1;
+    for (int i = 1; i < 36; i++) if (sm[i] > sm[p1]) p1 = i;
+    for (int i = 0; i < 36; i++) { int dd = abs(i - p1); if (dd > 18) dd = 36 - dd; if (dd >= 8 && (p2 < 0 || sm[i] > sm[p2])) p2 = i; }
+    if (p2 < 0 || sm[p2] < 0.15 * sm[p1]) goto out;
+    double phi[2];
+    for (int k = 0; k < 2; k++) { /* the pair's direction: the mean of 2θ near its peak */
+        int pk = k ? p2 : p1; double cx = 0, cy = 0, mid = (pk + 0.5) * 3.14159265 / 36;
+        for (int i = 0; i < np; i++) {
+            double dt = fmod(th[i] - mid + 10 * 3.14159265, 3.14159265); if (dt > 3.14159265 / 2) dt -= 3.14159265;
+            if (fabs(dt) > 0.2) continue;
+            cx += wt[i] * cos(2 * th[i]); cy += wt[i] * sin(2 * th[i]);
+        }
+        phi[k] = 0.5 * atan2(cy, cx);
+    }
+    double mx = 0, my = 0;
+    for (int i = 0; i < np; i++) { mx += pt[2 * i]; my += pt[2 * i + 1]; }
+    mx /= np; my /= np;
+    for (int i = 0; i < np; i++) {
+        grp[i] = 255;
+        for (int k = 0; k < 2; k++) {
+            double dt = fmod(th[i] - phi[k] + 10 * 3.14159265, 3.14159265); if (dt > 3.14159265 / 2) dt -= 3.14159265;
+            if (fabs(dt) > 0.39) continue; /* 22.5° */
+            double side = (pt[2 * i] - mx) * cos(phi[k]) + (pt[2 * i + 1] - my) * sin(phi[k]);
+            grp[i] = (unsigned char)(2 * k + (side > 0));
+        }
+    }
+    double Ls[4][3];
+    for (int k = 0; k < 4; k++) if (!pr_line(pt, grp, np, k, Ls[k])) goto out;
+    float c4[8];
+    int nc = 0;
+    for (int a = 0; a < 2; a++) for (int b = 2; b < 4; b++) {
+        const double *P = Ls[a], *Q = Ls[b];
+        double det = P[0] * Q[1] - P[1] * Q[0];
+        if (fabs(det) < 1e-6) goto out;
+        c4[2 * nc] = (float)((P[2] * Q[1] - P[1] * Q[2]) / det); c4[2 * nc + 1] = (float)((P[0] * Q[2] - P[2] * Q[0]) / det); nc++;
+    }
+    { /* TL, TR, BR, BL: round the middle, the one nearest the top left first */
+        float cx = 0, cy = 0, ang[4]; int ord[4] = {0, 1, 2, 3};
+        for (int k = 0; k < 4; k++) { cx += c4[2 * k] / 4; cy += c4[2 * k + 1] / 4; }
+        for (int k = 0; k < 4; k++) ang[k] = atan2f(c4[2 * k + 1] - cy, c4[2 * k] - cx);
+        for (int a = 0; a < 4; a++) for (int b = a + 1; b < 4; b++) if (ang[ord[b]] < ang[ord[a]]) { int t = ord[a]; ord[a] = ord[b]; ord[b] = t; }
+        int first = 0;
+        for (int k = 1; k < 4; k++) if (c4[2 * ord[k]] + c4[2 * ord[k] + 1] < c4[2 * ord[first]] + c4[2 * ord[first] + 1]) first = k;
+        float nq[8];
+        for (int k = 0; k < 4; k++) { int o = ord[(first + k) % 4]; nq[2 * k] = c4[2 * o]; nq[2 * k + 1] = c4[2 * o + 1]; }
+        double area0 = 0, area1 = 0;
+        for (int k = 0; k < 4; k++) {
+            int j = (k + 1) & 3;
+            area0 += (double)q0[2 * k] * q0[2 * j + 1] - (double)q0[2 * j] * q0[2 * k + 1];
+            area1 += (double)nq[2 * k] * nq[2 * j + 1] - (double)nq[2 * j] * nq[2 * k + 1];
+            if (!(sq_cross(nq + 2 * k, nq + 2 * j, nq + 2 * ((k + 2) & 3)) > 0)) goto out;
+        }
+        if (!(fabs(area1) > 0.85 * fabs(area0) && fabs(area1) < 1.5 * fabs(area0))) goto out;
+        for (int k = 0; k < 4; k++) if (nq[2 * k] < -0.02f * sw || nq[2 * k] > 1.02f * sw || nq[2 * k + 1] < -0.02f * sh || nq[2 * k + 1] > 1.02f * sh) goto out;
+        memcpy(q, nq, sizeof nq);
+        ok = 1;
+    }
+out:
+    free(f); free(g); free(pt); free(th); free(wt); free(grp);
+    return ok;
+}
+static int pr_fit_sides(const uint8_t *mask, int sw, int sh, int id, int x0, int y0, int x1, int y1, float *q) {
+    int cap = 4 * ((x1 - x0 + 3) + (y1 - y0 + 3)) * 4 + 64, np = 0;
+    float *pt = malloc(sizeof(float) * 2 * cap);
+    if (!pt) return 0;
+    for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
+        if (mask[y * sw + x] != id) continue;
+        int nb[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        for (int k = 0; k < 4; k++) {
+            int u = x + nb[k][0], v = y + nb[k][1];
+            if (u >= 0 && v >= 0 && u < sw && v < sh && mask[v * sw + u] == id) continue;
+            if (np >= cap) continue;
+            pt[2 * np] = x + 0.5f + 0.5f * nb[k][0]; pt[2 * np + 1] = y + 0.5f + 0.5f * nb[k][1]; np++;
+        }
+    }
+    double L[4][3]; /* a, b, c: a·x + b·y = c, (a, b) a unit normal */
+    int ok = 1;
+    float *r = malloc(sizeof(float) * (np + 1));
+    unsigned char *side = malloc(np + 1);
+    if (!r || !side) { free(pt); free(r); free(side); return 0; }
+    for (int i = 0; i < np; i++) {
+        double best = 1e30; int bs = -1;
+        for (int k = 0; k < 4; k++) {
+            const float *A = q + 2 * k, *B = q + 2 * ((k + 1) & 3);
+            double dx = B[0] - A[0], dy = B[1] - A[1], len = sqrt(dx * dx + dy * dy);
+            if (len < 4) continue;
+            double t = ((pt[2 * i] - A[0]) * dx + (pt[2 * i + 1] - A[1]) * dy) / (len * len);
+            if (t < -0.25 || t > 1.25) continue;
+            double d = fabs((pt[2 * i] - A[0]) * dy - (pt[2 * i + 1] - A[1]) * dx) / len;
+            double lim = 0.18 * len; if (lim < 6) lim = 6;
+            if (d < best && d < lim) { best = d; bs = k; }
+        }
+        side[i] = (unsigned char)(bs < 0 ? 255 : bs);
+    }
+    for (int k = 0; k < 4 && ok; k++) {
+        const float *A = q + 2 * k, *B = q + 2 * ((k + 1) & 3);
+        double dx = B[0] - A[0], dy = B[1] - A[1], len = sqrt(dx * dx + dy * dy);
+        if (len < 4) { ok = 0; break; }
+        double a = dy / len, b = -dx / len, c = a * A[0] + b * A[1], sc = 3;
+        for (int it = 0; it < 8; it++) {
+            int m = 0;
+            for (int i = 0; i < np; i++) if (side[i] == k) r[m++] = (float)fabs(a * pt[2 * i] + b * pt[2 * i + 1] - c);
+            if (m < 8) { ok = 0; break; }
+            qsort(r, m, sizeof(float), ms_cmpf);
+            sc = 1.4826 * r[m / 2]; if (sc < 0.6) sc = 0.6;
+            double tk = 4.685 * sc, sw_ = 0, mx = 0, my = 0;
+            for (int i = 0; i < np; i++) {
+                if (side[i] != k) continue;
+                double u = (a * pt[2 * i] + b * pt[2 * i + 1] - c) / tk, w = fabs(u) < 1 ? (1 - u * u) * (1 - u * u) : 0;
+                sw_ += w; mx += w * pt[2 * i]; my += w * pt[2 * i + 1];
+            }
+            if (sw_ < 4) { ok = 0; break; }
+            mx /= sw_; my /= sw_;
+            double sxx = 0, sxy = 0, syy = 0;
+            for (int i = 0; i < np; i++) {
+                if (side[i] != k) continue;
+                double u = (a * pt[2 * i] + b * pt[2 * i + 1] - c) / tk, w = fabs(u) < 1 ? (1 - u * u) * (1 - u * u) : 0;
+                double ex = pt[2 * i] - mx, ey = pt[2 * i + 1] - my;
+                sxx += w * ex * ex; sxy += w * ex * ey; syy += w * ey * ey;
+            }
+            /* the line's direction: the principal axis; its normal kept on the side it had */
+            double th = 0.5 * atan2(2 * sxy, sxx - syy), na = -sin(th), nb = cos(th);
+            if (na * a + nb * b < 0) { na = -na; nb = -nb; }
+            a = na; b = nb; c = a * mx + b * my;
+        }
+        L[k][0] = a; L[k][1] = b; L[k][2] = c;
+    }
+    free(pt); free(r); free(side);
+    if (!ok) return 0;
+    float nq[8];
+    for (int k = 0; k < 4; k++) { /* corner k = side (k + 3) % 4 ∩ side k */
+        const double *P = L[(k + 3) & 3], *Q = L[k];
+        double det = P[0] * Q[1] - P[1] * Q[0];
+        if (fabs(det) < 1e-6) return 0;
+        nq[2 * k] = (float)((P[2] * Q[1] - P[1] * Q[2]) / det); nq[2 * k + 1] = (float)((P[0] * Q[2] - P[2] * Q[0]) / det);
+    }
+    double area0 = 0, area1 = 0, minside = 1e30;
+    for (int k = 0; k < 4; k++) {
+        int j = (k + 1) & 3;
+        area0 += (double)q[2 * k] * q[2 * j + 1] - (double)q[2 * j] * q[2 * k + 1];
+        area1 += (double)nq[2 * k] * nq[2 * j + 1] - (double)nq[2 * j] * nq[2 * k + 1];
+        double sl = hypot(q[2 * j] - q[2 * k], q[2 * j + 1] - q[2 * k + 1]); if (sl < minside) minside = sl;
+        double cr = sq_cross(nq + 2 * k, nq + 2 * j, nq + 2 * ((k + 2) & 3));
+        if (!(cr > 0)) return 0; /* convex, turning the same way as the quad (clockwise on the screen) */
+    }
+    for (int k = 0; k < 4; k++) if (hypot(nq[2 * k] - q[2 * k], nq[2 * k + 1] - q[2 * k + 1]) > 0.3 * minside) return 0;
+    if (!(fabs(area1) > 0.9 * fabs(area0) && fabs(area1) < 1.4 * fabs(area0))) return 0;
+    memcpy(q, nq, sizeof nq);
+    return 1;
+}
 static int pr_cmp(const void *a, const void *b) {
     const float *p = (const float *)a, *q = (const float *)b;
     float ya = (p[1] + p[3] + p[5] + p[7]) / 4, yb = (q[1] + q[3] + q[5] + q[7]) / 4, xa = (p[0] + p[2] + p[4] + p[6]) / 4, xb = (q[0] + q[2] + q[4] + q[6]) / 4;
@@ -278,31 +497,57 @@ API int p_find_prints(const uint8_t *px, int w, int h, float minDiff, float *out
     if (!sm || !mask || !tmp || !d || !pts || !hull || !stack || !qs) goto done;
     p_resize(px, w, h, sm, sw, sh);
     p_blur(sm, sw, sh, 1.2f);
-    /* the background: the median colour of a band round the edges (3 % deep) */
-    float bg[3];
+    /* how far each pixel's colour lies from the background's (ΔE in CIE Lab): the background's colour the median of a band round the
+       edges (3 % deep), its own spread the 95th percentile of ΔE in that band; pixels clearly apart (Otsu's threshold of ΔE, at least twice
+       the low one and minDiff) and the pixels joined to them that are apart at all (2.5 × the spread, at least 5: hysteresis — a print's dark
+       sky on a dark table stays with the print it is part of) */
     {
+        float *L = malloc(sizeof(float) * (size_t)n * 3);
         int band = (sw < sh ? sw : sh) * 3 / 100 + 1, m = 0;
-        uint8_t *v = malloc((size_t)n);
-        if (!v) goto done;
+        float *bv = malloc(sizeof(float) * (size_t)n);
+        if (!L || !bv) { free(L); free(bv); goto done; }
+        static float lin[256]; static int linit = 0;
+        if (!linit) { for (int v = 0; v < 256; v++) { float c = v / 255.0f; lin[v] = c <= 0.04045f ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f); } linit = 1; }
+        for (int i = 0; i < n; i++) {
+            const uint8_t *p = sm + i * 4;
+            float r = lin[p[0]], g = lin[p[1]], b = lin[p[2]];
+            float X = (0.4124f * r + 0.3576f * g + 0.1805f * b) / 0.95047f, Y = 0.2126f * r + 0.7152f * g + 0.0722f * b, Z = (0.0193f * r + 0.1192f * g + 0.9505f * b) / 1.08883f;
+            #define LABF(t) ((t) > 0.008856f ? cbrtf(t) : 7.787f * (t) + 16.0f / 116)
+            float fx = LABF(X), fy = LABF(Y), fz = LABF(Z);
+            #undef LABF
+            L[3 * i] = 116 * fy - 16; L[3 * i + 1] = 500 * (fx - fy); L[3 * i + 2] = 200 * (fy - fz);
+        }
+        float bg[3];
         for (int c = 0; c < 3; c++) {
             m = 0;
-            for (int y = 0; y < sh; y++) for (int x = 0; x < sw; x++) if (x < band || y < band || x >= sw - band || y >= sh - band) v[m++] = sm[(y * sw + x) * 4 + c];
-            int hist[256] = {0}; for (int i = 0; i < m; i++) hist[v[i]]++;
-            int acc = 0, med = 0; for (; med < 256; med++) { acc += hist[med]; if (acc * 2 >= m) break; }
-            bg[c] = (float)med;
+            for (int y = 0; y < sh; y++) for (int x = 0; x < sw; x++) if (x < band || y < band || x >= sw - band || y >= sh - band) bv[m++] = L[3 * (y * sw + x) + c];
+            qsort(bv, m, sizeof(float), ms_cmpf);
+            bg[c] = bv[m / 2];
         }
-        free(v);
+        for (int i = 0; i < n; i++) {
+            float dl = L[3 * i] - bg[0], da = L[3 * i + 1] - bg[1], db = L[3 * i + 2] - bg[2];
+            d[i] = sqrtf(dl * dl + da * da + db * db);
+        }
+        m = 0;
+        for (int y = 0; y < sh; y++) for (int x = 0; x < sw; x++) if (x < band || y < band || x >= sw - band || y >= sh - band) bv[m++] = d[y * sw + x];
+        qsort(bv, m, sizeof(float), ms_cmpf);
+        float spread = bv[(int)(0.95f * (m - 1))];
+        free(L); free(bv);
+        for (int i = 0; i < n; i++) { float v = 2.5f * d[i]; tmp[i] = (uint8_t)(v > 255 ? 255 : v); }
+        float lo = 2.5f * spread, hi;
+        if (lo < 5) lo = 5;
+        hi = otsu(tmp, n) / 2.5f;
+        if (hi < 2 * lo) hi = 2 * lo;
+        if (hi < minDiff) hi = minDiff;
+        /* hysteresis: from every clearly different pixel through the ones apart at all (4-connected) */
+        int sp = 0;
+        for (int i = 0; i < n; i++) { mask[i] = 0; if (d[i] > hi) { mask[i] = 1; stack[sp++] = i; } }
+        while (sp) {
+            int p = stack[--sp], x = p % sw, y = p / sw;
+            int nb[4] = {p - 1, p + 1, p - sw, p + sw}, okk[4] = {x > 0, x < sw - 1, y > 0, y < sh - 1};
+            for (int k = 0; k < 4; k++) if (okk[k] && !mask[nb[k]] && d[nb[k]] > lo) { mask[nb[k]] = 1; stack[sp++] = nb[k]; }
+        }
     }
-    uint8_t *dq = tmp;
-    for (int i = 0; i < n; i++) {
-        const uint8_t *p = sm + i * 4;
-        float dr = p[0] - bg[0], dg = p[1] - bg[1], db = p[2] - bg[2];
-        d[i] = sqrtf(0.3f * dr * dr + 0.59f * dg * dg + 0.11f * db * db);
-        dq[i] = (uint8_t)(d[i] > 255 ? 255 : d[i]);
-    }
-    int th = otsu(dq, n);
-    if (th < minDiff) th = (int)minDiff;
-    for (int i = 0; i < n; i++) mask[i] = d[i] > th;
     /* closed (dilated, then eroded, twice — a radius of two): the print's own pale parts against the background joined */
     for (int pass = 0; pass < 2; pass++) {
         for (int i = 0; i < n; i++) { int x = i % sw, y = i / sw; uint8_t v = mask[i]; if (!v) { if (x > 0 && mask[i - 1]) v = 1; else if (x < sw - 1 && mask[i + 1]) v = 1; else if (y > 0 && mask[i - sw]) v = 1; else if (y < sh - 1 && mask[i + sw]) v = 1; } tmp[i] = v; }
@@ -311,6 +556,20 @@ API int p_find_prints(const uint8_t *px, int w, int h, float minDiff, float *out
     for (int pass = 0; pass < 2; pass++) {
         for (int i = 0; i < n; i++) { int x = i % sw, y = i / sw; uint8_t v = mask[i]; if (v) { if (x > 0 && !mask[i - 1]) v = 0; else if (x < sw - 1 && !mask[i + 1]) v = 0; else if (y > 0 && !mask[i - sw]) v = 0; else if (y < sh - 1 && !mask[i + sw]) v = 0; } tmp[i] = v; }
         memcpy(mask, tmp, (size_t)n);
+    }
+    /* holes filled: what is not reached from the picture's edges through the background is part of what surrounds it (a cup's dark
+       inside, a print's sky inside its white border) */
+    {
+        int sp = 0;
+        for (int i = 0; i < n; i++) tmp[i] = 0;
+        for (int x = 0; x < sw; x++) { int a = x, b = (sh - 1) * sw + x; if (!mask[a] && !tmp[a]) { tmp[a] = 1; stack[sp++] = a; } if (!mask[b] && !tmp[b]) { tmp[b] = 1; stack[sp++] = b; } }
+        for (int y = 0; y < sh; y++) { int a = y * sw, b = y * sw + sw - 1; if (!mask[a] && !tmp[a]) { tmp[a] = 1; stack[sp++] = a; } if (!mask[b] && !tmp[b]) { tmp[b] = 1; stack[sp++] = b; } }
+        while (sp) {
+            int p = stack[--sp], x = p % sw, y = p / sw;
+            int nb[4] = {p - 1, p + 1, p - sw, p + sw}, okk[4] = {x > 0, x < sw - 1, y > 0, y < sh - 1};
+            for (int k = 0; k < 4; k++) if (okk[k] && !mask[nb[k]] && !tmp[nb[k]]) { tmp[nb[k]] = 1; stack[sp++] = nb[k]; }
+        }
+        for (int i = 0; i < n; i++) if (!mask[i] && !tmp[i]) mask[i] = 1;
     }
     /* the parts (4-connected); mask: 0 background, 1 part not yet seen, 2+ a part's number */
     int part = 2;
@@ -357,13 +616,19 @@ API int p_find_prints(const uint8_t *px, int w, int h, float minDiff, float *out
         float fr = (float)(filled / bestA);
         if (fr < 0.85f) continue;
         int ix[4] = {bi % hn, bj % hn, bk % hn, bl % hn};
-        float q[8], mx = 0, my = 0, ang[4]; int ord[4] = {0, 1, 2, 3};
-        for (int c = 0; c < 4; c++) { q[2 * c] = hull[2 * ix[c]] / kx; q[2 * c + 1] = hull[2 * ix[c] + 1] / ky; mx += q[2 * c] / 4; my += q[2 * c + 1] / 4; }
+        float q[8], oq[8], mx = 0, my = 0, ang[4]; int ord[4] = {0, 1, 2, 3};
+        for (int c = 0; c < 4; c++) { q[2 * c] = hull[2 * ix[c]]; q[2 * c + 1] = hull[2 * ix[c] + 1]; mx += q[2 * c] / 4; my += q[2 * c + 1] / 4; }
         for (int c = 0; c < 4; c++) ang[c] = atan2f(q[2 * c + 1] - my, q[2 * c] - mx);
         for (int a = 0; a < 4; a++) for (int b = a + 1; b < 4; b++) if (ang[ord[b]] < ang[ord[a]]) { int t = ord[a]; ord[a] = ord[b]; ord[b] = t; }
         int first = 0;
         for (int c = 1; c < 4; c++) if (q[2 * ord[c]] + q[2 * ord[c] + 1] < q[2 * ord[first]] + q[2 * ord[first] + 1]) first = c;
-        for (int c = 0; c < 4; c++) { int o = ord[(first + c) % 4]; qs[found * 8 + 2 * c] = q[2 * o]; qs[found * 8 + 2 * c + 1] = q[2 * o + 1]; }
+        for (int c = 0; c < 4; c++) { int o = ord[(first + c) % 4]; oq[2 * c] = q[2 * o]; oq[2 * c + 1] = q[2 * o + 1]; }
+        {
+            float q0[8];
+            memcpy(q0, oq, sizeof q0);
+            if (!pr_fit_dirs(mask, sw, sh, id, x0, y0, x1, y1, q0, oq)) pr_fit_sides(mask, sw, sh, id, x0, y0, x1, y1, oq);
+        }
+        for (int c = 0; c < 4; c++) { qs[found * 8 + 2 * c] = oq[2 * c] / kx; qs[found * 8 + 2 * c + 1] = oq[2 * c + 1] / ky; }
         fl[found] = fr > 1 ? 1 : fr;
         found++;
     }
@@ -378,6 +643,21 @@ API int p_find_prints(const uint8_t *px, int w, int h, float minDiff, float *out
 done:
     free(sm); free(mask); free(tmp); free(d); free(pts); free(hull); free(stack); free(qs);
     return found;
+}
+
+/* how alike two pictures of w × h are: the correlation of their luma (−1 – 1) over the pixels both have; 2 when fewer than 64 */
+API float p_ncc(const uint8_t *a, const uint8_t *b, int w, int h) {
+    double sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0; size_t m = 0;
+    for (size_t i = 0; i < (size_t)w * h; i++) {
+        const uint8_t *p = a + i * 4, *q = b + i * 4;
+        if (p[3] < 128 || q[3] < 128) continue;
+        double x = 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2], y = 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2];
+        sa += x; sb += y; saa += x * x; sbb += y * y; sab += x * y; m++;
+    }
+    if (m < 64) return 2;
+    double va = saa - sa * sa / m, vb = sbb - sb * sb / m;
+    if (!(va > 1e-9 && vb > 1e-9)) return 0;
+    return (float)((sab - sa * sb / m) / sqrt(va * vb));
 }
 
 /* ---------------------------------------------------------------- faded colours */
