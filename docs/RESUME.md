@@ -48,6 +48,16 @@ check now: arvix1 21 lost (pp. 2, 4, 6, 7, 9, 11, 12, 13, 14), 16 sentence words
 Since"; LaTeX's sin, cos, exp, min are set in the text font — not sentences, to be left out of that count); the test PDFs 2 lost
 (two-column-paper's "e e"). MuPDF's own order is no reliable reference for `order` (the Federal Register's pp. 2 – 3: 0.59 / 0.72
 against MuPDF, right against poppler).
+**Fixed too (29 Nov, pushed):** `readPage` builds its spans from MuPDF's characters (`walk`): a span's box and baseline are its
+visible characters' — the space MuPDF puts before a span carried the superscript's place (the text after it was read as raised,
+the superscript as lowered); a piece on the line's baseline joins it whatever its box (TeX's extension font); a letter may step
+back under an accent or a picture set just before it; a combining mark MuPDF gives before its letter goes after it (x⃗); TeX's
+pieced arrows are one (⟶ ⟵ ⟹ ⟸ ⟷); a picture standing over a letter takes the letter and its marks (F̃^µν, whose tilde has no
+Unicode); an inline picture is drawn with room above and below and keeps only its own ink (the tilde in the line above's
+descenders, nothing of the neighbouring lines); spaces outside `<i>` / `<b>`; no space before an accent set over the next letter.
+arvix1 p. 2 now: "…axion field. Since F<sub>µν</sub> [picture: F̃^µν] is odd under parity transformations (x⃗ ⟶−x⃗, where F ⟶ F and
+F̃ ⟶−F̃), while the axion transforms as a →−a, …". The check: arvix1 14 words lost (pp. 7, 9, 12, 13, 14, 16, 18), the formula
+pictures hold no sentence (sin, cos, exp, min are LaTeX's operator names — left out of that count now).
 **Next steps, in order:** (a) the integrity check first — a unit-suite library that reads a PDF's words (MuPDF, the text fonts'
 words, in reading order) and the EPUB's text + every picture's alt, and reports words lost, words inside pictures that are not a
 figure / table / display equation, and order; run it on arvix1 and the repository's test PDFs (tests/fixtures/pdf) and record the

@@ -9,6 +9,8 @@ import { unzipSync, strFromU8 } from 'fflate';
 // a word's skeleton: compatibility forms (ﬁ, µ), no marks (an accent TeX set apart, a combining mark), lower case
 const ACCENTS = /[\u0300-\u036F\u20D0-\u20FF\u00A8\u00B4`\u02C6\u02DC\u00AF\u02D8\u02D9\u02DA\u02C7\u02DD\u00B8\u02DB]/g, ACCENT = new RegExp(`^${ACCENTS.source}$`);
 const skel = (s) => s.normalize('NFKD').replace(ACCENTS, '').replace(/\p{M}/gu, '').normalize('NFKC').toLowerCase();
+// the names of functions and operators LaTeX sets in the text font (\\sin, \\exp, \\min …): a formula's, not a sentence's
+const OPERATOR = /^(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|coth|arcsin|arccos|arctan|exp|log|ln|lg|min|max|sup|inf|lim|liminf|limsup|det|dim|deg|arg|ker|hom|gcd|lcm|pr|mod|tr|diag|sgn|re|im)$/;
 const isWordChar = (c) => /^[\p{L}\p{N}]$/u.test(c);
 const quadBox = (q) => [Math.min(q[0], q[2], q[4], q[6]), Math.min(q[1], q[3], q[5], q[7]), Math.max(q[0], q[2], q[4], q[6]), Math.max(q[1], q[3], q[5], q[7])];
 
@@ -88,7 +90,7 @@ export function integrity(doc, epub, report) {
     for (const w of insideR) {
       const r = regionOf(w);
       // a sentence's words must never be in a formula's picture
-      if ((r[0] === 'eq' || r[0] === 'inline') && w.fonts.includes(textFont) && w.t.length >= 3 && /\p{L}{3}/u.test(w.t)) res.sentenceInPicture.push({ word: w.t, kind: r[0], box: w.box.map((v) => +v.toFixed(1)) });
+      if ((r[0] === 'eq' || r[0] === 'inline') && w.fonts.includes(textFont) && w.t.length >= 3 && /\p{L}{3}/u.test(w.t) && !OPERATOR.test(w.t)) res.sentenceInPicture.push({ word: w.t, kind: r[0], box: w.box.map((v) => +v.toFixed(1)) });
     }
     for (const w of outside) {
       if (w.done) { res.text++; continue; }
