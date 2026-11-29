@@ -217,11 +217,37 @@ def scene_floor():
     }
 
 
+def scene_desk():
+    """an A4 sheet large on a dark desk, seen at a slant from above, a phone (71.5 × 147 mm) lying beside it — the page finder's case"""
+    at, back = camera(yaw=-6, pitch=24, roll=-9, dist=560, cx=150, cy=150)
+    A4 = (0.0, 0.0, 210.0, 297.0)
+    PHONE = (250.0, 60.0, 71.5, 147.0)
+
+    def color(X, Y):
+        grain = 4 * np.sin(Y * 0.7 + 2 * np.sin(X * 0.03)) + 2 * np.sin(X * 0.21)
+        out = np.stack([58 + grain, 50 + grain, 46 + grain], -1)
+        ph = inside(X, Y, *PHONE)
+        scr = inside(X, Y, PHONE[0] + 3.5, PHONE[1] + 9, PHONE[2] - 7, PHONE[3] - 18)
+        out = np.where(ph[..., None], np.stack([np.full_like(X, 160.0), np.full_like(X, 164.0), np.full_like(X, 172.0)], -1), out)
+        out = np.where(scr[..., None], np.stack([np.full_like(X, 22.0), np.full_like(X, 24.0), np.full_like(X, 30.0)], -1), out)
+        a4 = inside(X, Y, *A4)
+        ink = print_lines(X - A4[0], Y - A4[1], A4[2], A4[3])
+        paper = np.where(ink[..., None], np.stack([np.full_like(X, 48.0), np.full_like(X, 48.0), np.full_like(X, 58.0)], -1),
+                         np.stack([246 - 0.03 * Y, 245 - 0.03 * Y, 240 - 0.03 * Y], -1))
+        return np.where(a4[..., None], paper, out)
+
+    return at, back, color, {
+        'ref': 'a4', 'refCorners': corners(at, *A4), 'refMm': [210, 297],
+        'tap': [round(float(v), 2) for v in at(A4[0] + 105, A4[1] + 150)],
+        'items': [{'name': 'phone', 'kind': 'rect', 'corners': corners(at, *PHONE), 'mm': [71.5, 147]}],
+    }
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     truth = {'note': 'made by scripts/make-measure-photos.py: corners TL, TR, BR, BL in the photo’s pixels, sizes in mm',
              'width': W, 'height': H, 'focal35': F35, 'focalPx': round(F, 3), 'photos': {}}
-    for name, scene in [('wall-a4', scene_wall), ('table-card', scene_table), ('tv-a4', scene_tv), ('floor-tile', scene_floor)]:
+    for name, scene in [('wall-a4', scene_wall), ('table-card', scene_table), ('tv-a4', scene_tv), ('floor-tile', scene_floor), ('desk-a4', scene_desk)]:
         at, back, color, info = scene()
         for c in [info['refCorners']] + [it['corners'] for it in info['items']]:
             for i in range(4):

@@ -9,8 +9,7 @@
 import { h, button, note, select, toast, downloadBlob, canShareFiles, field, input, errMsg, baseName, type Mount } from '../ui';
 import { imageInput } from '../lib/imgtools';
 import { imgprocDirect, type Img } from '../wasm/imgproc';
-import { SIZE, startQuad, type Found } from '../lib/pagefind';
-import { findPage } from '../lib/pagefind-client';
+import type { Found } from '../lib/pagefind';
 import { readExif } from '../lib/exif';
 import { previewOf } from '../lib/imgio';
 import { onLeave } from '../lifecycle';
@@ -24,6 +23,8 @@ type Tool = 'ref' | Kind;
 interface Item { id: number; kind: Kind; pts: number[][]; sig: number; m: Measured | null }
 const KIND_ID: Record<Kind, 0 | 1 | 2> = { line: 0, area: 1, rect: 2 };
 const KIND_NAME: Record<Kind, string> = { line: 'Length', rect: 'Width × height', area: 'Area' };
+/** "an A4 sheet", "a card", "a ₹500 note" */
+const an = (word: string) => (/^[AEIOU8]/i.test(word) && !/^(un|eu)/i.test(word) ? 'an' : 'a');
 const COLORS = ['#e8590c', '#1c7ed6', '#2b8a3e', '#c2255c', '#7048e8', '#0c8599', '#a61e4d', '#5c940d'];
 /** the longest side a photo is kept at (16 megapixels at 4 : 3) */
 const MAX_SIDE = 4096;
@@ -42,6 +43,7 @@ export const mount: Mount = (root, ctx) => {
   let items: Item[] = [], nextId = 1, tool: Tool = 'line', draft: number[][] = [];
   let base = 1, zoom = 1, ox = 0, oy = 0; // photo px at the canvas's top left: (ox, oy); css px = (photo px − o) × base × zoom
   let cursor: number[] | null = null, held: { item: number; pt: number } | null = null; // the keyboard's crosshair, the point it holds
+  let cornersOnly = false; // "Tap its corners": the four corners, not the reference found from the first tap
   let dragging: { item: number; pt: number; x: number; y: number } | null = null; // item −1: the reference's corners
 
   // ---------------------------------------------------------------- the reference
@@ -95,7 +97,7 @@ export const mount: Mount = (root, ctx) => {
   ];
   const hitAt = (x: number, y: number) => {
     let best: { item: number; pt: number } | null = null, bd = handleR() + 6;
-    for (const q of pointsOf()) { const c = toCss(q.p), d = Math.hypot(c[0] - x, c[1] - y); if (d < bd) { bd = d; best = { item: q.item, pt: q.pt }; } }
+    for (const q of pointsOf()) { const c = toCss(q.p), d = Math.hypot(c[0] - x, c[1] - y); if (d <= bd) { bd = d; best = { item: q.item, pt: q.pt }; } } // ties: the newest shape's (drawn on top)
     return best;
   };
   const colorOf = (it: Item) => COLORS[(it.id - 1) % COLORS.length];
@@ -190,18 +192,19 @@ export const mount: Mount = (root, ctx) => {
     draw();
   };
   const corners = () => (quad ? [0, 1, 2, 3].map((i) => [quad![2 * i], quad![2 * i + 1]]) : []);
-  /** the reference's corners snapped to its edges: from inside (a reference found from a tap: the first edge outwards, a little way
-   *  round) or either way (the page finder's corners, corners tapped or dragged: the strongest step round them) */
-  const snap = (inside = false) => {
+  /** the reference's corners snapped to its own edges (the side its edges step to, then each sample's strongest step that way: a tile's
+   *  own edge, not the far side of its joint) — a little way round corners found from a tap, further round corners found by the page
+   *  finder, tapped or dragged */
+  const snap = (seeded = false) => {
     if (!quad || !photo || !ip) return;
     const { width: w, height: h } = photo.img;
-    const r = ip.snapQuad(photo.img, quad, inside ? seedSearch(w, h) : snapSearch(w, h), inside);
+    const r = ip.snapQuad(photo.img, quad, seeded ? seedSearch(w, h) : snapSearch(w, h), true);
     snapped = r.edges;
     if (r.edges >= 3) { quad = r.corners; quadSig = cornerSigma(r.rms, r.points); }
   };
-  const setQuad = (q: number[], how: string, inside = false) => {
-    quad = q; turned = false; snapped = 0; quadSig = placeSigma(1 / s());
-    snap(inside);
+  const setQuad = (q: number[], how: string, seeded = false) => {
+    quad = q; turned = false; snapped = 0; quadSig = placeSigma(1 / s()); cornersOnly = false;
+    snap(seeded);
     if (tool === 'ref') tool = 'line';
     syncTools(); recompute();
     say(`The ${curRef().short}: ${how}${snapped >= 3 ? ', its corners snapped to its edges' : ''}. ${items.length ? '' : 'Now tap where a length starts, then where it ends.'}`);
@@ -217,13 +220,13 @@ export const mount: Mount = (root, ctx) => {
   const tapAt = (p: number[]) => {
     if (!photo) return;
     if (tool === 'ref') {
-      if (!draft.length && ip) { // a tap inside the reference finds it (its corners then snapped to its edges)
+      if (!draft.length && ip && !cornersOnly) { // a tap inside the reference finds it (its corners then snapped to its edges)
         const r = ip.seedQuad(photo.img, p[0], p[1]);
         if (r) { setQuad(r.corners, 'found where you tapped', true); return; }
       }
       draft.push(p);
       if (draft.length === 4) { const q = orderCorners(draft); draft = []; setQuad(q.flat(), 'its corners tapped'); return; }
-      hintNow(); draw(); return;
+      syncTools(); draw(); return;
     }
     if (!quad) { say('Place the reference first: tap its four corners.'); tool = 'ref'; syncTools(); tapAt(p); return; }
     if (tool === 'area' && draft.length >= 3) {
@@ -233,7 +236,7 @@ export const mount: Mount = (root, ctx) => {
     draft.push(p);
     if (tool === 'line' && draft.length === 2) { finish(draft); return; }
     if (tool === 'rect' && draft.length === 4) { finish(draft); return; }
-    hintNow(); draw();
+    syncTools(); draw();
   };
 
   // ---------------------------------------------------------------- pointers: tap, drag a point, pan, pinch
@@ -329,8 +332,8 @@ export const mount: Mount = (root, ctx) => {
   const customRow = h('div', { class: 'row ms-custom', hidden: refId !== 'custom' }, field('Width (mm)', cw), field('Height (mm)', chh));
   const unitSel = select(UNITS, unit, (v) => { unit = keptUnit = v; renderList(); draw(); }, 'Units');
   const findBtn = button('Find it again', () => void findRef(), { icon: 'ScanSearch', variant: 'ghost' });
-  const tapRefBtn = button('Tap its corners', () => { tool = 'ref'; draft = []; syncTools(); hintNow(); canvas.focus(); }, { icon: 'Pointer', variant: 'ghost' });
-  const snapBtn = button('Snap to its edges', () => { snap(); recompute(); say(snapped >= 3 ? `Snapped: ${snapped} of its 4 edges found.` : 'Its edges could not be found — place the corners by hand.'); }, { icon: 'Magnet', variant: 'ghost' });
+  const tapRefBtn = button('Tap its corners', () => { tool = 'ref'; cornersOnly = true; draft = []; syncTools(); hintNow(); canvas.focus(); }, { icon: 'Pointer', variant: 'ghost' });
+  const snapBtn = button('Snap to its edges', () => { snap(false); recompute(); say(snapped >= 3 ? `Snapped: ${snapped} of its 4 edges found.` : 'Its edges could not be found — place the corners by hand.'); }, { icon: 'Magnet', variant: 'ghost' });
   const turnBtn = button('Turn it', () => { turned = !turned; recompute(); const d = refDims(); if (d) say(`The reference taken as ${fmtLen(d.W, 'mm')} along its first side.`); }, { icon: 'RotateCw', variant: 'ghost', title: 'The reference the other way round: its long side where its short side was' });
   const toolBtns = (['line', 'rect', 'area'] as Kind[]).map((k) => {
     const b = button(KIND_NAME[k], () => { tool = k; draft = []; syncTools(); hintNow(); draw(); }, { icon: k === 'line' ? 'Ruler' : k === 'rect' ? 'RectangleHorizontal' : 'Pentagon' });
@@ -353,7 +356,7 @@ export const mount: Mount = (root, ctx) => {
   const hintNow = () => {
     const r = curRef();
     if (!photo) { hint.textContent = ''; return; }
-    if (tool === 'ref') { hint.textContent = draft.length ? `Corner ${draft.length + 1} of 4 of the ${r.short} — tap it (zoom in to place it surely).` : `Tap the ${r.short} — anywhere on it — to find it, or tap its four corners.`; return; }
+    if (tool === 'ref') { hint.textContent = draft.length ? `Corner ${draft.length + 1} of 4 of the ${r.short} — tap it (zoom in to place it surely).` : cornersOnly ? `Tap the four corners of the ${r.short}, in any order.` : `Tap the ${r.short} — anywhere on it — to find it, or tap its four corners.`; return; }
     if (!quad) { hint.textContent = `Place the ${r.short} first: tap its four corners.`; return; }
     if (tool === 'line') hint.textContent = draft.length ? 'Now tap where the length ends.' : items.length ? 'Tap where a length starts, then where it ends. Drag a point to move it.' : `Check that the yellow outline sits on the ${r.short}'s edges (drag a corner if not) — then tap where a length starts, and where it ends.`;
     else if (tool === 'rect') hint.textContent = draft.length ? `Corner ${draft.length + 1} of 4 — tap it.` : 'Tap the four corners of a window, a door, a screen — its width, height and diagonal.';
@@ -381,7 +384,7 @@ export const mount: Mount = (root, ctx) => {
   const renderWarn = () => {
     const d = refDims(), r = curRef(), notes: Node[] = [];
     if (quad && !isConvexQuad(corners())) notes.push(note('The reference’s four corners cross — drag them onto its corners.', 'warn'));
-    else if (d && Number.isFinite(d.off) && d.off > 0.08 && r.w !== r.h) notes.push(note(`Its corners make a shape ${Math.round(d.off * 100)} % off a ${r.short}'s — check that they sit on its corners, that it lies flat, and that the reference chosen is the one in the photo.`, 'warn'));
+    else if (d && Number.isFinite(d.off) && d.off > 0.08 && r.w !== r.h) notes.push(note(`Its corners make a shape ${Math.round(d.off * 100)} % off ${an(r.short)} ${r.short}’s — check that they sit on its corners, that it lies flat, and that the reference chosen is the one in the photo (“Turn it” if it lies the other way round).`, 'warn'));
     if (quad && photo) {
       const c = corners(), short = Math.min(...c.map((p, i) => Math.hypot(p[0] - c[(i + 1) % 4][0], p[1] - c[(i + 1) % 4][1])));
       if (short < 90) notes.push(note(`The ${r.short} is small in the photo (${Math.round(short)} pixels across): what lies far from it is measured roughly — come closer, or use a larger reference.`, 'warn'));
@@ -432,6 +435,7 @@ export const mount: Mount = (root, ctx) => {
     const img = ip.planeWarp(photo.img, quad, d.W, d.H, x0, y0, mpp, w, hh, 0xff2b2b2b);
     if (!img) return;
     const c = h('canvas', { class: 'ms-straight-canvas', width: w, height: hh, role: 'img', 'aria-label': 'The surface drawn straight, with the reference and the measurements' }) as HTMLCanvasElement;
+    c.dataset.x0 = String(x0); c.dataset.y0 = String(y0); c.dataset.mpp = String(mpp); // where it lies on the surface (mm), for the tests
     const g = c.getContext('2d')!;
     g.putImageData(new ImageData(new Uint8ClampedArray(img.data), w, hh), 0, 0);
     // the measurements in the straight picture: each point on the surface, mm → px
@@ -455,7 +459,7 @@ export const mount: Mount = (root, ctx) => {
   const copyBtn = button('Copy the measurements', async () => {
     const d = refDims(); if (!d) return;
     const lines = items.map((it, i) => `${i + 1}. ${it.m ? saidOf(it).copy : `${KIND_NAME[it.kind]}: ${saidOf(it).copy}`}`);
-    const text = [`Measured from a photo with a ${d.ref.short} (${fmtLen(d.ref.w, 'mm').replace(' mm', '')} × ${fmtLen(d.ref.h, 'mm')}) as the scale:`, ...lines].join('\n');
+    const text = [`Measured from a photo against the ${d.ref.short} in it (${fmtLen(d.ref.w, 'mm').replace(' mm', '')} × ${fmtLen(d.ref.h, 'mm')}):`, ...lines].join('\n');
     try { await navigator.clipboard.writeText(text); toast('Copied.', 'ok'); } catch { toast('The browser did not let the page copy — select the list and copy it.', 'err'); }
   }, { icon: 'Copy', variant: 'ghost' });
 
@@ -466,6 +470,7 @@ export const mount: Mount = (root, ctx) => {
     const my = photoSeq;
     status.textContent = 'Finding the reference (the page finder is fetched once, about 5 MB)…';
     const small = previewOf(photo.img, 1100);
+    const [{ SIZE, startQuad }, { findPage }] = await Promise.all([import('../lib/pagefind'), import('../lib/pagefind-client')]);
     let found: Found | null = null;
     try { found = await findPage(ip.resizeArea(small, SIZE, SIZE).data); } catch { /* the outline of the paper alone */ }
     if (!alive || my !== photoSeq) return;
@@ -496,7 +501,7 @@ export const mount: Mount = (root, ctx) => {
     work.hidden = false;
     layout(); renderList(); renderWarn();
     tool = 'line'; syncTools();
-    canvas.scrollIntoView({ block: 'nearest' });
+    canvas.scrollIntoView({ block: 'start' }); // just below the sticky tab rows (the page's scroll padding)
     await findRef();
   };
   const picker = imageInput((img, file) => open(img, file), { label: 'Choose a photo', more: 'Choose another photo', hint: 'a photo with an A4 sheet, a bank card or a note lying flat on what you measure — or drop / paste one' });

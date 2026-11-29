@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**208 tabs** in 11 categories — 140 PC + mobile, 65 PC only, 3 mobile only.
+**209 tabs** in 11 categories — 141 PC + mobile, 65 PC only, 3 mobile only.
 
 ## Images (24)
 
@@ -234,12 +234,13 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `zip` | Create Zip | PC + mobile | Zip files, optionally with a password. | zip, compress, archive, password zip, aes |
 | `unzip` | Extract Archive | PC + mobile | Open zip, 7z, rar, tar, gz files. | unzip, extract, open, zip, 7z, rar, tar, gz, … |
 
-## Everyday (12)
+## Everyday (13)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
 | `deadlines` | Paper Deadlines → Calendar | PC + mobile | Photograph a bill, notice or school circular: its due dates and meetings found, each a reminder for your calendar. | deadline, deadlines, due date, bill due date, reminder, reminders, calendar, add to calendar, … |
 | `worldclock` | World Clock | PC + mobile | Live clocks for any city: day or night, sunrise and sunset, the next clock change. | world clock, world time, new york time, london time, dubai time, singapore time, sydney time, us time, … |
+| `measure` | Measure from a Photo | PC + mobile | Photograph something with an A4 sheet or a bank card lying flat on it: lengths, a window’s width and height, a TV’s size, areas — each with how sure it is. | measure from a photo, measure from photo, measure from picture, measure with camera, measure with phone, measure photo, measure in photo, measure picture, … |
 | `magnifier` | Magnifier | PC + mobile | Your phone’s camera — or a webcam — as a magnifying glass for small print: zoom, freeze the picture, high-contrast looks, the light. | magnifier, magnifying glass, magnify, magnification, loupe, hand lens, reading glass, reading aid, … |
 | `stopwatch` | Stopwatch | PC + mobile | Stopwatch with laps. | stopwatch, timer, lap, time, chronometer |
 | `countdown` | Countdown Timer | PC + mobile | Countdown with alarm. | timer, minute timer, egg timer, countdown, timer, alarm, kitchen timer, minutes |

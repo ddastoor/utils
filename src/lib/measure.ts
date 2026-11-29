@@ -89,8 +89,13 @@ export function fmtPair(a: number, b: number, u: Unit): string {
   const A = fmtLen(a, u), B = fmtLen(b, u), m = /^[\d.,]+ (cm|m|mm|in)$/.exec(A);
   return m && B.endsWith(` ${m[1]}`) ? `${A.slice(0, -m[1].length - 1)} × ${B}` : `${A} × ${B}`;
 }
-/** a screen's shape: its longer side 1.3 – 2.5 times its shorter (4 : 3 to 21 : 9) — a window or a door is not one */
-export const screenLike = (w: number, h: number) => { const r = Math.max(w, h) / Math.min(w, h); return r >= 1.3 && r <= 2.5; };
+/** the shapes screens are made in: 4 : 3, 3 : 2, 16 : 10, 16 : 9, a phone's 18 : 9 and 19.5 : 9, 21 : 9 (2.33 and 2.37) */
+const SCREEN_RATIOS = [4 / 3, 3 / 2, 16 / 10, 16 / 9, 2, 19.5 / 9, 21 / 9, 64 / 27];
+/** a screen's shape (one of those, within 3 %) and size (a diagonal of 3.1 m — 122 inches — at most): a window, a door or a rug is not one */
+export const screenLike = (w: number, h: number) => {
+  const r = Math.max(w, h) / Math.min(w, h);
+  return Math.hypot(w, h) <= 3100 && SCREEN_RATIOS.some((s) => Math.abs(r / s - 1) <= 0.03);
+};
 const rangeNote = (lo: string, hi: string) => `too uncertain — it could be anything from ${lo} to ${hi}: put the reference nearer what you measure, come closer, or use a larger reference`;
 export interface Said { short: string; main: string; detail: string; copy: string; unsure: boolean }
 /** a measurement in words: beside its shape (`short`), in the list (`main`, `detail` under it), in the text copied (`copy`) */
