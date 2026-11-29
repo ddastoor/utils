@@ -299,7 +299,19 @@ static int pr_line(const float *pt, const unsigned char *grp, int np, int g, dou
 /* A part's quad from the directions of its outline: the outline's normals (from the part's mask blurred) gathered by direction — a print's
    sides come in two pairs of near-parallel lines; a corner cut by a photo corner, a notch's walls, go another way and are left out —, each
    pair split by which side of the middle a point lies, a line through each side, the corners where the lines meet. */
-static int pr_fit_dirs(const uint8_t *mask, int sw, int sh, int id, int x0, int y0, int x1, int y1, const float *q0, float *q) {
+/* how far a point lies from a convex polygon's outline (its hull, hn points) */
+static float pr_hull_dist(const float *hull, int hn, float x, float y) {
+    float best = 1e30f;
+    for (int k = 0; k < hn; k++) {
+        const float *a = hull + 2 * k, *b = hull + 2 * ((k + 1) % hn);
+        float dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy, t = l2 > 0 ? ((x - a[0]) * dx + (y - a[1]) * dy) / l2 : 0;
+        if (t < 0) t = 0; if (t > 1) t = 1;
+        float ex = a[0] + t * dx - x, ey = a[1] + t * dy - y, d = ex * ex + ey * ey;
+        if (d < best) best = d;
+    }
+    return sqrtf(best);
+}
+static int pr_fit_dirs(const uint8_t *mask, int sw, int sh, int id, int x0, int y0, int x1, int y1, const float *hull, int hn, const float *q0, float *q) {
     int bx0 = x0 - 3 < 0 ? 0 : x0 - 3, by0 = y0 - 3 < 0 ? 0 : y0 - 3, bx1 = x1 + 3 >= sw ? sw - 1 : x1 + 3, by1 = y1 + 3 >= sh ? sh - 1 : y1 + 3;
     int bw = bx1 - bx0 + 1, bh = by1 - by0 + 1, cap = 4 * (bw + bh) * 3 + 64, np = 0, ok = 0;
     float *f = malloc(sizeof(float) * (size_t)bw * bh), *g = malloc(sizeof(float) * (size_t)bw * bh), *pt = malloc(sizeof(float) * 2 * cap), *th = malloc(sizeof(float) * cap), *wt = malloc(sizeof(float) * cap);
@@ -320,6 +332,8 @@ static int pr_fit_dirs(const uint8_t *mask, int sw, int sh, int id, int x0, int 
         if (m < 1e-3f) continue;
         float t = atan2f(gy, gx); /* inwards */
         pt[2 * np] = X + 0.5f - 0.5f * gx / m; pt[2 * np + 1] = Y + 0.5f - 0.5f * gy / m;
+        /* only the outline on the part's hull: a print's own edges — a notch where the print is the background's colour lies inside it */
+        if (pr_hull_dist(hull, hn, pt[2 * np], pt[2 * np + 1]) > 1.8f) continue;
         th[np] = t; wt[np] = m;
         float tm = t < 0 ? t + 3.14159265f : t; if (tm >= 3.14159265f) tm -= 3.14159265f;
         hist[(int)(tm / 3.14159265f * 36) % 36] += m;
@@ -626,7 +640,7 @@ API int p_find_prints(const uint8_t *px, int w, int h, float minDiff, float *out
         {
             float q0[8];
             memcpy(q0, oq, sizeof q0);
-            if (!pr_fit_dirs(mask, sw, sh, id, x0, y0, x1, y1, q0, oq)) pr_fit_sides(mask, sw, sh, id, x0, y0, x1, y1, oq);
+            if (!pr_fit_dirs(mask, sw, sh, id, x0, y0, x1, y1, hull, hn, q0, oq)) pr_fit_sides(mask, sw, sh, id, x0, y0, x1, y1, oq);
         }
         for (int c = 0; c < 4; c++) { qs[found * 8 + 2 * c] = oq[2 * c] / kx; qs[found * 8 + 2 * c + 1] = oq[2 * c + 1] / ky; }
         fl[found] = fr > 1 ? 1 : fr;

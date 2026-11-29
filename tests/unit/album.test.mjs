@@ -94,4 +94,99 @@ export default async (t, { load, wasm }) => {
       t.ok(m.err < 3, `${key}: the ${m.p.name} print's corners within ${m.err.toFixed(2)} px${m.f ? (m.f.snapped ? ', snapped to its edges' : ', not snapped') + `, fill ${m.f.fill.toFixed(3)}` : ''}`);
     }
   }
+
+  // ---- the prints drawn straight, against the pictures they were printed from (scikit-image's, in tests/fixtures/images)
+  const source = (name) => decode(new URL(`../fixtures/images/${name}.png`, import.meta.url));
+  /** each channel of `a` fitted to `b` by a gain and an offset (the room's light, the camera's white balance), then the mean |difference| */
+  const fitted = (a, b) => {
+    const n = a.width * a.height;
+    let total = 0;
+    for (let c = 0; c < 3; c++) {
+      let sx = 0, sy = 0, sxx = 0, sxy = 0;
+      for (let i = 0; i < n; i++) { const x = a.data[4 * i + c], y = b.data[4 * i + c]; sx += x; sy += y; sxx += x * x; sxy += x * y; }
+      const g = (n * sxy - sx * sy) / (n * sxx - sx * sx), o = (sy - g * sx) / n;
+      for (let i = 0; i < n; i++) total += Math.abs(a.data[4 * i + c] * g + o - b.data[4 * i + c]);
+    }
+    return total / (3 * n);
+  };
+  const plain = (a, b) => { let s = 0; for (let i = 0; i < a.width * a.height; i++) for (let c = 0; c < 3; c++) s += Math.abs(a.data[4 * i + c] - b.data[4 * i + c]); return s / (3 * a.width * a.height); };
+  /** the part of a straightened print inside its white border (a share of its width and height) */
+  const inner = (img, fx, fy) => {
+    const G = ip.albumMap([fx * img.width, fy * img.height, (1 - fx) * img.width, fy * img.height, (1 - fx) * img.width, (1 - fy) * img.height, fx * img.width, (1 - fy) * img.height], img.width, img.height, null, img.width, img.height);
+    return ip.warpH(img, G, img.width, img.height);
+  };
+  const rot90 = (img) => { // a quarter turn clockwise
+    const w = img.height, h = img.width, data = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data.set(img.data.subarray(4 * ((w - 1 - x) * img.width + y), 4 * ((w - 1 - x) * img.width + y) + 4), 4 * (y * w + x));
+    return { data, width: w, height: h };
+  };
+  {
+    const table = decode(new URL(truth.table.file, dir)), flat = decode(new URL(truth.flatbed.file, dir)), page = decode(new URL(truth.album.file, dir));
+    const chelsea = source('chelsea'), coffee = source('coffee'), astronaut = source('astronaut');
+    const fitTo = (img, p, src) => {
+      const s = A.printSize(ip, p.corners, img.width, img.height, -1);
+      return resize(A.straighten(ip, img, p.corners, s.W, s.H), src.width, src.height);
+    };
+    const tc = fitTo(table, truth.table.prints[1], chelsea), fc = fitTo(flat, truth.flatbed.prints[1], chelsea);
+    const ta = fitTo(table, truth.table.prints[0], astronaut);
+    t.ok(fitted(tc, chelsea) < 9, `the table's cat print drawn straight: ${fitted(tc, chelsea).toFixed(2)} levels from its picture (a gain and an offset fitted for the room's light)`);
+    t.ok(fitted(fc, chelsea) < 6, `the scanned cat print drawn straight: ${fitted(fc, chelsea).toFixed(2)} levels from its picture`);
+    const bx = 5 / 89;
+    t.ok(fitted(inner(ta, bx, bx), astronaut) < 10, `the table's bordered print drawn straight, inside its border: ${fitted(inner(ta, bx, bx), astronaut).toFixed(2)} levels from its picture`);
+    // a quarter turn: the corners' order moved on draws the print turned
+    const s = A.printSize(ip, truth.table.prints[1].corners, table.width, table.height, -1);
+    const turned = A.straighten(ip, table, A.turnQuad(truth.table.prints[1].corners, 1), s.H, s.W);
+    const back = resize(turned, chelsea.height, chelsea.width), want = rot90(chelsea);
+    t.ok(fitted(back, want) < 9, `turned a quarter by its corners' order: ${fitted(back, want).toFixed(2)} levels from the picture turned clockwise`);
+    // the faded print on the album page, its colours stretched
+    const pc = truth.album.prints[2], ps = A.printSize(ip, pc.corners, page.width, page.height, -1);
+    const faded = A.straighten(ip, page, pc.corners, ps.W, ps.H);
+    const fx = pc.border / pc.mm[0] + 0.01, fy = pc.border / pc.mm[1] + 0.01;
+    const pic = resize(inner(faded, fx, fy), coffee.width, coffee.height), restored = resize(ip.autoLevels(inner(faded, fx, fy), 1), coffee.width, coffee.height);
+    t.ok(plain(restored, coffee) < 0.6 * plain(pic, coffee), `the faded print's colours stretched: ${plain(restored, coffee).toFixed(1)} levels from its picture (faded ${plain(pic, coffee).toFixed(1)})`);
+  }
+  // ---- the shots in another order, with their corners off by hand, one turned, and a stranger among them
+  {
+    let r = 7;
+    const jitter = () => { r = (r * 1103515245 + 12345) >>> 0; return ((r >>> 8) / 16777216 - 0.5) * 16; };
+    const loose = shots.map((s, k) => ({ ...s, corners: k === 0 ? s.corners : s.corners.map((v) => v + jitter()) }));
+    loose[2] = { ...loose[2], corners: A.turnQuad(loose[2].corners, 1) };
+    const table = decode(new URL(truth.table.file, dir));
+    const stranger = { img: table, corners: truth.table.prints[2].corners, focal: shots[0].focal };
+    const mixed = [loose[0], loose[1], stranger, loose[3], loose[2]];
+    const f = A.fuseShots(ip, mixed, { max: TW });
+    const rep = f.shots.map((s) => `${s.index + 1}: ${s.used ? 'used' : 'left out — ' + s.why}${s.turn ? `, turned ${s.turn}` : ''}`).join(' · ');
+    t.ok(!f.shots[2].used && f.shots.filter((s) => s.used).length === 4, `corners off by up to 8 px, one shot's corners turned a quarter, another print among them: ${rep}`);
+    t.eq(f.shots[4].turn, 3, 'the shot whose corners were turned is turned back');
+    // the frame is the first shot's (its corners exact)
+    const d = diff(resize(f.img, TW, TH), truePrint);
+    t.ok(d.mean < 6, `the joined print from them: ${d.mean.toFixed(2)} levels from the truth`);
+  }
+  // ---- two shots only: the glare of each taken from the other
+  {
+    const f = A.fuseShots(ip, [shots[0], shots[1]], { max: TW });
+    const d0 = diff(f.img, truePrint, glareIn(0)), d1 = diff(f.img, truePrint, glareIn(1));
+    t.ok(d0.mean < 8 && d1.mean < 8, `two shots: ${d0.mean.toFixed(1)} and ${d1.mean.toFixed(1)} levels from the truth where each shone`);
+  }
+  // ---- the inset: a sliver taken off every side
+  {
+    const q = truth.flatbed.prints[0].corners, iq = A.insetQuad(ip, q, 0.01);
+    const s = A.sides(q), si = A.sides(iq);
+    t.ok(si.every((v, k) => Math.abs(v / s[k] - 0.98) < 0.002), `inset by 1 %: the sides ${si.map((v, k) => (v / s[k]).toFixed(4)).join(', ')} of what they were`);
+  }
+
+  // ---- the shots' corners as the tab finds them (the print in each shot found and snapped), and the print joined from them
+  {
+    const found = shots.map((s) => A.findPrintsIn(ip, s.img).sort((a, b) => A.quadArea(b.corners) - A.quadArea(a.corners))[0]);
+    found.forEach((f, k) => {
+      let err = Infinity;
+      if (f) { err = 0; for (let i = 0; i < 4; i++) err = Math.max(err, Math.hypot(f.corners[2 * i] - shots[k].corners[2 * i], f.corners[2 * i + 1] - shots[k].corners[2 * i + 1])); }
+      t.ok(err < 1.5, `shot ${k + 1}: the print found by itself, its corners within ${err.toFixed(2)} px of the truth${f && f.snapped ? ' (snapped)' : ''}`);
+    });
+    if (found.every(Boolean)) {
+      const f = A.fuseShots(ip, shots.map((s, k) => ({ ...s, corners: found[k].corners })), { max: TW });
+      const d = diff(resize(f.img, TW, TH), truePrint);
+      t.ok(d.mean < 6 && f.shots.every((s) => s.used), `the print joined from the corners found: ${d.mean.toFixed(2)} levels from the truth`);
+    }
+  }
 };

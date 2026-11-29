@@ -51,11 +51,24 @@ export function printSize(ip: Ip, corners: number[], w: number, h: number, focal
   return { W, H, ratio, how };
 }
 
-/** A quad turned a quarter (its corners' order moved on by one): the print drawn turned 90° clockwise. */
+/** A quad's corners in another order, so that the print is drawn turned `quarters` quarter turns clockwise: once, its bottom-left corner
+ *  becomes the top-left. */
 export const turnQuad = (q: number[], quarters = 1): number[] => {
-  const r = ((quarters % 4) + 4) % 4;
+  const r = (((-quarters) % 4) + 4) % 4;
   return [...q.slice(2 * r), ...q.slice(0, 2 * r)];
 };
+
+/** A quad's corners moved inwards by a share `t` of its width and height (measured on the print, not on the photo): an edge's sliver of
+ *  the background or a scanner's shadow left out. */
+export function insetQuad(ip: Ip, q: number[], t: number): number[] {
+  if (!(t > 0)) return q.slice();
+  const G = ip.albumMap(q, 1, 1, null, 1, 1);
+  if (!G) return q.slice();
+  return [[t, t], [1 - t, t], [1 - t, 1 - t], [t, 1 - t]].flatMap(([u, v]) => {
+    const w = G[6] * u + G[7] * v + G[8];
+    return [(G[0] * u + G[1] * v + G[2]) / w, (G[3] * u + G[4] * v + G[5]) / w];
+  });
+}
 
 /** A picture drawn straight from its corners (TL, TR, BR, BL) at W × H. */
 export function straighten(ip: Ip, img: Img, corners: number[], W: number, H: number): Img {
@@ -71,13 +84,14 @@ export interface FuseResult { img: Img; W: number; H: number; ratio: number; ref
 /** The area of a quad (px²). */
 export const quadArea = (q: number[]) => Math.abs([0, 1, 2, 3].reduce((s, k) => s + q[2 * k] * q[2 * ((k + 1) % 4) + 1] - q[2 * ((k + 1) % 4)] * q[2 * k + 1], 0)) / 2;
 
-/** Shots of one print joined into one picture without its glare: the shot that shows the print largest is the reference (its corners
- *  give the frame, its colours the colours); every other shot is drawn into a small frame by its own corners — the quarter turn that
+/** Shots of one print joined into one picture without its glare: the first shot is the reference — unless another shows the print 1.3
+ *  times as large — (its corners give the frame, its colours the colours); every other shot is drawn into a small frame by its own corners — the quarter turn that
  *  looks most like the reference's —, lined up with it (alignH), and left out when it cannot be; then every shot is drawn into the
  *  output frame and joined (fuse: at each pixel the darker shots win — glare only adds light). */
 export function fuseShots(ip: Ip, shots: Shot[], o: { max?: number; alignSide?: number; tau?: number } = {}): FuseResult {
   if (!shots.length) throw new Error('No shots');
-  const ref = shots.reduce((b, s, i) => (quadArea(s.corners) > quadArea(shots[b].corners) ? i : b), 0);
+  // the first shot gives the frame — the way up the person chose —, unless another shows the print clearly larger (more of its detail)
+  const ref = shots.reduce((b, s, i) => (quadArea(s.corners) > 1.3 * quadArea(shots[b].corners) ? i : b), 0);
   const r = shots[ref];
   const { W, H, ratio, how } = printSize(ip, r.corners, r.img.width, r.img.height, r.focal ?? -1, o.max ?? MAX_SIDE);
   const ks = Math.min(1, (o.alignSide ?? ALIGN_SIDE) / Math.max(W, H)), ws = Math.max(16, Math.round(W * ks)), hs = Math.max(16, Math.round(H * ks));
