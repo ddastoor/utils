@@ -270,6 +270,52 @@ export function bindImgproc(e: any) {
       try { new Float32Array(mem(), q, 8).set(corners); const n = e.p_refine_quad(s, img.width, img.height, q, search, o); return { corners: Array.from(new Float32Array(mem(), o, 8)), edges: n }; }
       finally { e.p_free(s); e.p_free(q); e.p_free(o); }
     },
+    /** Points of a picture on the flat surface of a reference (p_plane_map; Measure from a Photo): mm, the reference's corner TL at
+     *  0, 0 and x along its first side (TL → TR); NaN beyond the surface's horizon. null when the corners make no rectangle. */
+    planeMap(quad: number[], W: number, H: number, pts: number[][]): number[][] | null {
+      const k = Math.max(1, pts.length), q = e.p_malloc(32), p = e.p_malloc(8 * k), o = e.p_malloc(8 * k);
+      try {
+        new Float32Array(mem(), q, 8).set(quad); new Float32Array(mem(), p, 2 * pts.length).set(pts.flat());
+        if (!e.p_plane_map(q, W, H, p, pts.length, o)) return null;
+        const f = new Float32Array(mem(), o, 2 * pts.length); return pts.map((_, i) => [f[2 * i], f[2 * i + 1]]);
+      } finally { e.p_free(q); e.p_free(p); e.p_free(o); }
+    },
+    /** The shape of the rectangle a quad shows (p_rect_shape: Zhang and He) — its first side (TL → TR) to its second (TL → BL) —,
+     *  with the principal point (u0, v0); `focal` (px) where the photo says it, else 0 and it is found from the quad: `found` 0 when
+     *  it cannot be (seen square on, or corners that fit no camera). null when the quad is degenerate. */
+    rectShape(quad: number[], u0: number, v0: number, focal = 0): { ratio: number; focal: number; found: number } | null {
+      const q = e.p_malloc(32), o = e.p_malloc(12);
+      try {
+        new Float32Array(mem(), q, 8).set(quad);
+        if (!e.p_rect_shape(q, u0, v0, focal, o)) return null;
+        const r = new Float32Array(mem(), o, 3); return { ratio: r[0], focal: r[1], found: r[2] };
+      } finally { e.p_free(q); e.p_free(o); }
+    },
+    /** One measurement on a reference's surface and its spread (p_measure): kind 0 a line through the points (its length), 1 a closed
+     *  shape (its area, its perimeter), 2 a rectangle by its four corners (its width, height, diagonal) — mm, mm²; the spread from the
+     *  corners jittered by sigC px, the points by sigP px, the reference's sides by their tolerances (mm, two standard deviations):
+     *  `lo` – `hi` the 95 % range, `sd` half the 16 – 84 % range, `lost` the share of jitters beyond the horizon. null when it cannot be
+     *  measured (a point beyond the horizon, corners that make no rectangle). */
+    measure(quad: number[], W: number, H: number, tol: [number, number], pts: number[][], kind: 0 | 1 | 2, sigC: number, sigP: number, iters = 400): { value: number[]; lo: number[]; hi: number[]; sd: number[]; lost: number } | null {
+      const n = pts.length, q = e.p_malloc(32), p = e.p_malloc(8 * Math.max(1, n)), o = e.p_malloc(52);
+      try {
+        new Float32Array(mem(), q, 8).set(quad); new Float32Array(mem(), p, 2 * n).set(pts.flat());
+        if (!e.p_measure(q, W, H, tol[0], tol[1], p, n, kind, sigC, sigP, iters, o)) return null;
+        const r = Array.from(new Float32Array(mem(), o, 13));
+        return { value: r.slice(0, 3), lo: r.slice(3, 6), hi: r.slice(6, 9), sd: r.slice(9, 12), lost: r[12] };
+      } finally { e.p_free(q); e.p_free(p); e.p_free(o); }
+    },
+    /** A reference's surface drawn straight (p_plane_warp): w × h px, pixel (x, y) the surface's point (x0 + (x + ½)·mpp,
+     *  y0 + (y + ½)·mpp) mm read from the picture; outside it, or beyond the horizon, `fill` (0xAABBGGRR). null when the corners make
+     *  no rectangle. */
+    planeWarp(img: Img, quad: number[], W: number, H: number, x0: number, y0: number, mpp: number, w: number, h: number, fill = 0xffffffff): Img | null {
+      const q = e.p_malloc(32); let ok = 0;
+      try {
+        new Float32Array(mem(), q, 8).set(quad);
+        const out = into(img, w, h, (s, d) => { ok = e.p_plane_warp(s, img.width, img.height, q, W, H, x0, y0, mpp, d, w, h, fill >>> 0); });
+        return ok ? out : null;
+      } finally { e.p_free(q); }
+    },
     /** The letters of a picture inside an outline (TL, TR, BR, BL, px) and outside it (p_quad_text): a page's outline
      *  holds nearly all of them. */
     quadText(img: Img, corners: number[]): { inside: number; outside: number } {

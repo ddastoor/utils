@@ -2984,3 +2984,4 @@ API void p_look(uint8_t *px, int n, int mode, int contrast_x100) {
 #include "flat.c" /* the Clipart Maker's flat colours, the Image to SVG tab's black and white */
 #include "stitch.c" /* the Long Screenshot Stitcher: screenshots placed against each other, where to join them */
 #include "forensic.c" /* Is This Screenshot Real?: JPEG ghosts, error levels, copied areas, a thumbnail compared */
+#include "measure.c" /* Measure from a Photo: the surface of a reference by one homography, its shape, a measurement's spread */
