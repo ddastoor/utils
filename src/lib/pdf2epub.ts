@@ -30,7 +30,12 @@ export interface PageReport {
   parts: number;
   figures: number; tables: number; equations: number;
   how: 'text' | 'columns' | 'image'; note?: string;
+  /** what of the page was left out or drawn as a picture, in the PDF's points: a running header or footer and margin text
+   *  left out, the page or a part drawn whole, a figure, a table, a display equation, a formula in a line (to-do #42: every
+   *  word of the PDF is in the EPUB's text or inside one of these) */
+  regions?: Array<[RegionKind, number, number, number, number]>;
 }
+export type RegionKind = 'header' | 'margin' | 'page' | 'part' | 'fig' | 'table' | 'eq' | 'inline';
 /** What the conversion runs on: the app's engines by default; the unit suite brings its own. */
 export interface EpubEngines {
   m: any;
@@ -723,6 +728,9 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     const drawPNG = (r: Fig, sc: number): Uint8Array => { const pix = drawPix(r, sc); try { return new Uint8Array(pix.asPNG()); } finally { pix.destroy?.(); } };
     const pageNo = pg.i + 1, file = `p${String(pageNo).padStart(4, '0')}.xhtml`, page = { x0: 0, y0: 0, x1: pg.W, y1: pg.H };
     let html = '', rep: PageReport;
+    const regs: NonNullable<PageReport['regions']> = [], reg = (k: RegionKind, b: Box) => regs.push([k, b.x0, b.y0, b.x1, b.y1]);
+    for (const l of headers) reg('header', l);
+    if (o.removeHeaders) for (const l of pg.vertical) reg('margin', l);
     const coverage = pg.images.reduce((a, b) => Math.max(a, ((b.x1 - b.x0) * (b.y1 - b.y0)) / (pg.W * pg.H)), 0);
     const vText = pg.vertical.reduce((a, l) => a + l.text.length, 0), hText = lines.reduce((a, l) => a + l.text.length, 0);
     const blank = { columns: 0, parts: 0, figures: 0, tables: 0, equations: 0 };
@@ -758,15 +766,15 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // a scanned page: its text is someone's OCR set invisible over the picture — the page stays its picture and the OCR
       // text is not used (owner, 21 Nov 2026: "maintain original images as images … Don't do OCR of any sort. If in the
       // original PDF it's an image, preserve it as an image in the new EPUB")
-      html = await wholePage('alt="page"', []);
+      html = await wholePage('alt="page"', []); reg('page', page);
       rep = { page: pageNo, ...blank, how: 'image', note: 'scanned page — kept as its picture' };
     } else if (vText > hText) {
       // most of the text runs up or down the page (a table turned on its side): the page as a picture
-      html = `<div class="fig full">${await region(page, o.width / pg.W, 'alt="page" style="width:100%"')}</div>`;
+      html = `<div class="fig full">${await region(page, o.width / pg.W, 'alt="page" style="width:100%"')}</div>`; reg('page', page);
       rep = { page: pageNo, ...blank, how: 'image', note: 'text turned sideways' };
     } else if (lines.length < 2 && (coverage > 0.5 || !lines.length)) {
       // scanned page without a text layer, or an empty page: the page as a picture
-      html = await wholePage('alt="page"', lines);
+      html = await wholePage('alt="page"', lines); reg('page', page);
       rep = { page: pageNo, ...blank, how: 'image', note: lines.length ? undefined : 'no text layer' };
     } else {
       // a small drawing of the page: where the ink is
@@ -1048,6 +1056,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           const c = { x0: b.x0 - 0.6, y0: Math.min(b.y0, l.cy0) - 0.4, x1: b.x1 + 0.6, y1: Math.max(b.y1, l.cy1) + 0.4 };
           const em = (v: number) => `${(v / z).toFixed(2)}em`;
           run.html = await addImage(draw(c, pxEm / z), `class="m" alt="formula" style="height:${em(c.y1 - c.y0)};width:${em(c.x1 - c.x0)};vertical-align:-${em(Math.max(0, c.y1 - l.base))}"`);
+          reg('inline', c);
         }
       };
       const parts: string[] = [];
@@ -1058,8 +1067,8 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         const chars = segLines.reduce((a, l) => a + l.chars, 0), bad = segLines.reduce((a, l) => a + l.bad, 0);
         if (o.mode === 'columns' || (chars && bad > 0.5 * chars)) {
           // the part as one picture (chosen, or most of its text cannot be read)
-          const b = s.items.map(boxOf);
-          parts.push(`<div class="fig">${await crop({ x0: Math.min(...b.map((x) => x.x0)) - 2, y0: Math.min(...b.map((x) => x.y0)) - 2, x1: Math.max(...b.map((x) => x.x1)) + 2, y1: Math.max(...b.map((x) => x.y1)) + 2 }, 'alt=""')}</div>`);
+          const b = s.items.map(boxOf), whole = { x0: Math.min(...b.map((x) => x.x0)) - 2, y0: Math.min(...b.map((x) => x.y0)) - 2, x1: Math.max(...b.map((x) => x.x1)) + 2, y1: Math.max(...b.map((x) => x.y1)) + 2 };
+          parts.push(`<div class="fig">${await crop(whole, 'alt=""')}</div>`); reg('part', whole);
           continue;
         }
         // text as text (formulas in its lines as small pictures); a figure, a table, an equation as a picture
@@ -1083,19 +1092,20 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             const b = clampBox(box), sc = Math.min(scale, o.width / Math.max(1, b.x1 - b.x0));
             img = one ? await exact(one, b, sc, attrs) : await region(b, sc, attrs);
           } else img = await crop(box, `alt="${it.kind === 'table' ? 'table' : 'equation'}"${em}`);
-          parts.push(`<div class="fig${it.kind === 'table' ? ' tbl' : ''}">${img}</div>`);
+          parts.push(`<div class="fig${it.kind === 'table' ? ' tbl' : ''}">${img}</div>`); reg(it.kind, box);
           if (it.kind === 'eq' && it.label) parts.push(`<p class="eqno">${esc(it.label.trim())}</p>`);
         }
         await emit();
       }
       // a picture under the page's running text (a slide's background): first, exactly as it is
-      for (const b of [...backdrops].reverse()) parts.unshift(`<div class="fig full">${await exact(b, b.vis, o.width / pg.W, 'alt="picture" style="width:100%"', true)}</div>`);
+      for (const b of [...backdrops].reverse()) { parts.unshift(`<div class="fig full">${await exact(b, b.vis, o.width / pg.W, 'alt="picture" style="width:100%"', true)}</div>`); reg('fig', b.vis); }
       // text in the margin that runs up or down the page (kept only when running headers are kept)
       if (!o.removeHeaders && pg.vertical.length) parts.push(...pg.vertical.map((l) => `<p class="margin">${esc(l.text)}</p>`));
       html = parts.join('\n');
       rep = { page: pageNo, columns: columns > 1 ? columns : 0, parts: sided ? partNo : 0, figures: figs.length + backdrops.length, tables: tables.length, equations: eqs.length, how: o.mode === 'columns' ? 'columns' : 'text' };
     }
     dl.destroy?.(); rl.release();
+    rep.regions = regs;
     report.push(rep);
     const firstHeading = /<h[23]>([^<]{1,80})<\/h[23]>/.exec(html)?.[1];
     files[`OEBPS/${file}`] = strToU8(`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${lang}" xml:lang="${lang}"><head><meta charset="utf-8"/><title>Page ${pageNo}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body><section class="page" id="page${pageNo}" epub:type="chapter"><p class="pgno">Page ${pageNo}</p>\n${html}\n</section></body></html>\n`);

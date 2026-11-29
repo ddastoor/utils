@@ -32,6 +32,15 @@ upload it again** (not committed: arXiv's licence).
 3. The superscript µν of F̃ is marked `sub` (the third piece's baseline comes from a span whose box is 12 pt tall).
 4. A combining mark MuPDF gives before its letter ("⃗x" — U+20D7 first), TeX's pieced arrows ("−→" = − and → overlapped),
    a lone spacing accent at a piece's end ("and ˜" + "F" in the next piece: F̃), spaces inside `<i>`.
+**Done so far:** the engine reports, per page, what it left out or drew as a picture (`PageReport.regions`: header, margin, page,
+part, fig, table, eq, inline — PDF points); **the check** is `tests/lib/epubwords.mjs` (`integrity(doc, epub, report)`: every PDF
+word of two letters or digits and more — MuPDF's characters, accents and marks set apart joined to their word, a word split where
+the size or the baseline jumps, a line-end hyphen joined — found in its page's EPUB text, or inside a region, or in a picture's alt;
+else lost; and words of the text font inside an eq / inline picture: `sentenceInPicture`). **Baseline (before any fix, 29 Nov):**
+federal-register-3p 3,711 words, 10 lost (its running head's words? — to look at); two-column-paper 634, 2 lost ("e e"); jpeg,
+side-by-side-subfig, two-different-pages 0 lost; vicksburg-ocr all in its page picture; **arvix1 11,041 words, 220 lost, 15 sentence
+words inside formula pictures** (p. 2: "ion field. Since"; pp. 4, 6, 7, 8, 9, 13, 14, 16 the most). A scratch runner like the tracing
+harness (`tests/unit/zzint.test.mjs`, not committed): convert each PDF with `pdfToEpub`, `integrity(...)`, print the lost words.
 **Next steps, in order:** (a) the integrity check first — a unit-suite library that reads a PDF's words (MuPDF, the text fonts'
 words, in reading order) and the EPUB's text + every picture's alt, and reports words lost, words inside pictures that are not a
 figure / table / display equation, and order; run it on arvix1 and the repository's test PDFs (tests/fixtures/pdf) and record the
