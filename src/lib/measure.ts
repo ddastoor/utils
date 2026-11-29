@@ -83,6 +83,44 @@ export const tooUncertain = (m: Measured, k = 0) => m.lost > 0.05 || m.hi[k] - m
 /** a measurement's spread as people read it: ± half its 95 % range, in the unit chosen */
 export const fmtSpread = (m: Measured, k: number, u: Unit, area = false) => (area ? fmtArea(halfRange(m, k), u) : fmtLen(halfRange(m, k), u));
 
+export type Kind = 'line' | 'rect' | 'area';
+/** two lengths: "120.0 × 134.9 cm" (the unit once where both are a number in it), "3 ft 11¼ in × 4 ft 5 in" */
+export function fmtPair(a: number, b: number, u: Unit): string {
+  const A = fmtLen(a, u), B = fmtLen(b, u), m = /^[\d.,]+ (cm|m|mm|in)$/.exec(A);
+  return m && B.endsWith(` ${m[1]}`) ? `${A.slice(0, -m[1].length - 1)} × ${B}` : `${A} × ${B}`;
+}
+/** a screen's shape: its longer side 1.3 – 2.5 times its shorter (4 : 3 to 21 : 9) — a window or a door is not one */
+export const screenLike = (w: number, h: number) => { const r = Math.max(w, h) / Math.min(w, h); return r >= 1.3 && r <= 2.5; };
+const rangeNote = (lo: string, hi: string) => `too uncertain — it could be anything from ${lo} to ${hi}: put the reference nearer what you measure, come closer, or use a larger reference`;
+export interface Said { short: string; main: string; detail: string; copy: string; unsure: boolean }
+/** a measurement in words: beside its shape (`short`), in the list (`main`, `detail` under it), in the text copied (`copy`) */
+export function describe(kind: Kind, m: Measured | null, u: Unit): Said {
+  if (!m) return { short: 'not on the surface', main: 'Not on the reference’s surface', detail: 'a point lies where the surface cannot reach — beyond its horizon', copy: 'not on the reference’s surface', unsure: true };
+  const exact = m.hi[0] === m.lo[0];
+  const pm = (k: number, area = false) => (exact ? '' : ` ± ${fmtSpread(m, k, u, area)}`);
+  if (kind === 'line') {
+    const unsure = tooUncertain(m, 0), v = fmtLen(m.value[0], u);
+    return { short: v, main: v, unsure, detail: unsure ? rangeNote(fmtLen(m.lo[0], u), fmtLen(m.hi[0], u)) : exact ? '' : `95 % sure it is within${pm(0)}`,
+      copy: `Length: ${v}${unsure ? ' (too uncertain)' : pm(0)}` };
+  }
+  if (kind === 'area') {
+    const unsure = tooUncertain(m, 0), v = fmtArea(m.value[0], u);
+    return { short: v, main: v, unsure,
+      detail: [unsure ? rangeNote(fmtArea(m.lo[0], u), fmtArea(m.hi[0], u)) : exact ? '' : `95 % sure it is within${pm(0, true)}`, `perimeter ${fmtLen(m.value[1], u)}`].filter(Boolean).join(' · '),
+      copy: `Area: ${v}${unsure ? ' (too uncertain)' : pm(0, true)}, perimeter ${fmtLen(m.value[1], u)}` };
+  }
+  const unsure = tooUncertain(m, 0) || tooUncertain(m, 1), v = fmtPair(m.value[0], m.value[1], u);
+  const diag = `diagonal ${fmtLen(m.value[2], u)}${screenLike(m.value[0], m.value[1]) ? ` — a ${tvSize(m.value[2])} screen` : ''}`;
+  return { short: v, main: v, unsure,
+    detail: [unsure ? rangeNote(fmtPair(m.lo[0], m.lo[1], u), fmtPair(m.hi[0], m.hi[1], u)) : exact ? '' : `95 % sure: width${pm(0)}, height${pm(1)}`, diag].filter(Boolean).join(' · '),
+    copy: `Width × height: ${v}${unsure ? ' (too uncertain)' : exact ? '' : ` (width${pm(0)}, height${pm(1)})`}, ${diag}` };
+}
+
+/** How surely snapped corners are placed (one standard deviation, px), from the snap's own fit: its points' scatter about their lines
+ *  (`rms`) over the square root of how many an edge had, five times — measured on rendered photos of a printed sheet, sharp and soft,
+ *  with a phone's noise, the corners' real error was 0.8 – 2.5 times 2·rms/√points —, and never below a quarter pixel (a lens's own
+ *  distortion, the JPEG). */
+export const cornerSigma = (rms: number, points: number) => Math.max(0.25, (5 * rms) / Math.sqrt(Math.max(1, points)));
 /** How surely a point can be placed, in the photo's pixels: about 0.4 of a screen pixel at the size it was shown (with the loupe),
  *  at least one pixel of the photo. */
 export const placeSigma = (photoPxPerCssPx: number) => Math.max(1, 0.4 * photoPxPerCssPx);
@@ -93,6 +131,12 @@ export function focalPx(f35: number | undefined, w: number, h: number): number {
   if (!f35 || !(f35 > 0) || !(w > 0) || !(h > 0)) return 0;
   return (f35 * Math.hypot(w, h)) / 43.267;
 }
+/** How far round a corner found from a tap (seedQuad, which reads a copy at most 1,024 px long) its edges are looked for: four pixels
+ *  of that copy, in the photo's pixels (at least 4, at most 40) — far enough for the copy's rounding, not so far as to reach the print
+ *  on a sheet. */
+export const seedSearch = (w: number, h: number) => Math.min(40, Math.max(4, 4 * Math.max(1, Math.max(w, h) / 1024)));
+/** How far round corners found by the page finder or tapped by hand the edges are looked for: 0.8 % of the photo's longer side. */
+export const snapSearch = (w: number, h: number) => Math.min(40, Math.max(4, 0.008 * Math.max(w, h)));
 /** a round length for a scale bar (1, 2, 5 × a power of ten mm) near `mm` */
 export function roundLen(mm: number): number {
   const p = 10 ** Math.floor(Math.log10(Math.max(mm, 1e-9)));

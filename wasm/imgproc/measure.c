@@ -218,6 +218,12 @@ static float ms_luma(const uint8_t *px, int w, int h, float x, float y) {
     #undef LU
     return top + (bot - top) * fy;
 }
+/* the luma at a place on a sample's normal, averaged over five points along the edge (±1.2 px): noise moves a step less */
+static float ms_prof(const uint8_t *px, int w, int h, double cx, double cy, double nx, double ny, float o) {
+    float s = 0;
+    for (int j = -2; j <= 2; j++) s += ms_luma(px, w, h, (float)(cx + o * nx + 0.6 * j * ny), (float)(cy + o * ny - 0.6 * j * nx));
+    return s / 5;
+}
 static int ms_cmpf(const void *a, const void *b) { float x = *(const float *)a, y = *(const float *)b; return x < y ? -1 : x > y; }
 
 /* A reference's corners snapped to its edges, whichever side is lighter (a white sheet on a dark table, a dark card on a white wall —
@@ -225,11 +231,19 @@ static int ms_cmpf(const void *a, const void *b) { float x = *(const float *)a, 
    (to a sub-pixel by a parabola), the side that most steps say is lighter kept, a line through them by least squares (twice, the
    points far from the first line left out); the corners where neighbouring lines meet. An edge with too few steps keeps its line through
    the corners given; a corner that would move more than twice `search`, or a result that is not convex, keeps the corners given.
-   out: TL, TR, BR, BL. Returns the number of edges fitted (0: the corners as they were). */
+   out: TL, TR, BR, BL, then how far the edges' points lie from their lines (RMS, px) and how many points an edge had (on average) —
+   10 floats. Returns the number of edges fitted (0: the corners as they were). */
 #define MS_SAMPLES 300
-API int p_snap_quad(const uint8_t *px, int w, int h, const float *q, float search, float *out) {
+static int ms_snap(const uint8_t *px, int w, int h, const float *q, float search, int inside, float *out);
+API int p_snap_quad(const uint8_t *px, int w, int h, const float *q, float search, float *out) { return ms_snap(px, w, h, q, search, 0, out); }
+/* The same, for corners known to lie inside the reference (p_seed_quad's): along each sample's normal, from just inside its start
+   outwards, the first place where the luma has moved half the way to the farthest it gets from the luma just inside (a tile's own edge,
+   not the far side of the joint round it; the paper's edge, not the print beyond it). */
+API int p_snap_quad_in(const uint8_t *px, int w, int h, const float *q, float search, float *out) { return ms_snap(px, w, h, q, search, 1, out); }
+static int ms_snap(const uint8_t *px, int w, int h, const float *q, float search, int inside, float *out) {
     double L[4][4]; /* each edge's line: a point (x, y) and a unit direction (dx, dy) */
-    int fitted = 0;
+    int fitted = 0, rn = 0;
+    double rss = 0;
     if (search < 1) search = 1;
     for (int i = 0; i < 8; i++) out[i] = q[i];
     for (int e = 0; e < 4; e++) {
@@ -241,16 +255,53 @@ API int p_snap_quad(const uint8_t *px, int w, int h, const float *q, float searc
         int N = (int)(len / 3); if (N < 12) N = 12; if (N > MS_SAMPLES) N = MS_SAMPLES;
         static float off[MS_SAMPLES], mag[MS_SAMPLES], sgn[MS_SAMPLES], tmp[MS_SAMPLES];
         double vote = 0;
-        for (int k = 0; k < N; k++) {
+        if (inside) {
+            /* nx, ny point inwards: o > 0 inside, o < 0 outside; d(o) the step across o (inside minus outside), looked at from half the
+               search inside the start (a found corner may overshoot its edge a little) outwards. Which way the reference's own edge steps:
+               the side of the first strong step from inside, by a vote along the edge (a tile's own edge, not the far side of its joint;
+               a sheet's edge, not a dark mark beyond it); then each sample's strongest step that way, to a fraction of a pixel — a
+               symmetric blur leaves the strongest step in place */
+            static float dv[MS_SAMPLES][4 * 45 + 4];
+            static int dn[MS_SAMPLES];
+            float inner = 0.5f * search;
+            double near = 0;
+            for (int k = 0; k < N; k++) {
+                double t = 0.12 + 0.76 * (k + 0.5) / N, cx = ax + t * (bx - ax), cy = ay + t * (by - ay);
+                int ns = 0; float gmax = 0;
+                for (float o = inner; o >= -search - 1e-6f && ns < 4 * 45 + 4; o -= 0.5f) {
+                    float d = ms_prof(px, w, h, cx, cy, nx, ny, o + 0.5f) - ms_prof(px, w, h, cx, cy, nx, ny, o - 0.5f);
+                    dv[k][ns++] = d; if (fabsf(d) > gmax) gmax = fabsf(d);
+                }
+                dn[k] = ns;
+                if (gmax < 6) continue;
+                for (int i = 0; i < ns; i++) if (fabsf(dv[k][i]) >= 0.5f * gmax) { near += (dv[k][i] > 0 ? 1.0 : -1.0) * gmax; break; }
+            }
+            float want = near >= 0 ? 1.0f : -1.0f;
+            for (int k = 0; k < N; k++) {
+                double t = 0.12 + 0.76 * (k + 0.5) / N, cx = ax + t * (bx - ax), cy = ay + t * (by - ay);
+                float best = 0; int bi = -1;
+                for (int i = 0; i < dn[k]; i++) if (dv[k][i] * want > best) { best = dv[k][i] * want; bi = i; }
+                off[k] = 0; mag[k] = 0; sgn[k] = 0;
+                if (bi < 0 || best < 6) continue;
+                float bo = inner - 0.5f * bi;
+                float m0 = fabsf(ms_prof(px, w, h, cx, cy, nx, ny, bo) - ms_prof(px, w, h, cx, cy, nx, ny, bo - 1));
+                float m2 = fabsf(ms_prof(px, w, h, cx, cy, nx, ny, bo + 1) - ms_prof(px, w, h, cx, cy, nx, ny, bo));
+                float den = m0 - 2 * best + m2, sub = den < -1e-6f ? 0.25f * (m0 - m2) / den : 0;
+                if (sub > 0.5f) sub = 0.5f; if (sub < -0.5f) sub = -0.5f;
+                off[k] = bo + sub; mag[k] = best; sgn[k] = want;
+                vote += want * best;
+            }
+        }
+        for (int k = 0; k < N && !inside; k++) {
             double t = 0.12 + 0.76 * (k + 0.5) / N, cx = ax + t * (bx - ax), cy = ay + t * (by - ay);
             float best = 0, bo = 0, bs = 0;
             for (float o = -search; o <= search + 1e-6f; o += 0.5f) {
-                float d = ms_luma(px, w, h, (float)(cx + (o + 0.5f) * nx), (float)(cy + (o + 0.5f) * ny)) - ms_luma(px, w, h, (float)(cx + (o - 0.5f) * nx), (float)(cy + (o - 0.5f) * ny));
+                float d = ms_prof(px, w, h, cx, cy, nx, ny, o + 0.5f) - ms_prof(px, w, h, cx, cy, nx, ny, o - 0.5f);
                 if (fabsf(d) > best) { best = fabsf(d); bo = o; bs = d > 0 ? 1.0f : -1.0f; }
             }
             /* a parabola through the strength at bo − ½, bo, bo + ½ */
-            float m0 = fabsf(ms_luma(px, w, h, (float)(cx + bo * nx), (float)(cy + bo * ny)) - ms_luma(px, w, h, (float)(cx + (bo - 1) * nx), (float)(cy + (bo - 1) * ny)));
-            float m2 = fabsf(ms_luma(px, w, h, (float)(cx + (bo + 1) * nx), (float)(cy + (bo + 1) * ny)) - ms_luma(px, w, h, (float)(cx + bo * nx), (float)(cy + bo * ny)));
+            float m0 = fabsf(ms_prof(px, w, h, cx, cy, nx, ny, bo) - ms_prof(px, w, h, cx, cy, nx, ny, bo - 1));
+            float m2 = fabsf(ms_prof(px, w, h, cx, cy, nx, ny, bo + 1) - ms_prof(px, w, h, cx, cy, nx, ny, bo));
             float den = m0 - 2 * best + m2, sub = den < -1e-6f ? 0.25f * (m0 - m2) / den : 0;
             if (sub > 0.5f) sub = 0.5f; if (sub < -0.5f) sub = -0.5f;
             off[k] = bo + sub; mag[k] = best; sgn[k] = bs;
@@ -294,8 +345,20 @@ API int p_snap_quad(const uint8_t *px, int w, int h, const float *q, float searc
         }
         L[e][0] = lx; L[e][1] = ly; L[e][2] = ldx; L[e][3] = ldy;
         fitted++;
+        /* how far the edge's points lie from its line (those kept: within 2.5 × their median, at least a pixel) */
+        {
+            static float dd[MS_SAMPLES];
+            for (int k = 0; k < ne; k++) dd[k] = (float)fabs((ex[k] - lx) * -ldy + (ey[k] - ly) * ldx);
+            static float sorted[MS_SAMPLES];
+            memcpy(sorted, dd, sizeof(float) * (size_t)ne);
+            qsort(sorted, ne, sizeof(float), ms_cmpf);
+            float lim = 2.5f * sorted[ne / 2]; if (lim < 1.0f) lim = 1.0f;
+            for (int k = 0; k < ne; k++) if (dd[k] <= lim) { rss += (double)dd[k] * dd[k]; rn++; }
+        }
     }
+    out[8] = 0; out[9] = 0;
     if (!fitted) return 0;
+    out[8] = (float)sqrt(rss / (rn > 2 * fitted ? rn - 2 * fitted : 1)); out[9] = (float)rn / fitted;
     float nq[8];
     for (int c = 0; c < 4; c++) {
         const double *A = L[(c + 3) % 4], *B = L[c];
@@ -311,4 +374,160 @@ API int p_snap_quad(const uint8_t *px, int w, int h, const float *q, float searc
     }
     for (int i = 0; i < 8; i++) out[i] = nq[i];
     return fitted;
+}
+
+/* ---------------------------------------------------------------- the reference from one tap inside it */
+/* A tap inside the reference (a sheet, a card, a note, a tile): in a copy of the photo at most SQ_MAX px long, the region round the
+   tap of the tapped colour that keeps inside the edges round it (no pixel of it on a step steeper than the level's), grown at a few
+   levels; its holes (print on a sheet, a card's design) filled. Each region that keeps clear of the photo's edges gives the largest
+   quadrilateral with corners on its convex hull; the region that fills its quadrilateral best (and is the largest such) gives the
+   corners — to be placed exactly by p_snap_quad at the photo's size. out: TL, TR, BR, BL in the photo's pixels. Returns how well the
+   region fills its quadrilateral, 1 – 100; 0 when no region is a quadrilateral (a tap on a wall that runs off the photo, on a
+   pattern). */
+#define SQ_MAX 1024
+#define SQ_LEVELS 5
+static int sq_cmp(const void *a, const void *b) {
+    const float *p = (const float *)a, *q = (const float *)b;
+    return p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : p[1] < q[1] ? -1 : p[1] > q[1];
+}
+static double sq_cross(const float *o, const float *a, const float *b) { return ((double)a[0] - o[0]) * ((double)b[1] - o[1]) - ((double)a[1] - o[1]) * ((double)b[0] - o[0]); }
+static double sq_tri(const float *P, int n, int a, int b, int c) { return fabs(sq_cross(P + 2 * (a % n), P + 2 * (b % n), P + 2 * (c % n))) / 2; }
+API int p_seed_quad(const uint8_t *px, int w, int h, float sx, float sy, float *out) {
+    if (w < 8 || h < 8 || !(sx >= 0 && sy >= 0 && sx < w && sy < h)) return 0;
+    float s = (w > h ? w : h) > SQ_MAX ? (float)SQ_MAX / (w > h ? w : h) : 1.0f;
+    int sw = (int)lroundf(w * s), sh = (int)lroundf(h * s);
+    if (sw < 8) sw = 8; if (sh < 8) sh = 8;
+    float kx = (float)sw / w, ky = (float)sh / h;
+    int n = sw * sh;
+    uint8_t *sm = malloc((size_t)n * 4);
+    float *G = malloc(sizeof(float) * (size_t)n);
+    int32_t *mark = calloc((size_t)n, sizeof(int32_t)), *stack = malloc(sizeof(int32_t) * (size_t)n);
+    uint8_t *fill = NULL;
+    float *pts = NULL, *hull = NULL;
+    int ret = 0;
+    if (!sm || !G || !mark || !stack) goto done;
+    p_resize(px, w, h, sm, sw, sh);
+    p_blur(sm, sw, sh, 1.0f);
+    /* each pixel's step: the steepest of its three colours (central differences, levels a pixel) */
+    for (int y = 0; y < sh; y++) for (int x = 0; x < sw; x++) {
+        int xl = x > 0 ? x - 1 : x, xr = x < sw - 1 ? x + 1 : x, yu = y > 0 ? y - 1 : y, yd = y < sh - 1 ? y + 1 : y;
+        float best = 0;
+        for (int c = 0; c < 3; c++) {
+            float gx = (sm[(y * sw + xr) * 4 + c] - sm[(y * sw + xl) * 4 + c]) / (float)(xr - xl > 0 ? xr - xl : 1);
+            float gy = (sm[(yd * sw + x) * 4 + c] - sm[(yu * sw + x) * 4 + c]) / (float)(yd - yu > 0 ? yd - yu : 1);
+            float g = sqrtf(gx * gx + gy * gy); if (g > best) best = g;
+        }
+        G[y * sw + x] = best;
+    }
+    /* the tapped colour: the median of a 7 × 7 patch round the tap (a letter under the finger is not the paper); the growth starts at
+       the patch's pixel nearest that colour */
+    int cx = (int)(sx * kx), cy = (int)(sy * ky); if (cx >= sw) cx = sw - 1; if (cy >= sh) cy = sh - 1;
+    float med[3]; int start = cy * sw + cx;
+    {
+        float v[3][49]; int m = 0;
+        for (int dy = -3; dy <= 3; dy++) for (int dx = -3; dx <= 3; dx++) {
+            int x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= sw || y >= sh) continue;
+            for (int c = 0; c < 3; c++) v[c][m] = sm[(y * sw + x) * 4 + c];
+            m++;
+        }
+        for (int c = 0; c < 3; c++) { qsort(v[c], m, sizeof(float), ms_cmpf); med[c] = v[c][m / 2]; }
+        float bd = 1e30f;
+        for (int dy = -3; dy <= 3; dy++) for (int dx = -3; dx <= 3; dx++) {
+            int x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= sw || y >= sh) continue;
+            const uint8_t *p = sm + (y * sw + x) * 4;
+            float d = (p[0] - med[0]) * (p[0] - med[0]) + (p[1] - med[1]) * (p[1] - med[1]) + (p[2] - med[2]) * (p[2] - med[2]) + G[y * sw + x] * G[y * sw + x];
+            if (d < bd) { bd = d; start = y * sw + x; }
+        }
+    }
+    static const float TG[SQ_LEVELS] = {2.5f, 4, 6, 9, 13}, TC[SQ_LEVELS] = {28, 40, 54, 70, 88};
+    float bestScore = 0, bestQ[8] = {0}; int bestFill = 0;
+    for (int lv = 0; lv < SQ_LEVELS; lv++) {
+        int id = lv + 1, sp = 0, area = 0, border = 0, x0 = sw, x1 = -1, y0 = sh, y1 = -1;
+        if (G[start] >= TG[lv]) continue;
+        mark[start] = id; stack[sp++] = start;
+        while (sp) {
+            int p = stack[--sp], x = p % sw, y = p / sw; area++;
+            if (x == 0 || y == 0 || x == sw - 1 || y == sh - 1) border++;
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+            int nb[4] = {p - 1, p + 1, p - sw, p + sw}, ok[4] = {x > 0, x < sw - 1, y > 0, y < sh - 1};
+            for (int k = 0; k < 4; k++) {
+                if (!ok[k] || mark[nb[k]] == id) continue;
+                const uint8_t *q = sm + nb[k] * 4;
+                float d = sqrtf((q[0] - med[0]) * (q[0] - med[0]) + (q[1] - med[1]) * (q[1] - med[1]) + (q[2] - med[2]) * (q[2] - med[2]));
+                if (G[nb[k]] < TG[lv] && d < TC[lv]) { mark[nb[k]] = id; stack[sp++] = nb[k]; }
+            }
+        }
+        if (border || area < 120) continue; /* it runs off the photo (a wall, a table): no reference; or a speck */
+        /* its holes filled: the pixels of its box (one pixel wider) not reached from the box's frame round the region */
+        int bw = x1 - x0 + 3, bh = y1 - y0 + 3, bn = bw * bh;
+        free(fill); fill = malloc((size_t)bn);
+        if (!fill) goto done;
+        for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) {
+            int X = x0 - 1 + x, Y = y0 - 1 + y;
+            fill[y * bw + x] = (X >= 0 && Y >= 0 && X < sw && Y < sh && mark[Y * sw + X] == id) ? 1 : 0;
+        }
+        sp = 0;
+        for (int y = 0; y < bh; y++) for (int x = 0; x < bw; x++) if ((y == 0 || x == 0 || y == bh - 1 || x == bw - 1) && !fill[y * bw + x]) { fill[y * bw + x] = 2; stack[sp++] = y * bw + x; }
+        while (sp) {
+            int p = stack[--sp], x = p % bw, y = p / bw;
+            int nb[4] = {p - 1, p + 1, p - bw, p + bw}, ok[4] = {x > 0, x < bw - 1, y > 0, y < bh - 1};
+            for (int k = 0; k < 4; k++) if (ok[k] && !fill[nb[k]]) { fill[nb[k]] = 2; stack[sp++] = nb[k]; }
+        }
+        int filled = 0;
+        for (int i = 0; i < bn; i++) if (fill[i] != 2) filled++;
+        if ((float)filled > 0.7f * n) continue;
+        /* the outline's convex hull: of each row, the outer corners of its first and last pixel (the region with its holes) */
+        free(pts); pts = malloc(sizeof(float) * (size_t)bh * 8);
+        free(hull); hull = malloc(sizeof(float) * ((size_t)bh * 8 + 4));
+        if (!pts || !hull) goto done;
+        int np = 0;
+        for (int y = 1; y < bh - 1; y++) {
+            int l = -1, r = -1;
+            for (int x = 1; x < bw - 1; x++) if (fill[y * bw + x] != 2) { if (l < 0) l = x; r = x; }
+            if (l < 0) continue;
+            float X0 = (float)(x0 - 1 + l), X1 = (float)(x0 - 1 + r + 1), Y = (float)(y0 - 1 + y);
+            float q4[8] = {X0, Y, X0, Y + 1, X1, Y, X1, Y + 1};
+            memcpy(pts + 2 * np, q4, sizeof q4); np += 4;
+        }
+        qsort(pts, np, 2 * sizeof(float), sq_cmp);
+        int hn = 0; /* Andrew's monotone chain */
+        for (int i = 0; i < np; i++) { while (hn >= 2 && sq_cross(hull + 2 * (hn - 2), hull + 2 * (hn - 1), pts + 2 * i) <= 0) hn--; hull[2 * hn] = pts[2 * i]; hull[2 * hn + 1] = pts[2 * i + 1]; hn++; }
+        for (int i = np - 2, lo = hn + 1; i >= 0; i--) { while (hn >= lo && sq_cross(hull + 2 * (hn - 2), hull + 2 * (hn - 1), pts + 2 * i) <= 0) hn--; hull[2 * hn] = pts[2 * i]; hull[2 * hn + 1] = pts[2 * i + 1]; hn++; }
+        hn--; /* the last point is the first */
+        if (hn < 4) continue;
+        /* the largest quadrilateral with its corners on the hull: for each first corner i and opposite corner k, the farthest hull points
+           on either side (each moves only forwards as k does) */
+        double bestA = 0; int bi = 0, bj = 1, bk = 2, bl = 3;
+        for (int i = 0; i < hn; i++) {
+            int j = i + 1, l = i + 3;
+            for (int k = i + 2; k < i + hn - 1; k++) {
+                while (j + 1 < k && sq_tri(hull, hn, i, j + 1, k) >= sq_tri(hull, hn, i, j, k)) j++;
+                if (l <= k) l = k + 1;
+                while (l + 1 < i + hn && sq_tri(hull, hn, k, l + 1, i) >= sq_tri(hull, hn, k, l, i)) l++;
+                double a = sq_tri(hull, hn, i, j, k) + sq_tri(hull, hn, k, l, i);
+                if (a > bestA) { bestA = a; bi = i; bj = j; bk = k; bl = l; }
+            }
+        }
+        if (!(bestA > 0)) continue;
+        float fr = (float)(filled / bestA); if (fr > 1) fr = 1;
+        float score = filled * fr * fr * fr * fr * fr * fr;
+        if (fr < 0.88f || score <= bestScore) continue;
+        bestScore = score; bestFill = (int)lroundf(fr * 100);
+        int ix[4] = {bi % hn, bj % hn, bk % hn, bl % hn};
+        for (int c = 0; c < 4; c++) { bestQ[2 * c] = hull[2 * ix[c]] / kx; bestQ[2 * c + 1] = hull[2 * ix[c] + 1] / ky; }
+    }
+    if (bestFill) {
+        /* clockwise on the screen (y down) from the corner nearest the top left */
+        float mx = 0, my = 0, ang[4]; int ord[4] = {0, 1, 2, 3};
+        for (int c = 0; c < 4; c++) { mx += bestQ[2 * c] / 4; my += bestQ[2 * c + 1] / 4; }
+        for (int c = 0; c < 4; c++) ang[c] = atan2f(bestQ[2 * c + 1] - my, bestQ[2 * c] - mx);
+        for (int a = 0; a < 4; a++) for (int b = a + 1; b < 4; b++) if (ang[ord[b]] < ang[ord[a]]) { int t = ord[a]; ord[a] = ord[b]; ord[b] = t; }
+        int first = 0;
+        for (int c = 1; c < 4; c++) if (bestQ[2 * ord[c]] + bestQ[2 * ord[c] + 1] < bestQ[2 * ord[first]] + bestQ[2 * ord[first] + 1]) first = c;
+        for (int c = 0; c < 4; c++) { int o = ord[(first + c) % 4]; out[2 * c] = bestQ[2 * o]; out[2 * c + 1] = bestQ[2 * o + 1]; }
+        ret = bestFill < 1 ? 1 : bestFill;
+    }
+done:
+    free(sm); free(G); free(mark); free(stack); free(fill); free(pts); free(hull);
+    return ret;
 }

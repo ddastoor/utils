@@ -306,11 +306,26 @@ export function bindImgproc(e: any) {
       } finally { e.p_free(q); e.p_free(p); e.p_free(o); }
     },
     /** A reference's corners snapped to its edges, whichever side is lighter (p_snap_quad): along each edge the strongest step of
-     *  brightness within ±search px, a line through them, the corners where the lines meet. `edges` 0: the corners as they were. */
-    snapQuad(img: Img, corners: number[], search: number): { corners: number[]; edges: number } {
-      const s = put(img.data), q = e.p_malloc(32), o = e.p_malloc(32);
-      try { new Float32Array(mem(), q, 8).set(corners); const n = e.p_snap_quad(s, img.width, img.height, q, search, o); return { corners: Array.from(new Float32Array(mem(), o, 8)), edges: n }; }
+     *  brightness within ±search px, a line through them, the corners where the lines meet. `inside`: the corners lie inside the
+     *  reference (seedQuad's) — each sample takes the first edge outwards (p_snap_quad_in: a tile's own edge, not the far side of its
+     *  joint). `edges` 0: the corners as they were; `rms` how far the edges' points lie from their lines (px), `points` how many an
+     *  edge had — what cornerSigma reads how surely the corners were placed from. */
+    snapQuad(img: Img, corners: number[], search: number, inside = false): { corners: number[]; edges: number; rms: number; points: number } {
+      const s = put(img.data), q = e.p_malloc(32), o = e.p_malloc(40);
+      try {
+        new Float32Array(mem(), q, 8).set(corners);
+        const n = (inside ? e.p_snap_quad_in : e.p_snap_quad)(s, img.width, img.height, q, search, o), r = new Float32Array(mem(), o, 10);
+        return { corners: Array.from(r.subarray(0, 8)), edges: n, rms: r[8], points: r[9] };
+      }
       finally { e.p_free(s); e.p_free(q); e.p_free(o); }
+    },
+    /** The reference from a tap inside it (p_seed_quad): the region of the tapped colour kept inside the edges round it, its holes
+     *  filled, the largest quadrilateral on its outline (TL, TR, BR, BL in photo pixels — roughly: snap them) and how well the region
+     *  fills it (0.88 – 1); null when nothing round the tap is a quadrilateral clear of the photo's edges. */
+    seedQuad(img: Img, x: number, y: number): { corners: number[]; fill: number } | null {
+      const s = put(img.data), o = e.p_malloc(32);
+      try { const f = e.p_seed_quad(s, img.width, img.height, x, y, o); return f > 0 ? { corners: Array.from(new Float32Array(mem(), o, 8)), fill: f / 100 } : null; }
+      finally { e.p_free(s); e.p_free(o); }
     },
     /** A reference's surface drawn straight (p_plane_warp): w × h px, pixel (x, y) the surface's point (x0 + (x + ½)·mpp,
      *  y0 + (y + ½)·mpp) mm read from the picture; outside it, or beyond the horizon, `fill` (0xAABBGGRR). null when the corners make

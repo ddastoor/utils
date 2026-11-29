@@ -26,6 +26,13 @@ export default async (t, { load, wasm }) => {
         const d = [(u - w / 2) / f, (v - h / 2) / f, 1], n = [R[0][2], R[1][2], R[2][2]], t0 = [0, 0, dist];
         return (n[0] * t0[0] + n[1] * t0[1] + n[2] * t0[2]) / (n[0] * d[0] + n[1] * d[1] + n[2] * d[2]) > 0;
       },
+      /** the wall's point (X, Y) the picture's point (u, v) shows, and how far along its ray (≤ 0: behind the camera) */
+      back: (u, v) => {
+        const d = [(u - w / 2) / f, (v - h / 2) / f, 1];
+        const rd = [0, 1, 2].map((i) => R[0][i] * d[0] + R[1][i] * d[1] + R[2][i] * d[2]), rt = [0, 1, 2].map((i) => R[2][i] * dist);
+        const k = rt[2] / rd[2];
+        return [k * rd[0] - rt[0] + cx, k * rd[1] - rt[1] + cy, k];
+      },
       at: (X, Y) => {
         const x = X - cx, y = Y - cy;
         const Xc = R[0][0] * x + R[0][1] * y, Yc = R[1][0] * x + R[1][1] * y, Zc = R[2][0] * x + R[2][1] * y + dist;
@@ -34,6 +41,20 @@ export default async (t, { load, wasm }) => {
     };
   };
   const quadOf = (cam, X0, Y0, W, H) => [cam.at(X0, Y0), cam.at(X0 + W, Y0), cam.at(X0 + W, Y0 + H), cam.at(X0, Y0 + H)].flatMap((p) => p.slice(0, 2));
+  /** the scene seen by the camera: 2 × 2 samples a pixel, a phone's noise */
+  const shoot = (cam, color) => {
+    const img = { width: cam.w, height: cam.h, data: new Uint8ClampedArray(cam.w * cam.h * 4) };
+    for (let y = 0; y < cam.h; y++) for (let x = 0; x < cam.w; x++) {
+      let r = 0, g = 0, b = 0;
+      for (let sy = 0; sy < 2; sy++) for (let sx = 0; sx < 2; sx++) {
+        const [X, Y] = cam.back(x + (sx + 0.5) / 2, y + (sy + 0.5) / 2), c = color(X, Y);
+        r += c[0]; g += c[1]; b += c[2];
+      }
+      const nz = gauss() * 2.5, o = (y * cam.w + x) * 4;
+      img.data[o] = r / 4 + nz; img.data[o + 1] = g / 4 + nz; img.data[o + 2] = b / 4 + nz; img.data[o + 3] = 255;
+    }
+    return img;
+  };
   const poses = [];
   for (let i = 0; i < 200; i++) poses.push({ yaw: (rnd() - 0.5) * 70, pitch: (rnd() - 0.5) * 70, roll: (rnd() - 0.5) * 60, dist: 900 + rnd() * 2600, f: 900 + rnd() * 2600, cx: 300 + rnd() * 400, cy: 200 + rnd() * 400 });
   // an A4 sheet (210 × 297) taped to the wall at 400, 300 mm; a window of 1200 × 1500 mm at −300, −200 (partly round the sheet: on the same wall)
@@ -192,6 +213,148 @@ export default async (t, { load, wasm }) => {
     const flat = { width: W, height: H, data: new Uint8ClampedArray(W * H * 4).fill(128) }, start = truth.flat();
     const r = ip.snapQuad(flat, start, 6);
     t.ok(r.edges === 0 && r.corners.every((v, i) => Math.abs(v - start[i]) < 1e-3), 'no edges to snap to: the corners as they were');
+  }
+
+  // ---- the reference found from one tap inside it, then snapped (a printed sheet on a wall, a card with its design on a table, a
+  // wall that runs off the photo); the scene drawn through the camera (2 × 2 samples a pixel, noise as a phone's)
+  {
+    // a printed A4 sheet (lines of letters: thin strokes) on a cream wall lit from the left
+    const sheet = (X, Y) => {
+      const light = 1 - 0.00018 * (X + 600);
+      const inA4 = X >= 400 && X <= 610 && Y >= 300 && Y <= 597;
+      if (inA4) {
+        const lx = X - 400, ly = Y - 300, line = Math.floor((ly - 30) / 7);
+        const ink = lx > 25 && lx < 185 && ly > 30 && ly < 260 && line % 1 === 0 && (ly - 30) % 7 < 2.6 && (lx % 1.3) < 0.38;
+        const v = ink ? 40 : 244;
+        return [v * light, v * light, (ink ? 50 : 238) * light];
+      }
+      const tex = 6 * Math.sin(X * 0.21) * Math.sin(Y * 0.17);
+      return [(214 + tex) * light, (198 + tex) * light, (168 + tex) * light];
+    };
+    // a card (85.6 × 53.98) with a stripe, a chip and its number printed in from its edges, on a wooden table
+    const card = (X, Y) => {
+      const lx = X - 300, ly = Y - 200;
+      if (lx >= 0 && lx <= 85.6 && ly >= 0 && ly <= 53.98) {
+        if (lx > 8 && lx < 20 && ly > 18 && ly < 27) return [212, 175, 80]; // the chip
+        if (ly > 36 && ly < 41 && lx > 8 && lx < 70 && (lx % 2.4) < 1.5) return [235, 235, 240]; // its number
+        if (ly > 5 && ly < 11) return [60, 110, 200]; // a stripe of the design
+        return [28, 64, 150];
+      }
+      const grain = 14 * Math.sin(Y * 0.9 + 3 * Math.sin(X * 0.05)) + 6 * Math.sin(X * 0.31);
+      return [150 + grain, 102 + grain * 0.7, 62 + grain * 0.4];
+    };
+    const cases = [
+      ['a printed A4 sheet on a cream wall, seen at a slant', camera({ w: 1600, h: 1200, f: 1300, yaw: 24, pitch: -12, roll: 6, dist: 1900, cx: 500, cy: 440 }), sheet, [400, 300, 210, 297], [505, 450]],
+      ['a tap on a line of print: the sheet all the same', camera({ w: 1600, h: 1200, f: 1300, yaw: -15, pitch: 18, roll: -4, dist: 1600, cx: 520, cy: 470 }), sheet, [400, 300, 210, 297], [440, 331.2]],
+      ['a card with its design on a wooden table, from above at an angle', camera({ w: 1600, h: 1200, f: 1400, yaw: 10, pitch: 28, roll: 21, dist: 420, cx: 343, cy: 227 }), card, [300, 200, 85.6, 53.98], [350, 230]],
+    ];
+    for (const [name, cam, color, [X0, Y0, W, H], [tx, ty]] of cases) {
+      const img = shoot(cam, color), truth = quadOf(cam, X0, Y0, W, H), tap = cam.at(tx, ty);
+      const r = ip.seedQuad(img, tap[0], tap[1]);
+      if (!r) { t.ok(false, `${name}: found from one tap`); continue; }
+      const rough = Math.max(...[0, 1, 2, 3].map((i) => Math.hypot(r.corners[2 * i] - truth[2 * i], r.corners[2 * i + 1] - truth[2 * i + 1])));
+      const s = ip.snapQuad(img, r.corners, M.seedSearch(img.width, img.height), true);
+      const err = Math.max(...[0, 1, 2, 3].map((i) => Math.hypot(s.corners[2 * i] - truth[2 * i], s.corners[2 * i + 1] - truth[2 * i + 1])));
+      t.ok(r.fill > 0.9 && rough < 6 && s.edges === 4 && err < 0.8, `${name}: found from one tap (its corners ${rough.toFixed(1)} px off, fill ${r.fill}), snapped within ${err.toFixed(2)} px`);
+    }
+    const [, cam, color] = cases[0], img = shoot(cam, color), wall = cam.at(150, 700);
+    t.ok(ip.seedQuad(img, wall[0], wall[1]) === null, 'a tap on the wall, which runs off the photo: no reference');
+  }
+
+  // ---- how surely the snap says it placed the corners (cornerSigma, from its own fit) against how far they really are: a printed sheet
+  // photographed sharp and soft, with little and much noise, at random slants and sizes
+  {
+    const blurred = (img, R) => {
+      const W = img.width, H = img.height, a = Float32Array.from(img.data);
+      for (let pass = 0; pass < 2; pass++) for (const horiz of [true, false]) {
+        const out = new Float32Array(a.length);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) {
+          let s = 0, n = 0;
+          for (let k = -R; k <= R; k++) { const xx = horiz ? x + k : x, yy = horiz ? y : y + k; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; s += a[(yy * W + xx) * 4 + c]; n++; }
+          out[(y * W + x) * 4 + c] = s / n;
+        }
+        for (let i = 0; i < a.length; i += 4) { a[i] = out[i]; a[i + 1] = out[i + 1]; a[i + 2] = out[i + 2]; }
+      }
+      return { width: W, height: H, data: Uint8ClampedArray.from(a) };
+    };
+    const sheetOnly = (X, Y) => {
+      const light = 1 - 0.00018 * (X + 600);
+      if (X >= 400 && X <= 610 && Y >= 300 && Y <= 597) {
+        const lx = X - 400, ly = Y - 300, ink = lx > 25 && lx < 185 && ly > 30 && ly < 260 && (ly - 30) % 7 < 2.6 && (lx % 1.3) < 0.38;
+        return ink ? [40 * light, 40 * light, 50 * light] : [244 * light, 244 * light, 238 * light];
+      }
+      const tex = 6 * Math.sin(X * 0.21) * Math.sin(Y * 0.17);
+      return [(214 + tex) * light, (198 + tex) * light, (168 + tex) * light];
+    };
+    let worst = 0, n = 0, sum2 = 0;
+    const said = [];
+    for (let i = 0; i < 9; i++) {
+      const cam = camera({ w: 640, h: 480, f: 520 + rnd() * 380, yaw: (rnd() - 0.5) * 60, pitch: (rnd() - 0.5) * 50, roll: (rnd() - 0.5) * 40, dist: 800 + rnd() * 1600, cx: 505, cy: 450 });
+      const truth = [[400, 300], [610, 300], [610, 597], [400, 597]].flatMap(([X, Y]) => cam.at(X, Y).slice(0, 2));
+      if (truth.some((v, k) => v < 20 || v > (k % 2 ? 460 : 620)) || Math.hypot(truth[2] - truth[0], truth[3] - truth[1]) < 45) { i--; continue; }
+      const blur = i % 3, noise = [1.5, 3, 5][Math.floor(i / 3)];
+      let img = shoot(cam, sheetOnly);
+      if (blur) img = blurred(img, blur);
+      for (let k = 0; k < img.data.length; k += 4) { const z = gauss() * noise; img.data[k] += z; img.data[k + 1] += z; img.data[k + 2] += z; }
+      const tap = cam.at(505, 470), f = ip.seedQuad(img, tap[0], tap[1]);
+      if (!f) { t.ok(false, `render ${i}: the sheet found from a tap`); continue; }
+      const sn = ip.snapQuad(img, f.corners, M.seedSearch(img.width, img.height), true);
+      const err = Math.sqrt(sn.corners.reduce((a, v, k) => a + (v - truth[k]) ** 2, 0) / 8), sig = M.cornerSigma(sn.rms, sn.points);
+      worst = Math.max(worst, err / sig); sum2 += (err / sig) ** 2; n++;
+      said.push(`${err.toFixed(2)}/${sig.toFixed(2)}`);
+    }
+    // an honest sigma: over all the photos the error is within it (RMS ratio ≤ 1), and no photo's eight coordinates beyond 1.5 × it (the
+    // RMS of eight normal draws exceeds 1.58 σ one time in a hundred)
+    const pooled = Math.sqrt(sum2 / n);
+    t.ok(pooled <= 1 && worst <= 1.5, `the corners' real error against the sigma said, sharp or soft: ${said.join(', ')} px — ${pooled.toFixed(2)} of it over all ${n} photos, at most ${worst.toFixed(2)}`);
+  }
+
+  // ---- the test photos (scripts/make-measure-photos.py, drawn through a pinhole camera: their truth is the scene's millimetres), as the tab
+  // reads them: the reference from a tap inside it, snapped; which way round it lies (the lens from the EXIF); every object measured from
+  // its corners placed within a pixel — the scene's own size inside the 95 % range given, and close
+  {
+    const { readFileSync } = await import('node:fs');
+    const mupdf = await import('mupdf');
+    const decode = (path) => {
+      const pm = new mupdf.Image(readFileSync(path)).toPixmap(), w = pm.getWidth(), h = pm.getHeight(), n = pm.getNumberOfComponents(), px = pm.getPixels();
+      const data = new Uint8ClampedArray(w * h * 4);
+      for (let i = 0, j = 0; j < data.length; i += n, j += 4) { data[j] = px[i]; data[j + 1] = px[i + 1]; data[j + 2] = px[i + 2]; data[j + 3] = 255; }
+      return { data, width: w, height: h };
+    };
+    const dir = new URL('../fixtures/measure/', import.meta.url);
+    const truth = JSON.parse(readFileSync(new URL('truth.json', dir), 'utf8'));
+    for (const [name, ph] of Object.entries(truth.photos)) {
+      const img = decode(new URL(`${name}.jpg`, dir));
+      const ref = M.REFS.find((r) => r.id === ph.ref);
+      const found = ip.seedQuad(img, ph.tap[0], ph.tap[1]);
+      if (!found) { t.ok(false, `${name}: the ${ref.short} found from a tap`); continue; }
+      const snapped = ip.snapQuad(img, found.corners, M.seedSearch(img.width, img.height), true);
+      const quad = snapped.corners;
+      const off = Math.max(...[0, 1, 2, 3].map((i) => Math.hypot(quad[2 * i] - ph.refCorners[2 * i], quad[2 * i + 1] - ph.refCorners[2 * i + 1])));
+      t.ok(snapped.edges === 4 && off < 1.0, `${name}: the ${ref.short} found from a tap and snapped, its corners within ${off.toFixed(2)} px (4 edges)`);
+      const shape = ip.rectShape(quad, img.width / 2, img.height / 2, M.focalPx(truth.focal35, img.width, img.height));
+      const o = M.orientRef(shape, ref.w, ref.h);
+      const want = ph.refMm[0] >= ph.refMm[1] ? Math.max(ref.w, ref.h) : Math.min(ref.w, ref.h);
+      t.ok(o.W === want && o.off < 0.05, `${name}: the ${ref.short}'s first side is its ${want === Math.max(ref.w, ref.h) ? 'long' : 'short'} one (shape ${(o.off * 100).toFixed(1)} % off)`);
+      const tol = o.W === ref.w ? ref.tol : [ref.tol[1], ref.tol[0]];
+      for (const it of ph.items) {
+        const pts = [0, 1, 2, 3].map((i) => [ph.corners?.[2 * i] ?? it.corners[2 * i] + gauss() * 0.7, it.corners[2 * i + 1] + gauss() * 0.7]);
+        const kind = it.kind === 'rect' ? 2 : 1;
+        const m = ip.measure(quad, o.W, o.H, tol, pts, kind, M.cornerSigma(snapped.rms, snapped.points), 1, 400);
+        if (!m) { t.ok(false, `${name}: the ${it.name} measured`); continue; }
+        if (it.kind === 'rect') {
+          for (const k of [0, 1]) {
+            const tr = it.mm[k], v = m.value[k], rel = Math.abs(v - tr) / tr;
+            t.ok(m.lo[k] <= tr && tr <= m.hi[k] && rel < 0.03 && !M.tooUncertain(m, k),
+              `${name}: the ${it.name}'s ${k ? 'height' : 'width'} ${v.toFixed(1)} mm (95 %: ${m.lo[k].toFixed(1)} – ${m.hi[k].toFixed(1)}), truly ${tr} (${(rel * 100).toFixed(2)} % off)`);
+          }
+          if (it.inches) t.eq(M.tvSize(m.value[2]), `${it.inches}″`, `${name}: a ${it.inches}-inch screen by its diagonal (${(m.value[2] / 25.4).toFixed(2)} in)`);
+        } else {
+          const tr = it.mm2, v = m.value[0], rel = Math.abs(v - tr) / tr;
+          t.ok(m.lo[0] <= tr && tr <= m.hi[0] && rel < 0.04, `${name}: the ${it.name}'s area ${(v / 100).toFixed(1)} cm² (95 %: ${(m.lo[0] / 100).toFixed(1)} – ${(m.hi[0] / 100).toFixed(1)}), truly ${(tr / 100).toFixed(1)} (${(rel * 100).toFixed(2)} % off)`);
+        }
+      }
+    }
   }
 
   // ---- the page's arithmetic: units, a TV's size, which way round

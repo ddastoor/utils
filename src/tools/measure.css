@@ -1,0 +1,36 @@
+/* Measure from a Photo (src/tools/measure.ts) */
+.ms-stage { position: relative; display: flex; justify-content: center; }
+.ms-canvas { display: block; max-width: 100%; border-radius: var(--radius); background: #111; touch-action: none; cursor: crosshair; outline-offset: 3px; }
+.ms-hint { margin: 0; font-weight: 600; }
+.ms-said { color: var(--hint); min-height: 1.2em; }
+.ms-draft { gap: .5rem; }
+.ms-draft > .btn[hidden] { display: none; }
+.ms-zoom { gap: .5rem; align-items: flex-end; flex-wrap: wrap; }
+.ms-zoom .ms-sp { flex: 1; }
+.ms-zoom .field { margin: 0; min-width: 120px; }
+.ms-refbtns { gap: .5rem; flex-wrap: wrap; }
+.ms-custom { gap: .75rem; }
+.ms-custom .field { flex: 1; min-width: 120px; }
+.ms-tools { gap: .5rem; }
+.ms-tools > .btn { flex: 1 1 0; min-width: 0; }
+.ms-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ms-item { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); }
+.ms-dot { width: 14px; height: 14px; border-radius: 50%; align-self: start; margin-top: 4px; }
+.ms-name { font-size: 13px; color: var(--hint); }
+.ms-val { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ms-out { gap: .5rem; flex-wrap: wrap; }
+.ms-warn:empty { display: none; }
+.ms-straight-canvas { display: block; max-width: 100%; height: auto; border-radius: var(--radius); background: #2b2b2b; }
+/* a wide screen: the reference, the tools and the measurements beside the photo */
+@media (min-width: 1000px) {
+  .ms-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+}
+@media (max-width: 999px) { .ms-layout { display: flex; flex-direction: column; gap: 14px; } }
+/* a phone: the tools are the tab's bar at the foot (.actions), in words only (three in a row) */
+@media (max-width: 720px) {
+  .ms-tools > .btn > .ic { display: none; }
+  .ms-tools > .btn { font-size: 15px; padding: 0 6px; }
+  .ms-val { font-size: 18px; }
+}
+.ms-unsure { color: var(--hint); }
+@media (max-width: 720px) { .ms-measure-label { display: none; } }

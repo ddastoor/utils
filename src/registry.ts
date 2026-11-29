@@ -269,6 +269,7 @@ export const TOOLS: Tool[] = [
   // ---------------------------------------------------------------- Everyday
   t('deadlines', 'Paper Deadlines → Calendar', 'Photograph a bill, notice or school circular: its due dates and meetings found, each a reminder for your calendar.', 'everyday', 'CalendarPlus', () => import('./tools/deadlines').then((m) => m.mount)),
   t('worldclock', 'World Clock', 'Live clocks for any city: day or night, sunrise and sunset, the next clock change.', 'everyday', 'Earth', () => import('./tools/worldclock').then((m) => m.mount)),
+  t('measure', 'Measure from a Photo', 'Photograph something with an A4 sheet or a bank card lying flat on it: lengths, a window’s width and height, a TV’s size, areas — each with how sure it is.', 'everyday', 'RulerDimensionLine', () => import('./tools/measure').then((m) => m.mount)),
   t('magnifier', 'Magnifier', 'Your phone’s camera — or a webcam — as a magnifying glass for small print: zoom, freeze the picture, high-contrast looks, the light.', 'everyday', 'ZoomIn', () => import('./tools/magnifier').then((m) => m.mount)),
   t('stopwatch', 'Stopwatch', 'Stopwatch with laps.', 'everyday', 'Timer', () => every().then((m) => m.stopwatch)),
   t('countdown', 'Countdown Timer', 'Countdown with alarm.', 'everyday', 'Hourglass', () => every().then((m) => m.countdown)),
