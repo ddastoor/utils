@@ -68,6 +68,8 @@ export type Line = Box & {
   frags: Array<[number, number]>;
   /** a line of its own: an entry of a contents page with its page number (no paragraph runs on from it) */
   keep?: boolean;
+  /** the bars of the radicals the line writes as text (√ and its radicand, in brackets where it holds more than one symbol) */
+  rad?: Box[];
 };
 type Item =
   | { kind: 'line'; l: Line }
@@ -124,7 +126,10 @@ export function fixTeX(t: string, mono = false): string {
 }
 
 const ACCENT_ONLY = /^[\s¨´`ˆ˜¯˘˙˚ˇ˝\u0300-\u036F\u20D0-\u20FF]+$/u;
-type Span = Box & { font: boolean; size: number; base: number; bold: boolean; italic: boolean; fam: string; math: boolean; text: string; n: number; bad: number; pic: boolean; script: 0 | 1 | -1 };
+type SpanMeta = { name: string; size: number; bold: boolean; italic: boolean };
+type SpanCh = { c: string; x0: number; y0: number; x1: number; y1: number; oy: number };
+type Span = Box & { font: boolean; size: number; base: number; bold: boolean; italic: boolean; fam: string; math: boolean; text: string; n: number; bad: number; pic: boolean; script: 0 | 1 | -1;
+  meta: SpanMeta; chs: SpanCh[]; bar?: Box; open?: boolean; close?: boolean };
 type Acc = { spans: Span[]; ms: number; base: number; cy0: number; cy1: number; x0: number; x1: number };
 
 /** The lines of a page. MuPDF's spans (each in one font) are joined into lines across its blocks — a block may end in
@@ -132,15 +137,24 @@ type Acc = { spans: Span[]; ms: number; base: number; cy0: number; cy1: number; 
  *  the line they belong to; a line takes the size and the weight most of its characters have (a line that starts with
  *  a bold word, "Theorem 1.", is not a bold line). Spans whose characters have no Unicode meaning become pictures in
  *  the line. Lines that run up or down the page (a stamp in the margin: arXiv's, the Federal Register's) are kept apart. */
-export function readPage(page: any, W: number, H: number): { lines: Line[]; vertical: Line[]; images: Fig[] } {
+export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: Line[]; vertical: Line[]; images: Fig[] } {
   const images: Fig[] = [], spans: Span[] = [], byFam = new Map<string, number>();
   // MuPDF's characters, one span a font and size: a span's box and baseline are its visible characters' (the space MuPDF puts
   // before a span stands where the glyph before it stood — after a superscript the next span's box and baseline were the
   // superscript's, and the text after it was read as raised; to-do #42, the owner's arvix1). A mark set before its letter (TeX's
   // \vec: the arrow first) goes after it, by where it stands; TeX's long arrows, a minus and an arrow drawn into each other, are one
-  type Ch = { c: string; x0: number; y0: number; x1: number; y1: number; oy: number };
-  let cs: { name: string; size: number; bold: boolean; italic: boolean; chs: Ch[] } | null = null;
+  type Ch = SpanCh;
+  let cs: (SpanMeta & { chs: Ch[] }) | null = null;
   const MARK = /^[\u0300-\u036F\u20D0-\u20FF]$/u;
+  const makeSpan = (meta: SpanMeta, chs: Ch[]): Span | null => {
+    const raw = chs.map((x) => x.c).join(''), ink = chs.filter((x) => x.c.trim());
+    if (!raw.trim() || !ink.length) return null;
+    const name = meta.name.replace(/#20/g, ' ').replace(/^[A-Z]{6}\+/, '');
+    const text = fixTeX(raw, /TT|Mono|Courier|Consol|Typewriter/i.test(name));
+    const fam = name.replace(/[-,+].*$/, '').replace(/\d+$/, ''), n = text.replace(/\s/g, '').length, size = meta.size || 10;
+    const x0 = Math.min(...ink.map((x) => x.x0)), y0 = Math.min(...ink.map((x) => x.y0)), x1 = Math.max(...ink.map((x) => x.x1)), y1 = Math.max(...ink.map((x) => x.y1));
+    return { font: PICTURE_FONT.test(name), x0, y0, x1, y1, size, base: ink[0].oy, bold: meta.bold, italic: meta.italic, fam, math: MATH_FONT.test(name) || /^CMR$/i.test(fam), text, n, bad: (text.match(BAD) || []).length, pic: false, script: 0, meta, chs };
+  };
   const flush = () => {
     if (!cs) return;
     const c0 = cs; cs = null;
@@ -157,14 +171,10 @@ export function readPage(page: any, W: number, H: number): { lines: Line[]; vert
       const long = pair === '\u2212\u2192' ? '\u27F6' : pair === '\u2190\u2212' ? '\u27F5' : pair === '=\u21D2' ? '\u27F9' : pair === '\u21D0=' ? '\u27F8' : pair === '\u2190\u2192' ? '\u27F7' : '';
       if (long && into) chs.splice(i, 2, { c: long, x0: Math.min(a2.x0, b2.x0), y0: Math.min(a2.y0, b2.y0), x1: Math.max(a2.x1, b2.x1), y1: Math.max(a2.y1, b2.y1), oy: b2.oy });
     }
-    const raw = chs.map((x) => x.c).join(''), ink = chs.filter((x) => x.c.trim());
-    if (!raw.trim() || !ink.length) return;
-    const name = c0.name.replace(/#20/g, ' ').replace(/^[A-Z]{6}\+/, '');
-    const text = fixTeX(raw, /TT|Mono|Courier|Consol|Typewriter/i.test(name));
-    const fam = name.replace(/[-,+].*$/, '').replace(/\d+$/, ''), n = text.replace(/\s/g, '').length, size = c0.size || 10;
-    const x0 = Math.min(...ink.map((x) => x.x0)), y0 = Math.min(...ink.map((x) => x.y0)), x1 = Math.max(...ink.map((x) => x.x1)), y1 = Math.max(...ink.map((x) => x.y1));
-    spans.push({ font: PICTURE_FONT.test(name), x0, y0, x1, y1, size, base: ink[0].oy, bold: c0.bold, italic: c0.italic, fam, math: MATH_FONT.test(name) || /^CMR$/i.test(fam), text, n, bad: (text.match(BAD) || []).length, pic: false, script: 0 });
-    byFam.set(fam, (byFam.get(fam) || 0) + n);
+    const sp = makeSpan({ name: c0.name, size: c0.size, bold: c0.bold, italic: c0.italic }, chs);
+    if (!sp) return;
+    spans.push(sp);
+    byFam.set(sp.fam, (byFam.get(sp.fam) || 0) + sp.n);
   };
   page.toStructuredText('preserve-images,preserve-whitespace,preserve-spans').walk({
     onImageBlock: (b: number[]) => { flush(); images.push({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] }); },
@@ -181,6 +191,39 @@ export function readPage(page: any, W: number, H: number): { lines: Line[]; vert
   // the face most of the page is set in is its text whatever its name (plain LaTeX sets its text in CMR)
   const bodyFam = [...byFam].sort((a, b) => b[1] - a[1])[0]?.[0];
   for (const s of spans) { if (s.fam === bodyFam) s.math = false; s.pic = (s.bad > 0 && (s.bad >= 0.3 * s.n || s.n <= 4)) || s.font; }
+  // TeX hangs a radical sign from the top of its bar: its origin, and the box MuPDF gives it, stand far above the line it is
+  // set on. It takes the baseline of its radicand — what stands right after it — so that it joins that line, not the line
+  // above (the √ of "/√2" stood between the line above's "cir-" and "cular", and "rad/√Hz" lost its √; to-do #42)
+  const flags = (s: Span) => { if (s.fam === bodyFam) s.math = false; s.pic = (s.bad > 0 && (s.bad >= 0.3 * s.n || s.n <= 4)) || s.font; };
+  for (const s of [...spans]) {
+    if (!/^[√∛∜]$/u.test(s.text.trim())) continue;
+    const top = s.base, q = spans.find((o) => o !== s && Math.abs(o.x0 - s.x1) <= 0.8 && o.base > s.base && o.base - s.base < 1.5 * s.size && o.y0 < s.y1 + 0.5 * s.size);
+    if (!q) continue;
+    s.base = q.base;
+    // its bar (a rule drawn from the sign's right end, level with its top) says how far the radicand goes: the spans are cut
+    // where it ends, and a radicand of more than one symbol is written in brackets — √(Nη), not √Nη (to-do #42)
+    const bar = hr?.find((r) => Math.abs(r.x0 - s.x1) <= 1.5 && Math.abs((r.y0 + r.y1) / 2 - top) <= 0.25 * s.size + 1 && r.x1 - r.x0 >= 0.25 * s.size);
+    if (!bar) continue;
+    // what stands under the bar: a baseline below it, and not the line under it (a subscript a little lower, a superscript higher)
+    const zone = (o: Span) => o !== s && o.base >= bar.y1 + 0.2 * s.size && o.base <= s.base + 0.5 * s.size;
+    for (const o of [...spans]) {
+      if (!zone(o) || o.x0 >= bar.x1 - 0.3 || o.x1 <= bar.x1 + 0.3) continue;
+      const left = o.chs.filter((c) => (c.x0 + c.x1) / 2 < bar.x1), right = o.chs.filter((c) => (c.x0 + c.x1) / 2 >= bar.x1);
+      const a2 = left.length ? makeSpan(o.meta, left) : null, b2 = right.length ? makeSpan(o.meta, right) : null;
+      if (!a2 || !b2) continue;
+      flags(a2); flags(b2);
+      spans.splice(spans.indexOf(o), 1, a2, b2);
+    }
+    const under = spans.filter((o) => zone(o) && o.x0 >= s.x1 - 0.5 && o.x1 <= bar.x1 + 0.5).sort((p, r) => p.x0 - r.x0);
+    if (!under.length) continue;
+    s.bar = bar;
+    const t = under.map((o) => o.text).join('').replace(/\s+/g, '');
+    const plain = [...t].length === 1 || /^\d+(?:[.,]\d+)?$/.test(t) || (/^\p{L}+$/u.test(t) && under.every((o) => !o.italic && !o.math)) || /^\(.*\)$/.test(t);
+    // a letter or a digit set right after the bar is a factor of its own: √N·η is "√(N)η", never "√Nη"
+    const next = spans.filter((o) => zone(o) && !under.includes(o) && o.x0 >= bar.x1 - 0.3).sort((p, r) => p.x0 - r.x0)[0];
+    const tight = !!next && next.x0 - bar.x1 < 0.3 * s.size && /^[\p{L}\p{N}([{]/u.test(next.text);
+    if (!plain || (tight && !/^\(.*\)$/.test(t))) { s.open = true; under[under.length - 1].close = true; }
+  }
 
   const lines: Line[] = [], vertical: Line[] = [];
   const start = (s: Span): Acc => ({ spans: [s], ms: s.size, base: s.base, cy0: s.y0, cy1: s.y1, x0: s.x0, x1: s.x1 });
@@ -202,7 +245,13 @@ export function readPage(page: any, W: number, H: number): { lines: Line[]; vert
     // on the line's baseline: one line, whatever its box (TeX's extension font gives a glyph a box far below the line it stands
     // on — the line was cut in three at F̃'s tilde, to-do #42)
     if (!small && Math.abs(s.base - a.base) <= 0.3 * Math.max(s.size, a.ms)) return true;
-    if (!small) { const ov = Math.min(a.cy1, s.y1) - Math.max(a.cy0, s.y0); return ov > 0.6 * Math.min(a.cy1 - a.cy0, s.y1 - s.y0); }
+    if (!small) {
+      const ov = Math.min(a.cy1, s.y1) - Math.max(a.cy0, s.y0);
+      // never a glyph standing over the line's letters (not an accent, a picture or the same text printed again for bold): the
+      // √ of "/√2", its box in the line above, stood between that line's "cir-" and "cular" (to-do #42)
+      if (!s.pic && !ACCENT_ONLY.test(s.text) && a.spans.some((x) => !x.pic && !ACCENT_ONLY.test(x.text) && Math.min(x.x1, s.x1) - Math.max(x.x0, s.x0) > 0.5 * (s.x1 - s.x0) && !(x.text.trim() === s.text.trim() && Math.abs(x.x0 - s.x0) < 0.25 * s.size))) return false;
+      return ov > 0.6 * Math.min(a.cy1 - a.cy0, s.y1 - s.y0);
+    }
     // a smaller span close beside the line, at most ¾ em above or below its text: a raised / lowered mark
     return s.y0 >= a.cy0 - 0.75 * a.ms && s.y1 <= a.cy1 + 0.75 * a.ms && s.x0 - a.x1 <= 0.8 * a.ms;
   };
@@ -243,7 +292,7 @@ export function readPage(page: any, W: number, H: number): { lines: Line[]; vert
     for (let i = 1; i < ss.length - 1; i++) if (!ss[i].pic && ss[i - 1].pic && ss[i + 1].pic && (ss[i].math || ss[i].script || /^[\s\d()[\]{}=+\-−×·.,;:'′^_|/<>]{0,3}$/.test(ss[i].text))) ss[i].pic = true;
     for (let i = 1; i < ss.length; i++) if (!ss[i].pic && ss[i].script && ss[i - 1].pic && ss[i].x0 - ss[i - 1].x1 < 0.3 * size) ss[i].pic = true;
     const runs: Run[] = [];
-    let prevX1 = -Infinity;
+    let prevX1 = -Infinity, prevS: Span | undefined;
     for (const s of ss) {
       const r = runs[runs.length - 1];
       if (s.pic) {
@@ -256,20 +305,25 @@ export function readPage(page: any, W: number, H: number): { lines: Line[]; vert
         }
       } else {
         let t = s.text;
+        if (s.open) t = t.replace(/\s+$/, '') + '(';
         if (r) {
           const gap = s.x0 - prevX1;
           if ('pic' in r) { if (!/^[\s.,;:!?)\]}’”'"%]/.test(t) && gap > 0.15 * s.size) t = ' ' + t; }
           // a space where the PDF leaves a gap and gives none — but none before a raised or lowered mark, nor before an accent
           // TeX set over the letter after it (it moves onto that letter: "−F̃", not "− F̃")
-          else if (!/\s$/.test(r.t) && !/^\s/.test(t) && gap > 0.15 * s.size && !(s.script && gap < 0.35 * size) && !ACCENT_ONLY.test(t)) t = ' ' + t;
+          // (nor after an accent standing over this span's first letter: "iê", not "iˆ e")
+          else if (!/\s$/.test(r.t) && !/^\s/.test(t) && gap > 0.15 * s.size && !(s.script && gap < 0.35 * size) && !ACCENT_ONLY.test(t)
+            && !(prevS && ACCENT_ONLY.test(prevS.text) && prevS.x0 < s.x1 && prevS.x1 > s.x0)) t = ' ' + t;
           if (ACCENT_ONLY.test(t)) t = t.trim();
         }
         const f = { sup: s.script === 1, sub: s.script === -1, b: s.bold, i: s.italic };
         if (s.script) t = t.trim();                                    // a mark keeps no space of its own inside <sup>
+        if (s.close) t = t.replace(/\s+$/, '') + ')';
         if (r && !('pic' in r) && !!r.sup === f.sup && !!r.sub === f.sub && !!r.b === f.b && !!r.i === f.i) { r.t += t; r.box = r.box ? union(r.box, s) : box(s); }
         else runs.push({ t, ...(f.sup ? { sup: true } : {}), ...(f.sub ? { sub: true } : {}), ...(f.b ? { b: true } : {}), ...(f.i ? { i: true } : {}), box: box(s) });
       }
       if (!ACCENT_ONLY.test(s.text)) prevX1 = Math.max(prevX1, s.x1);   // an accent stands over the next letter: no gap from it
+      prevS = s;
     }
     // white space at the ends of the line and runs of it inside; a slash over a sign two spans brought together
     for (const r of runs) if (!('pic' in r)) r.t = r.t.replace(/([¨´ˆ˜¯˘˙˚ˇ˝])(\p{L})/gu, (_m, a: string, c: string) => c + ACCENT_BEFORE[a]).replace(/\s+/g, ' ').replace(/\u0338(\s*)([=<>∈∋≡∼≃≈⊂⊃⊆⊇∃])/g, '$1$2\u0338').normalize('NFC');
@@ -302,6 +356,7 @@ export function readPage(page: any, W: number, H: number): { lines: Line[]; vert
       x0: Math.max(0, a.x0), y0: Math.max(0, Math.min(...ss.map((s) => s.y0))), x1: Math.min(W, a.x1), y1: Math.min(H, Math.max(...ss.map((s) => s.y1))),
       size, bold: ss.reduce((k, s) => k + (s.bold ? s.n : 0), 0) >= 0.85 * n, italic: ss.reduce((k, s) => k + (s.italic ? s.n : 0), 0) >= 0.85 * n,
       text, runs: keep, base, cy0, cy1, chars: n, bad: ss.reduce((k, s) => k + s.bad, 0), math: ss.reduce((k, s) => k + (s.math || s.pic ? s.n : 0), 0), frags,
+      ...(ss.some((x) => x.bar) ? { rad: ss.filter((x) => x.bar).map((x) => x.bar as Box) } : {}),
     };
     const h = l.y1 - l.y0;
     (h > 2.5 * size && h > 3 * (l.x1 - l.x0) ? vertical : lines).push(l);
@@ -779,6 +834,10 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
   };
   for (const [k, pg] of pages.entries()) {
     onProgress?.(k, pages.length, 'pages');
+    // what the page draws: its ruled lines, its pictures, and how much of its text is visible. A page with a radical sign is
+    // read again with its rules: the bar over a radicand says how far the radicand goes (to-do #42)
+    const rl = readRules(m, pg.p, doc);
+    if (pg.lines.some((l) => /[√∛∜]/u.test(l.text))) { const again = readPage(pg.p, pg.W, pg.H, rl.h); pg.lines = again.lines; pg.vertical = again.vertical; }
     const headers = pg.lines.filter((l) => isHeader(l, pg.H)), lines = pg.lines.filter((l) => !isHeader(l, pg.H)), dl = pg.p.toDisplayList();
     // MuPDF draws a part of the page (in points) at `sc` pixels per point, within MAX_PIXELS
     const drawPix = (r: Fig, sc: number): any => {
@@ -803,8 +862,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     const coverage = pg.images.reduce((a, b) => Math.max(a, ((b.x1 - b.x0) * (b.y1 - b.y0)) / (pg.W * pg.H)), 0);
     const vText = pg.vertical.reduce((a, l) => a + l.text.length, 0), hText = lines.reduce((a, l) => a + l.text.length, 0);
     const blank = { columns: 0, parts: 0, figures: 0, tables: 0, equations: 0 };
-    // what the page draws: its ruled lines, its pictures, and how much of its text is visible
-    const rl = readRules(m, pg.p, doc), pics = rl.pics.map((p) => ({ ...p, vis: meet(p.vis, page) })).filter((p) => p.vis.x1 - p.vis.x0 > 0.1 && p.vis.y1 - p.vis.y0 > 0.1);
+    const pics = rl.pics.map((p) => ({ ...p, vis: meet(p.vis, page) })).filter((p) => p.vis.x1 - p.vis.x0 > 0.1 && p.vis.y1 - p.vis.y0 > 0.1);
     const meetArea = (a: Box, b: Box) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
     /** a region as a picture. Pictures of the PDF in it keep their colours and their own resolution (never less than the
      *  screen's), losslessly as PNG when none of them is a JPEG (the owner's strict rule, 21 Nov 2026: "preserve all original
@@ -972,7 +1030,21 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       if (aligned.length) { tables = mergeBoxes([...tables, ...aligned], 1); rest = rest.filter((l) => !inTable(l)); }
       // display equations: lines mostly in a maths font or without text (a formula), with the parts stacked above and below
       // them (a fraction's numerator and denominator), and what stands inside them; the equation's number beside it
-      const cand = rest.filter((l) => mathy(l) && !LABEL.test(l.text)), up = cand.map((_, i) => i);
+      // a fraction set in display style: the lines right over and under its bar are one piece of a formula (the numerator
+      // "D_max" over "3.03" read as a line of text, and stood apart from its equation — to-do #42)
+      const fracOf = new Map<Line, Line[]>();
+      for (const r of hr) {
+        if (r.y1 - r.y0 > 1.5 || r.x1 - r.x0 < 0.5 * body || r.x1 - r.x0 > 0.5 * pg.W || inTable(r)) continue;
+        // (a numerator or denominator holds no word of a sentence: a heading over a column's rule with text under it is none)
+        const fitsBar = (l: Line) => !running(l) && (l.x0 + l.x1) / 2 >= r.x0 - 1 && (l.x0 + l.x1) / 2 <= r.x1 + 1 && l.x0 >= r.x0 - 0.6 * body && l.x1 <= r.x1 + 0.6 * body
+          && !l.runs.some((q) => !('pic' in q) && !q.sup && !q.sub && /\p{L}{3}/u.test(q.t));
+        const over = rest.filter((l) => fitsBar(l) && l.y1 <= r.y0 + 1.5 && r.y0 - l.y1 <= 0.6 * body);
+        const under = rest.filter((l) => fitsBar(l) && l.y0 >= r.y1 - 1.5 && l.y0 - r.y1 <= 0.6 * body);
+        if (!over.length || !under.length) continue;
+        const unit = [...over, ...under];
+        for (const l of unit) fracOf.set(l, [...(fracOf.get(l) || []), ...unit]);
+      }
+      const cand = rest.filter((l) => (mathy(l) || (fracOf.has(l) && l.size >= 0.85 * body)) && !LABEL.test(l.text)), up = cand.map((_, i) => i);
       const find = (i: number): number => (up[i] === i ? i : (up[i] = find(up[i])));
       for (let i = 0; i < cand.length; i++) for (let k2 = i + 1; k2 < cand.length; k2++) {
         // distances in ems of the page's text (a formula's pieces are often set small: limits, exponents)
@@ -1027,7 +1099,8 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             const stacked = l.text.length <= 30 && !running(l) && beside <= 1.0 * z && (l.y0 + l.y1) / 2 >= f.y0 && (l.y0 + l.y1) / 2 <= f.y1;
             // words in small type right under or over it (the limits of a sum: "j at FS crossings", "along C")
             const limits = l.size <= 0.8 * body && l.text.length <= 40 && !running(l) && below <= 0.8 * z && l.x0 < f.x1 && l.x1 > f.x0;
-            if (ov >= 0.5 * area(l) || near || stacked || limits) { g.push(l); f = union(f, l); more = true; }
+            const frac = !!fracOf.get(l)?.some((o) => g.includes(o));   // the other part of a fraction in the formula
+            if (ov >= 0.5 * area(l) || near || stacked || limits || frac) { g.push(l); f = union(f, l); more = true; }
           }
         }
         // the picture takes in the ink that runs out of the boxes (MuPDF's box of a big Σ or a tall bracket is too short),
@@ -1065,12 +1138,21 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         else eqs.push({ kind: 'eq', f, label: labels[0]?.text || '', lines: g });
       }
       rest = rest.filter((l) => !taken.has(l));
-      // groups that grew into each other are one formula (else the same ink is drawn twice)
+      // groups that grew into each other are one formula (else the same ink is drawn twice); and so are two on one row of a
+      // column with nothing between them, up to 4 em apart (TeX's \qquad between "w₀ ≤ D_max/3.03," and "M = w₀/w_laser":
+      // one display, one picture — to-do #42)
+      const sameRow = (p: Box, q: Box) => {
+        const vo = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0), gap = Math.max(p.x0, q.x0) - Math.min(p.x1, q.x1);
+        if (vo < 0.5 * Math.min(p.y1 - p.y0, q.y1 - q.y0) || gap < 0 || gap > 4 * body) return false;
+        const a2 = Math.min(p.x1, q.x1), b2 = Math.max(p.x0, q.x0), top = Math.min(p.y0, q.y0), bot = Math.max(p.y1, q.y1);
+        return rest.some((l) => running(l) && l.x0 <= a2 + 1 && l.x1 >= b2 - 1)
+          && !rest.some((l) => l.x0 >= a2 - 1 && l.x1 <= b2 + 1 && l.y1 > top && l.y0 < bot && !LABEL.test(l.text));
+      };
       for (let again = true; again;) {
         again = false;
         for (let i = 0; i < eqs.length && !again; i++) for (let k2 = i + 1; k2 < eqs.length; k2++) {
           const p = eqs[i].f, q = eqs[k2].f, ov = Math.max(0, Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0)) * Math.max(0, Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0));
-          if (ov > 0.1 * Math.min(area(p), area(q))) { eqs[i] = { kind: 'eq', f: union(p, q), label: eqs[i].label || eqs[k2].label, lines: [...eqs[i].lines, ...eqs[k2].lines] }; eqs.splice(k2, 1); again = true; break; }
+          if (ov > 0.1 * Math.min(area(p), area(q)) || sameRow(p, q)) { eqs[i] = { kind: 'eq', f: union(p, q), label: eqs[i].label || eqs[k2].label, lines: [...eqs[i].lines, ...eqs[k2].lines] }; eqs.splice(k2, 1); again = true; break; }
         }
       }
       // a footnote's separator: a short rule at the left of the text with notes under it
@@ -1206,7 +1288,9 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // (or the sign at its start); a run that reaches well beyond it keeps the line as it was
       const ruled = (l: Line) => {
         const z = l.size;
-        const rs = hr.filter((r) => r.x1 - r.x0 >= 0.3 * z && r.x0 >= l.x0 - 1 && r.x1 <= l.x1 + 1 && (r.y0 + r.y1) / 2 < l.base - 0.15 * z && (r.y0 + r.y1) / 2 > l.y0 - 0.5 * z);
+        // (not the bar of a radical the line wrote as text: √ and its radicand, in brackets where needed)
+        const rs = hr.filter((r) => r.x1 - r.x0 >= 0.3 * z && r.x0 >= l.x0 - 1 && r.x1 <= l.x1 + 1 && (r.y0 + r.y1) / 2 < l.base - 0.15 * z && (r.y0 + r.y1) / 2 > l.y0 - 0.5 * z
+          && !(l.rad || []).some((b) => Math.abs(b.x0 - r.x0) <= 1 && Math.abs(b.x1 - r.x1) <= 1));
         for (const r of rs) {
           const bOf = (run: Run) => ('pic' in run ? run.pic : run.box);
           const idx: number[] = [];

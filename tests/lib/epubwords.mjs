@@ -12,6 +12,8 @@ const skel = (s) => s.normalize('NFKD').replace(ACCENTS, '').replace(/\p{M}/gu, 
 // the names of functions and operators LaTeX sets in the text font (\\sin, \\exp, \\min …): a formula's, not a sentence's
 const OPERATOR = /^(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|coth|arcsin|arccos|arctan|exp|log|ln|lg|min|max|sup|inf|lim|liminf|limsup|det|dim|deg|arg|ker|hom|gcd|lcm|pr|mod|tr|diag|sgn|re|im)$/;
 const isWordChar = (c) => /^[\p{L}\p{N}]$/u.test(c);
+// fonts that set formulas, not sentences (TeX's maths italic, symbols and extension fonts and their kin, OpenType maths fonts)
+export const MATH_FONT = /^(?:CMMI|CMMIB|CMSY|CMBSY|CMEX|MSAM|MSBM|EUFM|EUFB|EURM|EUSM|EUEX|RSFS|STMARY|WASY|LINE|LCIRCLE|BBM|DSROM|LMMath|LatinModernMath|STIXMath|STIXTwoMath|XITSMath|CambriaMath|.*-?Math\b)/i;
 const quadBox = (q) => [Math.min(q[0], q[2], q[4], q[6]), Math.min(q[1], q[3], q[5], q[7]), Math.max(q[0], q[2], q[4], q[6]), Math.max(q[1], q[3], q[5], q[7])];
 
 /** The words of a PDF page in MuPDF's order, each with its box and fonts; a word broken by a hyphen at a line's end carries
@@ -41,7 +43,7 @@ export function pdfPageWords(page) {
     },
     endLine: () => flush(),
   });
-  const out = [], made = lines.map((l) => l.words.map((w) => ({ t: skel(w.t), box: w.box, fonts: [...w.fonts], size: w.size })));
+  const out = [], made = lines.map((l) => l.words.map((w) => ({ t: skel(w.t), box: w.box, fonts: [...w.fonts], size: w.size, maths: [...w.fonts].every((f) => MATH_FONT.test(f)) })));
   for (let i = 0; i < lines.length; i++) {
     const ws = made[i];
     for (const [k, word] of ws.entries()) {
@@ -74,7 +76,7 @@ export function integrity(doc, epub, report) {
   for (const rep of report) {
     const file = `OEBPS/p${String(rep.page).padStart(4, '0')}.xhtml`;
     if (!z[file]) continue;
-    const page = doc.loadPage(rep.page - 1), pw = pdfPageWords(page), ew = epubPageWords(strFromU8(z[file]));
+    const page = doc.loadPage(rep.page - 1), all = pdfPageWords(page), pw = all.filter((w) => !w.maths), xhtml = strFromU8(z[file]), ew = epubPageWords(xhtml);
     const bag = new Map(), alts = new Map();
     for (const w of ew.text) bag.set(w, (bag.get(w) || 0) + 1);
     for (const w of ew.alt) alts.set(w, (alts.get(w) || 0) + 1);
@@ -83,7 +85,7 @@ export function integrity(doc, epub, report) {
     const byFont = new Map(); for (const w of pw) for (const f of w.fonts) byFont.set(f, (byFont.get(f) || 0) + 1);
     const textFont = [...byFont].sort((a, b) => b[1] - a[1])[0]?.[0];
     const regions = rep.regions || [];
-    const res = { page: rep.page, words: pw.length, text: 0, pictured: {}, lost: [], sentenceInPicture: [] };
+    const res = { page: rep.page, words: pw.length, text: 0, pictured: {}, lost: [], sentenceInPicture: [], ...symbolCheck(page, xhtml, regions) };
     // the words outside every region first: they must be text (a figure's label "balloon" must not use up its caption's)
     const regionOf = (w) => regions.find((r) => within(w.box, r));
     const outside = pw.filter((w) => !regionOf(w)), insideR = pw.filter((w) => regionOf(w));
@@ -112,5 +114,72 @@ export function integrity(doc, epub, report) {
     pages.push(res);
   }
   const sum = (k) => pages.reduce((a, p) => a + (typeof p[k] === 'number' ? p[k] : p[k].length), 0);
-  return { pages, words: sum('words'), text: sum('text'), lost: sum('lost'), sentenceInPicture: sum('sentenceInPicture') };
+  return { pages, words: sum('words'), text: sum('text'), lost: sum('lost'), sentenceInPicture: sum('sentenceInPicture'), pairs: sum('pairs'), misplaced: sum('misplaced') };
+}
+
+/** The symbols of a formula set in a line (to-do #42: "the content integrity of the entire PDF"; a √ that left its place
+ *  changed /√2 into /2 and no word noticed): every two glyphs of a formula that touch — one ending where the next begins,
+ *  in a maths font or a symbol — must stand side by side in the EPUB's text (white space aside), as many times as the page
+ *  has them. Glyphs inside a region drawn as a picture or left out are not looked at. Raised and lowered marks stacked at
+ *  one place give a glyph two neighbours: one of them is enough (F^ρσ_µν is written F µν ρσ). */
+export function symbolCheck(page, xhtml, regions = []) {
+  const chs = [];
+  page.toStructuredText('preserve-whitespace').walk({
+    onChar: (c, origin, font, size, quad) => {
+      if (!c.trim() || ACCENT.test(c) || /\p{M}/u.test(c)) return;
+      const k = skel(c); if (!k) return;
+      const b = quadBox(quad), name = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '');
+      chs.push({ c, k, x0: b[0], y0: b[1], x1: b[2], y1: b[3], size, maths: MATH_FONT.test(name) || /\p{S}/u.test(c) || /\p{Script=Greek}/u.test(c) });
+    },
+  });
+  const inRegion = (q) => regions.some((r) => within([q.x0, q.y0, q.x1, q.y1], r));
+  const byX = [...chs].sort((a, b) => a.x0 - b.x0);
+  const firstAt = (x) => { let lo = 0, hi = byX.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (byX[mid].x0 < x) lo = mid + 1; else hi = mid; } return lo; };
+  const right = new Map(), left = new Map();
+  for (const c of chs) {
+    if (inRegion(c)) continue;
+    // (a raised mark after an italic letter starts a little further on: TeX's italic correction — C²ₙ, σ²_θ)
+    for (let i = firstAt(c.x1 - 0.35); i < byX.length && byX[i].x0 <= c.x1 + 0.2 * c.size; i++) {
+      const d = byX[i];
+      if (d.x0 > c.x1 + 0.35 && d.size > 0.85 * c.size) continue;
+      if (d === c || Math.min(c.y1, d.y1) - Math.max(c.y0, d.y0) <= 0 || !(c.maths || d.maths) || inRegion(d)) continue;
+      (right.get(c) || right.set(c, []).get(c)).push(d); (left.get(d) || left.set(d, []).get(d)).push(c);
+    }
+  }
+  // the EPUB's text of the page, white space and tags out, a picture a stop
+  const body = xhtml.replace(/<head>[\s\S]*?<\/head>/, ' ').replace(/<p class="pgno">[^<]*<\/p>|<h4 class="part">[^<]*<\/h4>/g, ' ');
+  const flat = [...body.replace(/<img\b[^>]*>/g, '￼').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')]
+    .map((c) => (c === '￼' ? c : skel(c))).join('').replace(/\s+/g, '');
+  // a radical's bar is written as brackets round its radicand: √(Nη) stands for √ and the glyphs under the bar
+  const cps = [...flat];
+  for (let i = 0; i + 1 < cps.length; i++) {
+    if (!/[√∛∜]/u.test(cps[i]) || cps[i + 1] !== '(') continue;
+    let depth = 0, j = i + 1;
+    for (; j < cps.length; j++) { if (cps[j] === '(') depth++; else if (cps[j] === ')' && --depth === 0) break; }
+    if (j < cps.length) { cps.splice(j, 1); cps.splice(i + 1, 1); }
+  }
+  const bag = new Map();
+  for (let i = 0; i + 1 < cps.length; i++) { const k = cps[i] + cps[i + 1]; bag.set(k, (bag.get(k) || 0) + 1); }
+  const take = (k) => { const n = bag.get(k) || 0; if (!n) return false; bag.set(k, n - 1); return true; };
+  const ok = new Set(), misplaced = [];
+  let pairs = 0;
+  // a glyph with one neighbour first, then the ones with raised and lowered marks stacked after them (w²₀ is written "w20" or
+  // "w02": either pair will do, and it must not use up a pair another glyph needs); a glyph whose skeleton is longer (¾) meets
+  // its neighbour with its last character
+  const key = (c, d) => [...c.k].pop() + [...d.k][0];
+  for (const pass of [1, 2]) for (const c of chs) {
+    const ds = right.get(c);
+    if (!ds || (pass === 1) !== (ds.length === 1)) continue;
+    pairs++;
+    const d = ds.find((x) => take(key(c, x)));
+    if (d) { ok.add(c); ok.add(d); }
+  }
+  for (const c of chs) {
+    const ds = right.get(c);
+    if (!ds || ok.has(c)) continue;
+    // a glyph after raised and lowered marks stacked at one place follows one of them in the text
+    if (ds.every((d) => (left.get(d) || []).some((o) => o !== c && ok.has(o)))) continue;
+    misplaced.push({ pair: c.c + ds.map((d) => d.c).join('|'), box: [c.x0, c.y0, c.x1, c.y1].map((v) => +v.toFixed(1)) });
+  }
+  return { pairs, misplaced };
 }

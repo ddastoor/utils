@@ -69,6 +69,19 @@ sentence; the test PDFs: two-column-paper's "e e" (2).
 √(λL/π)); an inline picture keeps only the ink of its own expression — its dark components inside the drawn region that overlap it,
 not a speck in another line's letters (an i-dot of the next line under the radical), with a soft 2-px edge. The check: arvix1
 **2 lost of 11,041** (p. 7 "circular", p. 12 "technical"), no sentence word in a formula picture; two-column-paper's "e e" (2).
+**Fixed too (29 Nov, evening):** a radical sign takes its radicand's baseline (TeX hangs it from its bar: its box stood in the
+line above — "cir- √ cular", "(ê1 ± iê2)/2"), a page with a radical is read again with its rules and the bar says how far the
+radicand goes ("√(Prx)", "√(N)η" — the bar over N only —, "rad/√Hz", "/√2"); no full-size glyph joins a line it stands over;
+no space between an accent and its letter ("iê2"); a display-style fraction's numerator and denominator are one piece of a
+formula, and two pieces of one display on a row (TeX's \qquad) one picture — (B8) "w0 ≤ Dmax/3.03, M = w0/wlaser" was text and
+pictures in the wrong order. **The check now has a second half** (`symbolCheck` in tests/lib/epubwords.mjs): every two glyphs of a
+formula that touch must stand side by side in the EPUB's text (raised marks stacked at one place: one of them is enough), and words
+set wholly in maths fonts are left to it. arvix1: **0 words lost of 10,966, 0 of 861 maths pairs out of place**; 1 text word in a
+formula picture (p. 14 "gamma"). PDF for Kindle's "drawn exactly" check compared sub-pixel glyph positions (a 1/50 px nudge: 0.4 →
+8.8 of 255): it allows a pixel of give now (kindlepdf 68/68). **Open:** p. 4's display (16) "S^{1/2}_{θ,shot} = √(hc/2QE·Prx·λ)"
+— its line sized by the scripts (two full-size glyphs of eleven: no raised marks, "S1/2θ,shot"), the tall radical's ink taken for a
+figure that swallows half the fraction (its denominator written again as text); the check cannot see lost raised / lowered marks
+(it compares text without them) — to add: a glyph's level (raised, lowered) in both.
 **The owner was told** (chat, 29 Nov): small pictures stay inside the line,
 em-sized (standard in a reflowable EPUB — Kindle, Kobo, Apple Books), tall ones on their own line with the sentence after; every
 picture on its own line is one setting away if he wants it.

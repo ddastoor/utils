@@ -52,13 +52,19 @@ export default async (t, { load, wasm }) => {
       if (pc.picture) continue;
       const a = grey(s.loadPage(pc.page), k, pc.rect.x0, pc.rect.y0), b = grey(o.loadPage(si), k / pc.s, pc.x, pc.y);
       const w = Math.floor((pc.rect.x1 - pc.rect.x0) * k) - 2, h = Math.floor((pc.rect.y1 - pc.rect.y0) * k) - 2;
-      let sum = 0, n = 0;
+      // MuPDF sets glyphs on a grid of sub-pixel positions, and the screen's scale and offset are floating point: a line drawn
+      // a hair off lands on the next position, and the whole line shows as an outline (a nudge of 1/50 px took the paper's
+      // abstract from 0.40 to 8.80 of 255 — to-do #42). Each pixel is compared with the closest of the other drawing's 3 × 3
+      // neighbourhood, both ways: a glyph missing, cut or moved by more than a pixel still counts in full.
+      const at = (p, x, y) => { const xx = x - p.x, yy = y - p.y; return xx < 0 || yy < 0 || xx >= p.w || yy >= p.h ? -1 : p.d[yy * p.w + xx]; };
+      const near = (p, x, y, v) => { let best = 255; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const u = at(p, x + dx, y + dy); if (u >= 0) best = Math.min(best, Math.abs(u - v)); } return best; };
+      let sa = 0, sb = 0, n = 0;
       for (let y = 2; y < h; y++) for (let x = 2; x < w; x++) {
-        const xa = x - a.x, ya = y - a.y, xb = x - b.x, yb = y - b.y;
-        if (xa < 0 || ya < 0 || xb < 0 || yb < 0 || xa >= a.w || ya >= a.h || xb >= b.w || yb >= b.h) continue;
-        sum += Math.abs(a.d[ya * a.w + xa] - b.d[yb * b.w + xb]); n++;
+        const va = at(a, x, y), vb = at(b, x, y);
+        if (va < 0 || vb < 0) continue;
+        sa += near(b, x, y, va); sb += near(a, x, y, vb); n++;
       }
-      worst.push(n ? sum / n : 0);
+      worst.push(n ? Math.max(sa, sb) / n : 0);
     }
     return Math.max(0, ...worst);
   };
@@ -129,7 +135,7 @@ export default async (t, { load, wasm }) => {
   t.eq(inOrder, order, 'paper: the lines in reading order — the title, the abstract, the left column to its end, then the right one, page after page');
   t.eq(r.pages.map((p) => [p.how, p.columns]), [['vector', 2], ['vector', 2]], 'paper: both pages read as vector pieces, two columns each');
   const px = pixelsMatch(paper, r);
-  t.ok(px < 1.5, `paper: every piece drawn exactly as the page draws it (mean difference ${px.toFixed(2)} of 255 at worst)`);
+  t.ok(px < 1.5, `paper: every piece drawn exactly as the page draws it (mean difference ${px.toFixed(2)} of 255 at worst, a pixel of give)`);
   for (const [pi, p] of truth.pages.entries()) {
     for (const f of p.figures) {
       const h = holder(r, pi, f);
