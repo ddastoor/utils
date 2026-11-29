@@ -1,0 +1,74 @@
+% A small two-column paper of our own (text and formulas written for SuperUtils' tests) with the maths that the owner's arXiv
+% paper showed PDF → EPUB must keep whole (to-do #42): raised and lowered marks, accents set apart by TeX, vectors, TeX's long
+% arrows, radicals in a line (their bar says how far the radicand goes), a tall radical in a line, operator names, fractions in
+% a line, numbered displays (fractions, two formulas on one row, a radical over a fraction, words inside), citations.
+% Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-paper.pdf
+\documentclass[10pt,twocolumn]{article}
+\usepackage[a4paper,margin=18mm,columnsep=7mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{plain}
+\begin{document}
+\title{Measuring a Slow Rotation of Light Between Two Balloons}
+\author{A. Reader and B. Writer}
+\date{}
+\maketitle
+
+\section{Introduction}
+A beam of light that travels through a slowly varying field picks up a small rotation of its polarization. Since
+$F_{\mu\nu}\tilde F^{\mu\nu}$ is odd under parity transformations ($\vec x \longrightarrow -\vec x$, where $F \longrightarrow F$
+and $\tilde F \longrightarrow -\tilde F$), the rotation changes sign when the beam is reversed, which makes it possible to
+separate it from slow drifts of the instrument \cite{b1}. Earlier searches with cavities reached
+$7 \times 10^{-9}\,\mathrm{rad}/\sqrt{\mathrm{Hz}}$ at the shot-noise limit \cite{b2,b3}, and a balloon pair could do better.
+
+We work in the circular polarization basis $\hat e_{L/R} = (\hat e_1 \pm i \hat e_2)/\sqrt{2}$, in which the two helicity modes
+decouple. Each mode obeys $\ddot A + k^2 A = 0$ with a wavenumber shifted by $\delta k_h = -h V \mathbf{B}_0 \cdot \hat{\mathbf{k}}$,
+where $h = \pm 1$ is the helicity and $V = \omega\gamma/(2c)$ is the coupling. The residual drifts have a coherence time
+$\tau_c \simeq Q/\nu_a$ with $Q \sim 10^6$, and the structure constant of the air is about $C_n^2 \simeq 2 \times 10^{-21}\,\mathrm{m}^{-2/3}$
+at the float altitude \cite{b4}.
+
+\section{The noise of the receiver}
+The first term is photon shot noise, which depends only on the optical power reaching the detector and can be written as
+\begin{equation}
+S^{1/2}_{\theta,\mathrm{shot}} = \sqrt{\frac{hc}{2\,\mathrm{QE}\,P_{\mathrm{rx}}\,\lambda}},
+\end{equation}
+where $h$ is the Planck constant, $\lambda$ the wavelength and $P_{\mathrm{rx}}$ the collected power. The current amplitude of
+the shot noise scales as $\sqrt{P_{\mathrm{rx}}}$, so the angle noise falls as $P_{\mathrm{rx}}^{-1/2}$. Under the noise-only
+hypothesis the statistic $U$ has mean $N$ and standard deviation $\sqrt{N}$; a signal increases its mean by $N\eta$, so the
+ratio of the excess to the noise is $\sqrt{N}\eta$. With $N = 10^4$ segments and $\eta = \tfrac{1}{2}$ this ratio is fifty.
+
+The beam leaves a telescope of diameter $D_T$ with a waist $w_0$ and spreads as
+\begin{equation}
+w_G^2(z) = w_0^2 + \left(\frac{\lambda z}{\pi w_0}\right)^2 .
+\end{equation}
+The aperture must collect nearly all the power, which bounds the waist by the diffraction optimum
+$D_T \simeq 3.03\sqrt{\lambda L/\pi}$ for a baseline $L$, and gives
+\begin{equation}
+w_0 \le \frac{D_{\max}}{3.03}, \qquad M = \frac{w_0}{w_{\mathrm{laser}}},
+\end{equation}
+with $M$ the magnification of the expander. The total noise adds in quadrature,
+\begin{equation}
+S^{1/2}_\theta = \left(S_{\theta,\mathrm{shot}} + S_{\theta,\mathrm{tech}}\right)^{1/2},
+\end{equation}
+and the signal-to-noise ratio after a time $T$ is
+\begin{equation}
+\mathrm{SNR} = \frac{\theta_0}{S^{1/2}_\theta}\sqrt{T} \quad \text{for } T \lesssim \tau_c .
+\end{equation}
+
+\section{Results}
+For the first flight the received power is $P_{\mathrm{rx}} \simeq 2.7\,\mathrm{mW}$ and the shot noise is
+$5.4 \times 10^{-9}\,\mathrm{rad}/\sqrt{\mathrm{Hz}}$; for the second it drops to $7.5 \times 10^{-10}\,\mathrm{rad}/\sqrt{\mathrm{Hz}}$.
+The losses are small: $\sin\theta \approx \theta$ for every angle of interest, $\exp(-\alpha L) \ge 0.9$ and
+$\min(\eta_1, \eta_2) \ne 0$. The bound on the coupling follows as $g_{a\gamma} \le 10^{-12}\,\mathrm{GeV}^{-1}$, a factor
+$\frac{3}{2}$ better than the cavities \cite{b2} and close to the astrophysical limits \cite{b5,b6}. A well-known estimate of the
+background gives the same order of magnitude, and the e-reader edition of this note keeps every formula.
+
+\begin{thebibliography}{9}
+\bibitem{b1} A. First, Rotations of light in slowly varying fields, J. Test. Phys. 1, 1 (2026).
+\bibitem{b2} B. Second, Cavity searches at the shot-noise limit, J. Test. Phys. 2, 10 (2026).
+\bibitem{b3} C. Third, Balanced detection of small angles, J. Test. Phys. 3, 20 (2026).
+\bibitem{b4} D. Fourth, Turbulence at float altitude, J. Test. Phys. 4, 30 (2026).
+\bibitem{b5} E. Fifth, Limits from the stars, J. Test. Phys. 5, 40 (2026).
+\bibitem{b6} F. Sixth, Limits from the Sun, J. Test. Phys. 6, 50 (2026).
+\end{thebibliography}
+\end{document}

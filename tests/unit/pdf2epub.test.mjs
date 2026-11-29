@@ -276,4 +276,39 @@ export default async (t, { load, wasm }) => {
   // a page number on its own (removed with the running headers) — and words that only look like Roman numerals
   for (const s of ['12', 'Page 12', '12 of 30', '– 12 –', 'xiv', 'XIV', 'iv', 'Page ix', ' 7 ']) t.ok(E.pageNumberLike.test(s), `"${s}" is a page number`);
   for (const s of ['ill', 'civil', 'Chapter 3', 'vivid', 'mill', '', 'iiii']) t.ok(!E.pageNumberLike.test(s), `"${s}" is no page number`);
+
+  // ---------------------------------------------------------------- the owner's integrity rule (29 Nov 2026, to-do #42)
+  // "the content integrity of the entire PDF should be maintained … it should be reflowable text": every word of the PDF in
+  // the EPUB's text or inside a picture the conversion reports; no word of a sentence inside a formula's picture; every two
+  // touching glyphs of a formula side by side in the text and on their level, a letter never split from its raised or
+  // lowered mark by a picture (tests/lib/epubwords.mjs). The owner's arXiv paper (not committed) when ARVIX names it.
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const files = ['maths-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map(P);
+    if (process.env.ARVIX) files.push(process.env.ARVIX);
+    for (const f of files) {
+      const doc = open(readFileSync(f)), r = await E.pdfToEpub(doc, base, undefined, engines), c = integrity(doc, r.epub, r.report);
+      const where = (k) => c.pages.flatMap((p) => p[k].slice(0, 6).map((x) => `p${p.page} ${x.word || x.pair}`)).join(', ');
+      t.eq(c.lost, 0, `${f.split(/[\\/]/).pop()}: every word of the PDF is in the EPUB — ${c.words} words, ${c.text} as text, the rest in pictures it reports${c.lost ? ` (lost: ${where('lost')})` : ''}`);
+      t.eq(c.sentenceInPicture, 0, `${f.split(/[\\/]/).pop()}: no word of a sentence inside a formula's picture${c.sentenceInPicture ? ` (${where('sentenceInPicture')})` : ''}`);
+      t.eq(c.misplaced, 0, `${f.split(/[\\/]/).pop()}: every two touching glyphs of a formula (${c.pairs}) side by side in the text, on their level${c.misplaced ? ` (${where('misplaced')})` : ''}`);
+    }
+    // the maths paper (scripts/maths-paper.tex — `bash scripts/make-maths-pdf.sh`) read as it is set
+    const e = await convert(open(readFileSync(P('maths-paper.pdf'))));
+    const html = e.pages.join(''), flat = html.replace(/<p class="pgno">[^<]*<\/p>|<h4 class="part">[^<]*<\/h4>/g, '').replace(/<\/?(?:i|b)>/g, '');
+    const has = (s, what) => t.ok(flat.includes(s), `maths paper: ${what} — ${s}`);
+    has('x⃗ ⟶ −x⃗', "TeX's long arrow, a minus and an arrow drawn into each other, is one arrow; the vector's arrow on its letter");
+    has('F<sub>µν</sub>', 'a lowered mark');
+    has('(ê<sub>1</sub>', 'an accent TeX set apart from its letter is on it');
+    has('/√2,', 'a radical in a line: "/√2" — its sign on its own line, not between "cir-" and "cular" of the line above');
+    has('rad/√Hz', 'a unit under a radical');
+    has('√(P<sub>rx</sub>)', 'a radicand of more than one symbol in brackets, the bracket after the lowered mark');
+    has('√(N)η', 'a letter after the bar: √N·η, never √Nη');
+    has('P<sup>−</sup><sup>1</sup><sup>/</sup><sup>2</sup><sub>rx</sub>. Under', 'a lowered mark stacked under a raised one stays with its letter and the line');
+    has('C<sup>2</sup><sub>n</sub>', 'raised and lowered marks of one letter');
+    has('η = <img', 'a fraction in a line is a picture in the line, a word of its own');
+    t.eq((html.match(/<p class="eqno">\(\d\)<\/p>/g) || []).length, 5, 'maths paper: the five numbered displays each a picture with its number — (3) two fractions a \\qquad apart, (4) with no fraction');
+    t.ok(!/\(\d\)<\/p>\s*<p>[^<]*\(\d\)/.test(html) && !/quadrature, <i>S/.test(html), 'maths paper: no display ran into a paragraph');
+    check(e, 'maths paper');
+  }
 };

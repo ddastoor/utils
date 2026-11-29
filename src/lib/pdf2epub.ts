@@ -147,7 +147,13 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
   let cs: (SpanMeta & { chs: Ch[] }) | null = null;
   const MARK = /^[\u0300-\u036F\u20D0-\u20FF]$/u;
   const makeSpan = (meta: SpanMeta, chs: Ch[]): Span | null => {
-    const raw = chs.map((x) => x.c).join(''), ink = chs.filter((x) => x.c.trim());
+    // the room TeX leaves round a relation or an operator (a thick or medium space), which MuPDF gives no space for inside a
+    // span: "(ê₁ ± iê₂)", "x⃗ ⟶ −x⃗"
+    const sz = meta.size || 10;
+    const raw = chs.map((x, i) => {
+      const n = chs[i + 1];
+      return n && x.c.trim() && n.c.trim() && n.x0 - x.x1 > 0.2 * sz && (/^[\p{Sm}·]$/u.test(x.c) || /^[\p{Sm}·]$/u.test(n.c)) ? x.c + ' ' : x.c;
+    }).join(''), ink = chs.filter((x) => x.c.trim());
     if (!raw.trim() || !ink.length) return null;
     const name = meta.name.replace(/#20/g, ' ').replace(/^[A-Z]{6}\+/, '');
     const text = fixTeX(raw, /TT|Mono|Courier|Consol|Typewriter/i.test(name));
@@ -167,7 +173,7 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
     }
     for (let i = 0; i + 1 < chs.length; i++) {
       const a2 = chs[i], b2 = chs[i + 1], pair = a2.c + b2.c;
-      const into = b2.x0 < a2.x1 - 0.3 * Math.min(a2.x1 - a2.x0, b2.x1 - b2.x0);
+      const into = b2.x0 < a2.x1 - 0.1 * Math.min(a2.x1 - a2.x0, b2.x1 - b2.x0);   // (\joinrel overlaps them by 3mu)
       const long = pair === '\u2212\u2192' ? '\u27F6' : pair === '\u2190\u2212' ? '\u27F5' : pair === '=\u21D2' ? '\u27F9' : pair === '\u21D0=' ? '\u27F8' : pair === '\u2190\u2192' ? '\u27F7' : '';
       if (long && into) chs.splice(i, 2, { c: long, x0: Math.min(a2.x0, b2.x0), y0: Math.min(a2.y0, b2.y0), x1: Math.max(a2.x1, b2.x1), y1: Math.max(a2.y1, b2.y1), oy: b2.oy });
     }
@@ -241,7 +247,10 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
     // gaps are a column's gutter (two-column papers leave about 18 pt — equations side by side in both columns came as one
     // run of spans), a table's next cell or an equation's number
     const under = s.x0 < last.x1 && s.x1 > last.x0 && (last.pic || ACCENT_ONLY.test(last.text));
-    if ((s.x0 < last.x0 - (small ? 1.5 * s.size : 0.5) && !under) || s.x0 - a.x1 > 1.5 * Math.max(s.size, a.ms)) return false;
+    // (a lowered mark stacked under a raised one starts where the raised one did, at the end of their letter: P^{−1/2}_{rx})
+    const letter = small ? [...a.spans].reverse().find((x) => x.size >= 0.8 * a.ms) : undefined;
+    const stackedMark = !!letter && s.x0 >= letter.x1 - 0.5 && s.x0 <= letter.x1 + 0.3 * a.ms;
+    if ((s.x0 < last.x0 - (small ? 1.5 * s.size : 0.5) && !under && !stackedMark) || s.x0 - a.x1 > 1.5 * Math.max(s.size, a.ms)) return false;
     // on the line's baseline: one line, whatever its box (TeX's extension font gives a glyph a box far below the line it stands
     // on — the line was cut in three at F̃'s tilde, to-do #42)
     if (!small && Math.abs(s.base - a.base) <= 0.3 * Math.max(s.size, a.ms)) return true;
@@ -267,7 +276,8 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
     for (const [z, k] of [...bySize].sort((p, q) => q[0] - p[0])) {
       if (k >= 0.25 * all) { size = z; break; }
       const big = ss.filter((x) => Math.abs(x.size - z) <= 0.5), b0 = big[0].base;
-      if (k >= 2 && big.every((x) => Math.abs(x.base - b0) <= 0.12 * z) && ss.every((x) => x.size > z - 0.5 || Math.abs(x.base - b0) > 0.12 * z)) { size = z; break; }
+      // (one glyph will do when it is a maths letter — w_laser, D_max —, never a drop cap in the text's face)
+      if ((k >= 2 || big.every((x) => x.math)) && big.every((x) => Math.abs(x.base - b0) <= 0.12 * z) && ss.every((x) => x.size > z - 0.5 || Math.abs(x.base - b0) > 0.12 * z)) { size = z; break; }
     }
     const mains = ss.filter((s) => Math.abs(s.size - size) <= 0.5);
     let base = mains[0].base, bn = -1; for (const s of mains) if (s.n > bn) { bn = s.n; base = s.base; }
@@ -324,9 +334,10 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
         }
         const f = { sup: s.script === 1, sub: s.script === -1, b: s.bold, i: s.italic };
         if (s.script) t = t.trim();                                    // a mark keeps no space of its own inside <sup>
-        if (s.close) t = t.replace(/\s+$/, '') + ')';
+        if (s.close && !s.script) t = t.replace(/\s+$/, '') + ')';
         if (r && !('pic' in r) && !!r.sup === f.sup && !!r.sub === f.sub && !!r.b === f.b && !!r.i === f.i) { r.t += t; r.box = r.box ? union(r.box, s) : box(s); }
         else runs.push({ t, ...(f.sup ? { sup: true } : {}), ...(f.sub ? { sub: true } : {}), ...(f.b ? { b: true } : {}), ...(f.i ? { i: true } : {}), box: box(s) });
+        if (s.close && s.script) runs.push({ t: ')' });                 // after a lowered mark, not inside it: √(P_rx)
       }
       if (!ACCENT_ONLY.test(s.text)) prevX1 = Math.max(prevX1, s.x1);   // an accent stands over the next letter: no gap from it
       prevS = s;
@@ -1058,7 +1069,13 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         const unit = [...over, ...under];
         for (const l of unit) fracOf.set(l, [...(fracOf.get(l) || []), ...unit]);
       }
-      const cand = rest.filter((l) => (mathy(l) || (fracOf.has(l) && l.size >= 0.85 * body)) && !LABEL.test(l.text)), up = cand.map((_, i) => i);
+      // a line with an equation's number at its right, alone on that row of its column, is a display ("S^{1/2}_θ = (…)^{1/2}, (4)"
+      // ran into its paragraph as text — to-do #42)
+      const numbered = (l: Line) => !running(l) && rest.some((o) => o !== l && LABEL.test(o.text) && o.x0 >= l.x1 - 1 && o.x0 - l.x1 < 0.6 * pg.W
+        && Math.min(o.y1, l.y1) - Math.max(o.y0, l.y0) > 0.5 * Math.min(o.y1 - o.y0, l.y1 - l.y0)
+        && !rest.some((q) => q !== l && q !== o && q.x0 >= l.x1 - 1 && q.x1 <= o.x0 + 1 && Math.min(q.y1, l.y1) - Math.max(q.y0, l.y0) > 0)
+        && rest.some((q) => running(q) && q.x0 <= l.x0 + 1 && q.x1 >= o.x0 - 1));
+      const cand = rest.filter((l) => (mathy(l) || (fracOf.has(l) && l.size >= 0.85 * body) || numbered(l)) && !LABEL.test(l.text)), up = cand.map((_, i) => i);
       const find = (i: number): number => (up[i] === i ? i : (up[i] = find(up[i])));
       for (let i = 0; i < cand.length; i++) for (let k2 = i + 1; k2 < cand.length; k2++) {
         // distances in ems of the page's text (a formula's pieces are often set small: limits, exponents)
@@ -1318,8 +1335,13 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           let a = Math.min(...idx);
           const e = Math.max(...idx), before = l.runs[a - 1];
           if (before && 'pic' in before && Math.abs(before.pic.x1 - r.x0) <= 2.5) a--;     // the radical's sign
-          const pieces = l.runs.slice(a, e + 1), bs = pieces.map(bOf).filter((b): b is Box => !!b);
-          l.runs.splice(a, e - a + 1, { pic: unionAll([r, ...bs]) });
+          const pieces = l.runs.slice(a, e + 1), bs = pieces.map(bOf).filter((b): b is Box => !!b), pic = unionAll([r, ...bs]);
+          const prev = l.runs[a - 1], next = l.runs[e + 1];
+          // a word of its own where the PDF leaves room round it ("η = ½", "a factor 3/2 better")
+          const sp: Run[] = [{ pic }];
+          if (prev && !('pic' in prev) && prev.box && !/[\s([{‘“'"/]$/.test(prev.t) && pic.x0 - prev.box.x1 > 0.15 * z) sp.unshift({ t: ' ' });
+          if (next && !('pic' in next) && next.box && !/^[\s.,;:!?)\]}’”'"%]/.test(next.t) && next.box.x0 - pic.x1 > 0.15 * z) sp.push({ t: ' ' });
+          l.runs.splice(a, e - a + 1, ...sp);
         }
         l.text = l.runs.map((r) => ('pic' in r ? '\uFFFC' : r.t)).join('');
       };

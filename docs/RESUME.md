@@ -82,8 +82,16 @@ formula picture (p. 14 "gamma"). PDF for Kindle's "drawn exactly" check compared
 is one picture with its number — a line's size is that of glyphs on one baseline with every smaller glyph off it (two full-size
 glyphs of eleven: "S1/2θ,shot" lost its raised marks), a tall radical's ink outside MuPDF's box is the formula's, not a figure,
 and a fraction's parts are found by their baselines (the display's closing comma made the denominator's box start above the bar).
-**Open:** the check cannot see lost raised / lowered marks (it compares text without them) — to add: a glyph's level in both;
-p. 14 "gamma" in a formula picture; two-column-paper's "e e".
+**Then (29 Nov, night):** a test paper of our own with the maths of arvix1 — `scripts/maths-paper.tex` → `bash scripts/make-maths-pdf.sh`
+(pdflatex: `apt install texlive-latex-base texlive-latex-recommended texlive-fonts-recommended`) → `tests/fixtures/pdf/maths-paper.pdf`,
+committed —, and the integrity check is in the unit suite (`pdf2epub` 123: every repository PDF lost 0 / no sentence word in a
+formula picture / 0 maths pairs out of place; the paper's readings exact; epubcheck clean; `ARVIX=/path/arvix1.pdf` adds the
+owner's paper). The check knows a glyph's level now (raised / lowered — `symbolCheck`) and that a letter is never split from its
+mark by a picture; a single word of the text font in a display ("Gamma(N, 1)") is the formula's. The engine: a lowered mark
+stacked under a raised one stays with its letter (P^{−1/2}_{rx} broke its line in two); the bracket after a lowered mark is
+outside it; a maths letter alone sets its line's size (w_laser); a line with an equation's number is a display ((4) ran into its
+paragraph); a space round a fraction in a line; TeX's long arrow with 3mu of overlap is one arrow; spaces round relations inside
+one span. arvix1: 0 lost, 0 sentence words in pictures, **1 maths pair** off (p. 10 "L_p").
 **The owner was told** (chat, 29 Nov): small pictures stay inside the line,
 em-sized (standard in a reflowable EPUB — Kindle, Kobo, Apple Books), tall ones on their own line with the sentence after; every
 picture on its own line is one setting away if he wants it.

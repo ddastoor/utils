@@ -43,7 +43,7 @@ export function pdfPageWords(page) {
     },
     endLine: () => flush(),
   });
-  const out = [], made = lines.map((l) => l.words.map((w) => ({ t: skel(w.t), box: w.box, fonts: [...w.fonts], size: w.size, maths: [...w.fonts].every((f) => MATH_FONT.test(f)) })));
+  const out = [], made = lines.map((l, li) => l.words.map((w) => ({ t: skel(w.t), box: w.box, fonts: [...w.fonts], size: w.size, maths: [...w.fonts].every((f) => MATH_FONT.test(f)), line: li })));
   for (let i = 0; i < lines.length; i++) {
     const ws = made[i];
     for (const [k, word] of ws.entries()) {
@@ -89,14 +89,20 @@ export function integrity(doc, epub, report) {
     // the words outside every region first: they must be text (a figure's label "balloon" must not use up its caption's)
     const regionOf = (w) => regions.find((r) => within(w.box, r));
     const outside = pw.filter((w) => !regionOf(w)), insideR = pw.filter((w) => regionOf(w));
+    // a sentence's words must never be in a formula's picture: none in a formula in a line; in a display, a word of the text
+    // font may belong to the formula ("Gamma(N, 1)", "for x > 0") — two and more of one line are a sentence's
+    const textWord = (w) => w.fonts.includes(textFont) && w.t.length >= 3 && /\p{L}{3}/u.test(w.t) && !OPERATOR.test(w.t);
+    const perLine = new Map();
+    for (const w of insideR) { const r = regionOf(w); if (r[0] === 'eq' && textWord(w)) perLine.set(w.line, (perLine.get(w.line) || 0) + 1); }
     for (const w of insideR) {
       const r = regionOf(w);
-      // a sentence's words must never be in a formula's picture
-      if ((r[0] === 'eq' || r[0] === 'inline') && w.fonts.includes(textFont) && w.t.length >= 3 && /\p{L}{3}/u.test(w.t) && !OPERATOR.test(w.t)) res.sentenceInPicture.push({ word: w.t, kind: r[0], box: w.box.map((v) => +v.toFixed(1)) });
+      if ((r[0] === 'inline' || (r[0] === 'eq' && perLine.get(w.line) >= 2)) && textWord(w)) res.sentenceInPicture.push({ word: w.t, kind: r[0], box: w.box.map((v) => +v.toFixed(1)) });
     }
     for (const w of outside) {
       if (w.done) { res.text++; continue; }
       if (w.joined && take(bag, w.joined)) { res.text++; w.partner.done = true; continue; }
+      // the hyphen kept ("e-reader"): two words of the text, the one-letter half cannot be told apart in the bag
+      if (w.joined && w.t.length < 2 && (bag.get(w.partner.t) || 0) > 0) { res.text++; continue; }
       if (w.t.length >= 2 && take(bag, w.t)) { res.text++; continue; }
       if (take(alts, w.t)) { res.pictured.alt = (res.pictured.alt || 0) + 1; continue; }
       res.lost.push({ word: w.t, box: w.box.map((v) => +v.toFixed(1)), fonts: w.fonts });
@@ -133,53 +139,71 @@ export function symbolCheck(page, xhtml, regions = []) {
     },
   });
   const inRegion = (q) => regions.some((r) => within([q.x0, q.y0, q.x1, q.y1], r));
+  // how the second glyph stands to the first: up into a raised mark (or back up from a lowered one), down, or level
+  const rel = (c, d) => {
+    const r = d.size / c.size, cc = (c.y0 + c.y1) / 2, dc = (d.y0 + d.y1) / 2;
+    if (r < 0.85) return dc < cc - 0.12 * c.size ? 'u' : dc > cc + 0.12 * c.size ? 'd' : '=';
+    if (r > 1.18) return cc < dc - 0.12 * d.size ? 'd' : cc > dc + 0.12 * d.size ? 'u' : '=';
+    return '=';
+  };
   const byX = [...chs].sort((a, b) => a.x0 - b.x0);
   const firstAt = (x) => { let lo = 0, hi = byX.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (byX[mid].x0 < x) lo = mid + 1; else hi = mid; } return lo; };
-  const right = new Map(), left = new Map();
+  const right = new Map(), left = new Map(), misplaced = [];
   for (const c of chs) {
-    if (inRegion(c)) continue;
     // (a raised mark after an italic letter starts a little further on: TeX's italic correction — C²ₙ, σ²_θ)
     for (let i = firstAt(c.x1 - 0.35); i < byX.length && byX[i].x0 <= c.x1 + 0.2 * c.size; i++) {
       const d = byX[i];
       if (d.x0 > c.x1 + 0.35 && d.size > 0.85 * c.size) continue;
-      if (d === c || Math.min(c.y1, d.y1) - Math.max(c.y0, d.y0) <= 0 || !(c.maths || d.maths) || inRegion(d)) continue;
-      (right.get(c) || right.set(c, []).get(c)).push(d); (left.get(d) || left.set(d, []).get(d)).push(c);
+      if (d === c || Math.min(c.y1, d.y1) - Math.max(c.y0, d.y0) <= 0 || !(c.maths || d.maths)) continue;
+      const rc = inRegion(c), rd = inRegion(d), r = rel(c, d);
+      // a glyph and its own raised or lowered mark are never split between a picture and the text (P drawn, "rx" written)
+      if (rc !== rd) { if (r !== '=') misplaced.push({ pair: c.c + (r === 'u' ? '^' : '_') + d.c + ' (split by a picture)', box: [c.x0, c.y0, c.x1, c.y1].map((v) => +v.toFixed(1)) }); continue; }
+      if (rc) continue;
+      (right.get(c) || right.set(c, []).get(c)).push({ d, r }); (left.get(d) || left.set(d, []).get(d)).push(c);
     }
   }
-  // the EPUB's text of the page, white space and tags out, a picture a stop
+  // the EPUB's text of the page, white space out, a picture a stop, each character with its level (raised and lowered marks)
   const body = xhtml.replace(/<head>[\s\S]*?<\/head>/, ' ').replace(/<p class="pgno">[^<]*<\/p>|<h4 class="part">[^<]*<\/h4>/g, ' ');
-  const flat = [...body.replace(/<img\b[^>]*>/g, '￼').replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')]
-    .map((c) => (c === '￼' ? c : skel(c))).join('').replace(/\s+/g, '');
-  // a radical's bar is written as brackets round its radicand: √(Nη) stands for √ and the glyphs under the bar
-  const cps = [...flat];
-  for (let i = 0; i + 1 < cps.length; i++) {
-    if (!/[√∛∜]/u.test(cps[i]) || cps[i + 1] !== '(') continue;
-    let depth = 0, j = i + 1;
-    for (; j < cps.length; j++) { if (cps[j] === '(') depth++; else if (cps[j] === ')' && --depth === 0) break; }
-    if (j < cps.length) { cps.splice(j, 1); cps.splice(i + 1, 1); }
+  const cps = [];
+  let lv = '';
+  for (const m of body.matchAll(/<(\/?)(sup|sub|img)\b[^>]*>|<[^>]+>|([^<]+)/g)) {
+    if (m[2] === 'img') { cps.push({ ch: '￼', lv }); continue; }
+    if (m[2]) { lv = m[1] ? lv.slice(0, -1) : lv + (m[2] === 'sup' ? 'u' : 'd'); continue; }
+    if (!m[3]) continue;
+    const text = m[3].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+    for (const ch of text) { if (/\s/u.test(ch)) continue; for (const k of skel(ch)) cps.push({ ch: k, lv }); }
   }
+  // a radical's bar is written as brackets round its radicand: √(Nη) stands for √ and the glyphs under the bar
+  for (let i = 0; i + 1 < cps.length; i++) {
+    if (!/[√∛∜]/u.test(cps[i].ch) || cps[i + 1].ch !== '(') continue;
+    let depth = 0, j = i + 1;
+    for (; j < cps.length; j++) { if (cps[j].ch === '(') depth++; else if (cps[j].ch === ')' && --depth === 0) break; }
+    // (its closing bracket on the level of the opening one: "√(P_{rx)}" is no radical's bracket)
+    if (j < cps.length && cps[j].lv === cps[i + 1].lv) { cps.splice(j, 1); cps.splice(i + 1, 1); }
+  }
+  const step = (a, b) => (a === b ? '=' : b.startsWith(a) && b.length === a.length + 1 ? b.slice(-1) : a.startsWith(b) && a.length === b.length + 1 ? (a.slice(-1) === 'u' ? 'd' : 'u') : 'x');
   const bag = new Map();
-  for (let i = 0; i + 1 < cps.length; i++) { const k = cps[i] + cps[i + 1]; bag.set(k, (bag.get(k) || 0) + 1); }
+  for (let i = 0; i + 1 < cps.length; i++) { const k = cps[i].ch + step(cps[i].lv, cps[i + 1].lv) + cps[i + 1].ch; bag.set(k, (bag.get(k) || 0) + 1); }
   const take = (k) => { const n = bag.get(k) || 0; if (!n) return false; bag.set(k, n - 1); return true; };
-  const ok = new Set(), misplaced = [];
+  const ok = new Set();
   let pairs = 0;
   // a glyph with one neighbour first, then the ones with raised and lowered marks stacked after them (w²₀ is written "w20" or
   // "w02": either pair will do, and it must not use up a pair another glyph needs); a glyph whose skeleton is longer (¾) meets
   // its neighbour with its last character
-  const key = (c, d) => [...c.k].pop() + [...d.k][0];
+  const key = (c, x) => [...c.k].pop() + x.r + [...x.d.k][0];
   for (const pass of [1, 2]) for (const c of chs) {
     const ds = right.get(c);
     if (!ds || (pass === 1) !== (ds.length === 1)) continue;
     pairs++;
-    const d = ds.find((x) => take(key(c, x)));
-    if (d) { ok.add(c); ok.add(d); }
+    const x = ds.find((y) => take(key(c, y)));
+    if (x) { ok.add(c); ok.add(x.d); }
   }
   for (const c of chs) {
     const ds = right.get(c);
     if (!ds || ok.has(c)) continue;
     // a glyph after raised and lowered marks stacked at one place follows one of them in the text
-    if (ds.every((d) => (left.get(d) || []).some((o) => o !== c && ok.has(o)))) continue;
-    misplaced.push({ pair: c.c + ds.map((d) => d.c).join('|'), box: [c.x0, c.y0, c.x1, c.y1].map((v) => +v.toFixed(1)) });
+    if (ds.every(({ d }) => (left.get(d) || []).some((o) => o !== c && ok.has(o)))) continue;
+    misplaced.push({ pair: c.c + ds.map(({ d, r }) => (r === 'u' ? '^' : r === 'd' ? '_' : '') + d.c).join('|'), box: [c.x0, c.y0, c.x1, c.y1].map((v) => +v.toFixed(1)) });
   }
   return { pairs, misplaced };
 }
