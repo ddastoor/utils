@@ -13,6 +13,40 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
 
 3. _(withdrawn by the owner on 20 Nov 2026: the "Export Python utility" for the YouTube Clip tab — do not build it.)_
 
+42. **PDF → EPUB: inline maths whole inside the sentence, references clickable** (owner, 29 Nov 2026, with the pair
+    arvix1.pdf / arvix1.epub — uploaded in chat, copies in the session's scratchpad `arvix-pdf/`, `arvix-epub/`; ask again in
+    a new session): "the inline equation stuff is being screwed up. So what you could do is, wherever you find inline
+    equations with superscripts, subscripts, you can break the sentence and make the inline equation on the next sentence
+    and then continue the normal reflow text. Is that a good idea? Or could you internally restructure the whole thing that
+    it first gets converted to LaTeX and then LaTeX to EPUB is better? Do it whichever way you want. But in the final EPUB,
+    the inline equations and mathematical or physical scientific terms are getting screwed up. The page splitting is good.
+    Keep that as it is." Then: "if the inline equations are separate images, then in the final EPUB, break the standard text
+    reflow sentences as I mentioned above, put that inline equation or expression or term image in the next line, and then
+    continue the normal reflow text … the person should be able to properly read the technical document without loss of
+    clarity at all. The content integrity should be 100%. Also, the references in square brackets for the EPUB, try and make
+    them clickable footnotes in the EPUB."
+    - **What goes wrong** (arvix1, page 2): the PDF holds its inline maths as text in TeX's maths fonts (CMMI, CMSY, CMEX),
+      not as pictures; the display-equation grouping took a paragraph line's "ion field. Since F_μν F̃^μν" — words and
+      formula — for an equation and made it a picture between two paragraphs, so "ion field. Since" and F̃^μν left the
+      sentence ("pseudoscalar ax-F_μν is odd under parity transforma-"); accents before their letter ("⃗x", "˜ F"), TeX's
+      long arrow in two pieces ("−→"), spaces inside the italics.
+    - **The plan (proposed in chat, 29 Nov 2026):** (1) no word of running text ever inside a picture — a picture holds a
+      formula's own glyphs only; (2) inline maths written as text in the sentence, from the PDF's glyphs and their places —
+      `<sub>` / `<sup>` from baselines and sizes, an accent over a letter as the letter and its combining mark (F̃, x⃗, ẋ,
+      x̂, x̄), TeX's pieced arrows as one arrow, the maths fonts' symbols mapped (CMEX's wide tilde), italics without stray
+      spaces: it reflows, grows with the font, can be searched and selected; (3) what text cannot carry (a fraction or a
+      root inside a line, a matrix, stacked limits) a picture of that formula alone — in the line, sized in em, when it is
+      about a line high; taller, on a line of its own at a size that reads, the sentence going on after it (the owner's
+      idea, where it helps); (4) display equations and the page splitting as they are; (5) references: each [n] (and
+      [n, m], [n–m]) a link to its entry — from the PDF's own links where it has them (arvix1: 212 internal links,
+      "cite.PecceiQuinn1977" …), else by number —, the entries linking back, EPUB 3 footnotes (noteref / footnote) so a
+      Kindle or Apple Books can show the reference in a pop-up; the paper's own footnotes the same; author–year citations
+      only where the PDF links them; (6) a mark a reader's font lacks (the arrow of x⃗) from a small maths font carried in
+      the book; (7) checked: every word of a PDF's running text is in the EPUB's text or in a picture made on purpose (a
+      figure, a table, a display equation) — on arvix1 and the test PDFs.
+    - **Not taken:** a LaTeX round trip — a PDF holds no LaTeX, only glyphs at places; getting it back needs a large neural
+      model that guesses (and can make up or repeat text): content would be lost, not kept.
+
 ## Done
 - **41. World Radio on a phone: the lock screen's card goes away after Next** (owner, 28 Nov 2026: "in the mobile version of the
   world radio app, i start a radio station.. it's playing... then i lock the screen.. on the locked screen i can see the card on the

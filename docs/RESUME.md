@@ -16,6 +16,9 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
 ## ▶ NOW — 26 Nov 2026, morning (read this first)
+**▶▶▶▶▶ 29 Nov 2026 — new to-do #42 (owner): PDF → EPUB keeps inline maths whole in the sentence and makes the
+references clickable** — written in todo.md with the owner's words, what goes wrong in arvix1.pdf and the plan; waiting
+(the to-do rule: not started). The work in hand goes on: Handwriting Analysis (#103), then the Social Media Sizer (#92).
 **▶▶▶ 28 Nov 2026, later — DONE: the owner's "finish off the Small choices"** (the choices listed after to-do #40):
 (1) the EPUB Reader remembers every book switched on until forgotten (at most 1,000) and (2) page turns keep the place without
 a settings file each — both kept as built (CLAUDE.md §3 EPUB Reader); (3) **sqlite3, bz2 and lzma in the Python tab — DONE**
