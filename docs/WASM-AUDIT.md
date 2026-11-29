@@ -2268,3 +2268,21 @@ Looked at first (STANDING RULE #1):
   averaged along the edge, the reference's own side by a vote, the strongest step that way, a line by least squares; the fit's scatter returned).
   26 KB more of imgproc.wasm. The page finder (DocCornerNet on ONNX Runtime) is the Doc Scanner's, on the site; the references and words are
   TypeScript (`src/lib/measure.ts`).
+
+
+### 216. `album` — Old Photo Album Scanner (29 Nov 2026; potentials #98)
+- **What it needs:** shots of one print taken from a few angles lined up with one another to a fraction of a pixel — a homography refined on the
+  pictures themselves, with the brightness of each shot allowed to differ and its glare left out —, then joined so that each spot comes from a shot
+  in which it does not shine; and several prints in one photo or scan found — on a dark table, a black album page, a scanner's white lid, a print
+  under photo corners — and drawn straight.
+- **Existing:** **OpenCV.js** (8 – 10 MB): `findTransformECC` lines up by a homography but takes no gain and offset (glare and a shot's other
+  exposure pull it), `findHomography` needs matched features, `findContours` + `approxPolyDP` give a print's outline but lose a corner hidden by a
+  photo corner; its stitcher and exposure compensation are not in the JavaScript build. **Google PhotoScan** does the first job (closed, an app, not
+  a module). **Hugin / enblend** blend exposures, not glare, and are no WebAssembly. No WebAssembly module finds prints in a scan.
+- **Decision:** imgproc.wasm, on the site already (the warp, the corner snap and the print's shape from its corners — `measure.c`'s
+  `p_rect_shape`), and **`album.c` (ours, in imgproc)** for the rest: `p_align_h` (Lucas–Kanade, forward additive, eight parameters with a gain
+  and an offset, a pyramid of four levels, Tukey's weights, glare above 242 left out), `p_album_map` and `p_warp_h`, `p_fuse` (each shot's colours
+  matched by the median of their ratios, a soft minimum of the brightness), `p_find_prints` (CIE Lab ΔE from the border's colour, Otsu's threshold
+  with hysteresis, holes filled, the largest quadrilateral on each part's hull, its sides fitted from the directions of its outline on the hull),
+  `p_auto_levels`, `p_ncc`. 33 KB more of imgproc.wasm. The sizes, the order of the shots and the words are TypeScript (`src/lib/album.ts`), in a
+  worker of their own (`src/workers/album.worker.ts`).

@@ -3955,3 +3955,31 @@ Found while building it (unit `measure` 62, e2e `measure` 51; screenshots on a P
 - **The suite's own slips** (fixed in the suite, the tab right): a click through the sticky tab rows opened another tab (the points are scrolled into
   the part of the window that shows them now); an inline axe script under the page's CSP (a page with `bypassCSP` for axe, as the other suites);
   a drag of a point shared by three shapes moved the newest one.
+
+
+## Old Photo Album Scanner (29 Nov 2026; built — potentials #98)
+Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC and an iPhone 13):
+- **The binding of `p_album_map` passed no output:** the map was written at address 0 of the module's memory and the one read back was whatever
+  stood in its buffer (nothing failed — the straightened print came out empty). The binding gives it its buffer now; the unit suite straightens
+  every print and compares it with its picture.
+- **A shot held sideways was turned the wrong way** (`turnQuad` turned the corners counter-clockwise while its callers counted clockwise); the
+  unit suite draws a print with its corners' order moved on (the picture turned clockwise) and joins a shot whose corners were turned (turned
+  back).
+- **The largest print in view became the frame** — a shot taken with the phone sideways set the result on its side. The first shot gives the frame
+  and the way up, unless another shows the print 1.3 times as large.
+- **The first print finder lost prints:** a threshold of RGB distance by Otsu's method missed a dark print on a dark table and the print under
+  black photo corners. ΔE in CIE Lab from the border's colour, a hysteresis threshold (the pixels joined to clearly different ones that differ at
+  all) and holes filled find all ten prints of the three scenes.
+- **The largest quadrilateral on a part's hull missed corners** cut off by a photo corner (it took a corner of the cut). Each print's sides are
+  fitted from the directions of its outline, the corners where they meet (within 0.05 – 2.4 px of the truth).
+- **In the browser every glare shot's print was found wrong** ("1 of 4 shots joined", a frame of 855 × 2400): where the cat's dark fur meets the
+  print's edge on the dark table, the mask had notches, and their walls pulled the sides off. Only the outline's points on the part's hull are
+  fitted now; the unit suite finds each shot's print within 0.12 px. Its line fit had divided the centroid by the wrong sum (rewritten).
+- **"Restore faded colours" was set by the white border:** the stretch's bright end was read over the whole print. It is read inside 8 % of
+  each side now (the faded print 25.4 → 18.6 levels from its picture in the browser).
+- **"crop photo" in the search box opened the album scanner** (its keywords "crop photos from scan", "auto crop"): taken out; the Image Editor
+  comes first again.
+- **A small photo's preview went blank:** when the photo needed no shrinking, the page's preview was the picture itself, whose pixels were then
+  handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
+- **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
+  is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).

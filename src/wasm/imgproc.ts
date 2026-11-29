@@ -379,8 +379,9 @@ export function bindImgproc(e: any) {
         return Array.from({ length: n }, (_, i) => ({ corners: Array.from(q.subarray(8 * i, 8 * i + 8)), fill: fl[i] }));
       } finally { e.p_free(s); e.p_free(o); e.p_free(f); }
     },
-    /** A faded print's colours stretched, channel by channel, from their 0.5 % to their 99.5 % point (p_auto_levels; `strength` 0 – 1). */
-    autoLevels: (img: Img, strength = 1) => inplace(img, (p) => e.p_auto_levels(p, img.width, img.height, strength)),
+    /** A faded print's colours stretched, channel by channel, from their 0.5 % to their 99.5 % point (p_auto_levels; `strength` 0 – 1),
+     *  the points read inside `margin` (a share off each side: a print's white border left out of them). */
+    autoLevels: (img: Img, strength = 1, margin = 0.08) => inplace(img, (p) => e.p_auto_levels(p, img.width, img.height, strength, margin)),
     /** How alike two pictures of one size are (p_ncc): the correlation of their luma over the pixels both have (−1 – 1). */
     ncc(a: Img, b: Img): number {
       const p = put(a.data), q = put(b.data);

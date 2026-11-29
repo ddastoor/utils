@@ -84,7 +84,7 @@ export const mount: Mount = (root, ctx) => {
   const shots: Photo[] = [];
   let sel = -1, result: FuseOut | null = null, alone: Img | null = null, turns = 0, fuseTimer = 0, fuseTok = 0, fusing = false, fuseAgain = false;
   const strip = h('div', { class: 'scan-pages al-strip' });
-  const shotCanvas = h('canvas', { class: 'ed-canvas' });
+  const shotCanvas = h('canvas', { class: 'ed-canvas al-shot', role: 'img', 'aria-label': 'The shot chosen, with the print’s corners to drag' });
   const shotQuad = quadEditor(shotCanvas, (q) => { const s = shots[sel]; if (!s) return; s.corners = denorm(q, s.w, s.h); s.found = false; shotCanvas.dataset.corners = s.corners.map((v) => v.toFixed(2)).join(','); drawThumb(s); scheduleFuse(); });
   const shotInfo = h('div', { class: 'muted small', 'aria-live': 'polite' });
   const shotWarn = h('p', { class: 'err-text small', role: 'alert', hidden: true });
@@ -219,7 +219,7 @@ export const mount: Mount = (root, ctx) => {
   // ================================================================ several prints in one photo
   let sheet: Photo | null = null, cur = -1, printTimer = 0, printTok = 0;
   const boxes: PrintBox[] = [];
-  const sheetCanvas = h('canvas', { class: 'ed-canvas' });
+  const sheetCanvas = h('canvas', { class: 'ed-canvas al-sheet', role: 'img', 'aria-label': 'The photo with the prints found, numbered; the chosen one’s corners to drag' });
   const sheetQuad = quadEditor(sheetCanvas, (q) => { const b = boxes[cur]; if (!b || !sheet) return; b.corners = denorm(q, sheet.w, sheet.h); b.found = false; sheetCanvas.dataset.boxes = boxes.map((x) => x.corners.map((v) => v.toFixed(2)).join(',')).join(';'); schedulePrints(cur); });
   const sheetInfo = h('div', { class: 'muted small', 'aria-live': 'polite' });
   const sheetWarn = h('p', { class: 'err-text small', role: 'alert', hidden: true });
@@ -231,7 +231,7 @@ export const mount: Mount = (root, ctx) => {
   const drawSheet = () => {
     if (!sheet) return;
     paint(sheet.preview, sheetCanvas);
-    sheetCanvas.dataset.boxes = boxes.map((b) => b.corners.map((v) => v.toFixed(2)).join(',')).join(';'); sheetCanvas.dataset.size = `${sheet.w}×${sheet.h}`;
+    sheetCanvas.dataset.boxes = boxes.map((b) => b.corners.map((v) => v.toFixed(2)).join(',')).join(';'); sheetCanvas.dataset.size = `${sheet.w}×${sheet.h}`; sheetCanvas.dataset.name = sheet.name;
     const g = sheetCanvas.getContext('2d')!, k = sheet.preview.width / sheet.w, fs = Math.max(14, sheet.preview.width / 40);
     boxes.forEach((b, i) => {
       const q = b.corners.map((v) => v * k);

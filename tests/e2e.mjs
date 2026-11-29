@@ -79,7 +79,7 @@ async function runOne(f) {
       await p.evaluate(() => { location.hash = '#/'; }); await p.locator('.tile').first().waitFor(); await p.waitForTimeout(300);
       return p.evaluate((id) => [...window.__blobs.values()].filter((b) => (b.at === `#/${id}` || b.at.startsWith(`#/${id}?`)) && !b.download && !/javascript/.test(b.type)), id);
     },
-    ok(cond, msg) { if (cond) passed++; else fails.push(msg); },
+    ok(cond, msg) { if (cond) { passed++; if (process.env.E2E_VERBOSE) infos.push(`✓ ${msg}`); } else fails.push(msg); }, // E2E_VERBOSE=1: the passed checks listed too
     info(msg) { infos.push(msg); },
     async download(page, click) { const d = page.waitForEvent('download', { timeout: Number(process.env.E2E_DL_TIMEOUT || 90000) }); await click(); const dl = await d; const p = join(tmp, `${Date.now()}-${dl.suggestedFilename()}`); await dl.saveAs(p); return p; },
   };

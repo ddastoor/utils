@@ -90,6 +90,7 @@ export default async ({ base, page: newPage, ok, info, devices }) => {
     ['slideshow', () => /^2 photos/.test(document.querySelector('.tool-body').innerText.split('\n').find((l) => /photos? ·/.test(l)) || '')],
     ['annotate', () => [...document.querySelectorAll('.an-item')].filter((li) => /camera-\d{8}-\d{6}(-\d+)?\.jpg/.test(li.textContent)).length === 2],
     ['finder', () => /^2 pictures read\.$/.test(document.querySelector('.fi-status')?.textContent || '')],
+    ['album', () => document.querySelectorAll('.al-strip .scan-thumb').length === 2],
   ];
   for (const [id, done] of several) {
     await step(`${id}: the webcam stays open — two Snaps add two photos, Done closes it`, async () => {
@@ -104,6 +105,12 @@ export default async ({ base, page: newPage, ok, info, devices }) => {
   }
 
   // pickers that a mode shows, and their tab's own way of using the picture
+  await step('album: "Several prints at once" → the webcam → Snap → the photo is looked through for prints', async () => {
+    await go('album'); await pg.getByRole('radio', { name: 'Several prints at once' }).click();
+    await openCamera(pg, pickerOf('Choose a photo or a scan of the prints')); await snap(pg);
+    await pg.waitForFunction(() => /^camera-\d{8}-\d{6}(-\d+)?\.jpg$/.test(document.querySelector('canvas.al-sheet')?.dataset.name || ''), null, { timeout: 60000 });
+    return closed();
+  });
   await step('cartoon: "Use your own painting as the style" from the webcam → a new style tile', async () => {
     await go('cartoon'); await pg.locator('input[type=file]').first().setInputFiles(F('astronaut.png'));
     await pg.getByRole('radio', { name: 'AI art styles' }).click();

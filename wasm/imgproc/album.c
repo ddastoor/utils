@@ -4,8 +4,9 @@
      the brightness —, coarse to fine on a pyramid, Tukey's weights; glare and what lies outside left out), then sampled into one frame
      (p_album_map, p_warp_h) and joined (p_fuse): each shot's colours matched to the first's, at every pixel the darker values weighted most —
      glare only adds light —, so each spot comes from the shots in which it does not shine;
-   - several prints on a scanner's glass or a table: what differs from the background round the picture's edges, in parts, each part's largest
-     quadrilateral (the hull's, as p_seed_quad's) where it fills it (p_find_prints);
+   - several prints on a scanner's glass, a table or an album's page: what differs from the background round the picture's edges (CIE Lab, with
+     hysteresis), in parts, each part's sides fitted from the directions of its outline on its hull and its corners where they meet
+     (p_find_prints);
    - faded colours stretched (p_auto_levels). */
 
 /* ---------------------------------------------------------------- 3 × 3 */
@@ -257,15 +258,12 @@ API int p_fuse(const uint8_t *stack, int K, int w, int h, float tau, uint8_t *ou
 
 /* ---------------------------------------------------------------- several prints in one picture */
 /* The prints on a scanner's glass, a table or an album's page: in a copy at most PR_MAX px long, the background's colour (the median of a band
-   round the edges), how far each pixel is from it (blurred), Otsu's threshold of that (at least `minDiff`), the parts that differ — closed
-   and their holes filled —, and of each part covering 0.4 – 90 % of the picture the largest quadrilateral on its hull, where the part fills
-   at least 85 % of it. out: up to `max` quads (8 floats each, TL, TR, BR, BL in the picture's pixels, top to bottom, then left to right),
-   fills: how well each part fills its quad. Returns how many. */
+   round the edges), how far each pixel is from it in CIE Lab (blurred), Otsu's threshold of that with hysteresis (at least `minDiff`), the
+   parts that differ — closed and their holes filled —, and of each part covering 0.4 – 90 % of the picture the largest quadrilateral on its
+   hull, where the part fills at least 85 % of it, its sides then fitted from the directions of the outline on the hull (pr_fit_dirs; else to
+   the nearest side, pr_fit_sides). out: up to `max` quads (8 floats each, TL, TR, BR, BL in the picture's pixels, top to bottom, then left to
+   right), fills: how well each part fills its quad. Returns how many. */
 #define PR_MAX 1200
-/* A part's sides fitted with lines: each point of its outline (the edges between its pixels and the others') to the nearest side of the
-   quad q (TL, TR, BR, BL; small px) where it lies along that side, each side's line by least squares reweighted with Tukey's weights (the
-   points of a corner hidden under a photo corner or a thumb, a notch where the print is the background's colour, fall away), the corners
-   where neighbouring lines meet. q is replaced when the four lines give a convex quad near it; returns 1 then. */
 /* a line through weighted points: (a, b) its unit normal, c = a·x + b·y — the points' principal axis, reweighted 8 times with Tukey's
    weights on their distances from it (the points of a corner cut off, a notch, fall away); 0 when too few points carry weight */
 static int pr_line(const float *pt, const unsigned char *grp, int np, int g, double *L) {
@@ -403,6 +401,11 @@ out:
     free(f); free(g); free(pt); free(th); free(wt); free(grp);
     return ok;
 }
+/* The fallback when the outline's directions do not give two pairs of sides: each point of the part's outline (the edges between its pixels
+   and the others') to the nearest side of the quad q (TL, TR, BR, BL; small px) where it lies along that side, each side's line by least
+   squares reweighted with Tukey's weights (the points of a corner hidden under a photo corner or a thumb, a notch where the print is the
+   background's colour, fall away), the corners where neighbouring lines meet. q is replaced when the four lines give a convex quad near it;
+   returns 1 then. */
 static int pr_fit_sides(const uint8_t *mask, int sw, int sh, int id, int x0, int y0, int x1, int y1, float *q) {
     int cap = 4 * ((x1 - x0 + 3) + (y1 - y0 + 3)) * 4 + 64, np = 0;
     float *pt = malloc(sizeof(float) * 2 * cap);
@@ -676,11 +679,14 @@ API float p_ncc(const uint8_t *a, const uint8_t *b, int w, int h) {
 
 /* ---------------------------------------------------------------- faded colours */
 /* each channel stretched from its 0.5 % to its 99.5 % point (a faded print's cast taken out with it), mixed with the picture by `strength`
-   (0 – 1); see-through pixels left alone */
-API void p_auto_levels(uint8_t *px, int w, int h, float strength) {
+   (0 – 1); the points read inside a `margin` (a share of the width and height off each side — a print's white border, which would set the
+   bright end, left out), the stretch applied to all of it; see-through pixels left alone */
+API void p_auto_levels(uint8_t *px, int w, int h, float strength, float margin) {
     size_t n = (size_t)w * h, m = 0;
     int hist[3][256] = {{0}};
-    for (size_t i = 0; i < n; i++) { const uint8_t *p = px + i * 4; if (p[3] < 128) continue; hist[0][p[0]]++; hist[1][p[1]]++; hist[2][p[2]]++; m++; }
+    if (!(margin >= 0) || margin > 0.4f) margin = 0;
+    int x0 = (int)(margin * w), x1 = w - x0, y0 = (int)(margin * h), y1 = h - y0;
+    for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) { const uint8_t *p = px + ((size_t)y * w + x) * 4; if (p[3] < 128) continue; hist[0][p[0]]++; hist[1][p[1]]++; hist[2][p[2]]++; m++; }
     if (!m) return;
     uint8_t lut[3][256];
     for (int c = 0; c < 3; c++) {

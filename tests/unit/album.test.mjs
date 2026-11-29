@@ -142,8 +142,12 @@ export default async (t, { load, wasm }) => {
     const pc = truth.album.prints[2], ps = A.printSize(ip, pc.corners, page.width, page.height, -1);
     const faded = A.straighten(ip, page, pc.corners, ps.W, ps.H);
     const fx = pc.border / pc.mm[0] + 0.01, fy = pc.border / pc.mm[1] + 0.01;
-    const pic = resize(inner(faded, fx, fy), coffee.width, coffee.height), restored = resize(ip.autoLevels(inner(faded, fx, fy), 1), coffee.width, coffee.height);
+    const pic = resize(inner(faded, fx, fy), coffee.width, coffee.height), restored = resize(ip.autoLevels(inner(faded, fx, fy), 1, 0), coffee.width, coffee.height);
     t.ok(plain(restored, coffee) < 0.6 * plain(pic, coffee), `the faded print's colours stretched: ${plain(restored, coffee).toFixed(1)} levels from its picture (faded ${plain(pic, coffee).toFixed(1)})`);
+    // the whole print with its yellowed border: the stretch read inside the border (8 % off each side) — the border would set the bright end
+    const whole = ip.autoLevels(faded, 1), wholeOut = ip.autoLevels(faded, 1, 0);
+    const dIn = plain(resize(inner(whole, fx, fy), coffee.width, coffee.height), coffee), dAll = plain(resize(inner(wholeOut, fx, fy), coffee.width, coffee.height), coffee);
+    t.ok(dIn < dAll && dIn < 0.6 * plain(pic, coffee), `the whole faded print stretched by what lies inside its border: ${dIn.toFixed(1)} levels from its picture (read over the border too: ${dAll.toFixed(1)})`);
   }
   // ---- the shots in another order, with their corners off by hand, one turned, and a stranger among them
   {

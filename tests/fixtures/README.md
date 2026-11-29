@@ -300,3 +300,12 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   `floor-tile.jpg` (a rug of 1,600 × 2,300 mm on a floor of 600-mm tiles), `desk-a4.jpg` (a large sheet on a dark desk, a phone of 71.5 × 147 mm
   beside it — the page finder's case). `truth.json`: each reference's corners and each object's corners in the photo's pixels, their sizes in mm, a
   point to tap on the reference. Made up (CC0); no real card, note or design is drawn.
+- `album/` — the test photos of the Old Photo Album Scanner, made by `python3 scripts/make-album-photos.py` (numpy, scipy, Pillow, scikit-image),
+  drawn through a pinhole camera: `glare-1.jpg` … `glare-4.jpg` — one glossy 150 × 100 mm print of scikit-image's Chelsea (CC0) on a table, shot from
+  four places, a ceiling lamp's reflection where the print mirrors it into the camera (it moves with the camera: 7 – 8 % of the print each, never the
+  same spot in all four), a window's sheen, each shot's own exposure and white balance, blur, noise, JPEG; `glare-truth.jpg` — the print as the
+  first shot's camera sees it without the reflection, straight, 900 × 600; `table.jpg` — four prints (scikit-image's astronaut (public domain,
+  NASA) with a white border, Chelsea, coffee (CC0), rocket (public domain, SpaceX)) on a dark table at a slant; `album.jpg` — three old prints with
+  white borders on a black album page, the first under black photo corners, the last faded; `flatbed.jpg` — three borderless prints on a scanner's
+  white lid at 150 dpi, a thin shadow below each; `truth.json` — every print's corners (TL, TR, BR, BL as it stands) in the photo's pixels, its size
+  in mm, where each shot's glare lies. CC0 (own work; the pictures as named).
