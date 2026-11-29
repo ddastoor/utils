@@ -18,7 +18,17 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
 ## ▶ NOW — 26 Nov 2026, morning (read this first)
 **▶▶▶▶▶ 29 Nov 2026 — new to-do #42 (owner): PDF → EPUB keeps inline maths whole in the sentence and makes the
 references clickable** — written in todo.md with the owner's words, what goes wrong in arvix1.pdf and the plan; waiting
-(the to-do rule: not started). The work in hand goes on: Handwriting Analysis (#103), then the Social Media Sizer (#92).
+(the to-do rule: not started). **Then the owner said go (29 Nov 2026): "do what you have to do to fix the broken inline math …
+my 100% requirement is that the integrity of the inline expressions should not SUFFER, but the reflow text around it should be
+normal text that can be reflowed"** — to-do #42 is IN PROGRESS now, case by case: an expression as text where it is exact
+(every glyph checked off), else a picture of it in the line (about a line high) or on a line of its own (taller), never a word of
+the sentence in a picture; checked against the PDF's words. **Paused for it: Handwriting Analysis (#103)** — the engine
+(`wasm/imgproc/hand.c`, `handMeasure` in `src/wasm/imgproc.ts`), the test pages' script (`scripts/make-hand-pages.py`, its photos
+deterministic — `python3 scripts/make-hand-pages.py` makes `tests/fixtures/hand/`, not committed yet) are pushed as work in
+progress; the debug harness `tests/unit/zzhand.test.mjs` is not (scratch). Open there: the x-height's truth for fonts whose
+letters dip below the baseline (Dancing Script: the ink's 3.0 mm against the engine's 2.56 and the outline's 2.37), dancing-ruled's
+words 172 / 206 since the rules keep ink darker than themselves (joined 1.00 / 1 and its loops right now), homemade and shadows
+one or two lines too many, the stroke width 10 – 35 % high. Then the Social Media Sizer (#92).
 **▶▶▶ 28 Nov 2026, later — DONE: the owner's "finish off the Small choices"** (the choices listed after to-do #40):
 (1) the EPUB Reader remembers every book switched on until forgotten (at most 1,000) and (2) page turns keep the place without
 a settings file each — both kept as built (CLAUDE.md §3 EPUB Reader); (3) **sqlite3, bz2 and lzma in the Python tab — DONE**

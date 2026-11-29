@@ -2986,3 +2986,4 @@ API void p_look(uint8_t *px, int n, int mode, int contrast_x100) {
 #include "forensic.c" /* Is This Screenshot Real?: JPEG ghosts, error levels, copied areas, a thumbnail compared */
 #include "measure.c" /* Measure from a Photo: the surface of a reference by one homography, its shape, a measurement's spread */
 #include "album.c" /* Old Photo Album Scanner: shots of a print lined up and their glare taken out, several prints in one scan (uses measure.c) */
+#include "hand.c" /* Handwriting Analysis: a handwritten page's slant, sizes, zones, loops, spacing, baselines, margins, strokes (uses cm_label) */

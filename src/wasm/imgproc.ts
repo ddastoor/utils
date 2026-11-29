@@ -372,6 +372,16 @@ export function bindImgproc(e: any) {
     /** The prints in one picture — on a scanner's glass, a table, an album's page (p_find_prints): each one's corners (TL, TR, BR, BL in
      *  the picture's pixels; top to bottom, then left to right) and how well it fills them (0.85 – 1). `minDiff`: how far a print's
      *  colour must lie from the background's at least. */
+    /** Handwriting Analysis: a straightened page of handwriting measured (wasm/imgproc/hand.c) — `feat`: the page's numbers in the order of
+     *  FEATURES in src/lib/handwriting.ts (px unless said); `geo`: what to draw, records of 10 floats (lines, words, gaps, loops, strokes,
+     *  pieces). `lines`: the lines found (0: too little writing; −1: out of memory). */
+    handMeasure(img: Img, o: { geocap?: number; mask?: boolean } = {}): { lines: number; feat: Float32Array; geo: Float32Array; mask?: Uint8Array } {
+      const geocap = o.geocap ?? 12000, s = put(img.data), f = e.p_malloc(64 * 4), g = e.p_malloc(geocap * 40), ng = e.p_malloc(4), m = o.mask ? e.p_malloc(img.width * img.height) : 0;
+      try {
+        const lines = e.p_hand_measure(s, img.width, img.height, f, g, geocap, ng, m), n = new Int32Array(mem(), ng, 1)[0];
+        return { lines, feat: new Float32Array(mem().slice(f, f + 64 * 4)), geo: new Float32Array(mem().slice(g, g + n * 40)), mask: m ? new Uint8Array(mem().slice(m, m + img.width * img.height)) : undefined };
+      } finally { e.p_free(s); e.p_free(f); e.p_free(g); e.p_free(ng); if (m) e.p_free(m); }
+    },
     findPrints(img: Img, minDiff = 18, max = 32): { corners: number[]; fill: number }[] {
       const s = put(img.data), o = e.p_malloc(max * 32), f = e.p_malloc(max * 4);
       try {
