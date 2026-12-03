@@ -1,7 +1,8 @@
 % A small two-column paper of our own (text and formulas written for SuperUtils' tests) with the maths that the owner's arXiv
 % paper showed PDF → EPUB must keep whole (to-do #42): raised and lowered marks, accents set apart by TeX, vectors, TeX's long
 % arrows, radicals in a line (their bar says how far the radicand goes), a tall radical in a line, operator names, fractions in
-% a line, numbered displays (fractions, two formulas on one row, a radical over a fraction, words inside), citations.
+% a line, numbered displays (fractions, two formulas on one row, a radical over a fraction, words inside), citations
+% (hyperref's links; an interval [1, 2] that is none), a bibliography whose entries LaTeX breaks over lines, a web address.
 % Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-paper.pdf
 \documentclass[10pt,twocolumn]{article}
 \usepackage[a4paper,margin=18mm,columnsep=7mm]{geometry}
@@ -61,7 +62,8 @@ $5.4 \times 10^{-9}\,\mathrm{rad}/\sqrt{\mathrm{Hz}}$; for the second it drops t
 The losses are small: $\sin\theta \approx \theta$ for every angle of interest, $\exp(-\alpha L) \ge 0.9$ and
 $\min(\eta_1, \eta_2) \ne 0$. The bound on the coupling follows as $g_{a\gamma} \le 10^{-12}\,\mathrm{GeV}^{-1}$, a factor
 $\frac{3}{2}$ better than the cavities \cite{b2} and close to the astrophysical limits \cite{b5,b6}. A well-known estimate of the
-background gives the same order of magnitude, and the e-reader edition of this note keeps every formula.
+background gives the same order of magnitude, and the e-reader edition of this note keeps every formula. Both flights
+keep the angle within the interval [1, 2] mrad, and the data of the flights are public \cite{b7}.
 
 \begin{thebibliography}{9}
 \bibitem{b1} A. First, Rotations of light in slowly varying fields, J. Test. Phys. 1, 1 (2026).
@@ -70,5 +72,6 @@ background gives the same order of magnitude, and the e-reader edition of this n
 \bibitem{b4} D. Fourth, Turbulence at float altitude, J. Test. Phys. 4, 30 (2026).
 \bibitem{b5} E. Fifth, Limits from the stars, J. Test. Phys. 5, 40 (2026).
 \bibitem{b6} F. Sixth, Limits from the Sun, J. Test. Phys. 6, 50 (2026).
+\bibitem{b7} G. Seventh, Data of the flights, \url{https://example.org/balloons/rotation-of-light/2026/data-release/} (2026).
 \end{thebibliography}
 \end{document}

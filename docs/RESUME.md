@@ -93,9 +93,17 @@ outside it; a maths letter alone sets its line's size (w_laser); a line with an 
 paragraph); a space round a fraction in a line; TeX's long arrow with 3mu of overlap is one arrow; spaces round relations inside
 one span. A mark of a mark is written inside it (e^{−βL_{path}}: "path" was raised with "−βL"). **arvix1: 0 words lost of 10,966, no
 sentence word in a formula picture, 0 of 804 maths pairs out of place** (`ARVIX=…/arvix1.pdf node tests/unit.mjs pdf2epub`: 126/126).
-**Next (to-do #42):** (1) references [n] → EPUB 3 noterefs to the bibliography (the PDF's own links first — `page.getLinks()`,
-`#nameddest=cite.…` —, else by number), entries with back links; the bibliography's entries one paragraph each ("J." / "Test. Phys."
-broke); (2) an in-line picture taller than ~1.5 lines on a line of its own, the sentence after it; alt text for in-line pictures;
+**Then (3 Dec 2026): references clickable (#42c, pushed).** A list of references (lines that start [1], [2], [3] … — three in a
+row whose entries read like references, or the label that goes on with the list of the part before) is an entry a paragraph
+whatever its lines' indents (`toHtml`); the PDF's own links (`pageLinks`: hyperref's `#nameddest=cite.…`, resolved to the entry
+whose label stands at the destination) decide which bracketed numbers are citations — each link once, a bracket only when every
+number has its link (an interval [1, 2] stays text) —; a PDF without links: a bracket of numbers that are all entries' is a
+citation of the next list after it (a chapter's own), not after a relation (`linkReferences`). Citations
+`<a epub:type="noteref" href="p0017.xhtml#ref-2" id="cite-2-1">2</a>`, entries `<p class="ref" id="ref-2" epub:type="endnote">`
+with the label `<a epub:type="backlink" href="…#cite-2-1">[2]</a>`; ids `ref-L-n` when two lists share numbers. A web address
+LaTeX broke over lines reads whole (`urlGoesOn`). arvix1: 95 cited numbers linked, 69 entries, none left; the maths paper got
+an interval, a 7th reference with a broken address (`scripts/maths-paper.tex`); unit `pdf2epub` 150 (with ARVIX), epubcheck clean.
+**Next (to-do #42):** (2) an in-line picture taller than ~1.5 lines on a line of its own, the sentence after it; alt text for in-line pictures;
 (3) the e2e suite (`epub`) on the maths paper; (4) docs: CLAUDE.md §3 PDF → EPUB, docs/BUGHUNT.md, todo.md Done; then tell the owner
 (and ask him to send arvix1 through the tab again).
 **The owner was told** (chat, 29 Nov): small pictures stay inside the line,

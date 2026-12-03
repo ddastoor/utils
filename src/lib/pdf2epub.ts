@@ -606,18 +606,74 @@ function lineHtml(l: Line, marks: boolean, dehyphen = false): string {
   return out;
 }
 
+/** A link of the PDF inside the document: where it stands on its page and where it leads (a citation's link leads to its
+ *  reference) — page index and point, in page space. */
+export type PageLink = Box & { page: number; x: number; y: number };
+/** The PDF's links to its own pages, on one page. */
+function pageLinks(p: any, doc: any): PageLink[] {
+  const out: PageLink[] = [];
+  let links: any[] = [];
+  try { links = p.getLinks(); } catch { return out; }
+  for (const l of links) {
+    try {
+      if (l.isExternal()) continue;
+      const [x0, y0, x1, y1] = l.getBounds(), d = doc.resolveLinkDestination(l);
+      if (d && d.page >= 0 && Number.isFinite(d.x) && Number.isFinite(d.y)) out.push({ x0, y0, x1, y1, page: d.page, x: d.x, y: d.y });
+    } catch { /* a link MuPDF cannot resolve */ }
+  }
+  return out;
+}
+
+/** A web address broken at a line's end ("https:" | "//example.org/…/" | "2026/data/"): the next line goes on with it, without a
+ *  space (and a hyphen there is the address's own). */
+const urlGoesOn = (pt: string, next: string) => {
+  const w = /\S+$/.exec(pt)?.[0] || '', n = /^\S+/.exec(next)?.[0] || '';
+  const url = /^[(<]?(?:https?:|ftp:|www\.|doi:|doi\.org\/|10\.\d{4,}\/|\/\/)/i.test(w) || /^[\w-]+(?:\.[\w-]+)+\/\S*$/.test(w);
+  // (LaTeX's url package breaks after / : . - and the like; the next line goes on with more of the address)
+  return url && /[/:._#?=&~-]$/.test(w) && /^[\w/%~-]/.test(n) && /[/.]/.test(n);
+};
+/** A numbered reference of a bibliography ("[12] A. Author, …"): its number, where its label stands, in which list. */
+type RefEntry = { n: number; page: number; order: number; file: string; x0: number; y0: number; list: number };
+/** What the paragraphs of a book tell the references' pass: the entries of its bibliographies, the links on each paragraph,
+ *  and where a list of references goes on (to-do #42: "the references in square brackets … clickable footnotes"). */
+export type RefContext = { refs: RefEntry[]; cites: PageLink[][]; refNext: number; list: number; lastN: number; page: number; order: number; file: string; links: PageLink[] };
+export const newRefContext = (): RefContext => ({ refs: [], cites: [], refNext: 0, list: 0, lastN: 0, page: 0, order: 0, file: '', links: [] });
+// markers in a paragraph's HTML until the references' pass replaces them: C0 controls, which XML never lets the text hold
+const ENTRY = (i: number) => `\u0003${i}\u0004`, CITES = (k: number) => `\u0001${k}\u0002`;
+/** A line that starts with a reference's label: its number. */
+const refLabel = (l: Line) => { const m = /^\[(\d{1,4})\](?=\s|$)/.exec(l.text); return m ? +m[1] : 0; };
+/** An entry of a bibliography reads like one: a year, "et al.", a journal's abbreviation, a DOI or arXiv number. */
+const bibLike = (t: string) => /\b(1[6-9]\d\d|20\d\d)[a-z]?\b|\bet al\b|\b(arXiv|doi|DOI|ISBN|Proc|Phys|Rev|Lett|J|Vol|vol|pp|Ann|Nat|Sci)\b\.?/.test(t);
+
 /** Paragraphs and headings from the lines of one part of a page, in order. A short line that ends without a full stop
- *  keeps its line break (an address, a list of names, a title block); a hyphen at a line's end joins the word. */
-function toHtml(lines: Line[], body: number, pagePitch: number): string {
+ *  keeps its line break (an address, a list of names, a title block); a hyphen at a line's end joins the word. A list of
+ *  references — lines that start "[1]", "[2]", "[3]" … — is an entry a paragraph, whatever its lines' indents (LaTeX hangs
+ *  the labels: a continuation line is indented after a line that ends "J."). */
+function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext): string {
   const out: string[] = [];
   // line pitch (top to top) is steadier than the gaps between line boxes
   const pitch = pagePitch || body * 1.2, left = Math.min(...lines.map((l) => l.x0)), width = Math.max(...lines.map((l) => l.x1)) - left;
   let para: Array<{ l: Line; join: string; cut: boolean }> = [], kind: 'p' | 'h' = 'p', prev: Line | null = null, hsize = 0;
+  // the paragraph's place in a list of references: an entry's number, -1 the end of an entry begun before this part
+  let paraRef = 0;
   const flush = () => {
     if (!para.length) return;
     const isH = kind === 'h';
     const html = para.map((x, k) => (k ? x.join : '') + lineHtml(x.l, !isH, x.cut)).join('').trim();
-    if (html) out.push(isH ? `<h${hsize >= body * 1.6 ? 2 : 3}>${html}</h${hsize >= body * 1.6 ? 2 : 3}>` : `<p>${html}</p>`);
+    if (html && isH) out.push(`<h${hsize >= body * 1.6 ? 2 : 3}>${html}</h${hsize >= body * 1.6 ? 2 : 3}>`);
+    else if (html) {
+      let mark = '';
+      if (ctx && paraRef > 0) {
+        const l = para[0].l;
+        ctx.refs.push({ n: paraRef, page: ctx.page, order: ctx.order, file: ctx.file, x0: l.x0, y0: l.y0, list: ctx.list });
+        ctx.lastN = paraRef;
+        mark += ENTRY(ctx.refs.length - 1);
+      }
+      // the PDF's links on the paragraph's lines (where a citation's number stands): where they lead
+      const on = ctx ? ctx.links.filter((k) => { const cx = (k.x0 + k.x1) / 2, cy = (k.y0 + k.y1) / 2; return para.some(({ l }) => cy >= l.y0 && cy <= l.y1 && cx >= l.x0 - 1 && cx <= l.x1 + 1); }) : [];
+      if (ctx && on.length) { ctx.cites.push(on); mark += CITES(ctx.cites.length - 1); }
+      out.push(`<p${paraRef ? ' class="ref"' : ''}>${mark}${html}</p>`);
+    }
     para = [];
   };
   const head = lines.map((l) => l.size >= body * 1.18 || (l.bold && l.text.length < 80 && !/[.,;:]$/.test(l.text) && /^[\p{Lu}\d]/u.test(l.text)));
@@ -629,26 +685,158 @@ function toHtml(lines: Line[], body: number, pagePitch: number): string {
     if (j - i > 3) for (let k = i; k < j; k++) head[k] = false;
     i = j;
   }
+  // a list of references: from the label that goes on with the list of the part before (the lines above it end the entry
+  // begun there), or from the first of three labels in a row (n, n + 1, n + 2) whose entries read like references
+  const labs = lines.map((l, i) => (head[i] ? 0 : refLabel(l)));
+  let listFrom = -1, tail = 0;
+  if (ctx && ctx.refNext > 1 && labs.includes(ctx.refNext)) {
+    listFrom = labs.indexOf(ctx.refNext);
+    if (!head.slice(0, listFrom).some(Boolean)) tail = listFrom;
+  } else {
+    for (let i = 0; i < lines.length && listFrom < 0; i++) {
+      if (!labs[i]) continue;
+      const chain = [i];
+      for (let j = i + 1; j < lines.length && !head[j] && chain.length < 12; j++) if (labs[j] === labs[chain[chain.length - 1]] + 1) chain.push(j);
+      if (chain.length < 3) continue;
+      const texts = chain.map((s, k) => lines.slice(s, k + 1 < chain.length ? chain[k + 1] : Math.min(lines.length, s + 6)).map((l) => l.text).join(' '));
+      if (texts.filter(bibLike).length * 2 >= texts.length && texts.reduce((a, t) => a + t.length, 0) / texts.length <= 600) listFrom = i;
+    }
+    // (a list that starts where the last one stopped is that list going on — something between them broke the thread)
+    if (ctx && listFrom >= 0 && !(ctx.lastN > 0 && labs[listFrom] === ctx.lastN + 1)) ctx.list++;
+  }
+  let inList = false, expect = 0;
   for (const [li, l] of lines.entries()) {
     const isHead = head[li];
+    if (li === listFrom) { inList = true; expect = labs[li]; }
+    if (isHead) inList = false;
+    // in a list of references a label starts an entry (up to three numbers on: a label lost in a picture), and nothing else
+    // but a heading or blank space starts a paragraph
+    const label = inList && labs[li] >= expect && labs[li] <= expect + 3 ? labs[li] : 0, listed = !isHead && (inList || li < tail);
     const ends = (p: Line) => /[.!?:"”)\]]$/.test(p.text);
-    const newBlock = !prev || isHead !== (kind === 'h') || (isHead && Math.abs(l.size - hsize) > 0.5) || (Math.abs(l.size - prev.size) > 0.8 && ends(prev)) // caption → text (OCR layers vary the size line by line, so only after a sentence end)
-      || (l.cy0 - prev.cy0 > pitch * 1.35 + 0.5 && l.y0 - prev.y1 > 0.35 * pitch)                                 // blank space (a line with a tall formula has more room above it, but no gap)
+    const gap = !!prev && l.cy0 - prev.cy0 > pitch * 1.35 + 0.5 && l.y0 - prev.y1 > 0.35 * pitch;   // blank space (a line with a tall formula has more room above it, but no gap)
+    const newBlock = listed ? !prev || kind === 'h' || label > 0 || (gap && li >= tail)
+      : !prev || isHead !== (kind === 'h') || (isHead && Math.abs(l.size - hsize) > 0.5) || (Math.abs(l.size - prev.size) > 0.8 && ends(prev)) // caption → text (OCR layers vary the size line by line, so only after a sentence end)
+      || gap
       || (!isHead && ends(prev) && (l.x0 > prev.x0 + body * 0.8 || prev.x1 < prev.x0 + width * 0.8));               // indent / short last line
-    if (newBlock) { flush(); kind = isHead ? 'h' : 'p'; hsize = l.size; para = [{ l, join: '', cut: false }]; }
-    else {
+    if (newBlock) {
+      flush(); kind = isHead ? 'h' : 'p'; hsize = l.size; para = [{ l, join: '', cut: false }];
+      paraRef = label || (li < tail ? -1 : 0);
+      if (label) expect = label + 1;
+    } else {
       const pt = prev!.text;
       let join = ' ';
       if (prev!.keep || l.keep) join = '<br/>';                                                    // contents: an entry a line
+      else if (urlGoesOn(pt, l.text)) join = '';                                                   // a web address broken at the line's end
       else if (/\p{L}{2,}[-\u00AD]$/u.test(pt) && /^\p{Ll}/u.test(l.text)) { join = ''; para[para.length - 1].cut = true; } // de-hyphenate ("experi-ment")
       else if (/[-\u00AD]$/.test(pt)) join = '';                                                   // "e-reader": a one-letter prefix keeps its hyphen
-      else if (!isHead && prev!.x1 < left + width * 0.7 && !/[,;]$/.test(pt)) join = '<br/>';      // a short line: its break is the author's
+      else if (!isHead && !listed && prev!.x1 < left + width * 0.7 && !/[,;]$/.test(pt)) join = '<br/>'; // a short line: its break is the author's
       para.push({ l, join, cut: false });
     }
     prev = l;
   }
   flush();
+  if (ctx) ctx.refNext = inList ? expect : listFrom >= 0 ? 0 : ctx.refNext;
   return out.join('\n');
+}
+
+/** The references' pass (to-do #42): a citation's number in square brackets ("[2, 3]", "[5–8]") becomes a link to its entry
+ *  in the bibliography, as EPUB 3 marks a note's reference (epub:type="noteref"), and each entry's label links back to where
+ *  it was first cited (Kindle's pop-up notes want the two ways). Where the PDF links its citations (LaTeX's hyperref,
+ *  Word's cross-references), a number is linked only when a link of the PDF on its paragraph leads to that entry — an
+ *  interval [1, 2] in a sentence stays text; where it does not, a bracket of numbers that are all entries' is a citation of
+ *  the next bibliography after it (one a chapter: its own). Returns the pages' HTML without the paragraphs' markers. */
+export function linkReferences(pages: Array<{ file: string; html: string }>, ctx: RefContext): string[] {
+  const strip = (s: string) => s.replace(/\u0001\d+\u0002|\u0003\d+\u0004/g, '');
+  const refs = ctx.refs;
+  if (!refs.length) return pages.map((p) => strip(p.html));
+  // an entry's id: its number, or its list's and its number when lists share numbers (a bibliography a chapter)
+  const shared = new Set(refs.map((r) => r.n)).size < refs.length;
+  const rid = refs.map((r) => (shared ? `ref-${r.list}-${r.n}` : `ref-${r.n}`));
+  // where a link of the PDF leads: the entry on that page whose label stands at its destination (hyperref's is at the
+  // entry's top, a little above its first line, at its left)
+  const resolve = (d: PageLink) => {
+    let best = -1, bs = Infinity;
+    refs.forEach((r, i) => {
+      if (r.page !== d.page) return;
+      const dy = r.y0 - d.y, dx = Math.abs(r.x0 - d.x);
+      if (dy < -8 || dy > 30 || dx > 80) return;
+      const s = Math.abs(dy) + 0.3 * dx;
+      if (s < bs) { bs = s; best = i; }
+    });
+    return best;
+  };
+  const pools = ctx.cites.map((ds) => ds.map(resolve).filter((i) => i >= 0));
+  const byLinks = pools.some((p) => p.length);
+  // without links: the list after the citation's page (else the last one), its entries by number
+  type List = { first: number; byN: Map<number, number> };
+  const lists = new Map<number, List>();
+  refs.forEach((r, i) => {
+    let L = lists.get(r.list);
+    if (!L) lists.set(r.list, (L = { first: r.order, byN: new Map() }));
+    if (!L.byN.has(r.n)) L.byN.set(r.n, i);
+  });
+  const listAfter = (order: number): List => {
+    let best: List | null = null;
+    for (const L of lists.values()) if (L.first >= order && (!best || L.first < best.first)) best = L;
+    return best || [...lists.values()].reduce((a, b) => (b.first > a.first ? b : a));
+  };
+  const cited = refs.map(() => 0), firstCite: string[] = refs.map(() => '');
+  const CITE = /\[(\s*\d{1,4}(?:\s*[–‒-]\s*\d{1,4})?(?:\s*[,;]\s*\d{1,4}(?:\s*[–‒-]\s*\d{1,4})?)*\s*)\]/g;
+  /** the text of a paragraph's HTML (outside tags, not inside <sup>, <sub> or a link) with its citations linked: `pick` gives
+   *  the entries of a bracket's numbers, or null when the bracket is no citation */
+  const linkText = (html: string, file: string, pick: (nums: number[]) => number[] | null, guard: boolean) => {
+    let depth = 0;
+    return html.split(/(<[^>]+>)/).map((seg) => {
+      if (seg.startsWith('<')) {
+        if (/^<(sup|sub|a)\b/.test(seg)) depth++; else if (/^<\/(sup|sub|a)>/.test(seg)) depth--;
+        return seg;
+      }
+      if (depth > 0) return seg;
+      return seg.replace(CITE, (whole: string, inner: string, at: number, all: string) => {
+        // (without the PDF's links: not an interval after a relation, "t ∈ [1, 2]")
+        if (guard && /[∈∉=<>≤≥⊂⊆⊃⊇×∪∩→↦]\s*$/.test(all.slice(0, at))) return whole;
+        const idx = pick(inner.match(/\d{1,4}/g)!.map(Number));
+        if (!idx) return whole;
+        let k = 0;
+        return `[${inner.replace(/\d{1,4}/g, (num: string) => {
+          const i = idx[k++];
+          const id = `cite-${rid[i].slice(4)}-${++cited[i]}`;
+          if (!firstCite[i]) firstCite[i] = `${file}#${id}`;
+          return `<a epub:type="noteref" href="${refs[i].file}#${rid[i]}" id="${id}">${num}</a>`;
+        })}]`;
+      });
+    }).join('');
+  };
+  const PARA = /(<p(?: class="([^"]*)")?>)([\s\S]*?)(<\/p>)/g;
+  const linked = pages.map((pg, order) => pg.html.replace(PARA, (whole: string, open: string, cls: string | undefined, body: string, close: string) => {
+    if (cls && cls !== 'ref') return whole;
+    const entry = /^\u0003\d+\u0004/.test(body), cites = /\u0001(\d+)\u0002/.exec(body);
+    // the entry's own label is no citation
+    const label = entry ? /^(?:\u0003\d+\u0004)?(?:\u0001\d+\u0002)?(?:<[^>]+>)*\[\d+\]/.exec(body)?.[0] || '' : '';
+    let rest = body.slice(label.length);
+    if (byLinks) {
+      // each link of the PDF on the paragraph stands for one number: a bracket is a citation when every number in it has a
+      // link of its own to its entry ("[2]" cited, then "the interval [1, 2]": the 2's link is used)
+      if (cites) {
+        const pool = pools[+cites[1]], used = pool.map(() => false);
+        rest = linkText(rest, pg.file, (nums) => {
+          const take: number[] = [];
+          for (const n of nums) { const j = pool.findIndex((i, q) => !used[q] && !take.includes(q) && refs[i].n === n); if (j < 0) return null; take.push(j); }
+          for (const q of take) used[q] = true;
+          return take.map((q) => pool[q]);
+        }, false);
+      }
+    } else if (!cls) {
+      const L = listAfter(order);
+      rest = linkText(rest, pg.file, (nums) => { const out = nums.map((n) => L.byN.get(n) ?? -1); return out.some((i) => i < 0) ? null : out; }, true);
+    }
+    return open + label + rest + close;
+  }));
+  // the entries: their ids, and their labels linked back to where each was first cited
+  return linked.map((html) => strip(html.replace(/<p class="ref">\u0003(\d+)\u0004((?:\u0001\d+\u0002)?(?:<[^>]+>)*)\[(\d+)\]/g, (_w: string, i: string, pre: string, n: string) => {
+    const k = +i, back = firstCite[k] ? `<a epub:type="backlink" href="${firstCite[k]}">[${n}]</a>` : `[${n}]`;
+    return `<p class="ref" id="${rid[k]}" epub:type="endnote">${pre}${back}`;
+  })));
 }
 
 /** Boxes that touch or overlap (within `pad`) become one, until no two touch. */
@@ -857,6 +1045,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     alive();
     return addFile(bytes, 'image/jpeg', attrs);
   };
+  const rctx = newRefContext(), made: Array<{ file: string; pageNo: number; html: string }> = [];
   for (const [k, pg] of pages.entries()) {
     onProgress?.(k, pages.length, 'pages');
     // what the page draws: its ruled lines, its pictures, and how much of its text is visible. A page with a radical sign is
@@ -880,6 +1069,8 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     const draw = (r: Fig, sc: number): Img => { const pix = drawPix(r, sc); try { return ip.expand(pix.getPixels(), pix.getWidth(), pix.getHeight(), pix.getNumberOfComponents()); } finally { pix.destroy?.(); } };
     const drawPNG = (r: Fig, sc: number): Uint8Array => { const pix = drawPix(r, sc); try { return new Uint8Array(pix.asPNG()); } finally { pix.destroy?.(); } };
     const pageNo = pg.i + 1, file = `p${String(pageNo).padStart(4, '0')}.xhtml`, page = { x0: 0, y0: 0, x1: pg.W, y1: pg.H };
+    // the references' pass needs the page's links and where its paragraphs go
+    rctx.page = pg.i; rctx.order = k; rctx.file = file; rctx.links = pageLinks(pg.p, doc);
     let html = '', rep: PageReport;
     const regs: NonNullable<PageReport['regions']> = [], reg = (k: RegionKind, b: Box) => regs.push([k, b.x0, b.y0, b.x1, b.y1]);
     for (const l of headers) reg('header', l);
@@ -1367,7 +1558,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         }
         // text as text (formulas in its lines as small pictures); a figure, a table, an equation as a picture
         let run: Line[] = [];
-        const emit = async () => { if (!run.length) return; for (const l of run) { ruled(l); await inline(l); } parts.push(toHtml(run, body, pagePitch)); run = []; };
+        const emit = async () => { if (!run.length) return; for (const l of run) { ruled(l); await inline(l); } parts.push(toHtml(run, body, pagePitch, rctx)); run = []; };
         for (const it of s.items) {
           if (it.kind === 'line') { run.push(it.l); continue; }
           await emit();
@@ -1402,13 +1593,18 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     rep.regions = regs;
     report.push(rep);
     const firstHeading = /<h[23]>([^<]{1,80})<\/h[23]>/.exec(html)?.[1];
-    files[`OEBPS/${file}`] = strToU8(`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${lang}" xml:lang="${lang}"><head><meta charset="utf-8"/><title>Page ${pageNo}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body><section class="page" id="page${pageNo}" epub:type="chapter"><p class="pgno">Page ${pageNo}</p>\n${html}\n</section></body></html>\n`);
+    made.push({ file, pageNo, html });
     manifest.push(`<item id="pg${pageNo}" href="${file}" media-type="application/xhtml+xml"/>`); spine.push(`<itemref idref="pg${pageNo}"/>`);
     toc.push({ file, label: `Page ${pageNo}${firstHeading ? ` — ${firstHeading}` : ''}`, kids: [] });
     fileOfPage.set(pg.i, file);
     await pause();
   }
   onProgress?.(pages.length, pages.length, 'pages');
+  // citations linked to their references; then the pages' files
+  const final = linkReferences(made, rctx);
+  made.forEach(({ file, pageNo }, k) => {
+    files[`OEBPS/${file}`] = strToU8(`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${lang}" xml:lang="${lang}"><head><meta charset="utf-8"/><title>Page ${pageNo}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body><section class="page" id="page${pageNo}" epub:type="chapter"><p class="pgno">Page ${pageNo}</p>\n${final[k]}\n</section></body></html>\n`);
+  });
   // the PDF's bookmarks are the contents when they point at converted pages (a bookmark of a page left out → the next one)
   const chosen = [...fileOfPage.keys()].sort((a, b) => a - b);
   const fileOf = (p: number) => { const at = chosen.find((c) => c >= p); return at === undefined ? null : fileOfPage.get(at)!; };

@@ -277,6 +277,13 @@ export default async (t, { load, wasm }) => {
   for (const s of ['12', 'Page 12', '12 of 30', '– 12 –', 'xiv', 'XIV', 'iv', 'Page ix', ' 7 ']) t.ok(E.pageNumberLike.test(s), `"${s}" is a page number`);
   for (const s of ['ill', 'civil', 'Chapter 3', 'vivid', 'mill', '', 'iiii']) t.ok(!E.pageNumberLike.test(s), `"${s}" is no page number`);
 
+  // every citation and back link of a book leads to an element that is there
+  const targets = (ep) => {
+    const ids = new Map(Object.entries(ep.z).filter(([k]) => k.endsWith('.xhtml')).map(([k, v]) => [k.replace('OEBPS/', ''), new Set([...strFromU8(v).matchAll(/ id="([^"]+)"/g)].map((x) => x[1]))]));
+    const links = ep.pages.flatMap((pg) => [...pg.matchAll(/<a epub:type="(noteref|backlink)" href="([^"#]+)#([^"]+)"/g)].map((x) => [x[1], x[2], x[3]]));
+    return { links: links.length, broken: links.filter(([, f, id]) => !ids.get(f)?.has(id)) };
+  };
+
   // ---------------------------------------------------------------- the owner's integrity rule (29 Nov 2026, to-do #42)
   // "the content integrity of the entire PDF should be maintained … it should be reflowable text": every word of the PDF in
   // the EPUB's text or inside a picture the conversion reports; no word of a sentence inside a formula's picture; every two
@@ -310,5 +317,59 @@ export default async (t, { load, wasm }) => {
     t.eq((html.match(/<p class="eqno">\(\d\)<\/p>/g) || []).length, 5, 'maths paper: the five numbered displays each a picture with its number — (3) two fractions a \\qquad apart, (4) with no fraction');
     t.ok(!/\(\d\)<\/p>\s*<p>[^<]*\(\d\)/.test(html) && !/quadrature, <i>S/.test(html), 'maths paper: no display ran into a paragraph');
     check(e, 'maths paper');
+
+    // references (the owner, 29 Nov 2026: "the references in square brackets for the EPUB, try and make them clickable
+    // footnotes"): with the PDF's own links (LaTeX's hyperref) every cited number is a link to its entry (EPUB 3's noteref),
+    // each entry one paragraph whose label links back to where it was first cited (Kindle's pop-up notes want both ways); a
+    // bracket of numbers the PDF does not link stays text — even with a number the same paragraph cites
+    has('[<a epub:type="noteref" href="p0001.xhtml#ref-2" id="cite-2-1">2</a>, <a epub:type="noteref" href="p0001.xhtml#ref-3" id="cite-3-1">3</a>]', 'a citation of two references: each number a link to its entry');
+    has('cavities [<a epub:type="noteref" href="p0001.xhtml#ref-2" id="cite-2-2">2</a>]', 'a reference cited again: a link of its own');
+    has('the interval [1, 2] mrad', 'an interval the PDF does not link stays text (the paragraph cites [2] before it)');
+    for (let k = 1; k <= 7; k++) has(`<p class="ref" id="ref-${k}" epub:type="endnote"><a epub:type="backlink" href="p0001.xhtml#cite-${k}-1">[${k}]</a> `, `entry ${k}: its label links back to its first citation`);
+    has('[3]</a> C. Third, Balanced detection of small angles, J. Test. Phys. 3, 20 (2026).</p>', 'an entry LaTeX broke after "J." (the next line indented under the label) is one paragraph');
+    has('Data of the flights, https://example.org/balloons/rotation-of-light/2026/data-release/ (2026).</p>', 'a web address LaTeX broke over three lines reads whole');
+    const te = targets(e);
+    t.ok(te.links === 8 + 7 && !te.broken.length, `maths paper: every citation and back link leads to an element that is there (${te.links}; broken: ${JSON.stringify(te.broken)})`);
+    if (process.env.ARVIX) {
+      const ax = await convert(open(readFileSync(process.env.ARVIX))), ta = targets(ax), all = ax.pages.join('');
+      const left = ax.pages.map((pg) => pg.replace(/<p class="ref"[^>]*>[\s\S]*?<\/p>/g, '')).join('').match(/\[\s*\d{1,4}(?:\s*[–,]\s*\d{1,4})*\s*\]/g) || [];
+      t.ok((all.match(/epub:type="noteref"/g) || []).length >= 90 && !ta.broken.length && !left.length, `the owner's arXiv paper: ${(all.match(/epub:type="noteref"/g) || []).length} cited numbers linked, ${(all.match(/<p class="ref" id=/g) || []).length} entries, no bracket left unlinked (${left.slice(0, 6)}), no link broken`);
+    }
+  }
+
+  // references in a PDF without links (Word without cross-references, a scan's text layer): a bracket of numbers that are all
+  // entries' is a citation of the next bibliography after it — a chapter's own list —, not an interval after a relation, not
+  // a line that starts with a citation inside a paragraph
+  {
+    const entry = (y, k, first, rest) => [para(72, y, [`[${k}] ${first}`]), ...(rest ? [para(92, y - 13, [rest])] : [])];
+    const lists = mk([
+      { content: [para(72, 740, ['Introduction'], 'F2', 14),
+        para(72, 712, ['A beam of light that travels through a slowly varying field picks up a small', 'rotation, as the first measurements showed [1]. The rotation was first seen by the', '[2] team and then confirmed with cavities [2, 3]. The noise was studied in [4-5].', 'For the range r = [1, 2] the angle stays small and the method still works well.']),
+        para(72, 620, ['References'], 'F2', 14),
+        ...entry(596, 1, 'A. First, Rotations of light in slowly varying fields, J.', 'Test. Phys. 1, 1 (2026).'),
+        ...entry(566, 2, 'B. Second, Cavity searches at the shot-noise limit, J.', 'Test. Phys. 2, 10 (2026).'),
+        ...entry(536, 3, 'C. Third, Balanced detection of small angles, J. Test. Phys. 3, 20 (2026).'),
+        ...entry(520, 4, 'D. Fourth, Turbulence at float altitude, J.', 'Test. Phys. 4, 30 (2026).'),
+        ...entry(490, 5, 'E. Fifth, Limits from the stars, J. Test. Phys. 5, 40 (2026).')].join('\n') },
+      { content: [para(72, 740, ['Chapter Two'], 'F2', 14),
+        para(72, 712, ['The second chapter cites its own sources: the survey [1] and the review [2].', 'Its third source [3] is a set of data that anyone can download and use.']),
+        para(72, 660, ['References'], 'F2', 14),
+        ...entry(636, 1, 'G. Seventh, A survey of balloons, J. Test. Phys. 7, 70 (2026).'),
+        ...entry(620, 2, 'H. Eighth, A review of the field, J. Test. Phys. 8, 80 (2026).'),
+        ...entry(604, 3, 'I. Ninth, The data of the flights, J. Test. Phys. 9, 90 (2026).')].join('\n') },
+    ]);
+    const L = await convert(lists), [p1, p2] = L.pages;
+    const cite = (f, list, k, c) => `<a epub:type="noteref" href="${f}#ref-${list}-${k}" id="cite-${list}-${k}-${c}">${k}</a>`;
+    t.ok(p1.includes(`showed [${cite('p0001.xhtml', 1, 1, 1)}]`) && p1.includes(`[${cite('p0001.xhtml', 1, 2, 1)}] team`) && p1.includes(`cavities [${cite('p0001.xhtml', 1, 2, 2)}, ${cite('p0001.xhtml', 1, 3, 1)}]`) && p1.includes(`[${cite('p0001.xhtml', 1, 4, 1)}-${cite('p0001.xhtml', 1, 5, 1)}]`),
+      'without links: chapter 1\'s citations — one, two, a range, one at a line\'s start — link to chapter 1\'s list');
+    t.ok(p1.includes('range r = [1, 2] the'), 'without links: an interval after a relation stays text');
+    t.ok(p2.includes(`survey [${cite('p0002.xhtml', 2, 1, 1)}]`) && p2.includes(`source [${cite('p0002.xhtml', 2, 3, 1)}]`), 'without links: chapter 2\'s citations link to its own list');
+    t.eq((p1.match(/<p class="ref" id="ref-1-\d" epub:type="endnote">/g) || []).length, 5, 'chapter 1: five entries, ids by their list (the two lists share numbers)');
+    t.ok(p1.includes('<p class="ref" id="ref-1-1" epub:type="endnote"><a epub:type="backlink" href="p0001.xhtml#cite-1-1-1">[1]</a> A. First, Rotations of light in slowly varying fields, J. Test. Phys. 1, 1 (2026).</p>'), 'an entry broken after "J." with its next line indented is one paragraph, its label a link back');
+    t.ok(!/<p class="ref"[^>]*>[^<]*team/.test(p1) && /<p>A beam of light[\s\S]*works well\.<\/p>/.test(p1), 'a paragraph with a line that starts with a citation is no list of references');
+    t.eq((p2.match(/<p class="ref" id="ref-2-\d" epub:type="endnote">/g) || []).length, 3, 'chapter 2: its three entries');
+    const tl = targets(L);
+    t.ok(tl.links === 9 + 8 && !tl.broken.length, `without links: every citation and back link leads to an element that is there (${tl.links}; broken: ${JSON.stringify(tl.broken)})`);
+    check(L, 'references without links');
   }
 };
