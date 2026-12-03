@@ -58,9 +58,11 @@ export class Stopped extends Error { constructor() { super('The conversion was s
 
 type Box = { x0: number; y0: number; x1: number; y1: number };
 type Fig = Box;
+/** a glyph of a run of text: its character and its box (a run keeps its first and its last) */
+type Glyph = { c: string; box: Box };
 /** A piece of a line: text with its marks, or a piece the PDF gives no text for (a formula in a font without a Unicode
  *  map) — drawn as a small picture in the line. */
-type Run = { t: string; sup?: boolean; sub?: boolean; in?: 'sup' | 'sub'; b?: boolean; i?: boolean; box?: Box } | { pic: Box; html?: string; alt?: string; parts?: Span[]; solid?: Box; expr?: boolean; glyphs?: Array<Box & { script: number; t: string }> };
+type Run = { t: string; sup?: boolean; sub?: boolean; in?: 'sup' | 'sub'; b?: boolean; i?: boolean; box?: Box; fc?: Glyph; lc?: Glyph } | { pic: Box; html?: string; alt?: string; parts?: Span[]; solid?: Box; expr?: boolean; glyphs?: Array<Box & { script: number; t: string }> };
 export type Line = Box & {
   size: number; bold: boolean; italic: boolean;
   /** the plain text (U+FFFC where a piece is drawn as a picture) */
@@ -369,7 +371,11 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       // (what stands right before the piece, set against it)
       const glued = !!before && em(t.x0 - x1Of(before)) < 0.12;
       switch (t.kind) {
-        case 'num': return ((sk === 'rel' || sk === 'bin') && g <= 1.0) || g < 0.15;
+        // (not the digits that end a word at the formula's room — "phot_g_scanangle_sig24 > 7.28": the 24 of the column's name at
+        // the relation's room took "_sig24" into the formula, arXiv 2612.03531; a mark set right against them is theirs, "O7⁻-plane",
+        // arXiv 2612.02647)
+        case 'num': if (glued && !('span' in before) && before.kind === 'word' && g >= 0.12) return false;
+          return ((sk === 'rel' || sk === 'bin') && g <= 1.0) || g < 0.15;
         // (a sign after a word set against it is the word's: non-κ, a dash in "case—κ")
         case 'rel': case 'bin': return g <= 1.0 && !(glued && !('span' in before) && (before.kind === 'word' || before.kind === 'op'));
         case 'open': return g < 0.15;
@@ -457,6 +463,24 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
         ss.splice(k2, 1, ...out);
         return true;
       };
+      // a closing bracket before its end whose opening one is the sentence's — "(average_rv_error) < 2.0": the ")" at the room of
+      // the relation after it was taken, and the formula grew back through it into the identifier, "_rv_error) < 2.0" drawn (arXiv
+      // 2612.03531): what stands up to it goes back to the sentence, when it is of the text's fonts (not the first piece of a line
+      // that goes on with the formula of the line before: TeX broke it there)
+      if (!(carry && i === ss.findIndex((x) => x.expr))) {
+        let depth = 0, at = -1, ci = -1;
+        out: for (let k = i; k <= e; k++) for (const [n, ch] of ss[k].chs.entries()) {
+          if ('([{'.includes(ch.c)) depth++;
+          else if (')]}'.includes(ch.c) && --depth < 0) { at = k; ci = n; break out; }
+        }
+        // (a closing bracket with nothing after it but the sentence's punctuation is the end's: the rule below gives it back)
+        const after = at >= 0 ? [...ss[at].chs.slice(ci + 1), ...ss.slice(at + 1, e + 1).flatMap((x) => x.chs)].map((c) => c.c).join('') : '';
+        if (at >= 0 && /[^\s.,;:]/u.test(after) && !ss.slice(i, at + 1).some((x) => mathFace(x))) {
+          for (let k = i; k < at; k++) ss[k].expr = false;
+          if (ci + 1 >= ss[at].chs.length) { ss[at].expr = false; i = at + 1; continue; }
+          if (unmark(ss[at], 'start', ci + 1)) { i = at + 1; continue; }
+        }
+      }
       if (stack.includes(first)) {
         // an opening bracket at its start whose partner it does not hold
         const at = ss[i], n = [...at.text].findIndex((c) => c.trim()) + 1;
@@ -618,6 +642,16 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     if (!plain || (tight && !/^\(.*\)$/.test(t))) { s.open = true; under[under.length - 1].close = true; }
   }
 
+  // TeX's \notin (plain TeX's \c@ncel) draws the maths italic's "/" over the relation: that slash is the relation's negation
+  // (U+0338, as \not's) — "f_0 ∉ ran(J)" was cut in two at it, the ∈ starting a new line (it stands left of the slash's start),
+  // arXiv 2612.02838
+  for (const s of spans) {
+    if (s.text.trim() !== '/' || !s.math) continue;
+    const rel = spans.find((o) => o !== s && NEGATED.test(o.text) && Math.abs(o.base - s.base) <= 0.3 * s.size && Math.min(o.x1, s.x1) - Math.max(o.x0, s.x0) > 0.5 * (s.x1 - s.x0));
+    const c = s.chs.find((x) => x.c === '/');
+    if (!rel || !c) continue;
+    c.c = '\u0338'; s.text = s.text.replace('/', '\u0338'); s.n = 1;
+  }
   const lines: Line[] = [], vertical: Line[] = [];
   // (how far a glyph of a maths font reaches down, for telling lines apart: MuPDF gives CMSY's glyphs the font's depth, nearly an
   // em — the "−" of a display's "− ∑ … + Θ_n" reached down over the "T(x)" under it and the two were read as one line, a
@@ -641,10 +675,20 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     // (a lowered mark stacked under a raised one starts where the raised one did, at the end of their letter: P^{−1/2}_{rx})
     const letter = small ? [...a.spans].reverse().find((x) => x.size >= 0.8 * a.ms) : undefined;
     const stackedMark = !!letter && s.x0 >= letter.x1 - 0.5 && s.x0 <= letter.x1 + 0.3 * a.ms;
+    // (a fraction's denominator under its numerator — both of the line's small type, one over the other: Q(t₂)/Q(t₁) in an italic
+    // sentence of arXiv 2612.01941 came after its numerator's ")" and was read as a new line)
+    // (right under it, within an em and a half — not the next line of text under a line with a tall glyph, which makes the text
+    // "small": "The value of AB" at 40 pt took the line under it into its own)
+    const underSmall = small && a.spans.some((x) => x.size < 0.8 * a.ms && Math.min(x.x1, s.x1) - Math.max(x.x0, s.x0) >= 0.5 * Math.min(x.x1 - x.x0, s.x1 - s.x0)
+      && (s.y0 + s.y1) / 2 > (x.y0 + x.y1) / 2 + 0.3 * s.size && (s.y0 + s.y1) / 2 - (x.y0 + x.y1) / 2 <= 1.4 * Math.max(s.size, x.size));
+    // (a relation on the line's baseline under the small mark set just before it — TeX's \stackrel{d}{=}, "N₁(t₂) − N₁(t₁) =ᵈ I_B",
+    // cut its line in two at the "=", arXiv 2612.01941, p. 4)
+    const underMark = !small && last.size < 0.8 * a.ms && Math.abs(s.base - a.base) <= 0.3 * a.ms && last.base < a.base - 0.3 * a.ms
+      && Math.min(s.x1, last.x1) - Math.max(s.x0, last.x0) > 0.3 * Math.min(s.x1 - s.x0, last.x1 - last.x0);
     // (a reference's label set apart from its entry may stand up to 3 em before it — ACM's "[1]" in a column of its own)
     const far = s.x0 - a.x1 > 1.5 * Math.max(s.size, a.ms)
       && !(a.spans.length <= 5 && LABEL_ONLY.test(a.spans.map((x) => x.text).join('').trim()) && s.x0 - a.x1 <= 3 * Math.max(s.size, a.ms) && Math.abs(s.base - a.base) <= 0.3 * Math.max(s.size, a.ms));
-    if ((s.x0 < last.x0 - (small ? 1.5 * s.size : 0.5) && !under && !stackedMark) || far) return false;
+    if ((s.x0 < last.x0 - (small ? 1.5 * s.size : 0.5) && !under && !stackedMark && !underSmall && !underMark) || far) return false;
     // on the line's baseline: one line, whatever its box (TeX's extension font gives a glyph a box far below the line it stands
     // on — the line was cut in three at F̃'s tilde, to-do #42)
     if (!small && Math.abs(s.base - a.base) <= 0.3 * Math.max(s.size, a.ms)) return true;
@@ -722,7 +766,7 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       // text said "α = β" (to-do #42); a slash that makes no such sign (≢, ∉) is drawn with its relation
       let letter: string | undefined, under: Span | undefined;
       if (a === '\u0338') {
-        under = ss.find((o) => o !== s && o.x0 >= s.x0 - 0.1 * size && o.x0 - s.x1 <= 0.6 * size && NEGATED.test(o.text));
+        under = ss.find((o) => o !== s && (o.x0 >= s.x0 - 0.1 * size || Math.min(o.x1, s.x1) - Math.max(o.x0, s.x0) > 0.5 * (s.x1 - s.x0)) && o.x0 - s.x1 <= 0.6 * size && NEGATED.test(o.text));
         letter = under ? NEGATED.exec(under.text)?.[1] : undefined;
       } else {
         // (the glyph it stands over: under its middle, or the one it overlaps most — TeX moves an accent over an italic letter to
@@ -822,8 +866,11 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
           const f = { sup: s.script === 1, sub: s.script === -1, in: s.nest === 1 ? 'sup' as const : s.nest === -1 ? 'sub' as const : undefined, b: s.bold, i: s.italic };
           if (s.script) t = t.trim();                                    // a mark keeps no space of its own inside <sup>
           if (s.close && !s.script) t = t.replace(/\s+$/, '') + ')';
-          if (r && !('pic' in r) && !!r.sup === f.sup && !!r.sub === f.sub && r.in === f.in && !!r.b === f.b && !!r.i === f.i) { r.t += t; r.box = r.box ? union(r.box, s) : box(s); }
-          else runs.push({ t, ...(f.sup ? { sup: true } : {}), ...(f.sub ? { sub: true } : {}), ...(f.in ? { in: f.in } : {}), ...(f.b ? { b: true } : {}), ...(f.i ? { i: true } : {}), box: box(s) });
+          // (its first and last glyph: a sign set against a formula may be drawn in the formula's picture — see inline())
+          const vis = s.chs.filter((x) => x.c.trim()), gOf = (x: Ch | undefined): Glyph | undefined => (x ? { c: x.c, box: { x0: x.x0, y0: x.y0, x1: x.x1, y1: x.y1 } } : undefined);
+          const fc = gOf(vis[0]), lc = gOf(vis[vis.length - 1]);
+          if (r && !('pic' in r) && !!r.sup === f.sup && !!r.sub === f.sub && r.in === f.in && !!r.b === f.b && !!r.i === f.i) { r.t += t; r.box = r.box ? union(r.box, s) : box(s); if (lc) r.lc = lc; if (!r.fc) r.fc = fc; }
+          else runs.push({ t, ...(f.sup ? { sup: true } : {}), ...(f.sub ? { sub: true } : {}), ...(f.in ? { in: f.in } : {}), ...(f.b ? { b: true } : {}), ...(f.i ? { i: true } : {}), box: box(s), ...(fc ? { fc, lc } : {}) });
           if (s.close && s.script) runs.push({ t: ')' });                 // after a lowered mark, not inside it: √(P_rx)
         }
         if (!ACCENT_ONLY.test(s.text)) prevX1 = Math.max(prevX1, s.x1);   // an accent stands over the next letter: no gap from it
@@ -963,6 +1010,45 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     const group = spans.splice(i, j - i + 1);
     spans.splice(best > j ? best - group.length : best, 0, ...group);
     if (best > j) i--; else i += group.length - 1;
+  }
+  // a glyph set in a hole of a line — a run of spaces under it, on its baseline — is that line's: Word sets a letter of Cambria
+  // Math into a run of spaces of a chart's legend ("0 < v̤ < 0.8 PSS25 Detectability"), and MuPDF gives it before that text — the
+  // line went back left after it and the legend became three lines, the letter read after it (arXiv 2612.01848, p. 10). The span
+  // with the hole is cut there and the glyph taken in between its halves. (Two spaces and more: TeX leaves no such runs.)
+  for (let i = 0; i < spans.length; i++) {
+    const g = spans[i], ink = g.chs.filter((c) => c.c.trim());
+    if (!ink.length || ink.length > 3) continue;
+    let gx0 = Math.min(...ink.map((c) => c.x0)), gx1 = Math.max(...ink.map((c) => c.x1));
+    // (with the spans right after it over the same place: a letter and its accent, given as two — "෤", "푣")
+    let j = i;
+    while (j + 1 < spans.length) {
+      const o = spans[j + 1], oi = o.chs.filter((c) => c.c.trim());
+      if (!oi.length || oi.length > 3 || Math.abs(o.base - g.base) > 0.35 * Math.max(o.size, g.size)) break;
+      const ox0 = Math.min(...oi.map((c) => c.x0)), ox1 = Math.max(...oi.map((c) => c.x1));
+      if (Math.min(ox1, gx1) - Math.max(ox0, gx0) <= 0) break;
+      gx0 = Math.min(gx0, ox0); gx1 = Math.max(gx1, ox1); j++;
+    }
+    const mid = (gx0 + gx1) / 2;
+    let host = -1, cut = -1;
+    for (let k = 0; k < spans.length && host < 0; k++) {
+      const t = spans[k], z = Math.max(g.size, t.size);
+      if ((k >= i && k <= j) || t.size < g.size || Math.abs(t.base - g.base) > 0.35 * z) continue;
+      for (let n = 0, a2 = -1; n <= t.chs.length; n++) {
+        const blank = n < t.chs.length && !t.chs[n].c.trim();
+        if (blank && a2 < 0) a2 = n;
+        if (blank || a2 < 0) continue;
+        if (n - a2 >= 2 && a2 > 0 && n < t.chs.length && t.chs[a2].x0 <= gx0 + 0.3 * z && t.chs[n - 1].x1 >= gx1 - 0.3 * z) { host = k; cut = t.chs.findIndex((c, m) => m >= a2 && (c.x0 + c.x1) / 2 >= mid); }
+        a2 = -1;
+      }
+    }
+    if (host < 0 || cut <= 0 || (host >= i && host <= j)) { i = j; continue; }
+    const t = spans[host], keep = (sp: Span | null) => (sp ? Object.assign(sp, { math: t.math, script: t.script, nest: t.nest, pic: t.pic, font: t.font }) : null);
+    const t1 = keep(makeSpan(t.meta, t.chs.slice(0, cut))), t2 = keep(makeSpan(t.meta, t.chs.slice(cut)));
+    if (!t1 || !t2) { i = j; continue; }
+    const group = spans.splice(i, j - i + 1);
+    const h = spans.indexOf(t);
+    spans.splice(h, 1, t1, ...group, t2);
+    i = h < i ? i + group.length : i - 1;
   }
   let a: Acc | null = null;
   for (const [k, s] of spans.entries()) {
@@ -1889,8 +1975,10 @@ const cellsOf = (row: Line[]) => row.reduce((k, l) => k + l.frags.length, 0);
 /** A table's row: two cells or more, and short ones — lines of text columns side by side are long (40 characters and
  *  more), a table's cells are numbers, names, short phrases. */
 const tableRow = (row: Line[]) => { const c = cellsOf(row); return c >= 2 && row.reduce((k, l) => k + l.text.length, 0) / c <= 30; };
-/** Prose: a long line of words that fills most of its region (rules above and below an abstract make no table). */
-const prose = (l: Line, w: number) => l.text.length >= 50 && l.x1 - l.x0 >= 0.7 * w && l.frags.length === 1;
+/** Prose: a long line of words that fills most of its region (rules above and below an abstract make no table). A row of
+ *  numbers is none, however long — "1.566 (−1.7 ± 5.5) × 10⁻⁶ +0.060 ± 0.001 …", its cells an em apart, cut a booktabs table at
+ *  its second rule, and its rows went to the text (arXiv 2612.02035, p. 26). */
+const prose = (l: Line, w: number) => l.text.length >= 50 && l.x1 - l.x0 >= 0.7 * w && l.frags.length === 1 && (l.text.match(/\p{L}{2,}/gu) || []).length >= 5;
 
 /** Tables drawn with rules: a grid (rules across and down, touching), or rules across of one extent stacked with rows
  *  of cells between them (booktabs, Word's simple tables). The region holds the rules and the text inside them. */
@@ -2448,7 +2536,11 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       const cols0 = textColumns(rest);
       const paraLine = (l: Line) => {
         const c = cols0.find((k) => l.x0 >= k.x0 - 3 && l.x1 <= k.x1 + 3);
-        return !!c && Math.abs(l.x1 - c.right) <= 1.5 && l.x0 >= c.left - 1.5 && l.x0 <= c.left + 1.5 * body && sentenceWords(l).length >= 2;
+        // (a list's item further in, by its label's room: "ii) For all 0 ≤ t₁ < t₂ < b, the increment N₁(t₂) − N₁(t₁) =ᵈ …, where" of an
+        // italic theorem, 15.5 pt in, was drawn as a display with the item's next line: arXiv 2612.01941, p. 4)
+        // (or at its extent's: on a page of formulas few lines run on, and the commonest right end may be a short one's — 487 pt
+        // where the margin is at 516, the same theorem, p. 7)
+        return !!c && (Math.abs(l.x1 - c.right) <= 1.5 || Math.abs(l.x1 - c.x1) <= 2) && l.x0 >= c.left - 1.5 && l.x0 <= c.left + (ITEM.test(l.text) ? 3 : 1.5) * body && sentenceWords(l).length >= 2;
       };
       // (a fraction's pieces at the text's size; at script size where the fraction is set in a sentence's line — TeX's text style:
       // it is read between the sentence's halves. "we obtain u_ε(x₀) ≤ 1/(cos a(1+ε)). Hence, …" was cut in three, the numerator
@@ -2459,9 +2551,20 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // were joined by the 1.5 em rule below; the display then filled the page's width and its columns were read across, a line of
       // each in turn (arXiv 2612.03851, p. 3)
       const gutters0 = columnGutters(rest);
-      const across = (p: Box, q: Box) => gutters0.some(([ga, gb]) => Math.min(p.x1, q.x1) <= ga + 1 && Math.max(p.x0, q.x0) >= gb - 1);
+      // (and by the reading order's gutters, which a line set across the page does not hide — on a page with a caption or a
+      // title across both columns columnGutters() finds none: a display of the left column, (C15) and (C8), and one of the
+      // right, "λ± = …", 4.3 em apart on one row, became one picture across the page, and the lines under it were read across
+      // the page, "oppo-" of the right column joined to "tion" of the left: arXiv 2611.41441, p. 8)
+      const gutters1 = orderGutters(rest);
+      const acrossGutter = (p: Box, q: Box) => gutters1.some(([ga, gb, gy0, gy1]) => Math.min(p.x1, q.x1) <= ga + 1 && Math.max(p.x0, q.x0) >= gb - 1 && Math.min(p.y1, q.y1) > gy0 && Math.max(p.y0, q.y0) < gy1);
+      const across = (p: Box, q: Box) => gutters0.some(([ga, gb]) => Math.min(p.x1, q.x1) <= ga + 1 && Math.max(p.x0, q.x0) >= gb - 1) || acrossGutter(p, q);
       const looseLinks: Array<[number, number]> = [];
       const sentenceMemo = new Map<Line, boolean>(), inSentenceMemo = (l: Line) => { let v = sentenceMemo.get(l); if (v === undefined) sentenceMemo.set(l, v = inSentence(l)); return v; };
+      // the vertical gap between two boxes; a group's extent with its lines of a sentence's line holding a radical taken by their
+      // text bands (see below)
+      const gapOf = (a: Box, b: Box) => Math.max(a.y0, b.y0) - Math.min(a.y1, b.y1);
+      const radBand = (l: Line): Box => (l.rad?.length ? bandOf(l) : l);
+      const sentenceBand = (g: Line[]) => unionAll(g.map((l) => (inSentenceMemo(l) ? radBand(l) : l)));
       const find = (i: number): number => (up[i] === i ? i : (up[i] = find(up[i])));
       for (let i = 0; i < cand.length; i++) for (let k2 = i + 1; k2 < cand.length; k2++) {
         // distances in ems of the page's text (a formula's pieces are often set small: limits, exponents)
@@ -2483,7 +2586,23 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         // (a piece set in a sentence's line is never joined across a gap to one that is not: the numerator π of "This solution
         // blows up at t = ±π/(4|α²−β²|)" stands 6 pt under the display above — joined to it, the display's picture took "see this
         // solution blows": the NLS paper, p. 18, once a fraction's pieces at script size count)
-        if (vgap > 0.4 * body && inSentenceMemo(p) !== inSentenceMemo(q)) continue;
+        // (a fraction's piece across any gap: the numerator of "1/(Nĝ⁴)" in a sentence's line rose to 3 pt under the display (E.20)
+        // above it, whose last row's denominators hang low — joined, the display's picture took the fractions and the sentence
+        // "Here, the term proportional to", arXiv 2612.02647, p. 40; another piece across 0.4 em: the rows of a matrix set in a
+        // sentence's line, "where H_D = (m ∂ₓ; −∂ₓ −m)", stand 2.6 pt apart — the maths paper, p. 4)
+        // (a piece of the sentence's line with a radical by its text band, not its box — TeX's radical hangs from its bar, its box
+        // a third of an em above its ink: the top of "O = Z[(1+√5)/2]" in a sentence reached 2 pt into the display above it, and
+        // joined, the display's picture took "and Condition 1.2 is satisfied", arXiv 2612.02246, p. 3. Only there: a matrix set in
+        // a sentence's line has its rows above and below it — "where H_D = (m ∂ₓ; −∂ₓ −m)", the maths paper, p. 4)
+        // (never the two parts of one fraction, which the sentence's line may touch only one of: the denominator of "and n/(n−2f) for
+        // even n" stood beside the sentence, its numerator over it — parted, the numerator was left as text: arXiv 2612.02170, p. 1)
+        // (and a fraction's piece set in a sentence's line joins a piece that is not the sentence's only when one stands over the
+        // other or they share a baseline — a display ending just above the sentence's line, its last glyphs' boxes touching the
+        // top of "O = Z[(1+√5)/2]" diagonally, took the fraction and, through it, the next line's fractions: the maths paper,
+        // p. 7, a display set without room under it)
+        const pIn = inSentenceMemo(p), qIn = inSentenceMemo(q);
+        if (pIn !== qIn && !fracOf.get(p)?.includes(q) && gapOf(pIn ? radBand(p) : p, qIn ? radBand(q) : q) > (fracOf.has(pIn ? p : q) ? 0 : 0.4 * body)) continue;
+        if (pIn !== qIn && fracOf.has(pIn ? p : q) && !fracOf.get(pIn ? p : q)!.includes(pIn ? q : p) && over < 0.3 * Math.min(p.x1 - p.x0, q.x1 - q.x0) && Math.abs(p.base - q.base) > 0.3 * z) continue;
         if ((vgap < 0 && (hgap <= 1.5 * z || (hgap <= 4 * z && spanned()))) || (vgap <= 0.6 * z && hgap <= 1.0 * z)) up[find(i)] = find(k2);
         else if (over >= 0.5 * Math.min(p.x1 - p.x0, q.x1 - q.x0) && vgap <= 1.5 * z && !running(p) && !running(q) && !sentenceBetween(p, q)) looseLinks.push([i, k2]);
       }
@@ -2508,7 +2627,8 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           // (nor a formula set in a sentence's line with a display apart above or below it: the fraction of "we obtain u_ε(x₀) ≤
           // 1/(cos a(1+ε)). Hence, …" joined the display 6 pt above it, whose picture then took "Hence, for sufficiently small" —
           // arXiv 2612.03523, p. 8)
-          const setApart = vgap > 0.4 * body && gl[i].some(inSentence) !== gl[k2].some(inSentence);
+          const iIn = gl[i].some(inSentence), kIn = gl[k2].some(inSentence), fr = [...gl[i], ...gl[k2]].some((l) => fracOf.has(l) && inSentenceMemo(l));
+          const setApart = iIn !== kIn && gapOf(iIn ? sentenceBand(gl[i]) : p, kIn ? sentenceBand(gl[k2]) : q) > (fr ? 0 : 0.4 * body);
           if (vgap <= 0.9 * body && over >= 0.3 * Math.min(p.x1 - p.x0, q.x1 - q.x0) && !setApart && !(vgap > 0 && (gl[i].some(running) || gl[k2].some(running) || sentenceBetween(p, q)))) { gl[i] = [...gl[i], ...gl[k2]]; gl.splice(k2, 1); again = true; break; }
         }
       }
@@ -2588,6 +2708,9 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           const formula = asLine(c.gone);
           Object.assign(l, asLine(c.kept));
           g.push(formula); f = union(f, formula);
+          // (its glyphs stay the page's: a formula in a line under it must not take them in — the "−" of "p² − q²", the denominator
+          // of a fraction gone to a display, was drawn in the picture of "p = q" in the line under it, arXiv 2612.02838)
+          pg.lines.push(formula);
         }
         // the picture takes in the ink that runs out of the boxes (MuPDF's box of a big Σ or a tall bracket is too short),
         // up to an em and a bit each way, never into a line that is not the formula's
@@ -2641,7 +2764,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // one display, one picture — to-do #42)
       const sameRow = (p: Box, q: Box) => {
         const vo = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0), gap = Math.max(p.x0, q.x0) - Math.min(p.x1, q.x1);
-        if (vo < 0.5 * Math.min(p.y1 - p.y0, q.y1 - q.y0) || gap < 0 || gap > 4 * body) return false;
+        if (vo < 0.5 * Math.min(p.y1 - p.y0, q.y1 - q.y0) || gap < 0 || gap > 4 * body || acrossGutter(p, q)) return false;
         const a2 = Math.min(p.x1, q.x1), b2 = Math.max(p.x0, q.x0), top = Math.min(p.y0, q.y0), bot = Math.max(p.y1, q.y1);
         return rest.some((l) => running(l) && l.x0 <= a2 + 1 && l.x1 >= b2 - 1)
           && !rest.some((l) => l.x0 >= a2 - 1 && l.x1 <= b2 + 1 && l.y1 > top && l.y0 < bot && !LABEL.test(l.text));
@@ -2650,7 +2773,10 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         again = false;
         for (let i = 0; i < eqs.length && !again; i++) for (let k2 = i + 1; k2 < eqs.length; k2++) {
           const p = eqs[i].f, q = eqs[k2].f, ov = Math.max(0, Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0)) * Math.max(0, Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0));
-          if (ov > 0.1 * Math.min(area(p), area(q)) || sameRow(p, q)) { eqs[i] = { kind: 'eq', f: union(p, q), label: eqs[i].label || eqs[k2].label, lines: [...eqs[i].lines, ...eqs[k2].lines], num: eqs[i].label ? eqs[i].num : eqs[k2].num, row: eqs[i].row && eqs[k2].row ? eqs[i].row : undefined }; eqs.splice(k2, 1); again = true; break; }
+          // (a formula set in a sentence's line and a display are never on one row: the display above "Then End(A) is the ring
+          // O = Z[(1+√5)/2], and …", set with less room under it than TeX's own, took the fraction and the sentence round it into its
+          // picture — the maths paper, p. 7)
+          if (ov > 0.1 * Math.min(area(p), area(q)) || (!eqs[i].row === !eqs[k2].row && sameRow(p, q))) { eqs[i] = { kind: 'eq', f: union(p, q), label: eqs[i].label || eqs[k2].label, lines: [...eqs[i].lines, ...eqs[k2].lines], num: eqs[i].label ? eqs[i].num : eqs[k2].num, row: eqs[i].row && eqs[k2].row ? eqs[i].row : undefined }; eqs.splice(k2, 1); again = true; break; }
         }
       }
       // a footnote's separator: a short rule at the left of the text with notes under it
@@ -2892,6 +3018,32 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
               }
               comps.push(c);
             }
+            // a bracket or a sign of the sentence set against the formula, its ink touching the formula's — the tail of the µ in
+            // "(µ_g ∼ 29" runs under the "(": one piece of ink, drawn in the picture, and the bracket written as text too (shown
+            // twice — arXiv 2612.01673). No line through the two can part them without cutting the formula's glyph: the sign goes
+            // into the picture's description and out of the text. Its ink is the formula's piece's where a kept piece covers its
+            // box and no piece whitened as text lies in it (a letter of a word is never taken)
+            const ri = l.runs.indexOf(run), before = l.runs[ri - 1], after = l.runs[ri + 1];
+            const merged = (g: Glyph | undefined, end: string | undefined) => {
+              if (!g || end !== g.c || /[\p{L}\p{N}]/u.test(g.c)) return false;
+              const bx0 = (g.box.x0 - R.x0) * sc, by0 = (g.box.y0 - R.y0) * sc, bx1 = (g.box.x1 - R.x0) * sc, by1 = (g.box.y1 - R.y0) * sc, ba = Math.max(1, (bx1 - bx0) * (by1 - by0));
+              const ov = (c: { x0: number; y0: number; x1: number; y1: number }) => Math.max(0, Math.min(bx1, c.x1 + 1) - Math.max(bx0, c.x0)) * Math.max(0, Math.min(by1, c.y1 + 1) - Math.max(by0, c.y0));
+              return comps.some((c) => c.keep && ov(c) >= 0.25 * ba) && !comps.some((c) => !c.keep && ov(c) >= 0.5 * (c.x1 + 1 - c.x0) * (c.y1 + 1 - c.y0));
+            };
+            if (before && !('pic' in before) && before.lc && merged(before.lc, [...before.t.trimEnd()].pop())) {
+              const t = before.t.trimEnd(), g = before.lc;
+              before.t = t.slice(0, t.length - g.c.length) + before.t.slice(t.length);
+              before.lc = undefined;
+              run.alt = g.c + (run.alt || '');
+              run.glyphs?.push({ ...g.box, script: 0, t: g.c });
+            }
+            if (after && !('pic' in after) && after.fc && merged(after.fc, [...after.t.trimStart()][0])) {
+              const lead = after.t.length - after.t.trimStart().length, g = after.fc;
+              after.t = after.t.slice(0, lead) + after.t.slice(lead + g.c.length);
+              after.fc = undefined;
+              run.alt = (run.alt || '') + g.c;
+              run.glyphs?.push({ ...g.box, script: 0, t: g.c });
+            }
             (globalThis as any).__inlDebug?.(run.alt, comps.filter((c) => c.keep).map((c) => [R.x0 + c.x0 / sc, R.y0 + c.y0 / sc, R.x0 + (c.x1 + 1) / sc, R.y0 + (c.y1 + 1) / sc].map((v) => +v.toFixed(1))));
             // the picture is the formula's ink (its characters' boxes can reach far beyond it: an accent's into the line above)
             let qx0 = Infinity, qy0 = Infinity, qx1 = -Infinity, qy1 = -Infinity;
@@ -2913,6 +3065,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             : `class="m" alt="${alt}" style="height:${em(bottom - top)};width:${em(right - left)};vertical-align:${em(l.base - bottom)}"`);
           regs.push(['inline', left, top, right, bottom, l.base, z, run.alt || '']);
         }
+        l.text = l.runs.map((r) => ('pic' in r ? '\uFFFC' : r.t)).join('');
       };
       // a rule inside a line above its baseline — a radical's line over what is under it (3.03√(λL/π)), an inline fraction's bar,
       // an overline — makes what stands over and under it one picture with it: as text the radical's sign alone said nothing of

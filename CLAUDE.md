@@ -4815,6 +4815,23 @@ picture is not read aloud).
   test paper** `scripts/maths-tx.tex` → `tests/fixtures/pdf/maths-tx.pdf` (built by `bash scripts/make-maths-pdf.sh`; its
   extension font then described as txexs is by `scripts/txexs-like.mjs`): integrals and sums in sentences and displays, a radical
   over "2 log N", three numbered displays.
+- **That round's regressions mended** (3 Dec 2026, later; to-do #42g — docs/BUGHUNT.md, "the 21 papers the round made worse"):
+  pieces in and out of a sentence's line are joined only when they touch — a fraction's piece across no gap (its two parts always
+  together), another piece across 0.4 em (a matrix's rows), a piece with a radical by its text band (TeX's radical box stands a third
+  of an em above its ink), and a sentence's fraction piece only with what stands over or under it or on its baseline; a formula of a
+  sentence's line and a display are never one row. A glyph set into a run of spaces of a line and drawn before it is taken in there
+  (Word's chart legends); a relation under a small mark (\stackrel) and a small fraction's denominator under its numerator stay on
+  their line; TeX's \notin slash is a negation (U+0338); a formula's piece split from a sentence's line stays one of the page's lines;
+  a sign of the sentence whose ink runs into a formula's glyph is drawn in the picture and described, not written; a closing bracket
+  whose opening one is the sentence's gives back what stands before it; digits ending a word are no formula's number (a mark set
+  against them is theirs); a list's item set in by its label's room, and a line reaching its column's extent, are paragraph lines; a
+  row of numbers is no prose; displays are not joined across the reading order's gutters; textcore's XY-cut cuts two blocks of
+  balanced columns across the gap between them (`band_cut`: a body, then its bibliography) and joins a row by the smaller box's
+  height. The check: a display region's sentence words are counted unless written as text; an extension font's glyphs and the
+  baseline's punctuation are placed by their ink. **The maths paper's page 7** (one column) holds the cases: a display set without
+  room under it over "O = Z[(1+√5)/2]" (by hand, from +10 pt down to −4 pt of room: the display, then the ring's fraction its own),
+  "(n−1)/(n−2f+1)" and "n/(n−2f)" in a sentence, "O7⁻", \stackrel in a sentence, an item set in by its label, a booktabs table of
+  numbers in small type; the unit suite draws a letter into a legend's run of spaces.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are

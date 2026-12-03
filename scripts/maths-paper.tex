@@ -13,7 +13,9 @@
 % sentence, a long word set against a formula, a table note's mark and a comma of a lowered mark over a formula; and on a fourth
 % page sentence lines under displays (a fraction and a matrix set in a sentence, \neq after the fraction, a display with words of
 % its own) and on a fifth, of one column, a list whose rows run onto a second line, a line over a display that rises towards it,
-% and a paragraph's line that is mostly maths under a display — the cases of the owner's NLS paper, Thirring paper and thesis.
+% and a paragraph's line that is mostly maths under a display — the cases of the owner's NLS paper, Thirring paper and thesis; and
+% on a seventh, of one column, what the downloaded arXiv papers showed (a radical's fraction under a display, an inline fraction
+% beside a sentence, O7⁻, a stacked relation, a list's item mostly maths, a table of numbers between rules).
 % Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-paper.pdf
 \documentclass[10pt,twocolumn]{article}
 \usepackage[a4paper,margin=18mm,columnsep=7mm]{geometry}
@@ -239,4 +241,40 @@ $u_\varepsilon\le C$ for some uniform bound $C>0$, which we can summarize as the
 
 The force on the particle therefore depends on the slip alone, in line with the vanishing correction of the drag for rods below\\
 $Re=1$~\cite{b2}.
+
+\clearpage
+% (arXiv's papers of 3 Dec 2026, round 2) a fraction with a radical in a sentence right under a display: the radical's box reaches
+% up into the display, whose picture took the sentence (2612.02246, p. 3); an inline fraction whose denominator stands beside the
+% sentence and its numerator over it (2612.02170, p. 1); a mark set against the digits that end a word, O7$^-$ (2612.02647, p. 8);
+% a relation with a small mark over it, \stackrel{d}{=}, in a sentence (2612.01941, p. 7); a list's item, its label's room in,
+% whose line is mostly maths (2612.01941, p. 4); rules over and under rows of numbers whose cells stand an em apart (2612.02035,
+% p. 26)
+For instance, let $A$ be the Jacobian of the genus 2 curve
+{\belowdisplayskip=0pt\belowdisplayshortskip=0pt
+\[y^2=x(x-1)(x-\tfrac{4}{3})(x-\tfrac{5}{9})(x-\tfrac{7}{12}).\]}
+Then $\mathrm{End}(A)$ is the ring $\mathcal{O}=\mathbb{Z}[\frac{1+\sqrt{5}}{2}]$, and Condition 1.2 is satisfied with $k=\mathbb{F}_4$ and
+$\dagger$ trivial. With deterministic ties the coefficient of the vote is $\kappa(\mathrm{MV})=\frac{n-1}{n-2f+1}$ for odd $n$ and
+$\frac{n}{n-2f}$ for even $n$, which equals the lower bound at the largest admissible value. The fixed locus supports an
+O7$^-$-plane extending along the remaining directions of the compact space.
+
+For all $0\le t_1<t_2$, the additive increment $N_1(t_2)-N_1(t_1)\stackrel{d}{=}I_{B}\eta(t_2)$, where the indicator is that of
+an event of the process, and the two factors on its right are independent of each other at every time.
+
+{\itshape\noindent The following hold.
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item[ii)] For all $0\le t_1<t_2<b$, the increment $N_1(t_2)-N_1(t_1)\stackrel{d}{=}I_{B_{t_1,t_2}}\eta(t_2)\cdot\gamma_{t_1,t_2}$, where
+$I_{B_{t_1,t_2}}$ is an indicator of the event $B_{t_1,t_2}$, and the factors are independent.
+\end{itemize}}
+
+{\setlength{\tabcolsep}{3pt}\small
+\begin{tabular}{llrrrrr}
+\hline
+ & Belief & greedy & actor & SAC & no & full \\
+\hline
+G3 & $N(0, 0.5)$ & 1.566 & $(-1.7\pm5.5)\times10^{-6}$ & $+0.060\pm0.001$ & 2.029 & 1.371 \\
+ & $N(1.5, 0.25)$ & 2.495 & $(+5.6\pm7.5)\times10^{-6}$ & $+0.110\pm0.001$ & 3.412 & 2.338 \\
+A2 & $N(0, 0.25)$ & 12.392 & $-0.0036\pm0.0012$ & $+0.136\pm0.003$ & 12.944 & 11.219 \\
+ & mixture & 12.406 & $-0.0071\pm0.0013$ & $+0.413\pm0.004$ & 12.785 & 11.282 \\
+\hline
+\end{tabular}}
 \end{document}

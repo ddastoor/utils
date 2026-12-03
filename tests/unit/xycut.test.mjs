@@ -55,6 +55,26 @@ export default async (t, { load, wasm }) => {
     t.eq(cols2.order.slice(4, 6), [4, 5], 'span: two text columns of one width under the lines above them: the left column first');
     t.eq(cols2.col.slice(4), [...Array(10).fill(1), ...Array(10).fill(2)], 'span: and the two columns numbered');
   }
+  // a block read in rows: a box joins a row by the smaller of its height and the row's first box's — a figure 49 pt high beside
+  // a paragraph, first in the block, took the next two lines into its row, and they were read left to right: the second line,
+  // set 10 pt further left, first (arXiv 2611.41829, p. 2)
+  const besideFig = [[381.3, 518, 434.7, 566.7], [55.8, 520.5, 441.7, 525.1], [45.3, 532.5, 441.7, 537], [45.5, 544.4, 440.2, 549]];
+  t.eq(tc.xycut(besideFig, 4.5, 2, 79, undefined, 8, true).order, [0, 1, 2, 3], 'a block in rows: lines beside a tall figure keep their order');
+  // two blocks of columns one above the other (span): REVTeX balances the body's columns before the bibliography, set in two
+  // columns of its own — the body's two columns first, then the references' (cut down the gutter first, the left column's body
+  // was followed by the left column's references: arXiv 2612.01509, p. 5). Columns that end together over a gap of three line
+  // heights and start together under it; a gap in one column only, or columns that do not end together, keep the columns' flow
+  const L = (x0, x1, y, n) => lines(x0, x1, y, n, 11.5);
+  const bands = [...L(54, 299, 55, 22), ...L(317, 562, 55, 22), ...L(58, 299, 350, 30), ...L(335, 562, 350, 30)];
+  const rb = tc.xycut(bands, 4.5, 2, 79, undefined, 8, true);
+  t.eq(rb.order, Array.from({ length: 104 }, (_, i) => i), 'two blocks of columns: the body\'s left and right column, then the references\' left and right');
+  t.eq([...new Set(rb.part)], [1, 2, 3, 4], 'two blocks of columns: four parts');
+  const oneGap = [...L(54, 299, 55, 22), ...L(54, 299, 350, 30), ...L(317, 562, 55, 52)];
+  t.eq(tc.xycut(oneGap, 4.5, 2, 79, undefined, 8, true).order, Array.from({ length: 104 }, (_, i) => i), 'a gap in one column only: column by column');
+  const ragged = [...L(54, 299, 55, 22), ...L(317, 562, 55, 20), ...L(58, 299, 350, 30), ...L(335, 562, 350, 30)];
+  const rr = tc.xycut(ragged, 4.5, 2, 79, undefined, 8, true);
+  t.ok(rr.order.indexOf(22 + 20) > rr.order.indexOf(21) && rr.order.indexOf(42) < rr.order.indexOf(22), `columns that do not end together over the gap: column by column (${rr.order.slice(20, 26)})`);
+  t.eq(tc.xycut(bands, 4.5, 2, 79).order.slice(0, 23), [...Array.from({ length: 22 }, (_, i) => i), 44], 'without span: down the gutter first, as before');
   // minh: a part counts as a column only with three boxes and that height (the EPUB tab passes a quarter of the page)
   const stamp = [[18, 600, 23, 760]];                                       // a vertical stamp in the left margin
   const cols3 = [...lines(45, 214, 60, 20, 12), ...lines(222, 396, 60, 20, 12), ...lines(404, 575, 60, 20, 12)];

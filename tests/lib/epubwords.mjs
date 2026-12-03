@@ -5,6 +5,7 @@
 // formula in a line, a running header — `report[].regions`), else it is lost. And no sentence may be drawn into a picture: words
 // of the page's text font inside a display equation's or a formula's picture are counted (a display may hold "for", "and").
 import { unzipSync, strFromU8 } from 'fflate';
+import * as mupdf from 'mupdf';
 
 // a word's skeleton: compatibility forms (ﬁ, µ), no marks (an accent TeX set apart, a combining mark), lower case
 const ACCENTS = /[\u0300-\u036F\u20D0-\u20FF\u00A8\u00B4`\u02C6\u02DC\u00AF\u02D8\u02D9\u02DA\u02C7\u02DD\u00B8\u02DB]/g, ACCENT = new RegExp(`^${ACCENTS.source}$`);
@@ -92,7 +93,24 @@ export function bodyFamily(doc) {
 const mathTest = (body = '') => (name) => MATH_FONT.test(name) && famOf(name) !== body;
 // a unit of a quantity a formula holds (100 GeV, 5 µrad, 3 kHz — TeX's \mathrm, the text font's letters): no sentence's word
 const UNIT = /^[\d.,]*(?:[kmgtpnμuf]?(?:ev|hz|rad|pa)|mol|ppm|ppb)$/u;
+// (and, right after a number, the units of astronomy and of time — "16.5 mag", "P > 10 day", "3 kpc", "2 Gyr", "5 mas": TeX's
+// \mathrm after a number, the text font's letters inside the formula)
+const UNIT_AFTER_NUM = /^(?:[kmgµμ]?pc|[kmg]?yrs?|days?|mag|[mµμ]?as|arc(?:sec|min)|deg|erg|[mµμ]?jy|dex|au)$/u;
 const quadBox = (q) => [Math.min(q[0], q[2], q[4], q[6]), Math.min(q[1], q[3], q[5], q[7]), Math.max(q[0], q[2], q[4], q[6]), Math.max(q[1], q[3], q[5], q[7])];
+
+/** The page's thin horizontal rules (filled or stroked paths at most 1.5 pt tall and 3 pt wide and more), as [x0, y0, x1, y1] —
+ *  the check's own reading of the page's drawing (no clip followed). */
+function ruleBars(page) {
+  const out = [];
+  const keep = (b) => { if (b && b[3] - b[1] <= 1.5 && b[2] - b[0] >= 3) out.push(b); };
+  // (no fillShade: mupdf.js wraps a shading without a reference of its own and frees it when the wrapper is collected)
+  const dev = new mupdf.Device({
+    fillPath(path, _eo, ctm) { try { keep(path.getBounds(null, ctm)); } catch { /* a path MuPDF cannot measure */ } },
+    strokePath(path, stroke, ctm) { try { keep(path.getBounds(stroke, ctm)); } catch { /* as above */ } },
+  });
+  try { page.run(dev, mupdf.Matrix.identity); dev.close(); } catch { /* what was read stays */ } finally { dev.destroy?.(); }
+  return out;
+}
 
 /** The words of a PDF page in MuPDF's order, each with its box, baseline and fonts; a word broken by a hyphen at a line's end
  *  carries its whole form (`joined`) with the first word of the next line. A word ends at a space, a sign, or where the size or
@@ -104,6 +122,10 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
   // displays in the NLS paper and a thesis — are its operand: TeX's \text set in the formula, up to three words, until another
   // sign; not a sentence's)
   let op = null, opWords = 0;
+  // (the radicals' signs of the page, for their radicands)
+  const rads = [];
+  page.toStructuredText('preserve-whitespace').walk({ onChar: (c, _o, _f, _s, quad) => { if (/^[√∛∜]$/u.test(c)) rads.push(quadBox(quad)); } });
+  const bars = ruleBars(page);
   // (words in brackets set against the formula on both sides are the formula's — TeX's \text inside a formula: ε⁴(quartic terms)(u₀))
   const flush = () => { if (cur && cur.t) { line.words.push(cur); if (grp) grp.words.push(cur); } cur = null; };
   page.toStructuredText('preserve-whitespace').walk({
@@ -148,7 +170,12 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
         // maths letters in the text's own italic — "∆⁻ = ddd" of the owner's thesis)
         const rhs = !!last && /^[=<>≤≥≠≈≃∼≡∝→⟶]$/u.test(last.c) && !!font?.isItalic?.() && b[0] - last.x1 <= 0.45 * size && Math.abs(origin[1] - last.y) < 0.3 * size;
         if (!cur) {
-          cur = { t: '', box: b, fonts: new Set(), size, base: origin[1], first: ch, tl: 0, glued: rhs || (!!last && last.math && !label && b[0] - last.x1 < 0.05 * size && Math.abs(origin[1] - last.y) < 0.6 * size) };
+          // (a word set against a maths symbol of the text's font is a formula's name too: ∆PCRB, set √(1 − ∆PCRB) — the ∆ of
+          // Times, the word the text font's: arXiv 2612.01107)
+          // (and a word right after a radical's sign is its radicand, under the bar — "RMSE-to-√PCRB": the sign's box ends where
+          // its bar begins, a little before the word; MuPDF may give the sign a line of its own)
+          const radicand = rads.some((r) => b[0] >= r[2] - 0.1 * size && b[0] - r[2] < 0.3 * size && b[1] < r[3] && b[3] > r[1]);
+          cur = { t: '', box: b, fonts: new Set(), size, base: origin[1], first: ch, tl: 0, num: !!last && /\d/u.test(last.c) && b[0] - last.x1 < 0.6 * size && Math.abs(origin[1] - last.y) < 0.3 * size, glued: rhs || radicand || (!!last && (last.math || /^\p{Sm}$/u.test(last.c)) && !label && b[0] - last.x1 < 0.05 * size && Math.abs(origin[1] - last.y) < 0.6 * size) };
           if ((op === 'op' || (op === 'phrase' && opWords < 3)) && /\p{L}/u.test(ch) && !isMath(name)) { cur.glued = true; opWords = op === 'op' ? 1 : opWords + 1; op = 'phrase'; }
           else op = null;
         }
@@ -170,7 +197,11 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
     },
     endLine: () => flush(),
   });
-  const out = [], made = lines.map((l, li) => l.words.map((w) => ({ t: skel(w.t), first: w.first, box: w.box, base: w.base, fonts: [...w.fonts], size: w.size, maths: [...w.fonts].every((f) => isMath(f)), tl: w.tl, glued: !!w.glued, line: li, cuts: w.cuts })));
+  // (a word under a short rule — an overline, \overline{CCF}, or a fraction's bar over its denominator — is a formula's: arXiv
+  // 2612.02782's display (3))
+  const under = (b, size) => bars.some((r) => r[3] <= b[1] + 0.25 * size && r[1] >= b[1] - 0.6 * size && r[2] - r[0] <= 12 * size
+    && Math.min(r[2], b[2]) - Math.max(r[0], b[0]) >= 0.8 * (b[2] - b[0]));
+  const out = [], made = lines.map((l, li) => l.words.map((w) => ({ t: skel(w.t), first: w.first, box: w.box, base: w.base, fonts: [...w.fonts], size: w.size, maths: [...w.fonts].every((f) => isMath(f)), tl: w.tl, glued: !!w.glued || under(w.box, w.size), num: !!w.num, line: li, cuts: w.cuts })));
   for (let i = 0; i < lines.length; i++) {
     const ws = made[i];
     for (const [k, word] of ws.entries()) {
@@ -213,7 +244,9 @@ const inkBand = (b, o, size) => (o && size ? [b[0], Math.max(b[1], Math.min(b[3]
 // TeX's extension fonts — Computer Modern's and Latin Modern's, newtx's txexs, pxfonts' pxex, esint, MathTime's — hang a glyph
 // from its origin, its ink below it and MuPDF's box (the font's) over three lines: the converter's EXT_FONT
 const EXT = /^(?:CMEX\d*|LMMathExtension|esint|t[xp]ex|ntxex|MTEX)|Extension/i;
-const looseBox = (c, font) => /^[√∛∜]$/u.test(c) || EXT.test(font || '');
+// (and a full stop, a comma, an ellipsis: their ink at the baseline, half an em under the box's middle — the picture of txfonts'
+// ". . .," of "orders 12, 14, . . ., 78" holds only their ink, arXiv 2612.02349, p. 11)
+const looseBox = (c, font) => /^[√∛∜.,…]$/u.test(c) || EXT.test(font || '');
 /** Where TeX's slash of \neq is: a glyph of no width set where the pen stands before the relation's room, its ink over the
  *  relation (a picture that ends at the letter before it does not hold it: "a⃗" of "a⃗ ≠ 0" did not draw it). */
 const slashInk = (c, b, size) => (c === '\u0338' && b[2] - b[0] < 0.05 * size ? [b[0] + 0.1 * size, b[1], b[0] + 0.6 * size, b[3]] : b);
@@ -271,7 +304,7 @@ export function integrity(doc, epub, report) {
     // (its letters the text's: "2κβx" — a digit of the text font, its letters a maths font's — is no word of a sentence)
     // (a word of the text's size: a formula's subscript in the text font — newtx's \mathrm{elem}, σ_stat — is the formula's; nor
     // a unit of a quantity)
-    const textWord = (w) => (w.fonts.includes(textFont) || textSized(w)) && w.size >= 0.78 * docSize && w.t.length >= 3 && /\p{L}{3}/u.test(w.t) && w.tl >= 3 && !w.glued && !OPERATOR.test(w.t) && !UNIT.test(w.t);
+    const textWord = (w) => (w.fonts.includes(textFont) || textSized(w)) && w.size >= 0.78 * docSize && w.t.length >= 3 && /\p{L}{3}/u.test(w.t) && w.tl >= 3 && !w.glued && !OPERATOR.test(w.t) && !UNIT.test(w.t) && !(w.num && UNIT_AFTER_NUM.test(w.t));
     const perLine = new Map();
     for (const w of insideR) { const r = regionOf(w); if (r[0] === 'eq' && textWord(w)) perLine.set(w.line, (perLine.get(w.line) || 0) + 1); }
     // (a row of a display that is mostly maths, with a word or two TeX set in it — "+ Diffusion terms." of a thesis's (B.65) —
@@ -290,9 +323,15 @@ export function integrity(doc, epub, report) {
       });
     }
     const sentenceRow = (line) => perLine.get(line) >= 2 && perLine.get(line) >= 0.25 * (mathsOnLine.get(line) || 0);
+    // (a display's: judged once the page's text is read — a line the conversion writes as text is whitened in a display's picture,
+    // and a word found in the text after every word outside the pictures took its own was written so: the line over a display
+    // whose tall brackets reach up into it, "deleting zero increments" over "(2m m)4^{−m} ≤ C/√(m+1)", arXiv 2612.01876, p. 27)
+    const eqWords = [];
     for (const w of insideR) {
       const r = regionOf(w);
-      if ((r[0] === 'inline' || (r[0] === 'eq' && sentenceRow(w.line))) && textWord(w)) res.sentenceInPicture.push({ word: w.t, kind: r[0], box: w.box.map((v) => +v.toFixed(1)) });
+      if (!textWord(w)) continue;
+      if (r[0] === 'inline') res.sentenceInPicture.push({ word: w.t, kind: r[0], box: w.box.map((v) => +v.toFixed(1)) });
+      else if (r[0] === 'eq' && sentenceRow(w.line)) eqWords.push(w);
     }
     // a formula in a line is drawn from its own line: a word of another line inside its picture — of any length, in any font —
     // was taken from that line ("to" of the line above over a fraction ½); the report gives the formula's baseline and size
@@ -357,7 +396,9 @@ export function integrity(doc, epub, report) {
         const alt = r[7].normalize('NFD'), ch = c.normalize('NFD');
         // (a mathematical italic or bold letter is described as its letter: 𝐾 as K — the text writes it so, in its style; and as
         // the letter under an accent: the 𝑆 of \widehat{S} in "Ŝ", which the description writes composed)
-        const ok = [...ch].every((k) => alt.includes(k)) || alt.includes(c) || [...c.normalize('NFKD')].every((k) => r[7].normalize('NFKD').includes(k)) || (SPACING[c] && alt.includes(SPACING[c])) || [...(PIECES[c] || '')].some((k) => alt.includes(k));
+        const ok = [...ch].every((k) => alt.includes(k)) || alt.includes(c) || [...c.normalize('NFKD')].every((k) => r[7].normalize('NFKD').includes(k)) || (SPACING[c] && alt.includes(SPACING[c])) || [...(PIECES[c] || '')].some((k) => alt.includes(k))
+          // (the maths italic's "/" that TeX's \notin draws over the relation: the negation of "∉")
+          || (c === '/' && alt.includes('\u0338'));
         if (!ok) res.notDescribed.push({ glyph: c, alt: r[7], box: b.map((v) => +v.toFixed(1)) });
       },
     });
@@ -385,12 +426,13 @@ export function integrity(doc, epub, report) {
     }
     const marker = new Set(epubPageWords(`<p>${(/<p class="pgno">([^<]*)<\/p>/.exec(xhtml) || ['', ''])[1]}</p>`).text);
     for (const w of insideR) {
-      if (w.done || (w.joined && take(bag, w.joined)) || take(bag, w.t)) { res.text++; if (w.joined && w.partner) w.partner.done = true; continue; }
-      if (w.joined2 && take(bag, w.joined2)) { res.text++; w.partner2.done = true; continue; }
+      if (w.done || (w.joined && take(bag, w.joined)) || take(bag, w.t)) { res.text++; w.asText = true; if (w.joined && w.partner) w.partner.done = true; continue; }
+      if (w.joined2 && take(bag, w.joined2)) { res.text++; w.asText = true; w.partner2.done = true; continue; }
       const k = regionOf(w)[0];
       if ((k === 'header' || k === 'margin') && !docWords.has(w.t) && !(w.joined && docWords.has(w.joined)) && !marker.has(w.t)) { res.lost.push({ word: w.t, box: w.box.map((v) => +v.toFixed(1)), fonts: w.fonts, kind: k }); continue; }
       res.pictured[k] = (res.pictured[k] || 0) + 1;
     }
+    for (const w of eqWords) if (!w.asText) res.sentenceInPicture.push({ word: w.t, kind: 'eq', box: w.box.map((v) => +v.toFixed(1)) });
     {
       // the order (the owner, 3 Dec 2026: "Download and test multi column PDF from arxiv too"): the page's words in MuPDF's order —
       // the order the page draws them; TeX draws a page column by column, a column's floats and notes where they stand — against

@@ -23,7 +23,10 @@
  * gutter into two real columns or more — a line of keywords under an abstract, set right above the start of the right-hand
  * column, ran across the gutter and touched that column: no gutter, no gap, and the two columns were read across, a line of
  * each in turn (arXiv 2612.04070, p. 1). At most a quarter of the region's boxes; a gap of at least −0.5; columns of about one
- * width (the narrowest at least 0.6 of the widest — a table's are not: has_columns). */
+ * width (the narrowest at least 0.6 of the widest — a table's are not: has_columns).
+ * Two blocks of columns one above the other (span ≠ 0): columns that end together over a gap across the whole region of three
+ * line heights and more, and start together under it, are cut across that gap before the gutter — a body's balanced columns,
+ * then the bibliography's (band_cut; arXiv 2612.01509, p. 5). A block is read in rows, each left to right (put_rows). */
 #include <stdint.h>
 #include <stdlib.h>
 #define API __attribute__((visibility("default")))
@@ -76,17 +79,69 @@ static int has_columns(const int *idx, int n, float gx) {
     free(s);
     return real >= 2 && wmin >= 0.6f * wmax;
 }
+/* the real columns of boxes split at vertical gaps of at least gx: their lowest bottom − highest bottom (ends) or their lowest top −
+   highest top (starts); -1 without two real columns */
+static float column_spread(const int *idx, int n, float gx, int ends) {
+    int *s = malloc(sizeof(int) * n), start = 0, real = 0;
+    for (int i = 0; i < n; i++) s[i] = idx[i];
+    qsort(s, n, sizeof(int), by_x);
+    float maxx = B[s[0]].x1, lo = 1e30f, hi = -1e30f;
+    for (int i = 1; i <= n; i++) {
+        if (i == n || B[s[i]].x0 - maxx >= gx) {
+            if (real_column(s + start, i - start)) {
+                float e = ends ? -1e30f : 1e30f;
+                for (int k = start; k < i; k++) { float v = ends ? B[s[k]].y1 : B[s[k]].y0; if (ends ? v > e : v < e) e = v; }
+                real++; if (e < lo) lo = e; if (e > hi) hi = e;
+            }
+            start = i;
+        }
+        if (i < n && B[s[i]].x1 > maxx) maxx = B[s[i]].x1;
+    }
+    free(s);
+    return real >= 2 ? hi - lo : -1;
+}
+/* two blocks of columns one above the other (span ≠ 0): columns that end together over a gap across the whole region of at least
+   three line heights, and columns that start together under it — REVTeX balances the body's columns before the bibliography, set
+   in two columns of its own: the body is read first, both its columns, then the references. Cut down the gutter first, the left
+   column's body was followed by the left column's references, then the right column's body (arXiv 2612.01509, p. 5). In a
+   column's flow two gaps that wide at one height, with every column ending above them and starting below them within a line,
+   do not happen by chance. Returns the index in the y-sorted copy `s` where the lower block starts, or -1. */
+static int band_cut(int *s, int n, float gx, float gy) {
+    if (n < 12) return -1;
+    qsort(s, n, sizeof(int), by_y);
+    float *hs = malloc(sizeof(float) * n);
+    for (int i = 0; i < n; i++) hs[i] = B[s[i]].y1 - B[s[i]].y0;
+    for (int i = 1; i < n; i++) { float v = hs[i]; int k = i - 1; while (k >= 0 && hs[k] > v) { hs[k + 1] = hs[k]; k--; } hs[k + 1] = v; }
+    float mh = hs[n / 2], maxy = B[s[0]].y1;
+    free(hs);
+    int at = -1;
+    for (int i = 1; i < n; i++) {
+        float g = B[s[i]].y0 - maxy;
+        if (g >= gy && g >= 3 * mh && i >= 6 && n - i >= 6 && has_columns(s, i, gx) && has_columns(s + i, n - i, gx)) {
+            float e = column_spread(s, i, gx, 1), b = column_spread(s + i, n - i, gx, 0);
+            if (e >= 0 && e <= 1.5f * mh && b >= 0 && b <= 1.5f * mh) { at = i; break; }
+        }
+        if (B[s[i]].y1 > maxy) maxy = B[s[i]].y1;
+    }
+    return at;
+}
 static void put(int i, int col, int part) { g_order[g_k] = i; g_col[g_k] = col; if (g_part) g_part[g_k] = part; g_k++; }
 /* a block top to bottom (idx sorted by by_y): in rows, each read left to right — a row is the boxes whose tops lie within 0.3 of
-   the height of its first box below that box's top (at least 0.5 pt): the two halves of a sentence's line and the formula set
+   the smaller of their height and its first box's below that box's top (at least 0.5 pt): the two halves of a sentence's line and the formula set
    between them stand on one baseline with tops 0.5 pt apart ("we obtain" and ". Hence, …" round a fraction — the formula came
    first, the sentence's start after it: arXiv 2612.03523, p. 8) */
 static void put_rows(int *idx, int n, int col, int part) {
     for (int i = 0; i < n;) {
-        float y0 = B[idx[i]].y0, tol = 0.3f * (B[idx[i]].y1 - y0);
-        if (tol < 0.5f) tol = 0.5f;
+        /* a box joins the row when its top is within 0.3 of the smaller of its height and the row's first box's: a tall box
+           first (a figure 49 pt high beside a paragraph) made a tolerance of 15 pt, and two lines of text 12 pt apart became one
+           row, read left to right — the second line, set further left, first (arXiv 2611.41829, p. 2) */
+        float y0 = B[idx[i]].y0, h0 = B[idx[i]].y1 - y0;
         int j = i + 1;
-        while (j < n && B[idx[j]].y0 - y0 <= tol) j++;
+        for (; j < n; j++) {
+            float h = B[idx[j]].y1 - B[idx[j]].y0, tol = 0.3f * (h < h0 ? h : h0);
+            if (tol < 0.5f) tol = 0.5f;
+            if (B[idx[j]].y0 - y0 > tol) break;
+        }
         if (j - i > 1) qsort(idx + i, j - i, sizeof(int), by_x);
         for (int k = i; k < j; k++) put(idx[k], col, part);
         i = j;
@@ -99,6 +154,19 @@ static void cut(int *idx, int n, float gx, float gy, int col, int part, int dept
     qsort(idx, n, sizeof(int), by_x);
     float maxx = B[idx[0]].x1; int nv = 0;
     for (int i = 1; i < n; i++) { if (B[idx[i]].x0 - maxx >= gx) nv++; if (B[idx[i]].x1 > maxx) maxx = B[idx[i]].x1; }
+    if (nv && g_span && !col && !part) {
+        /* two blocks of columns one above the other (see band_cut) */
+        int *s = malloc(sizeof(int) * n);
+        for (int i = 0; i < n; i++) s[i] = idx[i];
+        int at = band_cut(s, n, gx, gy);
+        if (at > 0) {
+            cut(s, at, gx, gy, col, part, depth + 1);
+            cut(s + at, n - at, gx, gy, col, part, depth + 1);
+            free(s);
+            return;
+        }
+        free(s);
+    }
     if (nv) {
         /* the parts, left to right: [start, end) of idx */
         int *at = malloc(sizeof(int) * (nv + 2)), np = 0; at[np++] = 0; maxx = B[idx[0]].x1;

@@ -15,7 +15,33 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — what the downloaded corpus showed next (#42g, in progress); then 21 papers to mend
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — the 21 papers the round made worse, mended (#42g, in progress: measured as pushed)
+**Pushed with this block (PDF → EPUB; docs/BUGHUNT.md "the 21 papers the round made worse, mended"; CLAUDE.md §3 PDF → EPUB, "That
+round's regressions mended"):** pieces in and out of a sentence's line joined only when they touch (a fraction's piece across no gap,
+its two parts always together; another piece across 0.4 em; a piece with a radical by its text band; a sentence's fraction piece
+only with what stands over or under it or on its baseline); a sentence's formula and a display never one row; a glyph set into a
+line's run of spaces taken in there (`spans` hole pass); \stackrel and a small denominator stay on their line (`underMark`,
+`underSmall`); \notin's slash a negation; a formula's piece split from a sentence's line stays one of the page's lines; a sign whose
+ink runs into a formula's glyph drawn and described, not written; a closing bracket of the sentence's gives back what stands before
+it; digits ending a word no formula's number; list items set in by their label and lines reaching their column's extent are
+paragraph lines; a row of numbers no prose; displays not joined across the reading order's gutters; textcore's XY-cut: `band_cut`
+(a body's balanced columns, then its bibliography's) and a row's tolerance by the smaller box. The check: a display region's
+sentence words counted unless written as text; an extension font's glyphs and baseline punctuation placed by their ink. **Test page:**
+`scripts/maths-paper.tex` p. 7 (and the unit suite's legend with a letter drawn into its run of spaces). Suites: pdf2epub 415
+(ARVIX), xycut, audiobook, clipper, emoji, epub-corpus, finder, kindlepdf, paddle, pdftables, rare, readpage, search, text,
+worldclock, pdfcompare — green; build and typecheck green.
+**Being measured as this was pushed — read it first:** the old code (ce9f5f7) with today's check in `$S/wt-686` → `$S/reg/old-web.json`,
+`old-own-pic.json`, `old-own-text.json`; the pushed code in `$S/wt-new` → `$S/reg/fin-web.json` (started once old-web ends),
+`fin-own-pic.json`, `fin-own-text.json` (`node scripts/epub-corpus.mjs <folder> --jobs N --save …`; compare the two JSONs key by key,
+worse = more lost / in pictures / misplaced / not described / unsafe / maths as text / out of order, fewer citations or notes linked).
+A paper worse: read it page by page (`$S/zzpp.sh`), fix with a test, push. If the scratchpad is gone: rebuild the corpus (`$S/web`:
+recent arXiv papers of many kinds; the owner's seven PDFs — ask him) and run the two commits.
+**Next, in order:** (1) the measurement above; (2) the OCR's report-tiled-still (the plan below, unchanged); (3) the corpus's worst
+faults: sentence words in pictures (2612.02276, 2612.03851), lost words (2612.02647 p. 40, 2612.03529 pp. 24 – 28, the "ef fi cient"
+ligature of 2612.03368), papers under 70 % of their cite links; (4) #42j's rest (the PDF's web links, drawings smaller than 36 pt),
+superscript citations (Nature's); (5) #42f.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 — what the downloaded corpus showed next (#42g, in progress); then 21 papers to mend
 **Pushed with this block (PDF → EPUB; docs/BUGHUNT.md "newtx's extension font, and what the regression of the round found"):**
 newtx's extension font (txexs, every glyph boxed 4.4 em tall) measured by its ink (`measureExtGlyphs`), big operators set on their
 line by their ink (`BIG_OP`), what stands under a radical's bar its formula's, txfonts' `rtxmi` a maths font; text columns of about

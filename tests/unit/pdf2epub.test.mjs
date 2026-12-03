@@ -165,9 +165,14 @@ export default async (t, { load, wasm }) => {
   // a formula in a line taller than a line and a half (a 40 pt glyph in 11 pt text): a line of its own inside the paragraph,
   // the sentence going on after it (the owner was told so, 29 Nov 2026)
   const tallF = await convert(mk([{ fonts: fffd, content: [para(72, 720, filler(2)), 'BT /F1 11 Tf 72 662 Td (The value of ) Tj /F3 40 Tf (AB) Tj /F1 11 Tf ( is large and the sentence goes on) Tj ET', para(72, 640, ['after it with more words on the next line.'])].join('\n') }]));
-  t.ok(/The value of <img src="images\/i0001\.jpg" class="m own" alt="formula" style="width:[\d.]+em;max-width:100%;height:auto"\/> is large and the sentence goes on after it/.test(tallF.pages[0]), 'a formula in a line taller than a line and a half: on a line of its own inside the paragraph, the sentence goes on after it');
+  t.ok(/The value of <img src="images\/i0001\.jpg" class="m own" alt="formula" style="width:[\d.]+em;max-width:100%;height:auto"\/> is large and the sentence goes on after it/.test(tallF.pages[0]), `a formula in a line taller than a line and a half: on a line of its own inside the paragraph, the sentence goes on after it (${(tallF.pages[0].match(/The value of[\s\S]{0,300}/) || [''])[0]})`);
   t.ok(/img\.own \{ display: block;/.test(tallF.text('OEBPS/style.css')), '… a line of its own by the style sheet');
   check(tallF, 'a tall formula in a line');
+  // a glyph set into a run of spaces of a line and drawn before it — Word's chart legends put a letter of Cambria Math there,
+  // "0 < v < 0.8 PSS25 Detectability": the line went back left after it and the letter was read after the legend (arXiv
+  // 2612.01848, p. 10)
+  const holeP = await convert(mk([{ content: [para(72, 720, filler(3)), 'BT /F1 11 Tf 119 680 Td (v) Tj ET', 'BT /F1 11 Tf 100 680 Td (0 <    < 0.8 PSS25 Detectability) Tj ET', para(72, 640, filler(3))].join('\n') }]));
+  t.ok(holeP.pages[0].includes('0 &lt; v &lt; 0.8 PSS25 Detectability') && !/Detectability v/.test(holeP.pages[0]), `a glyph in a run of spaces of a line, drawn before it: read in its place (${(holeP.pages[0].match(/w2x8.{0,80}/) || [''])[0]})`);
   // a display equation and its number: one picture, the number as text beside it
   const disp = await convert(mk([{ fonts: fffd, content: [para(72, 720, filler(3)), para(220, 660, ['ABBA = BAAB'], 'F3', 12), para(520, 660, ['(3)']), para(72, 620, filler(3).map((l) => l.replace(/w/g, 'v')))].join('\n') }]));
   t.ok(/w0x0[\s\S]*<div class="fig"><img src="[^"]+" alt="equation" style="width:[\d.]+em;max-width:100%;height:auto"\/><\/div>\s*<p class="eqno">\(3\)<\/p>[\s\S]*v0x0/.test(disp.pages[0]) && disp.report[0].equations === 1, 'a numbered equation: one picture sized in em, then its number, between the paragraphs');
@@ -500,6 +505,23 @@ export default async (t, { load, wasm }) => {
       const p6 = pe.pages[5].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
       t.ok(new RegExp(`<p>Recall the definition of the value function</p>${fig}<p>we obtain</p>${fig}<p>\\. Hence, for sufficiently small `).test(p6), `${w}, p. 6: the display, then "we obtain", the fraction's own display, ". Hence, for sufficiently small …" (${(p6.match(/Recall.{0,300}/s) || [''])[0]})`);
       t.ok(p6.includes(`for rods below<br/>${formulas === 'text' ? '<i>Re</i> = 1' : '<img class="m own" alt="Re = 1"/>'} [<a epub:type="noteref" href="p0001.xhtml#ref-2" id="cite-2-3">2</a>].</p>`), `${w}, p. 6: "Re = 1 [2]." the paragraph's last line, its citation linked (${(p6.match(/rods below.{0,200}/s) || [''])[0]})`);
+      // page 7, of one column, what the downloaded arXiv papers showed (each seen to fail before its fix): a fraction with a radical
+      // set in the sentence's line under a display that leaves no room under it — "Then End(A) is the ring O = Z[(1+√5)/2], and …";
+      // its radical's box reached up into the display, and the display's picture took the fraction and the sentence (arXiv
+      // 2612.02246, p. 3), or, set tighter, the next line's fractions through it (the display's box touched the fraction's
+      // diagonally, then the two were taken for one row); the two parts of "n/(n−2f)" one picture, the sentence's line touching only
+      // the denominator (arXiv 2612.02170, p. 1); "O7⁻" one formula (its raised minus stood at the next word's room); a line of a
+      // paragraph with "=ᵈ" set over its relation (\stackrel) and the line under it one paragraph (arXiv 2612.01941, p. 4); a list's
+      // item set in by its label's room a paragraph's (p. 4 of the same paper); and a table of numbers set in small type with ± and
+      // ×10⁻⁶, a table's picture, not paragraphs (arXiv 2612.02035, p. 26)
+      const p7 = pe.pages[6].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
+      t.ok(new RegExp(`the genus 2 curve</p>${fig}<p>Then (?:<img class="m own" alt="End\\(A\\)"/>|End\\(<i>A</i>\\)) is the ring</p>${fig}<p>\\], and Condition 1\\.2 is satisfied`).test(p7), `${w}, p. 7: the curve's display, then "Then End(A) is the ring", the ring's fraction its own display, "], and Condition 1.2 …" (${(p7.match(/the genus 2.{0,400}/s) || [''])[0]})`);
+      t.ok(new RegExp(`the coefficient of the vote is</p>${fig}<p>for odd (?:<img class="m own" alt="n"/>|<i>n</i>) and</p>${fig}<p>for even `).test(p7), `${w}, p. 7: "κ(MV) = (n−1)/(n−2f+1)" and "n/(n−2f)" each one display between the sentence's pieces (${(p7.match(/vote is.{0,300}/s) || [''])[0]})`);
+      t.ok(p7.includes(formulas === 'text' ? 'an O7<sup><i>−</i></sup>-plane' : 'an <img class="m own" alt="O7^−"/>-plane'), `${w}, p. 7: "O7⁻" one formula (${(p7.match(/supports an.{0,80}/) || [''])[0]})`);
+      const incr = (p7.match(/<p>For all [\s\S]*?<\/p>/) || [''])[0];
+      t.ok(incr.includes('the additive increment') && incr.includes('where the indicator is that of an event') && !incr.includes('<div'), `${w}, p. 7: the line with "=ᵈ" and the line under it one paragraph (${incr.slice(0, 300)})`);
+      t.ok(/<p><i>ii\) For all<\/i>[\s\S]*?and the factors are independent\.<\/i><\/p>/.test(p7), `${w}, p. 7: the item "ii)" a paragraph, its next line with it (${(p7.match(/ii\).{0,200}/) || [''])[0]})`);
+      t.ok(/<div class="fig tbl"><img alt="table"\/><\/div>/.test(p7) && !/0\.060|±/.test(words(p7)), `${w}, p. 7: the table of numbers one picture, none of its cells a paragraph`);
     }
     // footnotes linked both ways (to-do #42h — the owner, 3 Dec 2026: "I want, citations, footnotes, everything!!!"): the notes
     // paper (scripts/notes-paper.tex) — the authors' ∗ and †, a mark after a word, after a lone letter, after "(GPI)" (the
@@ -594,6 +616,28 @@ export default async (t, { load, wasm }) => {
       z[f] = new TextEncoder().encode(strFromU8(z[f]).replace(') ≠ 0.', ') = 0.'));
       const after = integrity(doc, zipSync(z), r.report);
       t.ok(after.pages[0].misplaced.some((x) => /negation lost/.test(x.pair)), `the same book with "≠" written "=": the check names the negation lost (${after.pages[0].misplaced.map((x) => x.pair).join(', ')})`);
+    }
+    // the check flags a sentence's words inside a display's picture when the book does not write them as text — not when it does:
+    // a line written as text is whitened in a display's picture ("deleting zero increments" over a display whose brackets reach
+    // up into it, arXiv 2612.01876, p. 27)
+    {
+      const { integrity, pdfPageWords } = await import('../lib/epubwords.mjs'), { zipSync } = await import('fflate');
+      const doc = open(readFileSync(P('maths-paper.pdf'))), r = await E.pdfToEpub(doc, base, undefined, engines), z = unzipSync(r.epub), f = 'OEBPS/p0001.xhtml';
+      const regs = r.report[0].regions || [], free = (w) => !regs.some((g) => w.box[0] < g[3] && w.box[2] > g[1] && w.box[1] < g[4] && w.box[3] > g[2]);
+      const byLine = new Map();
+      for (const w of pdfPageWords(doc.loadPage(0))) if (!w.maths && free(w)) byLine.set(w.line, [...(byLine.get(w.line) || []), w]);
+      let three = null;
+      for (const ws of byLine.values()) for (let i = 0; i + 3 <= ws.length && !three; i++) { const c = ws.slice(i, i + 3); if (c.every((w) => /^\p{L}{5,}$/u.test(w.t)) && strFromU8(z[f]).includes(c.map((w) => w.t).join(' '))) three = c; }
+      t.ok(!!three, `the check's self-test: three words of a sentence of the maths paper's page 1 (${three?.map((w) => w.t).join(' ')})`);
+      if (three) {
+        const box = ['eq', Math.min(...three.map((w) => w.box[0])) - 1, Math.min(...three.map((w) => w.box[1])) - 1, Math.max(...three.map((w) => w.box[2])) + 1, Math.max(...three.map((w) => w.box[3])) + 1];
+        const rep = r.report.map((p, i) => ({ ...p, regions: i ? p.regions : [...regs, box] }));
+        const kept = integrity(doc, r.epub, rep).pages[0].sentenceInPicture.filter((x) => three.some((w) => w.t === x.word));
+        t.eq(kept.length, 0, `a display's region over a sentence the book writes as text: none of its words counted in the picture (${kept.map((x) => x.word).join(', ')})`);
+        z[f] = new TextEncoder().encode(strFromU8(z[f]).replace(three.map((w) => w.t).join(' '), ''));
+        const gone = integrity(doc, zipSync(z), rep).pages[0].sentenceInPicture.filter((x) => three.some((w) => w.t === x.word));
+        t.eq(gone.length, 3, `the same words left out of the text: all three counted in the display's picture (${gone.map((x) => x.word).join(', ')})`);
+      }
     }
     // the Times paper (scripts/maths-times.tex), set as the owner's thesis is — mathptmx: the maths letters in the text's own
     // italic, Greek from Symbol, relations from CMSY. "∆⁻ = ddd": the letters after the relation the formula's (they are the

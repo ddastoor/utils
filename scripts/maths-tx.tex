@@ -4,7 +4,8 @@
 % box 4.4 em tall — and a Unicode map that names its integrals, sums and radicals (the larger ones with a variation selector,
 % "∑︁") but not its wide hats. The cases: an integral in a sentence (its origin raised 0.9 em — it took the line above), a wide hat
 % over S_N in the sentence between two displays (its 48-pt box joined the displays and the sentence into one picture), a display
-% sum with limits, an inline radical.
+% sum with limits, an inline radical; an ellipsis of the maths italic, ". . .," of txfonts' rtxmi (arXiv 2612.02349, p. 11: the
+% picture holds only the dots' ink, at the baseline).
 % Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-tx.pdf
 \documentclass[11pt]{article}
 \usepackage[a4paper,margin=25mm]{geometry}
@@ -29,5 +30,6 @@ $\sqrt{2\log N}$ when the number of atoms in the cloud grows. Convergence in nor
 \begin{equation}
 \sum_{n\ge0} |\lambda_n(S) - \lambda_n(\widehat{S}_N)|^2 \to 0,
 \end{equation}
-which proves the first part of the statement above, and the second part follows in the same way.
+which proves the first part of the statement above, and the second part follows in the same way. Rather than committing every
+estimator to a single model order, each method is run across orders $12, 14, \ldots, 78, 80$ and its pole sets are compared.
 \end{document}

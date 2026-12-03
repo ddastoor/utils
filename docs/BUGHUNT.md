@@ -4001,6 +4001,58 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   readings of its turn are garbage (confidence 23 against 24): Tesseract cannot read its blur either way round. The plan: when both
   glances read below a floor, PaddleOCR reads the same windows and decides — to be measured on every set before it goes in.
 
+## PDF → EPUB: the 21 papers the round made worse, mended (3 Dec 2026, later; to-do #42g)
+The regression of the round before (55518a6 against ce9f5f7, both measured with the same check) found 21 of the 152 downloaded papers
+worse in one number or more. Each was read page by page in the two trees (`$S/zzpp.sh`: the numbers of every page, old and new),
+the page that got worse converted alone, the fault found and fixed; each fix is held by a test page or a generated PDF that fails
+without it.
+- **A fraction set in a sentence's line joined the display above it** (2612.02246 p. 3, "O = Z[(1+√5)/2]"; 2612.02647 p. 40, the
+  numerator of "1/(Nĝ⁴)" 3 pt under (E.20); the maths paper's new page 7): the pieces in and out of a sentence's line are never joined
+  across a gap — a fraction's piece across any gap, another piece across 0.4 em (the rows of a matrix set in a sentence's line stand
+  2.6 pt apart and stay one) —, a piece with a radical judged by its text band (TeX's radical box stands a third of an em above its
+  ink: the top of √5 reached 2 pt into the display), and a sentence's fraction piece only with what stands over or under it or on its
+  baseline: with the display set tighter (no room under it — the maths paper's p. 7 is built so), its last glyphs' boxes touched the
+  fraction's diagonally, the two were joined, and the next line's fractions through them. And a formula of a sentence's line and a
+  display are never "one row" (the merge of two displays TeX set side by side with \qquad took them). Checked by hand with the display's
+  room from +10 pt down to −4 pt: one display, the sentence's fraction its own, the next line's fractions their own (at −6 pt the ink
+  itself overlaps, as no paper prints it).
+- **The two parts of one fraction parted** (2612.02170 p. 1, "and n/(n−2f) for even n"): the sentence's line touched only the
+  denominator; parted from it, the numerator was left as text and five citations of the page's last line were lost with the line's
+  order. A fraction's two parts are never kept apart by the rule above.
+- **A glyph set into a run of spaces** (2612.01848 p. 10): Word sets a letter of Cambria Math into a run of spaces of a chart's legend,
+  "0 < v < 0.8 PSS25 Detectability", and draws it first: the line went back left after it and the letter was read after the legend.
+  The span with the hole is cut there and the glyph taken in between its halves (two spaces and more; TeX leaves no such runs). Test: a
+  generated PDF that draws the letter before the line.
+- **A relation under a small mark, a denominator under its numerator** (2612.01941 p. 4): TeX's \stackrel{d}{=} ("N₁(t₂) − N₁(t₁) =ᵈ
+  I_B") cut its line in two at the "=", and Q(t₂)/Q(t₁) in an italic sentence was read as a new line after its numerator's ")" — both
+  stay on their line now (a small mark's or a small piece's neighbour right under it; within an em and a half — not the next line of
+  text under a 40-pt glyph, which the unit suite's tall formula holds). A list's item set in by its label's room ("ii) For all …", 15.5
+  pt in) and a line that reaches its column's extent (where the commonest right end is a short line's, p. 7) are paragraph lines.
+- **TeX's \notin** (2612.02838): plain TeX draws the maths italic's "/" over ∈ — that slash is the relation's negation (U+0338, as
+  \not's); "f₀ ∉ ran(J)" was cut in two at it. And the "−" of "p² − q²", gone with its fraction to a display, was drawn again in the
+  picture of "p = q" in the line under it: the formula's piece split from a sentence's line stays one of the page's lines.
+- **A sign of the sentence whose ink runs into a formula's glyph** (2612.01673, "(µ_g ∼ 29"): the tail of the µ runs under the "(" — one
+  piece of ink, drawn in the picture and written as text too. The sign goes into the picture's description and out of the text.
+- **The sentence's identifiers** (2612.03531, "phot_g_scanangle_sig24 > 7.28", "(average_rv_error) < 2.0"): the digits that end a word
+  at a relation's room are no formula's number (but a mark set against them is theirs: "O7⁻-plane", 2612.02647 p. 8), and a closing
+  bracket whose opening one is the sentence's gives what stands before it back to the sentence.
+- **A booktabs table of numbers** (2612.02035 p. 26): a row "1.566 (−1.7 ± 5.5) × 10⁻⁶ +0.060 ± 0.001 …", its cells an em apart, was
+  taken for prose and cut the table at its second rule; a row of numbers is no prose (five words of two letters and more needed).
+- **Displays across the reading order's gutters** (2611.41441 p. 8): on a page with a caption across both columns columnGutters()
+  finds none, and a display of the left column and one of the right, 4.3 em apart on a row, became one picture across the page — "oppo-"
+  of the right column then joined to "tion" of the left. The reading order's gutters part them too.
+- **textcore's XY-cut** (wasm/textcore/xycut.c): two blocks of balanced columns one above the other — REVTeX's body, then its
+  bibliography in two columns of its own — are cut across the gap between them before the gutter (2612.01509 p. 5: the left column's
+  body was followed by the left column's references); a row's tolerance is a share of the smaller of two boxes' heights (a figure
+  49 pt tall beside a paragraph made two lines of text 12 pt apart one row, 2611.41829 p. 2). Tests in `xycut`.
+- **The check** (tests/lib/epubwords.mjs): a sentence's word inside a display's region is counted unless the EPUB writes it as text
+  (2612.01876 p. 27 — the words were there, the region's count took them); an extension font's glyphs and the baseline's punctuation
+  (txfonts' ". . .," of 2612.02349 p. 11) are judged by their ink's place, not their boxes. Test: a self-test of the region rule on the
+  maths paper (three words under a made-up region: 0 counted, 3 when taken out of the text), and `scripts/maths-tx.tex`'s ellipsis.
+- **Accepted, with the reason:** 2612.01848 one word more out of order (a chart's axis number outside its figure's region, read where
+  it stands); 2612.03644 one more (two displays side by side read left first, as they stand). Not of this round (the same in both
+  trees): 2612.02647 pp. 36, 40, the authors' names with affiliation marks drawn as formulas (2612.03531, 2612.02782, 2612.01673),
+  2612.01107 p. 4, the "]" after the ring's fraction written as text.
 ## PDF → EPUB: newtx's extension font, and what the regression of the round found (3 Dec 2026, later; to-do #42g)
 - **newtx's txexs** (arXiv 2612.02936): the font gives Ascent 1444 and Descent −2960, so MuPDF boxes every glyph of it 4.4 em tall, and
   its Unicode map names the integrals, sums and radicals (the larger ones with a variation selector, "∑︁"). An integral in a sentence,
