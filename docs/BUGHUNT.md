@@ -3983,6 +3983,79 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## PDF → EPUB: the edges of the owner's papers, and two test papers that hold them (3 Dec 2026, later; to-do #42k)
+Each fix measured on the whole regression set in both settings against the committed converter under one check (the owner's
+rule); each of them now held by a committed test paper too — `scripts/maths-paper.tex` (Computer Modern) has new cases on its last
+page, and **`scripts/maths-times.tex`** is new: set as the thesis is (mathptmx — the maths letters in the text's italic, Greek from
+Symbol, relations from CMSY), and tested also with the thesis's fonts (NimbusRomNo9L, CMR10, CMSY10, CMMI10 giving their FontBBox as
+Ascent and Descent — CMSY10's descent −960: every relation's box nearly an em under its line). Every case was checked to fail with
+its fix taken out, where the papers allow it (below).
+- **The Thirring paper's (A11), two fractions side by side**: MuPDF gives "] = (" one span on three baselines (the first denominator's
+  bracket, the relation on the axis, the second numerator's bracket); the first denominator's line took in the second numerator and
+  the display split. A span is cut where its visible characters' baseline jumps (lines that run across only). Test: the maths paper
+  p. 3 with the full formula — 11 sentence words and 2 glyphs not described with the cut taken out. **And its number**, which TeX set
+  under the display because the formula is wider than its column, was no equation number: a number flush at the column's edge under
+  an over-wide display is its display's (the Thirring paper and the test paper's (A2)).
+- **A page of plots set as a table of numbers in a smaller face** (the maths paper's figure): the page's text size was the numbers'
+  (8 pt), and every 10-pt line of the page a heading — "Posing (ϕ1, ϕ2) = (eˣ, 0) we find … decays." came out as `<h3>`. The size is
+  measured again on the text left once the tables without rules are known.
+- **"d+1dimensional"** (the Z2 paper's title): the word set against the formula is the sentence's (a unit set against a formula has
+  at most six letters). The check cut "1dimensional" only where a face changes — TeX sets these digits in the text's own face: it
+  cuts where a number meets a word too.
+- **A table note's label "ᵃNext point"** (the Thirring paper): one raised glyph of a maths face at a line's start, set against the
+  note's first word, is the note's label — text, not a formula with "Next" in it. The check counted the word after it as the
+  formula's (glued) and could not see "Next" drawn into a picture: a raised glyph at a line's start no longer glues the word after it.
+- **The comma of p_{T,J} over the formula of the line under it** (the lattice paper): a lowered mark of the line above is that line's
+  ink. Test: the maths paper's last lines in small type at the lattice paper's spacing — with both this rule and the thesis's "reach"
+  rule taken out the comma is drawn into "0.01 < y < 0.20" (the check sees T and J of the line above in that picture).
+- **"∆⁻ = ddd"** (the thesis): mathptmx writes maths letters in the text's own italic — "uuu" and "ddd" were left out of their
+  formulas' pictures. Letters in an italic face right after a relation (within 0.45 em) are its right-hand side; the check takes them
+  as the formula's too.
+- **"p^µ = (m_T cosh y, …, m_T sinh y)"** (the Times paper): after a raised or lowered mark TeX adds its script space, so "sinh"
+  stood 0.25 em after m_T — beyond the 0.21 em a function's name may stand from a formula; "sinh y)" was left as text. 0.27 em after
+  a mark (a span smaller than the line). The formula's description was "m_Tcoshy": a space round a function's name and after a comma.
+- **The check's tall boxes**: with the thesis's fonts a glyph of CMSY10 has a box nearly an em under its line — its ≈ "lay" outside
+  the picture it was drawn in (maths written as text, 3 on the Times paper's copy, a share of the thesis's). Glyphs are judged where
+  their ink can be: from an em above the baseline to a third of one below.
+- **Not reproducible here, so held by the regression set only:** the hanging ∮ of esint (the WGC paper — esint is not in this
+  machine's TeX; Computer Modern's ∮ does not hang); the thesis's fraction pairing and size choice (pp. 71, 86, 145, 167 — the test
+  paper's fractions read right without the fixes, the thesis's do not: measured on the whole thesis with each fix taken out, 1 – 3
+  findings each); the CMSY band of a line (p. 253 — 3 sentence words and 1 glyph without it on the thesis, none on the test paper).
+
+## PDF → EPUB: every inline expression a picture on its own line (3 Dec 2026; to-do #42k)
+The owner made it the default ("Just make each inline expression an image and put it on the next line in it's exact form"); what
+stays to get right is each expression's edges (CLAUDE.md §3 PDF → EPUB, "As built for the pictures"). Measured on the whole set in
+both settings against the committed converter under the same check. Found on the way:
+- **Paragraph lines became displays** when their formulas turned into pictures (a line of pictures reads as maths): the page is laid
+  out from the lines as text, and the pictures are put in afterwards.
+- **"m = g =" lost "= 1", "0 < ω" lost "0", "(cos θ" split** — TeX takes digits, = ( ) and function names from the text font, and a
+  justified line stretches the room round a relation (0.6 em): the edges are grown from the maths glyphs a piece at a time, as TeX
+  writes a formula, with a formula TeX broke at a line's end carried to the next line. **"D_T ≃" was two pictures** (the room
+  stretched to 0.68 em; pieces of one expression joined only within 0.6 em) — within an em now.
+- **The big radical's √ fell out of the description**: "3.03λL/π" for 3.03√(λL/π) — the extension font's radical has no Unicode
+  meaning and its bar was read as a fraction's. A sign right before the bar with nothing over it is a radical.
+- **Words of the sentence pulled into a formula** (the NLS paper, 90 of them): TeX's vector arrow (a⃗) is a glyph of no width that
+  MuPDF places where the pen was, before the room after the word in front — "some", "choice", "vector", "that" looked set against
+  the formula. A span is measured by its glyphs that have a width, and a glyph of no width glues no word. Also **"P₊ (resp."**: the
+  + of a lowered mark is a label, not an operator the formula goes on after; and **a function's name is the formula's only at TeX's
+  thin space** (0.167 em; a line's room between words is 0.222 em and more) — "rank A" is \operatorname{rank} A, "the log x" is not.
+- **TeX's \text inside a formula split it in two**: "ε⁴(quartic terms)(u₀) + ε⁶(sextic" | "terms)(u₀)" — a bracket group set between
+  pieces of the formula goes with it now.
+- **A formula's picture cut its own subscript** (in both settings): the copy of the maths paper with Latin Modern's FontBBox as its
+  letters' height — the caption's letters below, with boxes 10 pt tall, reached over the Q of J_Q̃ and whitened it. A line below is
+  judged by where its letters' ink can be. **That band then let the ² of x² of the line below into the picture above** (the NLS paper
+  p. 24, found by the text-mode run): raised and lowered marks keep the height MuPDF gives them. The maths paper's last page has the
+  case now; the check found the ² split from its x.
+- **A display of the left column took the right column's equation numbers** ((A9), (A12) of the Z2 paper p. 14) and its picture ran
+  across the page over a line of text: a display's number is the one in its own column. **A line without a word with two maths
+  glyphs and more is a display's** (the Thirring paper's (10): "(κ + 1)β² … (κ + 1)(m + |ω|)(1 − y²)" ran into its paragraph).
+- **The check's own mistakes**: its list of maths fonts was narrower than the converter's (STIX, newtx's: "2γδt" a sentence word);
+  a formula's subscript in the text font (newtx's \mathrm{elem}) and a unit (GeV, µrad) were counted as a sentence's words; the
+  underscore of a web address in the Symbol font ("ntsc_aviation") as maths written as text; Gamma(N, 1)'s name as a sentence word;
+  TeX's √ by its box, which stands a third of an em above its ink (it "lay" in the formula of the line above); a glyph of another line
+  was looked for only in the first picture it lay in. Under the broader list the committed converter's lattice numbers rose too
+  (pairs 1 → 7: STIX labels of a plot) — comparisons are made under one check (`$S/head8.json`).
+
 ## PDF → EPUB: the owner's six new papers, one regression set (3 Dec 2026; to-do #42)
 The owner sent six more PDFs with the EPUBs the live site made of them (lattice QCD 33 pages, magnetic WGC 16, Thirring model 21,
 NLS systems 57, a Portuguese PhD thesis 262, Z2 gauge theory 29) and set a rule: every fix is measured on all of them, and nothing

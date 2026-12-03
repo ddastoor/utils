@@ -117,6 +117,31 @@ export default async ({ base, page: newPage, ok, info, download, tmp, devices, r
   // small pictures sized in em with their descriptions, a display-style fraction between its sentence's halves, and the
   // citations in square brackets clickable notes of their references, each reference linking back
   await load(P('maths-paper.pdf'));
+  // as the tab makes it (the owner, 3 Dec 2026: "Just make each inline expression an image and put it on the next line in it's
+  // exact form"): every formula of a sentence a picture on a line of its own, described as TeX writes it, the sentence's words
+  // text round it; a word's own mark (the asterisk after "Reader") stays beside its word
+  e = await make();
+  {
+    const px = e.text(e.pages[0]), pflat = px.replace(/<\/?(?:i|b)>/g, '');
+    const own = [...px.matchAll(/<img src="(images\/[^"]+)" class="m own" alt="([^"]+)" style="width:([\d.]+)em;max-width:100%;height:auto"\/>/g)].map((x) => ({ alt: x[2].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), w: +x[3], img: imgInfo(e.z[`OEBPS/${x[1]}`]) }));
+    const inLine = [...px.matchAll(/<img [^>]*class="m" alt="([^"]+)"/g)].map((x) => x[1]);
+    ok(own.length >= 30 && inLine.every((a) => /^[\^_]?[∗†‡⋆]$/u.test(a)), `formulas as pictures (the default): every formula of a sentence a picture on a line of its own (${own.length}), only a word's mark beside its word (${inLine.join(' | ')})`);
+    // (the sentence's punctuation set right against a formula goes with its picture: "x⃗ ⟶ −x⃗,")
+    const want = ['D_T ≃', '3.03√(λL/π)', '7 × 10^{−9} rad/√Hz', 'x⃗ ⟶ −x⃗,', 'F̃ ⟶ −F̃', '(ê_1±iê_2)/√2,', 'min(η_1, η_2) ≠ 0.'];
+    ok(want.every((a) => own.some((f) => f.alt === a)), `… each described as TeX writes it — ${want.filter((a) => !own.some((f) => f.alt === a)).join(' | ') || 'all found'} (${own.slice(0, 14).map((f) => f.alt).join(' | ')})`);
+    ok(own.every((f) => f.img && f.img.w > 10 && f.img.h > 10 && f.w > 0.3), `… each picture there, its width in em (${JSON.stringify(own.filter((f) => !(f.img && f.img.w > 10 && f.img.h > 10 && f.w > 0.3)).map((f) => f.alt))})`);
+    ok(/img\.own \{ display: block;/.test(e.text('OEBPS/style.css')) && /diffraction optimum <img [^>]*class="m own" alt="D_T ≃"[^>]*\/> <img [^>]*class="m own" alt="3\.03√\(λL\/π\)"[^>]*\/> for a baseline/.test(pflat), 'a picture is a block of its own (the style sheet), the sentence goes on after it — a formula TeX broke over two lines in two pictures');
+    const plain = px.replace(/<head>[\s\S]*?<\/head>/, '').replace(/<[^>]+>/g, '');
+    ok(!/[≃⟶∼\u20D7\u0302\u0303]/u.test(plain), 'the text keeps no glyph a reader\'s font may lack');
+    const md2 = m.Document.openDocument(e.buf, 'application/epub+zip'); md2.layout(400, 600, 11);
+    let txt = ''; for (let i = 0; i < md2.countPages(); i++) txt += md2.loadPage(i).toStructuredText('').asText() + ' ';
+    txt = txt.replace(/\s+/g, ' ');
+    ok(/the waist by the diffraction optimum for a baseline and gives/.test(txt) && /better than the cavities \[2\] and close to the astrophysical limits \[5, 6\]/.test(txt), `MuPDF reads the book: the sentence's words round the pictures, the citations in their places (${(txt.match(/diffraction optimum.{0,60}/) || [''])[0]})`);
+  }
+  // with the setting off: text where it is exact, a picture in the line where it is not
+  const formulasSwitch = page.locator('label.switch', { hasText: 'Each formula in a sentence a picture' });
+  await formulasSwitch.click();
+  ok(!(await formulasSwitch.locator('input').isChecked()), 'the setting switched off');
   e = await make();
   const mx = e.text(e.pages[0]), mflat = mx.replace(/<\/?(?:i|b)>/g, '');
   const ids = new Set([...mx.matchAll(/ id="([^"]+)"/g)].map((x) => x[1]));
@@ -139,6 +164,7 @@ export default async ({ base, page: newPage, ok, info, download, tmp, devices, r
     let txt = ''; for (let i = 0; i < md2.countPages(); i++) txt += md2.loadPage(i).toStructuredText('').asText() + ' ';
     txt = txt.replace(/\s+/g, ' ');
     ok(/Over a flight the angle relaxes as towards its mean, and the fit gives the time directly\./.test(txt) && /better than the cavities \[2\] and close to the astrophysical limits \[5, 6\]/.test(txt), 'MuPDF reads the book: the sentences whole around the pictures, the citations in their places'); }
+  await formulasSwitch.click();
   // the PDF's bookmarks are the contents; a page list; the PDF's language
   const md = new m.PDFDocument(), F1 = md.addSimpleFont(new m.Font('Helvetica'));
   for (let k = 1; k <= 3; k++) md.insertPage(-1, md.addPage([0, 0, 612, 792], 0, md.addObject({ Font: { F1 } }), `BT /F1 12 Tf 72 700 Td (Kapitel ${k} beginnt hier mit etwas Text.) Tj 0 -16 Td (Und noch eine Zeile Text auf Seite ${k}.) Tj ET`));

@@ -11,7 +11,7 @@ import './epub.css';
 
 export const mount: Mount = (root) => {
   let f: LoadedPdf | null = null, spec = '', seq = 0, live = true, urls: string[] = [];
-  const o: EpubOptions = { mode: 'reflow', width: DEVICES.paperwhite, grey: true, removeHeaders: true, labels: true };
+  const o: EpubOptions = { mode: 'reflow', width: DEVICES.paperwhite, grey: true, removeHeaders: true, labels: true, formulas: 'pictures' };
   const titleIn = input({ placeholder: 'Title (from the PDF if empty)' }) as HTMLInputElement;
   const authorIn = input({ placeholder: 'Author (optional)' }) as HTMLInputElement;
   const info = h('div', { class: 'muted small' }), prog = progress(), result = h('div', { class: 'stack' });
@@ -30,6 +30,7 @@ export const mount: Mount = (root) => {
       toggle('Greyscale pictures (smaller, look the same on e-ink)', o.grey, (v) => (o.grey = v)),
       toggle('Running heads once, printed page numbers in the page markers (off: on every page, as printed)', o.removeHeaders, (v) => (o.removeHeaders = v)),
       toggle('Mark the parts of a page laid out side by side (“Page N, part K”)', o.labels, (v) => (o.labels = v)),
+      toggle('Each formula in a sentence a picture on a line of its own, exactly as printed (off: text where it is exact)', o.formulas !== 'text', (v) => (o.formulas = v ? 'pictures' : 'text')),
       h('div', { class: 'grid2' }, field('Title', titleIn), field('Author', authorIn)),
       field('Pages', input({ placeholder: 'All pages (or e.g. 1-20)', onInput: (v) => (spec = v) })))),
     actions(button('Make EPUB', async () => {

@@ -15,6 +15,32 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
+## ▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — #42k pushed: every inline expression a picture on its own line, its edges fixed on the whole set
+**Pushed with this block:** the owner's default — each inline expression a picture of exactly what the PDF prints, on a line of
+its own (the tab's setting "Each formula in a sentence a picture on a line of its own, exactly as printed"; off = text where exact;
+the Audiobook reads with text) — and the edges the owner's papers showed (docs/BUGHUNT.md, "every inline expression a picture" and
+"the edges of the owner's papers"; CLAUDE.md §3 PDF → EPUB, "As built for the pictures" and "The edges on the owner's papers").
+**Two committed test papers hold them:** `scripts/maths-paper.tex` (new cases on its last page) and the new `scripts/maths-times.tex`
+(set as the thesis is: mathptmx; the unit suite also reads it with the thesis's tall font boxes) — `bash scripts/make-maths-pdf.sh`.
+**The set — the committed converter before this push (7a58b07, "text where exact") under today's check → now, pictures**
+(lost / sentence words in pictures / maths pairs out of place / glyphs not described / outside WGL4 / maths glyphs as text):
+repository PDFs and arvix1 all 0 (arvix1's maths as text 857 → 0); NLS 3/43/15/1/1/4988 → 0/42/0/1/1/0; lattice 0/0/7/0/1/1730 →
+0/0/6/0/1/8; WGC 0/0/26/0/0/767 → 0/0/0/0/0/1; Z2 5/0/9/0/0/2337 → 2/0/0/0/0/3; thesis 88/13/536/7/109/4056 → 43/6/31/7/8/69;
+Thirring 2/16/13/0/3/4054 → 0/4/0/0/3/0. **Text where exact** (`EPUB_FORMULAS=text`): nothing worse either — thesis 64/6/395/6/10,
+Thirring 2/4/10/0/3, NLS 3/42/1/0/1, Z2 2/0/4/0/0, WGC 0/0/26/0/0, lattice 0/0/7/0/1. Files in the scratchpad: `$S/head11.json` (the
+committed converter under the check), `$S/pic9.json`, `$S/text9.json`. **Next comparison:** `node scripts/epub-corpus.mjs $S/corpus
+--baseline $S/pic9.json --save $S/pic10.json`, and with `EPUB_FORMULAS=text` against `$S/text9.json`.
+**Cost:** picture mode is slower — the Thirring paper 21 → 68 s, NLS 20 → 52 s in the corpus run (four PDFs at once): every
+expression is drawn. To look at first.
+**Known, not yet fixed:** e^{(−1+i)x²}'s description lacks the nested ^ ("x2"); esint's and CMEX's glyphs not named in descriptions;
+"0.7296: 0.0680." one picture with its colon; the thesis's glyphs not described (pp. 96, 134, 166, 246, 247) and words in display
+pictures (pp. 151, 242); NLS's 42 sentence words in pictures (the same in both settings: display pictures).
+**Next, in order:** (a) picture mode's speed, NLS's 42 words; (b) **#42h** footnotes as linked notes; (c) **#42i** author–year
+citations linked; (d) #42j's rest (the PDF's web links; drawings under 36 × 36 pt); (e) **#42f** the rest of the numbers; (f) **#42g**
+freely downloadable technical PDFs into the set. After each fix: the whole set in both settings against the last numbers. After
+#42: #103 (paused below), #92, groups 4 – 7. **The owner's papers are not committed** (arXiv's licence): a new session asks the owner
+to upload them again.
+
 ## ▶▶▶▶▶▶▶▶ 3 Dec 2026 (later) — to-do #42 REOPENED: the owner's papers, one regression set, and "nothing left out"
 **The owner's two rules of 3 Dec 2026 (standing — CLAUDE.md §3 PDF → EPUB):** (1) the regression rule — every PDF he sends joins
 one regression set, every fix is measured on all of them, no number may get worse; (2) **"In the pdf to epub work your doing,

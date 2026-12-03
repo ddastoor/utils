@@ -9,7 +9,8 @@
 % W_{\widetilde Q} (TeX's extension font gives the tilde a box below its own baseline); and on a third page a figure whose
 % labels are set in another face, its caption in the paper's text face and in small type, with wide tildes of the extension font
 % at 10 pt over its 6-pt subscripts; and on the second page a paragraph in small type set in Latin Modern, as the owner's WGC paper
-% set its captions, with wide tildes over subscripts.
+% set its captions, with wide tildes over subscripts; at its end two fractions side by side in one display, TeX's \oint in a
+% sentence, a long word set against a formula, a table note's mark and a comma of a lowered mark over a formula.
 % Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-paper.pdf
 \documentclass[10pt,twocolumn]{article}
 \usepackage[a4paper,margin=18mm,columnsep=7mm]{geometry}
@@ -106,6 +107,14 @@ The axion couples to the photon through the Lagrangian density
 \end{equation}
 where $V(a)$ is the potential of the field. We work in the Coulomb gauge, $\vec\nabla \cdot \vec A = 0$, so the field has no
 longitudinal part and the two helicities decouple.
+
+% the edges of formulas in a sentence, where TeX takes digits, = ( ) and the names of functions from the text font (to-do #42:
+% every inline expression a picture of its own, exactly as printed — "0" of "0 < ω < m" and "= 1" of "m = g = 1" were left out)
+On the positive branch, $0 < \omega < m$. We set $m = g = 1$ where convenient. For
+$\psi = e^{-i\omega t}R(x)(\cos\theta, \sin\theta)$ the current has $j^1 = 0$, and the waves are stable for $2 \le \kappa \le 5$,
+while the onset agrees to $10^{-6}$. The $\kappa$-dependence of the rate is weak (where $\kappa = 1$), a lattice with $N = 10$
+sites shows the $2\kappa$ term, and in 2024, $\kappa$ was measured again. The gap is $\Delta E \approx 3$ eV and $\Gamma(N, 1)$
+is finite for $x \in [0, 1]$.
 For $\widetilde{Q}$ equal to 0 or 1, the boundary conditions on $W_{\widetilde{Q}}$ are invariant under the reflection
 $u \to \beta - u$. As a result, the norm of the state $|\Psi_{\widetilde{Q}}\rangle$ prepared by $J_{\widetilde{Q}}$ is never negative.
 
@@ -152,4 +161,25 @@ $|J_{\widetilde Q}\rangle$ vectors used to derive Eq.~(6), where the subscripts 
 unpolarized distributions of the negative-$x$ region for the three ensembles (left to right). Colors distinguish the momenta,
 and bands indicate statistical uncertainties.}
 \end{figure}
+% a formula in a line over a line whose formula reaches up into it — the ² of x² in a raised mark and the dot of its i stand more
+% than 0.8 em over their line's baseline: none of them may be drawn in the picture above (the owner's NLS paper, p. 24)
+\noindent Posing $(\phi_1, \phi_2) = (e^{x}, 0)$ we find\\
+\hspace*{1.2em}$e^{(-1+i)x^2}$ as the solution that decays.
+% two fractions side by side in one display: the first one's closing bracket, the relation on the axis and the second one's
+% opening bracket are one run of one font for MuPDF, on three baselines (the owner's Thirring paper, (A11): the denominator's
+% line took in the next numerator)
+\begin{equation}
+R^{2\kappa} = \frac{(\kappa+1)\beta^2}{g^2[m\cosh(2\kappa\beta x)-|\omega|]} = \frac{(\kappa+1)(m+|\omega|)(1-y^2)}{g^2(1+\hat\alpha^2y^2)},
+\end{equation}
+% TeX's \oint in a sentence hangs from a point raised about 0.8 em above the line (the WGC paper's "(∮ dτ = 0)", set there in
+% esint); a long word set against a formula is the sentence's ("2 + 1dimensional" of the Z2 paper's title); a table note's mark
+% before its first word (the Thirring paper's "ᵃNext point")
+the loop, $(\oint d\tau = 0)$, closes on itself in $d+1$dimensional space.
+
+\noindent$^a$Next point, $0.7296$: $0.0680$.
+
+% a comma of a lowered mark over a formula of the line under it, set close (the owner's lattice paper: the comma of p_{T,J} was
+% drawn in the picture of "0.01 < y < 0.20,")
+{\small\linespread{0.88}\selectfont\noindent The cuts are $p_{T,J} > 15$ GeV and\\
+the rapidity $0.01 < y < 0.20$ of the second set of jets.\par}
 \end{document}

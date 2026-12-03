@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# The maths test paper of PDF → EPUB (to-do #42): scripts/maths-paper.tex → tests/fixtures/pdf/maths-paper.pdf.
-# Needs pdflatex (apt install texlive-latex-base texlive-latex-recommended texlive-fonts-recommended lmodern — Latin Modern for its
-# caption set as the owner's WGC paper was). The PDF is committed, so
-# the suites need no TeX; run this again only after changing the .tex. SOURCE_DATE_EPOCH keeps the file the same from run to run.
+# The maths test papers of PDF → EPUB (to-do #42): scripts/maths-paper.tex → tests/fixtures/pdf/maths-paper.pdf (Computer Modern
+# and Latin Modern) and scripts/maths-times.tex → tests/fixtures/pdf/maths-times.pdf (mathptmx: Times, as the owner's thesis).
+# Needs pdflatex (apt install texlive-latex-base texlive-latex-recommended texlive-fonts-recommended lmodern — Latin Modern for the
+# caption set as the owner's WGC paper was). The PDFs are committed, so the suites need no TeX; run this again only after changing
+# a .tex. SOURCE_DATE_EPOCH keeps the files the same from run to run.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(dirname "$here")"
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
-cp "$here/maths-paper.tex" "$work/"
-cd "$work"
 export SOURCE_DATE_EPOCH=1795996800 FORCE_SOURCE_DATE=1
-for _ in 1 2; do pdflatex -interaction=nonstopmode -halt-on-error maths-paper.tex > /dev/null; done
-cp maths-paper.pdf "$root/tests/fixtures/pdf/maths-paper.pdf"
-echo "wrote tests/fixtures/pdf/maths-paper.pdf"
+for name in maths-paper maths-times; do
+  cp "$here/$name.tex" "$work/"
+  (cd "$work" && for _ in 1 2; do pdflatex -interaction=nonstopmode -halt-on-error "$name.tex" > /dev/null; done)
+  cp "$work/$name.pdf" "$root/tests/fixtures/pdf/$name.pdf"
+  echo "wrote tests/fixtures/pdf/$name.pdf"
+done

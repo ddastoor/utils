@@ -378,7 +378,8 @@ export async function readPdf(doc: any, engines: EpubEngines, opt: ReadOptions &
   const heights = new Map<number, number>();
   const H = (p: number) => { if (!heights.has(p)) { try { const b = doc.loadPage(p).getBounds(); heights.set(p, b[3] - b[1]); } catch { heights.set(p, 792); } } return heights.get(p)!; };
   for (const e of entries) H(e.page);
-  const { epub } = await pdfToEpub(doc, { mode: 'reflow', width: 600, grey: true, removeHeaders: true, labels: false, title, author, alive: opt.alive }, onProgress, engines);
+  // (formulas as text where it is exact: a picture is not read aloud)
+  const { epub } = await pdfToEpub(doc, { mode: 'reflow', width: 600, grey: true, removeHeaders: true, labels: false, formulas: 'text', title, author, alive: opt.alive }, onProgress, engines);
   const files = unzipSync(epub);
   const pages = Object.keys(files).filter((n) => /^OEBPS\/p\d+\.xhtml$/.test(n)).sort();
   const blocks: Block[] = [];

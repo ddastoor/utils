@@ -4521,7 +4521,7 @@ commands, not a leak; a new core loads from the browser's cache in a second or t
   scripts/make-ffmpeg-fixtures.mjs` (17 files; the HDR clips by BT.2100's formulas, not by zscale). All four FFmpeg suites
   also in Chrome on Windows (the Windows check, run 18: 196 / 196, read back by the native FFmpeg 9.1 there).
 
-### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 94 + `xycut.test.mjs` 33, e2e `tests/e2e/epub.e2e.mjs` 52)
+### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 293 (with `ARVIX=…`) + `xycut.test.mjs` 33, e2e `tests/e2e/epub.e2e.mjs` 70)
 **The owner's integrity rule (29 Nov 2026; standing — to-do #42, built 29 Nov – 3 Dec 2026):** "the reader reading the converted technical
 document on his Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of
 the content matter. This is very, very important. and actually not just the inline math, but the content integrity of the entire
@@ -4555,7 +4555,41 @@ worry about cases which you didn't tackle here, which come later" → each inlin
 prints, on a line of its own, the sentence going on after it (one TeX broke over two lines: its two pieces, one under the other);
 "text where exact" stays a setting. What stays to get right is the boundary — every glyph of the expression in its picture,
 nothing of the words beside it or of the lines above and below — and the integrity check measures it on every paper.
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 203 with `ARVIX=…`, e2e `epub` 62):**
+**As built for the pictures (to-do #42k, 3 Dec 2026):** the tab's setting "Each formula in a sentence a picture on a line of its
+own, exactly as printed (off: text where it is exact)", on at first (`formulas: 'pictures'`; the Audiobook reads with `'text'` — a
+picture is not read aloud).
+- **What an expression is** (`exprMarks` in `readPage`, a line at a time): **the core** — the glyphs of a maths font (never the
+  document's own text face, whatever its name: STIX General and XITS set the text of some papers), not a bullet or a footnote's mark
+  after a word, not a sign set between two words of the text with no room (the underscore of a web address in the Symbol font,
+  "ntsc_aviation"); a raised or lowered mark of an expression or of a number. **Grown from it a piece at a time, as TeX writes a
+  formula** (the text font's pieces: numbers, words, a function's name, relations, operators, brackets, punctuation, accents set
+  apart): a relation or an operator next to it (up to an em away — a justified line stretches the room round a relation: "g = 1" stood
+  0.6 em apart), a number after a relation or an operator or set against it, a bracket set against it, a function's name (cos, sin,
+  exp …), a unit set against it or after a thin space narrower than the line's room between words (\mathrm{rad} before /√Hz, \,mW),
+  a letter or two set against it (the d of dx); never a hyphen or a dash of the text font (TeX's minus is U+2212 of its maths font:
+  the κ-dependence), a quotation mark or an apostrophe, the sentence's punctuation unless set right against it, a word of the
+  sentence. A formula TeX broke after a relation or an operator at a line's end goes on at the start of the next (two pictures, one
+  under the other). A bracket of the sentence's at an expression's edge, without its partner inside, goes back to the sentence.
+- **Its picture** is drawn as a formula in a line always was (its own line's ink only; ink inside the box of another line's glyph
+  is that line's — a line below judged by where its letters' ink can be, 0.8 em above its baseline to 0.3 below, its raised and
+  lowered marks as MuPDF gives them: a caption's letters with boxes 10 pt tall had whitened the subscript Q of J_Q̃ in the line
+  above, and the band without its raised marks let the ² of x² of the line below into the picture above); the pieces of one
+  expression are one picture however far a justified line stretched the room between them (up to an em: "D_T ≃" at 0.68 em was two);
+  a fraction's bar or a big radical inside it taken in, described "num/den" and "√(…)" (TeX's big radical has no Unicode meaning:
+  "3.03λL/π" lost its √); on a line of its own (`img.own`, a block), its width in em, the sentence going on after it; a word's own
+  mark (the asterisk after an author's name) stays beside its word.
+- **The page is read as before** — displays, tables, paragraphs, lists and references from the lines as text — and the pictures
+  put in place of the expressions afterwards (`pruns`, `stext`): a paragraph's line with a formula never becomes a display's.
+  Also fixed on the way: a display's number is the one in its own column (the Z2 paper p. 14: a display of the left column took
+  (A9) and (A12) of the right one, and its picture ran across the page); a line without a word with two maths glyphs and more is a
+  display's (the Thirring paper's (10): "(κ + 1)β² … (κ + 1)(m + |ω|)(1 − y²)" ran into its paragraph).
+- **The check counts** (`tests/lib/epubwords.mjs`): every glyph of a maths font in a picture (`mathsAsText`, 0 on every paper in
+  this mode); maths fonts as the converter knows them (STIX, newtx …), the document's text face never one; a sentence's word only at
+  the text's size (newtx's \mathrm{elem} subscript is the formula's) and no unit of a quantity (GeV, µrad, kHz); a name set against
+  an opening bracket of a formula a function's (Gamma(N, 1)); TeX's √ where its ink is, not its box; a glyph of another line in any
+  formula's picture (it may lie in its own formula's too). The maths test paper's last page has the case of a formula over a line
+  whose formula reaches up into it.
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 293 with `ARVIX=…`, e2e `epub` 70):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
@@ -4637,7 +4671,25 @@ nothing of the words beside it or of the lines above and below — and the integ
   its appendix, a page of its own, the display with (A1) under it and "gauge, ∇⃗ · A⃗", and a caption in small type set in Latin
   Modern with wide tildes over subscripts (as the WGC paper); a third page of plots (a sans-serif table) whose caption, in small
   type with 10-pt tildes, is the paper's text face. The unit suite checks its readings exactly, and checks a copy whose Latin
-  Modern fonts give their FontBBox as Ascent and Descent (the WGC paper's: letters with boxes 10 pt tall).
+  Modern fonts give their FontBBox as Ascent and Descent (the WGC paper's: letters with boxes 10 pt tall). Its last page holds
+  the cases of the owner's papers of 3 Dec 2026 (below).
+- **The Times test paper** `tests/fixtures/pdf/maths-times.pdf` (`scripts/maths-times.tex`, built by the same script) is set as the
+  owner's thesis is — mathptmx: the maths letters in the text's own italic, Greek from Symbol (StandardSymL), relations from CMSY,
+  \mathcal from CMSY, 12 pt — with the thesis's cases; the unit suite checks it also with the thesis's fonts (NimbusRomNo9L, CMR10,
+  CMSY10, CMMI10 giving their FontBBox as Ascent and Descent: CMSY10's descent −960, a relation's box nearly an em under its line).
+- **The edges on the owner's papers** (3 Dec 2026, later — each measured on the whole set, each held by a test paper where it can
+  be made; docs/BUGHUNT.md): a span cut where its visible characters' baseline jumps (MuPDF's "] = (" of two fractions side by side
+  on three baselines, the Thirring paper's (A11)); a number flush at the column's edge under a display wider than its column is its
+  number; a page's text size measured again without the cells of its tables without rules (a page of plots set as a table of
+  numbers: every 10-pt line was a heading); a word set against a formula is the sentence's past six letters ("d+1dimensional"); a
+  raised maths glyph at a line's start set against a word is a note's label ("ᵃNext"); letters in an italic face right after a
+  relation are its right-hand side (mathptmx: "∆⁻ = ddd"); a function's name up to 0.27 em after a raised or lowered mark (TeX's
+  script space: "m_T sinh y"); the ink of a lowered mark of the line above stays out of a formula's picture (the lattice paper's
+  comma of p_{T,J}); a maths glyph's line band to 0.4 em under its baseline (CMSY's tall boxes merged lines, the thesis p. 253);
+  an appendix's number with a letter and a dot, "(C.2)", is an equation number; esint's glyphs (their Unicode wrong) are pictures,
+  and an extension font's operator hung from a raised origin is set on its line (the WGC paper's ∮). Descriptions: a space round a
+  function's name and after a comma ("m_T cosh y, p_T cos ϕ_p"). The check: words cut where a number meets a word, a note's label,
+  an italic right-hand side, glyphs judged where their ink can be (an em above the baseline to a third of one below).
 - **The check counts more** (3 Dec 2026): a word of any text face (no maths font) at the document's text size or a little smaller
   (0.8 — a caption's, a footnote's, not a subscript's) is a sentence's word on every page, whatever the page's own text font —
   a caption on a page of plots, in small type (CMR9 beside CMR10) or in another face drawn into a picture was not seen.

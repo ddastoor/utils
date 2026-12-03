@@ -19,6 +19,9 @@ export interface EpubOptions {
   mode: 'reflow' | 'columns'; width: number; grey: boolean; removeHeaders: boolean;
   /** mark the parts of a page laid out side by side: "Page N, part K" */
   labels: boolean;
+  /** inline formulas: each a picture of exactly what the PDF prints, on a line of its own (the owner, 3 Dec 2026 — the
+   *  default), or text where text is exact and pictures in the line elsewhere ('text') */
+  formulas?: 'pictures' | 'text';
   pages?: number[]; title?: string; author?: string;
   /** Asked between pages: false ends the conversion with `Stopped` (a newer PDF was chosen, the tab was left). */
   alive?: () => boolean;
@@ -55,12 +58,15 @@ type Box = { x0: number; y0: number; x1: number; y1: number };
 type Fig = Box;
 /** A piece of a line: text with its marks, or a piece the PDF gives no text for (a formula in a font without a Unicode
  *  map) — drawn as a small picture in the line. */
-type Run = { t: string; sup?: boolean; sub?: boolean; in?: 'sup' | 'sub'; b?: boolean; i?: boolean; box?: Box } | { pic: Box; html?: string; alt?: string; parts?: Span[]; solid?: Box };
+type Run = { t: string; sup?: boolean; sub?: boolean; in?: 'sup' | 'sub'; b?: boolean; i?: boolean; box?: Box } | { pic: Box; html?: string; alt?: string; parts?: Span[]; solid?: Box; expr?: boolean; glyphs?: Array<Box & { script: number; t: string }> };
 export type Line = Box & {
   size: number; bold: boolean; italic: boolean;
   /** the plain text (U+FFFC where a piece is drawn as a picture) */
   text: string;
   runs: Run[];
+  /** picture mode: the runs with every expression a picture (set in place of `runs` when the line is set as text), and the
+   *  text the line had before — its layout (paragraphs, headings, a word broken at its end) is read from that */
+  pruns?: Run[]; stext?: string;
   /** baseline of the line's main text; top and bottom of that text (without raised or lowered marks) */
   base: number; cy0: number; cy1: number;
   /** characters other than spaces; of them, without a Unicode meaning (U+FFFD, private use, controls); in a maths font */
@@ -102,12 +108,15 @@ export const texish = (xs: Array<[number, string]>) => {
   return out.replace(/([¨´`ˆ˜¯˘˙˚ˇ˝])(\p{L})/gu, (_m, a: string, c: string) => c + ACCENT_BEFORE[a])
     .replace(/(^|[\s({^_])([\u0300-\u036F\u20D0-\u20FF]+)([^\s\u0300-\u036F\u20D0-\u20FF])/gu, (_m, p: string, mk: string, b: string) => p + b + mk).normalize('NFC').trim();
 };
+/** The names of functions TeX sets in the text font (\\sin, \\cosh, \\exp …). */
+const FN_NAME = /^(?:sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|sinh|cosh|tanh|coth|sech|csch|arsinh|arcosh|artanh|arcsinh|arccosh|arctanh|exp|log|ln|lg|det|tr|Tr|max|min|lim|sup|inf|arg|dim|ker|deg|gcd|hom|Pr|Re|Im|mod|erf|erfc|sgn|diag|rank)$/;
 /** Fonts of mathematics: TeX's (CMMI, CMSY, CMEX, AMS, Latin Modern Math …), Word's Cambria Math, STIX, Symbol, MathType's. */
-const MATH_FONT = /^(?:CM(?:MI|SY|EX|BSY|MIB)\d*|MSAM|MSBM|EU[FSRB][MB]?\d*|RSFS|LM(?:Math|MathItalic|MathSymbols|MathExtension)|LatinModernMath|STIX|XITS|Cambria ?Math|Asana|TeXGyre\w*Math|NewCM\w*Math|Fira ?Math|Libertinus ?Math|Symbol|MT ?(?:SY|MI|EX|Extra)|Euclid|t[xp](?:sy|ex|mi)|ntx(?:sy|mi|ex)|zxlr|esint|wasy|stmary|bbold|dsrom|MathJax|\w*Math\b)/i;
+const MATH_FONT = /^(?:CM(?:MI|SY|EX|BSY|MIB)\d*|MSAM|MSBM|EU[FSRB][MB]?\d*|RSFS|LM(?:Math|MathItalic|MathSymbols|MathExtension)|LatinModernMath|STIX|XITS|Cambria ?Math|Asana|StandardSymL|TeXGyre\w*Math|NewCM\w*Math|Fira ?Math|Libertinus ?Math|Symbol|MT ?(?:SY|MI|EX|Extra)|Euclid|t[xp](?:sy|ex|mi)|ntx(?:sy|mi|ex)|NewTX(?:B?MI|SY|EX)|zxlr|esint|wasy|stmary|bbold|dsrom|MathJax|\w*Math\b)/i;
 /** An equation's number on its own: (3), (S12), (2.1a), (7'), [4], "Equation 7'.", "Eq. (5)". */
 /** fonts whose characters are pictures although MuPDF reads letters from them (a chess font gives "KQRNBp") */
 const PICTURE_FONT = /Skak|Chess|Figurine|Wingding|Webding|Marvosym|bbding|ifsym|FontAwesome|Starburst/i;
-const LABEL = /^\s*(?:\(\s*[A-Za-z]{0,2}\s*\d+(?:[.-]\d+)*\s*[a-z]?\s*['′]*\s*\)|\[\s*\d+(?:\.\d+)*[a-z]?\s*\]|(?:Equation|Eqn?\.?)\s*\(?\s*[A-Z]{0,2}\d+(?:\.\d+)*[a-z]?['′]*\s*\)?\.?)\s*$/i;
+// (an appendix's or a chapter's letters with a dot: (C.2), (B.64), (IV.2) of a thesis — capitals only, "(Fig. 2)" is none)
+const LABEL = /^\s*(?:\(\s*(?:[A-Za-z]{0,2}|[A-Z]{1,4}\s*\.)\s*\d+(?:[.-]\d+)*\s*[A-Za-z]?\s*['′]*\s*\)|\[\s*\d+(?:\.\d+)*[A-Za-z]?\s*\]|(?:[Ee]quation|[Ee][Qq][Nn]?\.?)\s*\(?\s*[A-Z]{0,2}\d+(?:\.\d+)*[A-Za-z]?['′]*\s*\)?\.?)\s*$/;
 /** A page number on its own: 12, "Page 12", "12 of 30", "– 12 –", or a Roman numeral (xiv — not "ill" or "civil"). */
 export const pageNumberLike = /^\s*[-–—]?\s*(?:page\s*)?(?:\d{1,6}|(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3}))(?:\s*(?:of|\/)\s*\d+)?\s*[-–—]?\s*$/i;
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -166,7 +175,7 @@ export const mathStyle = (c: string): { c: string; b: boolean; i: boolean } | nu
 type SpanMeta = { name: string; size: number; bold: boolean; italic: boolean };
 type SpanCh = { c: string; x0: number; y0: number; x1: number; y1: number; oy: number };
 type Span = Box & { font: boolean; size: number; base: number; bold: boolean; italic: boolean; fam: string; math: boolean; text: string; n: number; bad: number; pic: boolean; script: 0 | 1 | -1;
-  meta: SpanMeta; chs: SpanCh[]; bar?: Box; open?: boolean; close?: boolean; nest?: 1 | -1 };
+  meta: SpanMeta; chs: SpanCh[]; bar?: Box; open?: boolean; close?: boolean; nest?: 1 | -1; expr?: boolean };
 type Acc = { spans: Span[]; ms: number; base: number; cy0: number; cy1: number; x0: number; x1: number };
 
 /** The lines of a page. MuPDF's spans (each in one font) are joined into lines across its blocks — a block may end in
@@ -174,7 +183,7 @@ type Acc = { spans: Span[]; ms: number; base: number; cy0: number; cy1: number; 
  *  the line they belong to; a line takes the size and the weight most of its characters have (a line that starts with
  *  a bold word, "Theorem 1.", is not a bold line). Spans whose characters have no Unicode meaning become pictures in
  *  the line. Lines that run up or down the page (a stamp in the margin: arXiv's, the Federal Register's) are kept apart. */
-export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: string, font: string) => string, docBody?: string): { lines: Line[]; vertical: Line[]; images: Fig[]; fams: Map<string, number> } {
+export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: string, font: string) => string, docBody?: string, exprPics = false): { lines: Line[]; vertical: Line[]; images: Fig[]; fams: Map<string, number> } {
   const images: Fig[] = [], spans: Span[] = [], byFam = new Map<string, number>();
   // MuPDF's characters, one span a font and size: a span's box and baseline are its visible characters' (the space MuPDF puts
   // before a span stands where the glyph before it stood — after a superscript the next span's box and baseline were the
@@ -197,6 +206,227 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     const fam = name.replace(/[-,+].*$/, '').replace(/\d+$/, ''), n = text.replace(/\s/g, '').length, size = meta.size || 10;
     const x0 = Math.min(...ink.map((x) => x.x0)), y0 = Math.min(...ink.map((x) => x.y0)), x1 = Math.max(...ink.map((x) => x.x1)), y1 = Math.max(...ink.map((x) => x.y1));
     return { font: PICTURE_FONT.test(name), x0, y0, x1, y1, size, base: ink[0].oy, bold: meta.bold, italic: meta.italic, fam, math: MATH_FONT.test(name) || /^CMR$/i.test(fam), text, n, bad: (text.match(BAD) || []).length, pic: false, script: 0, meta, chs };
+  };
+  /** Every inline expression a picture (the owner, 3 Dec 2026: "Just make each inline expression an image and put it on the
+   *  next line in it's exact form"): marks the spans of a line's expressions `expr` (drawn as pictures where the line is set as text). An expression is the glyphs of
+   *  a maths font, their raised and lowered marks (and a number's: 10⁴), and what the text font sets against them — digits,
+   *  signs, brackets, capital Greek, an operator's name (exp, sin), a unit of a letter or two (μm), the sentence's punctuation
+   *  right after it; a text span is cut where the expression ends. Not one: a footnote's mark after a word (Reader∗, word¹), a
+   *  list's bullet, the sentence's words; a bracket whose partner is not in the expression stays the sentence's. */
+  const exprMarks = (ss: Span[], size: number, carry = false) => {
+    const fontOf = (q: Span) => q.meta.name.replace(/^[A-Z]{6}\+/, '');
+    const MARKS = /^[•◦∙‣§¶†‡∗⋆]$/u, OP = FN_NAME;
+    const blank = (c: string) => !c.trim();
+    // (the document's own text face is never a formula's, whatever its name: STIX General and XITS set the text of some papers)
+    const mathFace = (q: Span) => MATH_FONT.test(fontOf(q)) && q.fam !== (docBody ?? bodyFam);
+    // the core: glyphs of a maths font (not a bullet, not a footnote's mark after a word), and raised or lowered marks of an
+    // expression or of a number
+    for (const [k, q] of ss.entries()) {
+      const t = q.text.trim(), prev = ss.slice(0, k).reverse().find((x) => x.text.trim());
+      if (!t) continue;
+      const onWord = !!prev && !prev.expr && /\p{L}$/u.test(prev.text.trim()) && q.x0 - prev.x1 < 0.2 * size && !mathFace(prev);
+      // (a sign of a maths font set between two words of the text with no room — the underscore of a web address drawn in the
+      // Symbol font, "ntsc_aviation" — is the words')
+      const next = ss.slice(k + 1).find((x) => x.text.trim());
+      const between = !!prev && !!next && !/\p{L}/u.test(t) && [...t].length === 1 && /\p{L}$/u.test(prev.text.trim()) && /^\p{L}/u.test(next.text.trim())
+        && !mathFace(prev) && !mathFace(next) && q.x0 - prev.x1 < 0.05 * size && next.x0 - q.x1 < 0.05 * size;
+      // (nor a note's mark set before its first word: "(Sec. III E). ᵃNext point, …" of a table's notes — the owner's Thirring paper)
+      const noteMark = q.script === 1 && [...t].length === 1 && (!prev || /[.;:!?]$/u.test(prev.text.trim())) && !!next && /^\p{L}/u.test(next.text.trim())
+        && !mathFace(next) && next.x0 - q.x1 < 0.3 * size;
+      if (mathFace(q)) { if (!(MARKS.test(t) && (onWord || !prev)) && !between && !noteMark) q.expr = true; continue; }
+      if (q.script && prev && q.x0 - prev.x1 < 0.3 * size && (prev.expr || /[\d)\]′]$/u.test(prev.text.trim()))) q.expr = true;
+    }
+    // what the text font sets against an expression (TeX takes digits, = + ( ) and the names of functions from the text font):
+    // grown out from the maths glyphs a piece at a time, as TeX writes a formula — a relation or an operator after an
+    // expression goes on with it (the room round it is stretched in a justified line: "g = 1" stood 0.6 em apart, and "= 1"
+    // was left as text), and so does a number after one ("= 1") or before one ("0 < ω"); a bracket set against it, a
+    // function's name ("(cos θ"), a number set against it (2κ), a unit or an ending of a letter or two (μm); the sentence's
+    // punctuation right after it ends it; a word of the sentence ends it
+    type Tok = { k: number; i: number; j: number; t: string; kind: 'num' | 'word' | 'op' | 'rel' | 'bin' | 'open' | 'close' | 'punct' | 'sym' | 'stop' | 'acc'; x0: number; x1: number; take: boolean };
+    type Ent = { span: Span } | Tok;
+    // (a hyphen or a dash of the text font is never a formula's — TeX's minus is U+2212 of its maths font: the κ-dependence, "κ-" at
+    // a line's end; nor a quotation mark or an apostrophe: ‘κ’, κ’s)
+    const RELC = /^[=<>≤≥≠≈≃∼≡≪≫∝→←↔⇒⇔⟶⟵⟹⟷⊂⊃⊆⊇∈∉≲≳]$/u, BINC = /^[+−×·÷/±∓∘]$/u, OPENC = /^[([{⟨]$/u, CLOSEC = /^[)\]}⟩]$/u, PUNCTC = /^[.,;:!?]$/u;
+    // (an accent TeX set apart over a letter: the hat of ê — a modifier letter to Unicode, no word)
+    const kindOf = (c: string): Tok['kind'] => (/^[¨´`ˆ˜¯˘˙˚ˇ˝\u0300-\u036F\u20D0-\u20FF]$/u.test(c) ? 'acc' : /^[-‐‑–—'’‘"“”«»„‚]$/u.test(c) ? 'stop' : RELC.test(c) ? 'rel' : BINC.test(c) ? 'bin' : OPENC.test(c) ? 'open' : CLOSEC.test(c) ? 'close' : PUNCTC.test(c) ? 'punct' : 'sym');
+    const seq: Ent[] = [];
+    for (const [k, q] of ss.entries()) {
+      if (q.expr || q.bar || q.open || q.close) { if (q.text.trim()) seq.push({ span: q }); continue; }
+      const chs = q.chs;
+      for (let i = 0; i < chs.length;) {
+        const c = chs[i].c;
+        if (blank(c)) { i++; continue; }
+        let j = i + 1, kind: Tok['kind'];
+        if (/^\d$/u.test(c)) { while (j < chs.length && (/^\d$/u.test(chs[j].c) || (/^[.,]$/.test(chs[j].c) && /^\d$/u.test(chs[j + 1]?.c || '')))) j++; kind = 'num'; }
+        else if (/^\p{L}$/u.test(c) && !/^[¨´`ˆ˜¯˘˙˚ˇ˝]$/u.test(c)) { while (j < chs.length && /^[\p{L}\p{M}]$/u.test(chs[j].c) && !/^[¨´`ˆ˜¯˘˙˚ˇ˝]$/u.test(chs[j].c)) j++; kind = OP.test(chs.slice(i, j).map((x) => x.c).join('')) ? 'op' : 'word'; }
+        else kind = kindOf(c);
+        const part = chs.slice(i, j), wide = part.filter((x) => x.x1 - x.x0 > 0.05), ext = wide.length ? wide : part;
+        seq.push({ k, i, j, t: part.map((x) => x.c).join(''), kind, x0: Math.min(...ext.map((x) => x.x0)), x1: Math.max(...ext.map((x) => x.x1)), take: false });
+        i = j;
+      }
+    }
+    // (a formula TeX broke after a relation or an operator at the end of the line before goes on here: "m = g =" | "1 where …")
+    if (carry && seq[0] && !('span' in seq[0]) && ['num', 'open', 'op', 'sym', 'rel', 'bin', 'close'].includes(seq[0].kind)) seq[0].take = true;
+    const isIn = (e: Ent) => ('span' in e ? !!e.span.expr : e.take);
+    // (the room between two words of the line — TeX sets them alike: a thin space before a unit, \,mW, is narrower)
+    const wordGaps = seq.flatMap((e, n) => { const b = seq[n - 1]; return !('span' in e) && e.kind === 'word' && b && !('span' in b) && b.kind === 'word' ? [e.x0 - b.x1] : []; }).sort((a, b) => a - b);
+    // (a line with no room between two of its words to measure — "(≈ 4.18 GeV) and top (≈ 173 GeV)" of the thesis — takes a
+    // tight word space, a quarter of an em: a word after a word space is the sentence's, "GeV) and top" was taken into the formula)
+    const wordGap = wordGaps.length ? wordGaps[wordGaps.length >> 1] : 0.25 * size;
+    // (a span's extent by its glyphs that have a width: TeX's vector arrow, a combining mark of no width, stands where the pen was
+    // before the room after the word in front — "some a⃗", "choice a⃗" of the NLS paper: the word was taken for a unit set against
+    // the formula)
+    const solidX = (q: Span): [number, number] => { const g = q.chs.filter((c) => c.c.trim() && c.x1 - c.x0 > 0.05); return g.length ? [Math.min(...g.map((c) => c.x0)), Math.max(...g.map((c) => c.x1))] : [q.x0, q.x1]; };
+    const x0Of = (e: Ent) => ('span' in e ? solidX(e.span)[0] : e.x0), x1Of = (e: Ent) => ('span' in e ? solidX(e.span)[1] : e.x1);
+    const wide = (e: Ent) => !('span' in e) || e.span.chs.some((c) => c.c.trim() && c.x1 - c.x0 > 0.05);
+    // an expression's edge: a relation or an operator (it goes on), an opening bracket, a separator of the maths font (the
+    // comma of "(cos θ, sin θ)"), the sentence's punctuation (it ends there), else an atom
+    const edge = (e: Ent, end: boolean): string => {
+      if (!('span' in e)) return e.kind === 'num' || e.kind === 'close' || e.kind === 'sym' || e.kind === 'word' ? 'atom' : e.kind;
+      // (a raised or lowered mark ends as an atom: the + of P₊ is a label, not an operator the formula goes on after — "P₊ (resp.
+      // P₋)" of the NLS paper took "(resp.")
+      if (e.span.script) return 'atom';
+      const cs = [...e.span.text.trim()], c = (end ? cs[cs.length - 1] : cs[0]) || '';
+      return RELC.test(c) ? 'rel' : BINC.test(c) ? 'bin' : OPENC.test(c) ? 'open' : /^[,;]$/.test(c) ? 'sep' : 'atom';
+    };
+    const em = (v: number) => v / size;
+    // (a raised or lowered mark, a span of its own or a piece of one: smaller than the line)
+    const small = (e: Ent) => { const q = 'span' in e ? e.span : ss[e.k]; return !!q && (!!q.script || q.size < 0.85 * size); };
+    const right = (n: number) => {
+      const e = seq[n], t = seq[n + 1], after = seq[n + 2];
+      if (!t || 'span' in t) return false;
+      const g = em(t.x0 - x1Of(e)), ek = edge(e, true);
+      if (ek === 'punct') return false;
+      const goesOn = ek === 'rel' || ek === 'bin' || ek === 'open' || ek === 'sep';
+      switch (t.kind) {
+        case 'rel': case 'bin': return g <= 1.0;
+        case 'num': return (goesOn && g <= 1.0) || g < 0.12;
+        case 'open': return g < 0.15 || (goesOn && g <= 1.0);
+        case 'close': return g < 0.3;
+        // (a function's name: TeX sets a thin space between it and its argument, 0.167 em, which a justified line does not stretch
+        // — the room between two words of a line is 0.222 em and more: "reads as rank A" is \operatorname{rank} A, "the log x" no)
+        // (after a raised or lowered mark TeX adds its \scriptspace too: "m_T sinh y" of the Times paper stood 0.25 em apart)
+        case 'op': return goesOn || g < (small(e) ? 0.27 : 0.21);
+        // (a unit or an ending set right against it, standing alone: μm, Nth; a word set against it with no room at all — TeX's
+        // \mathrm{rad} before /√Hz, GeV before ⁻¹; a unit after a thin space, narrower than the line's room between words: 2.7 mW)
+        // (not against a glyph of no width: TeX's vector arrow stands where the pen was, before the room after the word in front)
+        // (a unit is short: "2 + 1dimensional" of a title, the word set against the formula with no room, is the sentence's — the
+        // owner's Z2 paper)
+        // (and the letters after a relation, in an italic face, the relation's right-hand side: a document set with mathptmx writes
+        // its maths letters in the text's own italic — "∆⁻ = ddd" of the owner's thesis left ddd out of its picture; a formula
+        // does not end with a relation)
+        case 'word': return wide(e) && ((g < 0.05 && [...t.t].length <= 6) || (g < 0.12 && [...t.t].length <= 2 && (!after || 'span' in after ? !after : after.kind === 'punct' || em(after.x0 - t.x1) >= 0.12))
+          || ([...t.t].length <= 4 && g < 0.25 && g * size < 0.7 * wordGap)
+          || (ek === 'rel' && [...t.t].length <= 6 && g <= 0.45 && !!ss[t.k]?.italic && !ss[t.k]?.bold));
+        case 'acc': return g < 0.15;
+        case 'punct': return g < 0.12;
+        case 'sym': return g < 0.15;
+      }
+      return false;
+    };
+    const left = (n: number) => {
+      const e = seq[n], t = seq[n - 1], before = seq[n - 2];
+      if (!t || 'span' in t) return false;
+      const g = em(x0Of(e) - t.x1), sk = edge(e, false);
+      // (what stands right before the piece, set against it)
+      const glued = !!before && em(t.x0 - x1Of(before)) < 0.12;
+      switch (t.kind) {
+        case 'num': return ((sk === 'rel' || sk === 'bin') && g <= 1.0) || g < 0.15;
+        // (a sign after a word set against it is the word's: non-κ, a dash in "case—κ")
+        case 'rel': case 'bin': return g <= 1.0 && !(glued && !('span' in before) && (before.kind === 'word' || before.kind === 'op'));
+        case 'open': return g < 0.15;
+        case 'close': return g < 0.3 && sk !== 'atom';
+        case 'op': return g < 0.21;
+        // (a letter or two set against it, on their own: the d of dx; a word with no room at all before it: rad of rad/√Hz)
+        case 'word': return wide(e) && ((g < 0.05 && [...t.t].length <= 6) || (g < 0.12 && [...t.t].length <= 2 && !glued));
+        case 'acc': return g < 0.15;
+        case 'sym': return g < 0.15;
+        case 'punct': return false;
+      }
+      return false;
+    };
+    // a bracket group set between pieces of the formula — its opening bracket taken, its closing one set against more of it or
+    // against another opening bracket — is the formula's whatever it holds: TeX's \text inside a formula, "ε⁴(quartic terms)(u₀)" of
+    // the NLS paper (its words were cut from the formula, and the formula in two)
+    const closeOf = (n: number) => {
+      let depth = 0;
+      for (let m = n; m < seq.length; m++) {
+        const e = seq[m];
+        for (const c of 'span' in e ? e.span.text : e.t) {
+          if (OPENC.test(c)) depth++;
+          else if (CLOSEC.test(c) && --depth === 0) return 'span' in e ? -1 : m;
+        }
+      }
+      return -1;
+    };
+    for (let changed = true; changed;) {
+      changed = false;
+      for (let n = 0; n < seq.length; n++) {
+        if (!isIn(seq[n])) continue;
+        if (n + 1 < seq.length && !isIn(seq[n + 1]) && right(n)) { (seq[n + 1] as Tok).take = true; changed = true; }
+        if (n > 0 && !isIn(seq[n - 1]) && left(n)) { (seq[n - 1] as Tok).take = true; changed = true; }
+      }
+      for (let n = 0; n < seq.length; n++) {
+        const e = seq[n];
+        if ('span' in e || e.kind !== 'open' || !e.take) continue;
+        const m = closeOf(n), c = seq[m] as Tok | undefined, after = seq[m + 1];
+        if (m < 0 || !c || c.take || !after || em(x0Of(after) - c.x1) >= 0.15 || !(isIn(after) || (!('span' in after) && after.kind === 'open'))) continue;
+        for (let q = n + 1; q <= m; q++) { const x = seq[q]; if (!('span' in x) && !x.take) { x.take = true; changed = true; } }
+      }
+    }
+    // the text spans cut where an expression begins and ends (from the last, so that the indexes hold); the room between two
+    // pieces taken goes with them
+    const cutAt = [...new Set(seq.filter((e): e is Tok => !('span' in e) && e.take).map((e) => e.k))].sort((a, b) => b - a);
+    for (const k of cutAt) {
+      const q = ss[k], chs = q.chs, flag = new Uint8Array(chs.length);
+      for (const e of seq) if (!('span' in e) && e.k === k && e.take) for (let i = e.i; i < e.j; i++) flag[i] = 1;
+      for (let i = 0; i < chs.length; i++) {
+        if (flag[i] || !blank(chs[i].c)) continue;
+        let a = i, b = i;
+        while (a > 0 && blank(chs[a - 1].c)) a--;
+        while (b < chs.length - 1 && blank(chs[b + 1].c)) b++;
+        const lt = a === 0 ? !!ss[k - 1]?.expr : !!flag[a - 1], rt = b === chs.length - 1 ? !!ss[k + 1]?.expr : !!flag[b + 1];
+        if (lt && rt) for (let x = a; x <= b; x++) flag[x] = 1;
+        i = b;
+      }
+      const made: Span[] = [];
+      for (let i = 0; i < chs.length;) {
+        let j = i; while (j < chs.length && flag[j] === flag[i]) j++;
+        const sp = makeSpan(q.meta, chs.slice(i, j));
+        if (sp) { Object.assign(sp, { math: q.math, script: q.script, nest: q.nest, pic: q.pic, font: q.font }, flag[i] ? { expr: true } : {}); made.push(sp); }
+        i = j;
+      }
+      if (made.length) ss.splice(k, 1, ...made);
+    }
+    // a bracket of the sentence's at an expression's edge, without its partner inside: the sentence's — "(x is small)"
+    for (let i = 0; i < ss.length;) {
+      if (!ss[i].expr) { i++; continue; }
+      let e = i; while (e + 1 < ss.length && ss[e + 1].expr) e++;
+      const text = ss.slice(i, e + 1).map((x) => x.text).join(''), pairs: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
+      const stack: number[] = [], loose: number[] = [];
+      [...text].forEach((c, n) => { if ('([{'.includes(c)) stack.push(n); else if (pairs[c]) { if (stack.length && [...text][stack[stack.length - 1]] === pairs[c]) stack.pop(); else loose.push(n); } });
+      const chars = [...text], first = chars.findIndex((c) => c.trim()), lastI = chars.length - 1 - [...chars].reverse().findIndex((c) => c.trim());
+      const unmark = (at: Span, from: 'start' | 'end', n: number) => {
+        // the first / last n glyphs of a span of the text font go back to the sentence
+        if (mathFace(at)) return false;
+        const k2 = ss.indexOf(at), chs = at.chs, cutAt = from === 'start' ? n : chs.length - n;
+        const a2 = makeSpan(at.meta, chs.slice(0, cutAt)), b2 = makeSpan(at.meta, chs.slice(cutAt));
+        const keep = (sp: Span | null, e2: boolean) => { if (sp) Object.assign(sp, { math: at.math, script: at.script, nest: at.nest, pic: at.pic, font: at.font, expr: e2 }); return sp; };
+        const out = (from === 'start' ? [keep(a2, false), keep(b2, true)] : [keep(a2, true), keep(b2, false)]).filter((x): x is Span => !!x);
+        ss.splice(k2, 1, ...out);
+        return true;
+      };
+      if (stack.includes(first)) {
+        // an opening bracket at its start whose partner it does not hold
+        const at = ss[i], n = [...at.text].findIndex((c) => c.trim()) + 1;
+        if (unmark(at, 'start', at.chs.findIndex((c) => c.c.trim()) + 1) && n) continue;
+      }
+      if (loose.includes(lastI) || (/^[.,;:]$/.test(chars[lastI]) && loose.includes(lastI - 1))) {
+        const at = ss[e], n = chars.length - (loose.includes(lastI) ? lastI : lastI - 1);
+        if (unmark(at, 'end', Math.min(n, at.chs.length))) continue;
+      }
+      i = e + 1;
+    }
   };
   const flush = () => {
     if (!cs) return;
@@ -238,14 +468,24 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       }
     }
   };
+  // (MuPDF's line runs left to right: a baseline that jumps inside it is another line of a display)
+  let flat = true;
   page.toStructuredText('preserve-images,preserve-whitespace,preserve-spans').walk({
     onImageBlock: (b: number[]) => { flush(); images.push({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] }); },
-    beginLine: () => flush(),
+    beginLine: (_b: number[], _w: number, dir?: number[]) => { flush(); flat = !dir || (dir[0] > 0.9 && Math.abs(dir[1]) < 0.1); },
     endLine: () => flush(),
     onChar: (c: string, origin: number[], font: any, size: number, q: number[]) => {
       const name = String(font?.getName?.() || '');
       if (fix) c = fix(c, name);   // what MuPDF cut to 16 bits, put back (src/lib/pdfunicode.ts)
+      // (esint's integrals come with the codes of accents — ∮ read as "¸", ∫ as "ˆ" or "˛", the owner's WGC paper: no glyph of
+      // that font has a meaning to write; drawn as a picture, as a glyph without a Unicode map is)
+      if (c.trim() && /^(?:[A-Z]{6}\+)?esint/i.test(name)) c = '\uFFFD';
       if (cs && (cs.name !== name || Math.abs(cs.size - size) > 0.01)) flush();
+      // a run of one font and size whose baseline jumps by half an em is cut there: MuPDF gave "] = (" of a display as one
+      // span — a fraction's closing bracket, the relation on the axis and the next fraction's opening bracket on three
+      // baselines —, its box reached over the two lines, and the denominator's line took in the next numerator (the owner's
+      // Thirring paper, (A11)); a raised or lowered mark of the same size moves less, an accent over a capital too
+      if (cs && flat && c.trim()) { const lv = cs.chs.findLast((x) => !!x.c.trim()); if (lv && Math.abs(lv.oy - origin[1]) > 0.5 * size) flush(); }
       if (!cs) cs = { name, size, bold: !!font?.isBold?.(), italic: !!font?.isItalic?.(), chs: [] };
       cs.chs.push({ c, x0: Math.min(q[0], q[2], q[4], q[6]), y0: Math.min(q[1], q[3], q[5], q[7]), x1: Math.max(q[0], q[2], q[4], q[6]), y1: Math.max(q[1], q[3], q[5], q[7]), oy: origin[1] });
     },
@@ -256,6 +496,23 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
   // face, made CMR's caption "FIG. 15. Unpolarized quasi-TMDPDFs …" maths and drew it as a display (the owner's lattice paper)
   const bodyFam = [...byFam].sort((a, b) => b[1] - a[1])[0]?.[0], isBody = (f: string) => f === bodyFam || (!!docBody && f === docBody);
   for (const s of spans) { if (isBody(s.fam)) s.math = false; s.pic = (s.bad > 0 && (s.bad >= 0.3 * s.n || s.n <= 4)) || s.font; }
+  // a big operator of TeX's extension fonts set in a line hangs from its origin, which TeX raises by about 0.8 em to centre it
+  // on the maths axis: its ink is under the origin and MuPDF's box above it. It takes the baseline of what stands right before
+  // or after it (∮ of "(∮ dτ = 0)" stood on a line of its own, and its picture showed the line above's "(τ" — the owner's WGC
+  // paper, p. 11); a wide accent's origin is on its letter's baseline
+  const EXT_FONT = /^(?:CMEX\d*|LMMathExtension|esint|t[xp]ex|ntxex|MTEX)/i;
+  // (not an accent standing on its letter: across a glyph whose baseline is its origin — the wide tilde of W_Q̃ went to the next
+  // line's comma, the WGC paper p. 4; of what stands beside it, the baseline TeX raised it from, about 0.8 em under its origin)
+  const meaningless = (o: Span) => o.bad > 0 && o.bad >= 0.5 * o.n;
+  for (const s of spans) {
+    if (!meaningless(s) || !EXT_FONT.test(s.meta.name.replace(/^[A-Z]{6}\+/, ''))) continue;
+    if (spans.some((o) => o !== s && !meaningless(o) && Math.min(o.x1, s.x1) - Math.max(o.x0, s.x0) > 0.3 * Math.min(o.x1 - o.x0, s.x1 - s.x0)
+      && Math.abs(o.base - s.base) <= 0.3 * Math.max(o.size, s.size))) continue;
+    const q = spans.filter((o) => o !== s && !meaningless(o) && o.size >= 0.8 * s.size && o.base - s.base >= 0.4 * s.size && o.base - s.base <= 1.3 * s.size
+      && (Math.abs(o.x0 - s.x1) <= 0.6 * s.size || Math.abs(s.x0 - o.x1) <= 0.6 * s.size))
+      .sort((a, b) => Math.abs(a.base - s.base - 0.8 * s.size) - Math.abs(b.base - s.base - 0.8 * s.size))[0];
+    if (q) s.base = q.base;
+  }
   // TeX hangs a radical sign from the top of its bar: its origin, and the box MuPDF gives it, stand far above the line it is
   // set on. It takes the baseline of its radicand — what stands right after it — so that it joins that line, not the line
   // above (the √ of "/√2" stood between the line above's "cir-" and "cular", and "rad/√Hz" lost its √; to-do #42)
@@ -291,13 +548,17 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
   }
 
   const lines: Line[] = [], vertical: Line[] = [];
-  const start = (s: Span): Acc => ({ spans: [s], ms: s.size, base: s.base, cy0: s.y0, cy1: s.y1, x0: s.x0, x1: s.x1 });
+  // (how far a glyph of a maths font reaches down, for telling lines apart: MuPDF gives CMSY's glyphs the font's depth, nearly an
+  // em — the "−" of a display's "− ∑ … + Θ_n" reached down over the "T(x)" under it and the two were read as one line, a
+  // thesis, p. 253; a radical sign does hang down, and a glyph without a meaning is placed by rules of its own)
+  const low = (s: Span) => (s.math && !s.bad && !/[√∛∜]/u.test(s.text) ? Math.max(s.y0, Math.min(s.y1, s.base + 0.4 * s.size)) : s.y1);
+  const start = (s: Span): Acc => ({ spans: [s], ms: s.size, base: s.base, cy0: s.y0, cy1: low(s), x0: s.x0, x1: s.x1 });
   const grow = (a: Acc, s: Span) => {
     a.spans.push(s); a.x0 = Math.min(a.x0, s.x0); a.x1 = Math.max(a.x1, s.x1);
     if (s.size > a.ms) {
       a.ms = s.size; a.base = s.base; a.cy0 = Infinity; a.cy1 = -Infinity; // the main text: spans of at least 0.8 of the largest size
-      for (const x of a.spans) if (x.size >= 0.8 * a.ms) { a.cy0 = Math.min(a.cy0, x.y0); a.cy1 = Math.max(a.cy1, x.y1); }
-    } else if (s.size >= 0.8 * a.ms) { a.cy0 = Math.min(a.cy0, s.y0); a.cy1 = Math.max(a.cy1, s.y1); }
+      for (const x of a.spans) if (x.size >= 0.8 * a.ms) { a.cy0 = Math.min(a.cy0, x.y0); a.cy1 = Math.max(a.cy1, low(x)); }
+    } else if (s.size >= 0.8 * a.ms) { a.cy0 = Math.min(a.cy0, s.y0); a.cy1 = Math.max(a.cy1, low(s)); }
   };
   const fits = (a: Acc, s: Span) => {
     const last = a.spans[a.spans.length - 1], small = s.size < 0.8 * a.ms;
@@ -314,17 +575,19 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     // on — the line was cut in three at F̃'s tilde, to-do #42)
     if (!small && Math.abs(s.base - a.base) <= 0.3 * Math.max(s.size, a.ms)) return true;
     if (!small) {
-      const ov = Math.min(a.cy1, s.y1) - Math.max(a.cy0, s.y0);
+      const ov = Math.min(a.cy1, low(s)) - Math.max(a.cy0, s.y0);
       // never a glyph standing over the line's letters (not an accent, a picture or the same text printed again for bold): the
       // √ of "/√2", its box in the line above, stood between that line's "cir-" and "cular" (to-do #42)
       if (!s.pic && !ACCENT_ONLY.test(s.text) && a.spans.some((x) => !x.pic && !ACCENT_ONLY.test(x.text) && Math.min(x.x1, s.x1) - Math.max(x.x0, s.x0) > 0.5 * (s.x1 - s.x0) && !(x.text.trim() === s.text.trim() && Math.abs(x.x0 - s.x0) < 0.25 * s.size))) return false;
-      return ov > 0.6 * Math.min(a.cy1 - a.cy0, s.y1 - s.y0);
+      return ov > 0.6 * Math.min(a.cy1 - a.cy0, low(s) - s.y0);
     }
     // a smaller span close beside the line, at most ¾ em above or below its text: a raised / lowered mark
     return s.y0 >= a.cy0 - 0.75 * a.ms && s.y1 <= a.cy1 + 0.75 * a.ms && s.x0 - a.x1 <= 0.8 * a.ms;
   };
   // a glyph without a Unicode meaning (a wide accent or a big bracket of TeX's extension font: MuPDF's box for it is not its ink)
   const hangs = (s: Span) => s.bad > 0 && s.bad >= 0.5 * s.n;
+  // (picture mode: the line closed last, when it ends in a formula that goes on — the next line's start may be its)
+  let openAbove: { x0: number; x1: number; base: number; size: number } | null = null;
   const close = (a: Acc) => {
     const ss = a.spans;
     // the line's size: the largest that holds a quarter of its characters at least (its many small sub- and superscripts
@@ -342,7 +605,10 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       if (k >= 0.25 * all) { size = z; break; }
       const big = voters.filter((x) => Math.abs(x.size - z) <= 0.5), b0 = big[0].base;
       // (one glyph will do when it is a maths letter — w_laser, D_max —, never a drop cap in the text's face)
-      if ((k >= 2 || big.every((x) => x.math)) && big.every((x) => Math.abs(x.base - b0) <= 0.12 * z) && voters.every((x) => x.size > z - 0.5 || Math.abs(x.base - b0) > 0.12 * z)) { size = z; break; }
+      // (a smaller span off the baseline of the large glyph it follows: the i of w_i stands 0.15 em under its w, and the ∑ of
+      // Symbol before them a little lower than the w — a thesis's denominator "∑_{i=1}^{N_ev} w_i", read at the size of its N)
+      const offOwn = (x: Span) => { const b = [...big].filter((y) => y.x0 <= x.x0 + 0.5).sort((p, q) => q.x0 - p.x0)[0] ?? big[0]; return Math.abs(x.base - b.base) > 0.12 * z; };
+      if ((k >= 2 || big.every((x) => x.math)) && big.every((x) => Math.abs(x.base - b0) <= 0.12 * z) && voters.every((x) => x.size > z - 0.5 || offOwn(x))) { size = z; break; }
     }
     const mains = voters.filter((s) => Math.abs(s.size - size) <= 0.5);
     let base = mains[0].base, bn = -1; for (const s of mains) if (s.n > bn) { bn = s.n; base = s.base; }
@@ -415,90 +681,113 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     // drawn with them; and a raised / lowered mark right after a picture is its own (an exponent)
     for (let i = 1; i < ss.length - 1; i++) if (!ss[i].pic && ss[i - 1].pic && ss[i + 1].pic && (ss[i].math || ss[i].script || /^[\s\d()[\]{}=+\-−×·.,;:'′^_|/<>]{0,3}$/.test(ss[i].text))) ss[i].pic = true;
     for (let i = 1; i < ss.length; i++) if (!ss[i].pic && ss[i].script && ss[i - 1].pic && ss[i].x0 - ss[i - 1].x1 < 0.3 * size) ss[i].pic = true;
-    const runs: Run[] = [];
-    let prevX1 = -Infinity, prevS: Span | undefined;
-    // where a span's glyphs begin to show: a mark of no width TeX sets before the glyph it stands on (the arrow of ∇⃗, right
-    // after the comma before it) is where that glyph is; an accent standing over the next span's letter begins with that letter
-    // (F̃'s tilde stands right of its F). The room before a formula, and inside its description, is measured from there
-    // ("gauge,∇⃗·A⃗" lost its space; "−F̃" was described "− F̃"; to-do #42)
-    const shows = (k: number, list: Span[]) => {
-      const s2 = list[k], n = list[k + 1];
-      if (ACCENT_ONLY.test(s2.text)) {
-        if (!n || n.x0 > s2.x1 + 0.6 * size || n.x1 < s2.x0 - 0.6 * size) return s2.x0;
-        return s2.x1 - s2.x0 < 0.05 * size ? n.x0 : Math.min(s2.x0, n.x0);
+    // the line's runs: text, raised and lowered marks, pictures (a span drawn as a picture: one without a Unicode meaning, and in
+    // picture mode an expression's)
+    const buildRuns = (ss: Span[]): Run[] => {
+      const runs: Run[] = [];
+      let prevX1 = -Infinity, prevS: Span | undefined;
+      // where a span's glyphs begin to show: a mark of no width TeX sets before the glyph it stands on (the arrow of ∇⃗, right
+      // after the comma before it) is where that glyph is; an accent standing over the next span's letter begins with that letter
+      // (F̃'s tilde stands right of its F). The room before a formula, and inside its description, is measured from there
+      // ("gauge,∇⃗·A⃗" lost its space; "−F̃" was described "− F̃"; to-do #42)
+      const shows = (k: number, list: Span[]) => {
+        const s2 = list[k], n = list[k + 1];
+        if (ACCENT_ONLY.test(s2.text)) {
+          if (!n || n.x0 > s2.x1 + 0.6 * size || n.x1 < s2.x0 - 0.6 * size) return s2.x0;
+          return s2.x1 - s2.x0 < 0.05 * size ? n.x0 : Math.min(s2.x0, n.x0);
+        }
+        const c = s2.chs.find((x) => x.c.trim() && !(/^\p{M}$/u.test(x.c) && x.x1 - x.x0 < 0.05 * size));
+        return c ? c.x0 : s2.x0;
+      };
+      for (const [k, s] of ss.entries()) {
+        const r = runs[runs.length - 1];
+        if (s.pic || s.expr) {
+          // (two pieces of one expression stay one picture however far a justified line stretched the room between them: the
+          // thick space round a relation, 0.68 em in "D_T ≃" of the maths paper — as wide as the marking allows, an em)
+          if (r && 'pic' in r && s.x0 - r.pic.x1 < (s.expr && r.expr ? 1.0 : 0.6) * size) { r.pic = union(r.pic, s); r.parts?.push(s); if (s.expr) r.expr = true; }
+          else {
+            // a formula is a word of its own — where the PDF leaves room before it (F_µν F̃^µν is a product: none); the space a
+            // run of its own, not inside a raised mark or the italics
+            if (r && !('pic' in r) && !/[\s([{‘“'"/]$/.test(r.t) && shows(k, ss) - prevX1 > 0.15 * size) runs.push({ t: ' ' });
+            runs.push({ pic: box(s), parts: [s], ...(s.expr ? { expr: true } : {}) });
+          }
+        } else {
+          let t = s.text;
+          if (s.open) t = t.replace(/\s+$/, '') + '(';
+          if (r) {
+            const gap = s.x0 - prevX1;
+            if ('pic' in r) { if (!/^[\s.,;:!?)\]}’”'"%]/.test(t) && gap > 0.15 * s.size) t = ' ' + t; }
+            // a space where the PDF leaves a gap and gives none — but none before a raised or lowered mark, nor before an accent
+            // TeX set over the letter after it (it moves onto that letter: "−F̃", not "− F̃")
+            // (nor after an accent standing over this span's first letter: "iê", not "iˆ e")
+            else if (!/\s$/.test(r.t) && !/^\s/.test(t) && gap > 0.15 * s.size && !(s.script && gap < 0.35 * size) && !ACCENT_ONLY.test(t)
+              && !(prevS && ACCENT_ONLY.test(prevS.text) && prevS.x0 < s.x1 && prevS.x1 > s.x0)) t = ' ' + t;
+            if (ACCENT_ONLY.test(t)) t = t.trim();
+          }
+          const f = { sup: s.script === 1, sub: s.script === -1, in: s.nest === 1 ? 'sup' as const : s.nest === -1 ? 'sub' as const : undefined, b: s.bold, i: s.italic };
+          if (s.script) t = t.trim();                                    // a mark keeps no space of its own inside <sup>
+          if (s.close && !s.script) t = t.replace(/\s+$/, '') + ')';
+          if (r && !('pic' in r) && !!r.sup === f.sup && !!r.sub === f.sub && r.in === f.in && !!r.b === f.b && !!r.i === f.i) { r.t += t; r.box = r.box ? union(r.box, s) : box(s); }
+          else runs.push({ t, ...(f.sup ? { sup: true } : {}), ...(f.sub ? { sub: true } : {}), ...(f.in ? { in: f.in } : {}), ...(f.b ? { b: true } : {}), ...(f.i ? { i: true } : {}), box: box(s) });
+          if (s.close && s.script) runs.push({ t: ')' });                 // after a lowered mark, not inside it: √(P_rx)
+        }
+        if (!ACCENT_ONLY.test(s.text)) prevX1 = Math.max(prevX1, s.x1);   // an accent stands over the next letter: no gap from it
+        prevS = s;
       }
-      const c = s2.chs.find((x) => x.c.trim() && !(/^\p{M}$/u.test(x.c) && x.x1 - x.x0 < 0.05 * size));
-      return c ? c.x0 : s2.x0;
+      // (the room TeX leaves round a relation or an operator between two pieces, as inside one: "∇⃗ · A⃗", not "∇⃗ ·A⃗")
+      for (const r of runs) if ('pic' in r && r.parts) {
+        const ps = r.parts, opens: number[] = [];
+        r.alt = texish(ps.flatMap((q, j): Array<[number, string]> => {
+          const p = ps[j - 1];
+          // (and round a function's name, as TeX writes it — "m_T cosh y", not "m_Tcoshy": a document set with mathptmx leaves less
+          // room there than a word space, so MuPDF gives no space)
+          const fnRoom = !!p && !/\s$/.test(p.text) && !/^\s/.test(q.text) && ((FN_NAME.test(q.text.trim()) && !/[([{⟨]$/u.test(p.text.trim()))
+            || (FN_NAME.test(p.text.trim()) && !q.script && !/^[([{⟨]/u.test(q.text.trim()))
+            || (/[,;]$/.test(p.text.trim()) && !q.script && shows(j, ps) - p.x1 > 0.08 * size));
+          const room = fnRoom || (!!p && p.script === q.script && !ACCENT_ONLY.test(p.text) && !/\s$/.test(p.text) && !/^\s/.test(q.text) && shows(j, ps) - p.x1 > 0.2 * size
+            && (/[\p{Sm}·]$/u.test(p.text.trim()) || /^[\p{Sm}·]/u.test(q.text.trim())));
+          // (a radicand of more than one symbol in brackets, as the text writes it: √(λL/π) — the closing one on the radical's
+          // level, not inside a lowered mark that ends the radicand: √(P_{rx}), not √(P_{rx)})
+          const qt = (room ? ' ' : '') + (q.open ? q.text.replace(/\s+$/, '') + '(' : q.text);
+          if (q.open) opens.push(q.script);
+          if (!q.close) return [[q.script, qt]];
+          const lv = opens.pop() ?? q.script;
+          return lv === q.script ? [[q.script, qt + ')']] : [[q.script, qt], [lv, ')']];
+        })).replace(/\u0338(\s*)([=<>∈∋≡∼≃≈⊂⊃⊆⊇∃])/g, '$1$2\u0338').normalize('NFC');
+        // the box of its glyphs that have a meaning (MuPDF's box of a glyph of TeX's extension font is not where its ink is), a
+        // glyph on the line's baseline down to where letters reach (MuPDF gives a glyph of CMSY the font's depth, nearly an em:
+        // "∆x_x ≤ 0.2" reached into the next line and took in its "∆x" — a thesis, p. 157)
+        const solid = ps.filter((x) => !(x.bad > 0 && x.bad >= 0.5 * x.n)).map((x) => ({ ...box(x), y1: x.script ? x.y1 : Math.max(Math.min(x.y1, x.base + 0.35 * x.size), x.y0) }));
+        if (solid.length) r.solid = solid.slice(1).reduce<Box>((u, x) => union(u, x), solid[0]);
+        // (where its glyphs stand: a picture of the line above or below must not take them in)
+        r.glyphs = ps.map((x) => ({ x0: x.x0, y0: x.y0, x1: x.x1, y1: x.y1, script: x.script, t: x.text }));
+        delete r.parts;
+      }
+      // white space at the ends of the line and runs of it inside; a slash over a sign two spans brought together
+      for (const r of runs) if (!('pic' in r)) r.t = r.t.replace(/([¨´ˆ˜¯˘˙˚ˇ˝])(\p{L})/gu, (_m, a: string, c: string) => c + ACCENT_BEFORE[a]).replace(/\s+/g, ' ').replace(/\u0338(\s*)([=<>∈∋≡∼≃≈⊂⊃⊆⊇∃])/g, '$1$2\u0338').normalize('NFC');
+      const first = runs[0], last = runs[runs.length - 1];
+      if (first && !('pic' in first)) first.t = first.t.replace(/^\s+/, '');
+      if (last && !('pic' in last)) last.t = last.t.replace(/\s+$/, '');
+      const keep = runs.filter((r) => 'pic' in r || r.t);
+      // a slash drawn over a relation sign that MuPDF put at the end of the span before it (an italic "a", a superscript):
+      // onto the sign (a ≠ 0, b² ≠ 0, N) ≠ ∅)
+      for (let k = 0; k < keep.length - 1; k++) {
+        const r = keep[k], q = keep[k + 1];
+        if ('pic' in r || 'pic' in q) continue;
+        const m = /\u0338(\s*)$/.exec(r.t);
+        if (m && /^\s*[=<>∈∋≡∼≃≈⊂⊃⊆⊇∃]/.test(q.t)) { r.t = r.t.slice(0, m.index) + m[1]; q.t = q.t.replace(/^(\s*)([=<>∈∋≡∼≃≈⊂⊃⊆⊇∃])/, '$1$2\u0338').normalize('NFC'); }
+      }
+      // an accent TeX set before its letter in a run of another style (an upright dot over an italic q): onto the letter
+      for (let k = 0; k < keep.length - 1; k++) {
+        const r = keep[k], q = keep[k + 1];
+        if ('pic' in r || 'pic' in q) continue;
+        const m = /([¨´ˆ˜¯˘˙˚ˇ˝])$/.exec(r.t);
+        if (m && /^\p{L}/u.test(q.t)) { r.t = r.t.slice(0, m.index); q.t = (q.t.replace(/^(\p{L})/u, (c: string) => c + ACCENT_BEFORE[m[1]])).normalize('NFC'); }
+      }
+      for (let k = keep.length - 1; k >= 0; k--) { const r = keep[k]; if (!('pic' in r) && !r.t) keep.splice(k, 1); }
+      return keep;
     };
-    for (const [k, s] of ss.entries()) {
-      const r = runs[runs.length - 1];
-      if (s.pic) {
-        if (r && 'pic' in r && s.x0 - r.pic.x1 < 0.6 * size) { r.pic = union(r.pic, s); r.parts?.push(s); }
-        else {
-          // a formula is a word of its own — where the PDF leaves room before it (F_µν F̃^µν is a product: none); the space a
-          // run of its own, not inside a raised mark or the italics
-          if (r && !('pic' in r) && !/[\s([{‘“'"/]$/.test(r.t) && shows(k, ss) - prevX1 > 0.15 * size) runs.push({ t: ' ' });
-          runs.push({ pic: box(s), parts: [s] });
-        }
-      } else {
-        let t = s.text;
-        if (s.open) t = t.replace(/\s+$/, '') + '(';
-        if (r) {
-          const gap = s.x0 - prevX1;
-          if ('pic' in r) { if (!/^[\s.,;:!?)\]}’”'"%]/.test(t) && gap > 0.15 * s.size) t = ' ' + t; }
-          // a space where the PDF leaves a gap and gives none — but none before a raised or lowered mark, nor before an accent
-          // TeX set over the letter after it (it moves onto that letter: "−F̃", not "− F̃")
-          // (nor after an accent standing over this span's first letter: "iê", not "iˆ e")
-          else if (!/\s$/.test(r.t) && !/^\s/.test(t) && gap > 0.15 * s.size && !(s.script && gap < 0.35 * size) && !ACCENT_ONLY.test(t)
-            && !(prevS && ACCENT_ONLY.test(prevS.text) && prevS.x0 < s.x1 && prevS.x1 > s.x0)) t = ' ' + t;
-          if (ACCENT_ONLY.test(t)) t = t.trim();
-        }
-        const f = { sup: s.script === 1, sub: s.script === -1, in: s.nest === 1 ? 'sup' as const : s.nest === -1 ? 'sub' as const : undefined, b: s.bold, i: s.italic };
-        if (s.script) t = t.trim();                                    // a mark keeps no space of its own inside <sup>
-        if (s.close && !s.script) t = t.replace(/\s+$/, '') + ')';
-        if (r && !('pic' in r) && !!r.sup === f.sup && !!r.sub === f.sub && r.in === f.in && !!r.b === f.b && !!r.i === f.i) { r.t += t; r.box = r.box ? union(r.box, s) : box(s); }
-        else runs.push({ t, ...(f.sup ? { sup: true } : {}), ...(f.sub ? { sub: true } : {}), ...(f.in ? { in: f.in } : {}), ...(f.b ? { b: true } : {}), ...(f.i ? { i: true } : {}), box: box(s) });
-        if (s.close && s.script) runs.push({ t: ')' });                 // after a lowered mark, not inside it: √(P_rx)
-      }
-      if (!ACCENT_ONLY.test(s.text)) prevX1 = Math.max(prevX1, s.x1);   // an accent stands over the next letter: no gap from it
-      prevS = s;
-    }
-    // (the room TeX leaves round a relation or an operator between two pieces, as inside one: "∇⃗ · A⃗", not "∇⃗ ·A⃗")
-    for (const r of runs) if ('pic' in r && r.parts) {
-      const ps = r.parts;
-      r.alt = texish(ps.map((q, j): [number, string] => {
-        const p = ps[j - 1];
-        const room = !!p && p.script === q.script && !ACCENT_ONLY.test(p.text) && !/\s$/.test(p.text) && !/^\s/.test(q.text) && shows(j, ps) - p.x1 > 0.2 * size
-          && (/[\p{Sm}·]$/u.test(p.text.trim()) || /^[\p{Sm}·]/u.test(q.text.trim()));
-        return [q.script, room ? ' ' + q.text : q.text];
-      }));
-      // the box of its glyphs that have a meaning (MuPDF's box of a glyph of TeX's extension font is not where its ink is)
-      const solid = ps.filter((x) => !(x.bad > 0 && x.bad >= 0.5 * x.n));
-      if (solid.length && solid.length < ps.length) r.solid = solid.slice(1).reduce<Box>((u, x) => union(u, x), box(solid[0]));
-      delete r.parts;
-    }
-    // white space at the ends of the line and runs of it inside; a slash over a sign two spans brought together
-    for (const r of runs) if (!('pic' in r)) r.t = r.t.replace(/([¨´ˆ˜¯˘˙˚ˇ˝])(\p{L})/gu, (_m, a: string, c: string) => c + ACCENT_BEFORE[a]).replace(/\s+/g, ' ').replace(/\u0338(\s*)([=<>∈∋≡∼≃≈⊂⊃⊆⊇∃])/g, '$1$2\u0338').normalize('NFC');
-    const first = runs[0], last = runs[runs.length - 1];
-    if (first && !('pic' in first)) first.t = first.t.replace(/^\s+/, '');
-    if (last && !('pic' in last)) last.t = last.t.replace(/\s+$/, '');
-    const keep = runs.filter((r) => 'pic' in r || r.t);
-    // a slash drawn over a relation sign that MuPDF put at the end of the span before it (an italic "a", a superscript):
-    // onto the sign (a ≠ 0, b² ≠ 0, N) ≠ ∅)
-    for (let k = 0; k < keep.length - 1; k++) {
-      const r = keep[k], q = keep[k + 1];
-      if ('pic' in r || 'pic' in q) continue;
-      const m = /\u0338(\s*)$/.exec(r.t);
-      if (m && /^\s*[=<>∈∋≡∼≃≈⊂⊃⊆⊇∃]/.test(q.t)) { r.t = r.t.slice(0, m.index) + m[1]; q.t = q.t.replace(/^(\s*)([=<>∈∋≡∼≃≈⊂⊃⊆⊇∃])/, '$1$2\u0338').normalize('NFC'); }
-    }
-    // an accent TeX set before its letter in a run of another style (an upright dot over an italic q): onto the letter
-    for (let k = 0; k < keep.length - 1; k++) {
-      const r = keep[k], q = keep[k + 1];
-      if ('pic' in r || 'pic' in q) continue;
-      const m = /([¨´ˆ˜¯˘˙˚ˇ˝])$/.exec(r.t);
-      if (m && /^\p{L}/u.test(q.t)) { r.t = r.t.slice(0, m.index); q.t = (q.t.replace(/^(\p{L})/u, (c: string) => c + ACCENT_BEFORE[m[1]])).normalize('NFC'); }
-    }
-    for (let k = keep.length - 1; k >= 0; k--) { const r = keep[k]; if (!('pic' in r) && !r.t) keep.splice(k, 1); }
+    const keep = buildRuns(ss);
     const text = keep.map((r) => ('pic' in r ? '\uFFFC' : r.t)).join('');
     if (!text.trim() || a.x1 < 0 || a.x0 > W || Math.max(...ss.map((s) => s.y1)) < 0 || Math.min(...ss.map((s) => s.y0)) > H) return; // nothing, or off the page
     const n = ss.reduce((k, s) => k + s.n, 0);
@@ -510,6 +799,19 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       text, runs: keep, base, cy0, cy1, chars: n, bad: ss.reduce((k, s) => k + s.bad, 0), math: ss.reduce((k, s) => k + (s.math || s.pic ? s.n : 0), 0), frags,
       ...(ss.some((x) => x.bar) ? { rad: ss.filter((x) => x.bar).map((x) => x.bar as Box) } : {}),
     };
+    // picture mode: the line as text mode reads it (its layout decides displays, tables and paragraphs), and beside it the runs
+    // with every expression a picture, used when the line is set as text (an expression's pictures counted as maths made a
+    // paragraph's line a display: "For ψ = e^{−iωt}R(x)(cos θ, sin θ) the current has …" of the Thirring paper)
+    if (exprPics) {
+      // (a formula TeX broke at the end of the line above — after a relation, an operator, an opening bracket — goes on at the
+      // start of this one: "We set m = g =" | "1 where convenient")
+      const carry = !!openAbove && base - openAbove.base > 0.8 * openAbove.size && base - openAbove.base < 2.2 * openAbove.size && Math.min(l.x1, openAbove.x1) - Math.max(l.x0, openAbove.x0) > 0;
+      exprMarks(ss, size, carry);
+      (globalThis as any).__exprDebug?.(ss);
+      if (ss.some((x) => x.expr)) l.pruns = buildRuns(ss);
+      const end = [...ss].reverse().find((x) => x.text.trim());
+      openAbove = end?.expr && /[=<>≤≥≠≈≃∼≡+−×·÷/±∓([{⟨→⟶]$/u.test(end.text.trim()) ? { x0: l.x0, x1: l.x1, base, size } : null;
+    }
     const h = l.y1 - l.y0;
     (h > 2.5 * size && h > 3 * (l.x1 - l.x0) ? vertical : lines).push(l);
   };
@@ -848,7 +1150,9 @@ export function keepsHyphen(a: string, b: string, v?: Vocab): boolean {
 // markers in a paragraph's HTML until the references' pass replaces them: C0 controls, which XML never lets the text hold
 const ENTRY = (i: number) => `\u0003${i}\u0004`, CITES = (k: number) => `\u0001${k}\u0002`;
 /** A line that starts with a reference's label: its number. */
-const refLabel = (l: Line) => { const m = /^\[(\d{1,4})\](?=\s|$)/.exec(l.text); return m ? +m[1] : 0; };
+const refLabel = (l: Line) => { const m = /^\[(\d{1,4})\](?=\s|$)/.exec(lineText(l)); return m ? +m[1] : 0; };
+/** A line's text as its layout is read: in picture mode the text it had before its expressions became pictures. */
+const lineText = (l: Line) => l.stext ?? l.text;
 /** An entry of a bibliography reads like one: a year, "et al.", a journal's abbreviation, a DOI or arXiv number. */
 const bibLike = (t: string) => /\b(1[6-9]\d\d|20\d\d)[a-z]?\b|\bet al\b|\b(arXiv|doi|DOI|ISBN|Proc|Phys|Rev|Lett|J|Vol|vol|pp|Ann|Nat|Sci)\b\.?/.test(t);
 
@@ -883,7 +1187,7 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
     }
     para = [];
   };
-  const head = lines.map((l) => l.size >= body * 1.18 || (l.bold && l.text.length < 80 && !/[.,;:]$/.test(l.text) && /^[\p{Lu}\d]/u.test(l.text)));
+  const head = lines.map((l) => l.size >= body * 1.18 || (l.bold && lineText(l).length < 80 && !/[.,;:]$/.test(lineText(l)) && /^[\p{Lu}\d]/u.test(lineText(l))));
   // more than three such lines of one size in a row are text set larger than most of the page (a page that is mostly
   // footnotes), not a heading
   for (let i = 0; i < lines.length;) {
@@ -905,7 +1209,7 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
       const chain = [i];
       for (let j = i + 1; j < lines.length && !head[j] && chain.length < 12; j++) if (labs[j] === labs[chain[chain.length - 1]] + 1) chain.push(j);
       if (chain.length < 3) continue;
-      const texts = chain.map((s, k) => lines.slice(s, k + 1 < chain.length ? chain[k + 1] : Math.min(lines.length, s + 6)).map((l) => l.text).join(' '));
+      const texts = chain.map((s, k) => lines.slice(s, k + 1 < chain.length ? chain[k + 1] : Math.min(lines.length, s + 6)).map((l) => lineText(l)).join(' '));
       if (texts.filter(bibLike).length * 2 >= texts.length && texts.reduce((a, t) => a + t.length, 0) / texts.length <= 600) listFrom = i;
     }
     // (a list that starts where the last one stopped is that list going on — something between them broke the thread)
@@ -919,7 +1223,7 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
     // in a list of references a label starts an entry (up to three numbers on: a label lost in a picture), and nothing else
     // but a heading or blank space starts a paragraph
     const label = inList && labs[li] >= expect && labs[li] <= expect + 3 ? labs[li] : 0, listed = !isHead && (inList || li < tail);
-    const ends = (p: Line) => /[.!?:"”)\]]$/.test(p.text);
+    const ends = (p: Line) => /[.!?:"”)\]]$/.test(lineText(p));
     const gap = !!prev && l.cy0 - prev.cy0 > pitch * 1.35 + 0.5 && l.y0 - prev.y1 > 0.35 * pitch;   // blank space (a line with a tall formula has more room above it, but no gap)
     const newBlock = listed ? !prev || kind === 'h' || label > 0 || (gap && li >= tail)
       : !prev || isHead !== (kind === 'h') || (isHead && Math.abs(l.size - hsize) > 0.5) || (Math.abs(l.size - prev.size) > 0.8 && ends(prev)) // caption → text (OCR layers vary the size line by line, so only after a sentence end)
@@ -930,12 +1234,12 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
       paraRef = label || (li < tail ? -1 : 0);
       if (label) expect = label + 1;
     } else {
-      const pt = prev!.text;
+      const pt = lineText(prev!), lt = lineText(l);
       let join = ' ';
       if (prev!.keep || l.keep) join = '<br/>';                                                    // contents: an entry a line
-      else if (urlGoesOn(pt, l.text)) join = '';                                                   // a web address broken at the line's end
-      else if (/\p{L}{2,}[-\u00AD]$/u.test(pt) && /^\p{Ll}/u.test(l.text)
-        && !(pt.endsWith('-') && keepsHyphen(/(\p{L}+)-$/u.exec(pt)?.[1] || '', /^\p{L}+/u.exec(l.text)?.[0] || '', ctx?.vocab))) { join = ''; para[para.length - 1].cut = true; } // de-hyphenate ("experi-ment"; not "lattice-constrained")
+      else if (urlGoesOn(pt, lt)) join = '';                                                   // a web address broken at the line's end
+      else if (/\p{L}{2,}[-\u00AD]$/u.test(pt) && /^\p{Ll}/u.test(lt)
+        && !(pt.endsWith('-') && keepsHyphen(/(\p{L}+)-$/u.exec(pt)?.[1] || '', /^\p{L}+/u.exec(lt)?.[0] || '', ctx?.vocab))) { join = ''; para[para.length - 1].cut = true; } // de-hyphenate ("experi-ment"; not "lattice-constrained")
       else if (/[-\u00AD]$/.test(pt)) join = '';                                                   // "e-reader": a one-letter prefix keeps its hyphen
       else if (!isHead && !listed && prev!.x1 < left + width * 0.7 && !/[,;]$/.test(pt)) join = '<br/>'; // a short line: its break is the author's
       para.push({ l, join, cut: false });
@@ -1230,11 +1534,11 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
   const pages: Array<{ i: number; p: any; W: number; H: number; lines: Line[]; vertical: Line[]; images: Fig[]; fams: Map<string, number> }> = [];
   const imageKey = (b: Fig) => [b.x0, b.y0, b.x1, b.y1].map((v) => Math.round(v / 6)).join(',');
   const imageCount = new Map<string, number>();
-  const uni = unicodeRepair(doc);
+  const uni = unicodeRepair(doc), exprPics = o.formulas !== 'text';
   for (const [k, i] of list.entries()) {
     if (k % 10 === 0) onProgress?.(k, list.length, 'read');
     const p = doc.loadPage(i), [x0, y0, x1, y1] = p.getBounds(), W = x1 - x0, H = y1 - y0;
-    const r = readPage(p, W, H, undefined, uni.fix);
+    const r = readPage(p, W, H, undefined, uni.fix, undefined, exprPics);
     pages.push({ i, p, W, H, ...r });
     for (const key of new Set(r.images.filter((b) => b.y1 < H * 0.12 || b.y0 > H * 0.88).map(imageKey))) imageCount.set(key, (imageCount.get(key) || 0) + 1);
     await pause();
@@ -1246,7 +1550,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
   const docBody = [...docFams].sort((a, b) => b[1] - a[1])[0]?.[0];
   for (const pg of pages) {
     const local = [...pg.fams].sort((a, b) => b[1] - a[1])[0]?.[0];
-    if (docBody && local !== docBody && pg.fams.has(docBody)) { Object.assign(pg, readPage(pg.p, pg.W, pg.H, undefined, uni.fix, docBody)); await pause(); }
+    if (docBody && local !== docBody && pg.fams.has(docBody)) { Object.assign(pg, readPage(pg.p, pg.W, pg.H, undefined, uni.fix, docBody, exprPics)); await pause(); }
   }
   const heads = o.removeHeaders ? headerInfo(pages) : null, isHeader = heads ? heads.isHeader : () => false, headSeen = new Set<string>(), decoSeen = new Set<string>();
   const repeatMin = Math.max(2, Math.ceil(pages.length * 0.4));
@@ -1270,7 +1574,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     // what the page draws: its ruled lines, its pictures, and how much of its text is visible. A page with a radical sign is
     // read again with its rules: the bar over a radicand says how far the radicand goes (to-do #42)
     const rl = readRules(m, pg.p, doc);
-    if (pg.lines.some((l) => /[√∛∜]/u.test(l.text))) { const again = readPage(pg.p, pg.W, pg.H, rl.h, uni.fix, docBody); pg.lines = again.lines; pg.vertical = again.vertical; }
+    if (pg.lines.some((l) => /[√∛∜]/u.test(l.text))) { const again = readPage(pg.p, pg.W, pg.H, rl.h, uni.fix, docBody, exprPics); pg.lines = again.lines; pg.vertical = again.vertical; }
     const headers = pg.lines.filter((l) => isHeader(l, pg.H)), lines = pg.lines.filter((l) => !isHeader(l, pg.H)), dl = pg.p.toDisplayList();
     // MuPDF draws a part of the page (in points) at `sc` pixels per point, within MAX_PIXELS
     const drawPix = (r: Fig, sc: number): any => {
@@ -1489,12 +1793,15 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         if (!l.runs.some((r) => 'pic' in r)) l.math = Math.min(l.math, l.chars - l.bad);
       }
       let rest = lines.filter((l) => !inTable(l) && !inFig(l));
-      // the body text's size: the size most characters of the page have
-      const bySize = new Map<number, number>(); for (const l of rest) { const k2 = Math.round(l.size * 2) / 2; bySize.set(k2, (bySize.get(k2) || 0) + l.text.length); }
-      const body = [...bySize].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] || 10;
+      // the body text's size: the size most characters of the page have (outside its figures and tables)
+      const sizeOf = (ls: Line[]) => { const bySize = new Map<number, number>(); for (const l of ls) { const k2 = Math.round(l.size * 2) / 2; bySize.set(k2, (bySize.get(k2) || 0) + l.text.length); } return [...bySize].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] || 10; };
+      let body = sizeOf(rest);
       // running text: a line of words (a column's, a paragraph's); maths: a line mostly in a maths font, or without text (a
       // formula)
-      const mathy = (l: Line) => (l.math >= 0.5 * l.chars && l.math >= 2) || (l.runs.length > 0 && l.runs.every((r) => 'pic' in r || !/\p{L}{2}/u.test(r.t)) && l.runs.some((r) => 'pic' in r));
+      // (a line without a word, with two glyphs of a maths font and more: a display's line set in the text font's digits and
+      // brackets round maths letters — "(κ + 1)β² … (κ + 1)(m + |ω|)(1 − y²)", the numerators of the Thirring paper's (10), ran into
+      // its paragraph)
+      const mathy = (l: Line) => (l.math >= 0.5 * l.chars && l.math >= 2) || (l.runs.length > 0 && l.runs.every((r) => 'pic' in r || !/\p{L}{2}/u.test(r.t)) && (l.runs.some((r) => 'pic' in r) || l.math >= 2));
       // a contents page: page numbers flush right (three or more sharing their right edge) belong to the entry on their
       // row — on their own they made a narrow column, a "part" of 3, 4, 5, 7 … (test_2, 21 Nov 2026)
       {
@@ -1517,6 +1824,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           for (const pr of pairs) {
             if (!pr) continue;
             const [t, nl] = pr;
+            if (t.pruns || nl.pruns) t.pruns = [...(t.pruns ?? t.runs), { t: ' … ' }, ...(nl.pruns ?? nl.runs)];
             t.runs = [...t.runs, { t: ' … ' }, ...nl.runs];
             t.text = `${t.text} … ${nl.text}`;
             t.x1 = nl.x1; t.y0 = Math.min(t.y0, nl.y0); t.y1 = Math.max(t.y1, nl.y1);
@@ -1534,7 +1842,9 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         return !ins.some(running) && ins.reduce((k, l) => k + l.math, 0) < 0.5 * all;
       });
       (globalThis as any).__epubDebugTables?.(pageNo, tables, aligned);
-      if (aligned.length) { tables = mergeBoxes([...tables, ...aligned], 1); rest = rest.filter((l) => !inTable(l)); }
+      // (a table's cells are no body text: on a page of plots set as a table of numbers in a smaller face, the numbers outnumbered
+      // the words, and every line of the text was taken for a heading)
+      if (aligned.length) { tables = mergeBoxes([...tables, ...aligned], 1); rest = rest.filter((l) => !inTable(l)); body = sizeOf(rest); }
       // display equations: lines mostly in a maths font or without text (a formula), with the parts stacked above and below
       // them (a fraction's numerator and denominator), and what stands inside them; the equation's number beside it
       // a fraction set in display style: the lines right over and under its bar are one piece of a formula (the numerator
@@ -1547,8 +1857,10 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           && !l.runs.some((q) => !('pic' in q) && !q.sup && !q.sub && /\p{L}{3}/u.test(q.t));
         // by their baselines (a display's closing comma, set on its main baseline, makes the denominator's box start above the
         // bar: "2 QE P_rx λ," of arvix1's (16))
-        const over = rest.filter((l) => fitsBar(l) && l.base < r.y0 && r.y0 - l.base <= 1.0 * body && l.y1 <= r.y1 + 0.3 * body);
-        const under = rest.filter((l) => fitsBar(l) && l.base > r.y1 && l.base - r.y1 <= 1.3 * body && l.y0 >= r.y0 - 1.0 * body);
+        // (and by their letters, not MuPDF's boxes: a glyph of CMSY has the font's depth, nearly an em — the 𝒪 of a numerator
+        // reached past the bar, a thesis, p. 71)
+        const over = rest.filter((l) => fitsBar(l) && l.base < r.y0 && r.y0 - l.base <= 1.0 * body && Math.min(l.y1, l.cy1) <= r.y1 + 0.3 * body);
+        const under = rest.filter((l) => fitsBar(l) && l.base > r.y1 && l.base - r.y1 <= 1.3 * body && Math.max(l.y0, l.cy0) >= r.y0 - 1.0 * body);
         if (!over.length || !under.length) continue;
         const unit = [...over, ...under];
         for (const l of unit) fracOf.set(l, [...(fracOf.get(l) || []), ...unit]);
@@ -1591,8 +1903,11 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         if (g.length !== 1 || !/\p{L}{3}/u.test(g[0].runs.map((r) => ('pic' in r ? '' : r.t)).join(' '))) return false;
         const l = g[0], col = rest.filter((o) => o !== l && !cand.includes(o) && o.x0 < l.x1 && o.x1 > l.x0);
         const above = col.filter((o) => o.y1 <= l.y0 + 1).sort((a2, b2) => b2.y1 - a2.y1)[0], below = col.filter((o) => o.y0 >= l.y1 - 1).sort((a2, b2) => a2.y0 - b2.y0)[0];
-        // (in a list the next line of an item starts under the item's text, an em or two right of its number)
-        return (!!above && l.y0 - above.y1 <= 0.5 * body && l.x0 >= above.x0 - 2 && l.x0 <= above.x0 + 2.5 * body) || (!!below && below.y0 - l.y1 <= 0.5 * body && below.x0 >= l.x0 - 2.5 * body && below.x0 <= l.x0 + 2);
+        // (in a list the next line of an item starts under the item's text, an em or two right of its number; a paragraph's
+        // second line starts left of its first, by the indent — "tional to Δ^{μν}_{αβ} π^α_λ ω^{βλ} and another to …" of a thesis,
+        // p. 244, under "We have essentially three terms …", was drawn as a display)
+        // (only under a line of running text: the rows of an aligned display start a little left of each other, at their "=")
+        return (!!above && l.y0 - above.y1 <= 0.5 * body && l.x0 >= above.x0 - (running(above) ? 2.5 * body : 2) && l.x0 <= above.x0 + 2.5 * body) || (!!below && below.y0 - l.y1 <= 0.5 * body && below.x0 >= l.x0 - 2.5 * body && below.x0 <= l.x0 + 2);
       };
       const groups = new Map(gl.filter((g) => !inPara(g)).map((g, i) => [i, g]));
       const eqs: Array<Item & { kind: 'eq' }> = [], hrs: Array<Item & { kind: 'hr' }> = [];
@@ -1636,11 +1951,17 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         // its number: on the same row, to the right, alone
         // (with nothing else between them on that row: the number of an equation in the next column is not its number)
         const between = (l: Line) => rest.some((o) => o !== l && !g.includes(o) && o.x0 >= f.x1 - 1 && o.x1 <= l.x0 + 1 && Math.min(o.y1, l.y1) - Math.max(o.y0, l.y0) > -2 && Math.min(o.y1, f.y1) - Math.max(o.y0, f.y0) > 0);
-        const labels = rest.filter((l) => !g.includes(l) && !taken.has(l) && LABEL.test(l.text) && l.x0 >= f.x1 - 1 && l.x0 - f.x1 < 0.6 * pg.W && (l.y0 + l.y1) / 2 >= f.y0 - 2 && (l.y0 + l.y1) / 2 <= f.y1 + 2 && !between(l));
+        // (in its own column: no column of text begins between the formula and the number — a display of the left column took
+        // (A9) and (A12) of the right one, and the two displays became one picture across the page, over a line of text: the Z2
+        // paper, p. 14)
+        const ownColumn = (l: Line) => !rest.some((o) => running(o) && o.x0 > f.x1 + 1 && o.x0 < l.x0 - 1);
+        const labels = rest.filter((l) => !g.includes(l) && !taken.has(l) && LABEL.test(l.text) && l.x0 >= f.x1 - 1 && l.x0 - f.x1 < 0.6 * pg.W && (l.y0 + l.y1) / 2 >= f.y0 - 2 && (l.y0 + l.y1) / 2 <= f.y1 + 2 && !between(l) && ownColumn(l));
         // (or alone on the row under it, at its right end: TeX sets the number there when the formula fills the line — (A1)
         // of the owner's paper was a paragraph of its own, the top of its brackets in the formula's picture)
+        // (a formula wider than its column runs past the column's edge, where the number stands flush: the Thirring paper's (A11))
+        const flush = (l: Line) => l.x1 >= f.x1 - 1 || (l.x1 >= f.x1 - 2 * l.size && rest.some((q) => q !== l && running(q) && Math.abs(q.x1 - l.x1) <= 1.5));
         if (!labels.length) labels.push(...rest.filter((l) => !g.includes(l) && !taken.has(l) && LABEL.test(l.text) && l.y0 >= f.y1 - 2 && l.y0 - f.y1 < 0.8 * l.size
-          && l.x1 >= f.x1 - 1 && l.x0 >= (f.x0 + f.x1) / 2 && !rest.some((q) => q !== l && !g.includes(q) && Math.min(q.y1, l.y1) - Math.max(q.y0, l.y0) > 0 && q.x1 > f.x0 && q.x0 < l.x0)).slice(0, 1));
+          && flush(l) && l.x0 >= (f.x0 + f.x1) / 2 && ownColumn(l) && !rest.some((q) => q !== l && !g.includes(q) && Math.min(q.y1, l.y1) - Math.max(q.y0, l.y0) > 0 && q.x1 > f.x0 && q.x0 < l.x0)).slice(0, 1));
         for (const l of g) taken.add(l);
         for (const l of labels) taken.add(l);
         // a line that only draws a rule (a footnote's separator made of glyphs) is a rule
@@ -1730,6 +2051,19 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       const sided = partOf.some((p) => p > 0);
       const segs: Array<{ part: number; items: Item[] }> = [];
       r.order.forEach((ix, p) => { const c = sided ? partOf[p] : 0; if (!segs.length || segs[segs.length - 1].part !== c) segs.push({ part: c, items: [] }); segs[segs.length - 1].items.push(items[ix]); });
+      // picture mode: a line set as text takes the runs with every expression a picture (its layout was read from the text, as
+      // text mode reads it — the pictures are no maths to count, no text to measure)
+      for (const sg of segs) for (const it of sg.items) {
+        if (it.kind !== 'line' || !it.l.pruns) continue;
+        const l = it.l, pr = it.l.pruns;
+        l.stext = l.text;
+        l.runs = pr.filter((q) => !('pic' in q) || inkIn(q.pic));
+        l.pruns = undefined;
+        const f = l.runs[0], z = l.runs[l.runs.length - 1];
+        if (f && !('pic' in f)) f.t = f.t.replace(/^\s+/, '');
+        if (z && !('pic' in z)) z.t = z.t.replace(/\s+$/, '');
+        l.text = l.runs.map((q) => ('pic' in q ? '\uFFFC' : q.t)).join('');
+      }
       const columns = new Set(r.col.filter((c) => c > 0)).size;
       const wOf = (its: Item[]) => { const b = its.map(boxOf); return Math.max(...b.map((x) => x.x1)) - Math.min(...b.map((x) => x.x0)); };
       const colW = Math.min(...segs.filter((sg) => sg.part > 0 || !sided).map((sg) => wOf(sg.items)).filter((w) => w > 40), pg.W);
@@ -1752,6 +2086,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           // room (the lines above and below) whitened, what is left the formula's (to-do #42: the accent was cut off)
           const R = { x0: Math.max(0, core.x0 - 0.3 * z), y0: Math.max(0, core.y0 - 0.6 * z), x1: Math.min(pg.W, core.x1 + 0.3 * z), y1: Math.min(pg.H, core.y1 + 0.6 * z) };
           const img = draw(R, sc), w = img.width, h = img.height, d = img.data;
+          const bars = (l.rad || []).filter((rb) => rb.x1 > b.x0 - 1 && rb.x0 < b.x1 + 1);
           const lab = new Int32Array(w * h).fill(-1), comps: Array<{ x0: number; y0: number; x1: number; y1: number; keep: boolean }> = [];
           const cx0 = Math.floor((core.x0 - R.x0) * sc), cy0 = Math.floor((core.y0 - R.y0) * sc), cx1 = Math.ceil((core.x1 - R.x0) * sc), cy1 = Math.ceil((core.y1 - R.y0) * sc);
           // (what lies below the formula is measured from its glyphs that have a meaning: MuPDF puts the box of a glyph of TeX's
@@ -1778,30 +2113,55 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             // out of the room at the side; the lines above and below run out of it at the top or the bottom)
             const inside = c.x0 > 0 && c.y0 > 0 && c.x1 < w - 1 && c.y1 < h - 1;
             c.keep = inside && c.x1 >= cx0 && c.x0 <= cx1;
+            // (a radical's sign and bar of this formula are its own, however high they reach: the top of the √ of /√Hz stood in
+            // the line above's band, and was cut off)
+            const onBar = c.keep && bars.some((rb) => c.x0 <= (rb.x1 - R.x0) * sc && c.x1 >= (rb.x0 - R.x0) * sc && c.y0 <= (rb.y1 - R.y0) * sc + 1 && c.y1 >= (rb.y0 - R.y0) * sc - 1);
             // above or below the formula's own box, in another line's letters (an i's dot of the next line; not the line above's
             // descenders, where TeX's wide accents stand): that line's
             // (a line above: wherever the formula's box reaches — an accent's box stands far above its ink, x⃗'s took in "since" of
             // the line above; a line below only past the formula's box: a fraction's denominator stands where its letters would)
             // ink inside the box of a glyph the line writes as text is that glyph's — the "(" before x⃗ reached 0.14 pt into
             // the formula's box and was drawn in its picture and written as text: shown twice (to-do #42)
-            if (c.keep) {
+            if (c.keep && !onBar) {
               const gx0 = R.x0 + c.x0 / sc, gy0 = R.y0 + c.y0 / sc, gx1 = R.x0 + (c.x1 + 1) / sc, gy1 = R.y0 + (c.y1 + 1) / sc, ga = (gx1 - gx0) * (gy1 - gy0);
-              const inText = (o: Line) => o.runs.some((q) => !('pic' in q) && q.box && q.t.trim() && Math.max(0, Math.min(gx1, q.box.x1) - Math.max(gx0, q.box.x0)) * Math.max(0, Math.min(gy1, q.box.y1) - Math.max(gy0, q.box.y0)) >= 0.6 * ga);
+              // (and ink inside a glyph of another picture — a formula of the line below, "10^{−6}" under ω_c, whose "−6" was drawn
+              // in ω_c's picture too)
+              const area = (b: Box) => Math.max(0, Math.min(gx1, b.x1) - Math.max(gx0, b.x0)) * Math.max(0, Math.min(gy1, b.y1) - Math.max(gy0, b.y0));
+              const over = (b: Box) => area(b) >= 0.6 * ga;
+              // (a line's letters where their ink can be — from 0.8 em above its baseline to 0.3 below: a font that gives its
+              // bounding box as its height has letters with boxes 10 pt tall, which reached up over the subscript Q of J_Q̃ in the
+              // line above and whitened it out of its picture; its raised and lowered marks as MuPDF gives them — the ² of x² and
+              // an i's dot in a raised mark stand higher than 0.8 em)
+              const band = (o: Line, q: { box: Box; sup?: boolean; sub?: boolean; in?: string }): Box => (q.sup || q.sub || q.in ? q.box
+                : { x0: q.box.x0, x1: q.box.x1, y0: Math.max(q.box.y0, o.base - 0.8 * o.size), y1: Math.min(q.box.y1, o.base + 0.3 * o.size) });
+              // (inside the line's glyphs together: a component of two glyphs that touch — the ∆ and x of the next line's "∆x" — lies
+              // in neither alone)
+              const inText = (o: Line, clip = false) => o.runs.reduce((sum, q) => sum + (q === run ? 0 : 'pic' in q ? (q.glyphs || []).reduce((t, g) => t + area(g), 0)
+                : q.box && q.t.trim() ? area(clip ? band(o, q as { box: Box }) : q.box) : 0), 0) >= 0.6 * ga;
               if (inText(l)) c.keep = false;
               // — and so is ink inside a glyph a line below writes as text: MuPDF's boxes of a subscript and of an extension
               // font's accent reach past their ink, and "subscripts" of the next line was drawn in the picture of |J_Q̃⟩ (the
               // owner's WGC paper, p. 8); a line above is not asked (TeX's wide accents stand in its descenders)
-              else if (pg.lines.some((o) => o !== l && o.base > l.base + 0.6 * z && inText(o))) c.keep = false;
+              else if (pg.lines.some((o) => o !== l && o.base > l.base + 0.6 * z && inText(o, true))) c.keep = false;
+              // — and ink inside a lowered mark of a line above: the comma of p_{T,J} hung down into the picture of "0.01 < y <
+              // 0.20," of the line under it (the owner's lattice paper, p. 5); a wide accent stands over a letter, not in a mark
+              else if (pg.lines.some((o) => o !== l && o.base < l.base - 0.6 * z && o.runs.some((q) => q !== run && ('pic' in q ? (q.glyphs || []).some((gb) => gb.script === -1 && over(gb))
+                : !!q.box && !!q.t.trim() && (q.sub || q.in === 'sub') && over(q.box))))) c.keep = false;
             }
-            if (c.keep) {
+            if (c.keep && !onBar) {
               const px2 = R.x0 + (c.x0 + c.x1) / 2 / sc, py2 = R.y0 + (c.y0 + c.y1) / 2 / sc, below = c.y0 > cyS;
               // (a line above reaches down over its own lowered marks: F_µν's µν)
-              const drop = (o: Line) => Math.max(o.base + 0.05 * o.size, ...o.runs.filter((q) => !('pic' in q) && (q.sub || q.in === 'sub') && q.box).map((q) => ((q as { box: Box }).box.y0 + (q as { box: Box }).box.y1) / 2 + 0.15 * o.size));
-              if (pg.lines.some((o) => o !== l && px2 >= o.x0 && px2 <= o.x1 && (o.base < l.base - 0.6 * z ? py2 >= o.base - 0.8 * o.size && py2 <= drop(o)
+              const drop = (o: Line) => Math.max(o.base + 0.05 * o.size, ...o.runs.filter((q) => !('pic' in q) && (q.sub || q.in === 'sub') && q.box).map((q) => ((q as { box: Box }).box.y0 + (q as { box: Box }).box.y1) / 2 + 0.15 * o.size),
+                ...o.runs.flatMap((q) => ('pic' in q && q !== run ? (q.glyphs || []).filter((gb) => gb.script === -1).map((gb) => (gb.y0 + gb.y1) / 2 + 0.15 * o.size) : [])));
+              // (and down to a quarter of an em under its baseline — the lower bar of its ≤ stood there, and was drawn in the picture
+              // of the formula under it, a thesis, p. 157 — while nearer to it than to this line's capitals: a wide accent over them)
+              const reach = (o: Line) => Math.max(drop(o), Math.min(o.base + 0.25 * o.size, (o.base + l.base - 0.75 * z) / 2));
+              if (pg.lines.some((o) => o !== l && px2 >= o.x0 && px2 <= o.x1 && (o.base < l.base - 0.6 * z ? py2 >= o.base - 0.8 * o.size && py2 <= reach(o)
                 : below && py2 >= o.base - 0.8 * o.size && py2 <= o.base + 0.25 * o.size))) c.keep = false;
             }
             comps.push(c);
           }
+          (globalThis as any).__inlDebug?.(run.alt, comps.filter((c) => c.keep).map((c) => [R.x0 + c.x0 / sc, R.y0 + c.y0 / sc, R.x0 + (c.x1 + 1) / sc, R.y0 + (c.y1 + 1) / sc].map((v) => +v.toFixed(1))));
           // the picture is the formula's ink (its characters' boxes can reach far beyond it: an accent's into the line above)
           let qx0 = Infinity, qy0 = Infinity, qx1 = -Infinity, qy1 = -Infinity;
           for (const c of comps) if (c.keep) { qx0 = Math.min(qx0, c.x0); qy0 = Math.min(qy0, c.y0); qx1 = Math.max(qx1, c.x1 + 1); qy1 = Math.max(qy1, c.y1 + 1); }
@@ -1823,7 +2183,8 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           // a formula as tall as a line and a half and more (a fraction in display style), or wider than 20 em, stands on a line
           // of its own — the sentence goes on after it (the owner was told so, 29 Nov 2026); a smaller one stays in the line, its
           // size in em so that it grows with the reader's font
-          const own = bottom - top > 2.2 * z || right - left > 20 * z, alt = esc(run.alt || '') || 'formula';
+          // (an inline expression on a line of its own: the owner's choice, 3 Dec 2026 — or one too tall or too wide for a line)
+          const own = !!run.expr || bottom - top > 2.2 * z || right - left > 20 * z, alt = esc(run.alt || '') || 'formula';
           run.html = await addImage({ data: out, width: ow, height: oh }, own ? `class="m own" alt="${alt}" style="width:${em(right - left)};max-width:100%;height:auto"`
             : `class="m" alt="${alt}" style="height:${em(bottom - top)};width:${em(right - left)};vertical-align:${em(l.base - bottom)}"`);
           regs.push(['inline', left, top, right, bottom, l.base, z, run.alt || '']);
@@ -1838,7 +2199,32 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         // (not the bar of a radical the line wrote as text: √ and its radicand, in brackets where needed)
         const rs = hr.filter((r) => r.x1 - r.x0 >= 0.3 * z && r.x0 >= l.x0 - 1 && r.x1 <= l.x1 + 1 && (r.y0 + r.y1) / 2 < l.base - 0.15 * z && (r.y0 + r.y1) / 2 > l.y0 - 0.5 * z
           && !(l.rad || []).some((b) => Math.abs(b.x0 - r.x0) <= 1 && Math.abs(b.x1 - r.x1) <= 1));
+        // picture mode: a fraction's bar inside a formula's picture — the picture takes the bar in, and its description says
+        // "(numerator)/(denominator)" where it said "^3_2" (its parts raised and lowered off the line's baseline)
+        const done = new Set<Box>();
+        for (const host of l.runs) {
+          if (!('pic' in host) || !host.glyphs || !host.expr) continue;
+          const hp = host.pic, mine = rs.filter((r) => !done.has(r) && r.x0 >= hp.x0 - 0.6 * z && r.x1 <= hp.x1 + 0.6 * z && (r.y0 + r.y1) / 2 >= hp.y0 - 0.3 * z && (r.y0 + r.y1) / 2 <= hp.y1 + 0.3 * z);
+          if (!mine.length) continue;
+          const cx = (g: Box) => (g.x0 + g.x1) / 2, cy = (g: Box) => (g.y0 + g.y1) / 2, wrap = (t: string) => ([...t].length > 1 ? `(${t})` : t);
+          const gs = [...host.glyphs].sort((p, q) => p.x0 - q.x0), items: Array<[number, string]> = [];
+          for (let i = 0; i < gs.length;) {
+            const bar = mine.find((r) => cx(gs[i]) >= r.x0 - 0.1 * z && cx(gs[i]) <= r.x1 + 0.1 * z);
+            if (!bar) { items.push([gs[i].script, gs[i].t]); i++; continue; }
+            const mid = (bar.y0 + bar.y1) / 2, num: Array<[number, string]> = [], den: Array<[number, string]> = [];
+            // (a radical's sign right before its bar — TeX's big radical of the extension font has no Unicode meaning: "√(λL/π)",
+            // not "λL/π"; its radicand under the bar, nothing over it)
+            const sign = i > 0 && Math.abs(gs[i - 1].x1 - bar.x0) <= 2.5 && (/^\s*[√∛∜]\s*$/u.test(gs[i - 1].t) || /^[\s\uFFFD\uE000-\uF8FF]+$/u.test(gs[i - 1].t));
+            while (i < gs.length && cx(gs[i]) >= bar.x0 - 0.1 * z && cx(gs[i]) <= bar.x1 + 0.1 * z) { (cy(gs[i]) < mid ? num : den).push([0, gs[i].t]); i++; }
+            if (sign && !num.length && den.length) { const root = /[∛∜]/u.exec(items[items.length - 1][1])?.[0] || '√'; items[items.length - 1] = [0, `${root}${wrap(texish(den))}`]; continue; }
+            items.push([0, num.length && den.length ? ` ${wrap(texish(num))}/${wrap(texish(den))} ` : texish([...num, ...den])]);
+          }
+          host.alt = texish(items).replace(/\s+/g, ' ').trim();
+          host.pic = mine.reduce<Box>((u, r) => union(u, r), hp);
+          for (const r of mine) done.add(r);
+        }
         for (const r of rs) {
+          if (done.has(r)) continue;
           const bOf = (run: Run) => ('pic' in run ? run.pic : run.box);
           const idx: number[] = [];
           let spill = false;
@@ -1860,7 +2246,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           const over = pieces.filter((q) => { const b = bOf(q); return !!b && (b.y0 + b.y1) / 2 < mid; }), under = pieces.filter((q) => { const b = bOf(q); return !!b && (b.y0 + b.y1) / 2 >= mid; });
           const sign = a < Math.min(...idx);
           const alt = over.length && under.length && !sign ? `${wrap(said(over, false))}/${wrap(said(under, false))}` : sign ? `√${wrap(said(pieces.slice(1), true))}` : said(pieces, true);
-          const sp: Run[] = [{ pic, alt }];
+          const sp: Run[] = [{ pic, alt, ...(exprPics || pieces.some((q) => 'pic' in q && q.expr) ? { expr: true } : {}) }];
           if (prev && !('pic' in prev) && prev.box && !/[\s([{‘“'"/]$/.test(prev.t) && pic.x0 - prev.box.x1 > 0.15 * z) sp.unshift({ t: ' ' });
           if (next && !('pic' in next) && next.box && !/^[\s.,;:!?)\]}’”'"%]/.test(next.t) && next.box.x0 - pic.x1 > 0.15 * z) sp.push({ t: ' ' });
           l.runs.splice(a, e - a + 1, ...sp);
@@ -1876,8 +2262,12 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         if (!ra || !rb || 'pic' in ra || 'pic' in rb || ra.sup || ra.sub || rb.sup || rb.sub) continue;
         const ma = /(\p{L}{2,})([-\u00AD])$/u.exec(ra.t), mb = /^(\p{Ll}[\p{L}\p{M}]*)([.,;:!?)\]]*)\s*/u.exec(rb.t);
         if (!ma || !mb) continue;
-        ra.t = (ma[2] === '-' && keepsHyphen(ma[1], mb[1], rctx.vocab) ? ra.t : ra.t.slice(0, -1)) + mb[1] + mb[2];
+        const kept = ma[2] === '-' && keepsHyphen(ma[1], mb[1], rctx.vocab);
+        ra.t = (kept ? ra.t : ra.t.slice(0, -1)) + mb[1] + mb[2];
         rb.t = rb.t.slice(mb[0].length);
+        // (and the text its layout is read from, in picture mode)
+        if (a.l.stext !== undefined) a.l.stext = (kept ? a.l.stext : a.l.stext.replace(/[-\u00AD]$/, '')) + mb[1] + mb[2];
+        if (b.l.stext !== undefined) b.l.stext = b.l.stext.replace(/^(\p{Ll}[\p{L}\p{M}]*)([.,;:!?)\]]*)\s*/u, '');
         if (!rb.t) b.l.runs.shift();
         for (const l of [a.l, b.l]) l.text = l.runs.map((r) => ('pic' in r ? '\uFFFC' : r.t)).join('');
         if (!b.l.runs.length) segs[k + 1].items.shift();

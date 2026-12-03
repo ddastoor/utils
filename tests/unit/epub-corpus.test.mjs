@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
 
-const METRICS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe'];
+const METRICS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe', 'mathsAsText'];
 
 export default async (t, { load, wasm }) => {
   const E = await load('/src/lib/pdf2epub.ts');
@@ -22,10 +22,11 @@ export default async (t, { load, wasm }) => {
   const tc = bindTextcore(await wasm('textcore')), ip = bindImgproc(await wasm('imgproc'));
   const JPEG = readFileSync(new URL('../fixtures/images/coffee.jpg', import.meta.url));
   const engines = { m, tc, ip, jpeg: async () => new Uint8Array(JPEG) };
-  const opts = { mode: 'reflow', width: 1236, grey: true, removeHeaders: true, labels: true };
+  // (EPUB_FORMULAS=text: formulas as text where it is exact — the other setting)
+  const opts = { mode: 'reflow', width: 1236, grey: true, removeHeaders: true, labels: true, formulas: process.env.EPUB_FORMULAS === 'text' ? 'text' : 'pictures' };
 
   const fixtures = new URL('../fixtures/pdf/', import.meta.url).pathname;
-  const files = ['maths-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((f) => join(fixtures, f));
+  const files = ['maths-paper.pdf', 'maths-times.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((f) => join(fixtures, f));
   for (const p of (process.env.EPUB_CORPUS || '').split(',').filter(Boolean)) {
     if (!existsSync(p)) { t.ok(false, `EPUB_CORPUS: ${p} is not there`); continue; }
     if (statSync(p).isDirectory()) files.push(...readdirSync(p).filter((f) => /\.pdf$/i.test(f)).sort().map((f) => join(p, f)));
@@ -48,14 +49,15 @@ export default async (t, { load, wasm }) => {
       const text = strFromU8(b).replace(/<head>[\s\S]*?<\/head>/, '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
       for (const ch of text) if (!E.safeChar(ch)) unsafe.set(ch, (unsafe.get(ch) || 0) + 1);
     }
-    const res = { pages: c.pages.length, words: c.words, text: c.text, lost: c.lost, sentenceInPicture: c.sentenceInPicture, misplaced: c.misplaced, notDescribed: c.notDescribed, unsafe: [...unsafe.values()].reduce((a, b) => a + b, 0), seconds: Math.round((Date.now() - t0) / 100) / 10 };
+    const res = { pages: c.pages.length, words: c.words, text: c.text, lost: c.lost, sentenceInPicture: c.sentenceInPicture, misplaced: c.misplaced, notDescribed: c.notDescribed, unsafe: [...unsafe.values()].reduce((a, b) => a + b, 0), mathsAsText: c.mathsAsText, seconds: Math.round((Date.now() - t0) / 100) / 10 };
     out[name] = res;
     const where = (k, x) => (x.word || x.pair || x.glyph) + (k === 'notDescribed' ? ` in ${x.alt}` : '');
     const detail = (k) => c.pages.flatMap((p) => (p[k] || []).slice(0, 4).map((x) => `p${p.page} ${where(k, x)}`)).slice(0, 10).join(', ');
-    t.ok(true, `${name}: ${res.pages} pages, ${res.words} words (${res.text} as text) — lost ${res.lost}, sentence words in formula pictures ${res.sentenceInPicture}, misplaced ${res.misplaced} of ${c.pairs} pairs, not described ${res.notDescribed}, unsafe characters ${res.unsafe}${unsafe.size ? ` (${[...unsafe.keys()].join(' ')})` : ''} — ${res.seconds} s`);
-    for (const k of ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed']) if (res[k]) t.ok(true, `   ${k}: ${detail(k)}`);
+    t.ok(true, `${name}: ${res.pages} pages, ${res.words} words (${res.text} as text) — lost ${res.lost}, sentence words in formula pictures ${res.sentenceInPicture}, misplaced ${res.misplaced} of ${c.pairs} pairs, not described ${res.notDescribed}, unsafe characters ${res.unsafe}${unsafe.size ? ` (${[...unsafe.keys()].join(' ')})` : ''}, maths glyphs as text ${res.mathsAsText} — ${res.seconds} s`);
+    for (const k of ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'mathsAsText']) if (res[k]) t.ok(true, `   ${k}: ${detail(k)}`);
     if (base?.[name]) for (const k of METRICS) {
-      const was = base[name][k] ?? 0;
+      if (base[name][k] === undefined) continue;                          // (a measure the baseline did not have)
+      const was = base[name][k];
       t.ok(res[k] <= was, `${name}: ${k} ${was} → ${res[k]}${res[k] < was ? ' (better)' : res[k] > was ? ' — WORSE' : ''}`);
     }
   }

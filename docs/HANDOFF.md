@@ -383,6 +383,14 @@ environments in `~/.cache/uv/archive-v0` (folders with a `pyvenv.cfg`) hold hard
     await E.pdfToEpub(doc, { mode: 'reflow', width: 1236, grey: true, removeHeaders: true, labels: true, pages: [pi] }, undefined, { m, tc, ip, jpeg: async () => new Uint8Array(JPEG) });
   };
   ```
+- **Tracing a formula's picture (to-do #42k):** `globalThis.__exprDebug(spans)` is called with each line's spans after the
+  expression marks (`s.expr`; set it in a scratch suite and call `E.readPage(page, W, H, undefined, undefined, undefined, true)`
+  — the last argument is picture mode), and `globalThis.__inlDebug(alt, boxes)` with the ink kept for each formula drawn in a line
+  (PDF points) during `pdfToEpub`. **The regression set under a changed check:** when `tests/lib/epubwords.mjs` counts more, the
+  committed converter is measured again under it — `git worktree add -f $S/headwt HEAD`, copy the new `tests/lib/epubwords.mjs`,
+  `tests/unit/epub-corpus.test.mjs` and `scripts/epub-corpus.mjs` into it, `ln -s $PWD/node_modules $S/headwt/node_modules`, run
+  `node scripts/epub-corpus.mjs $S/corpus --save $S/head.json` there; then the working tree with `--baseline $S/head.json`, in both
+  settings (`EPUB_FORMULAS=text` for "text where exact").
 - Commit + push at least every ~45 minutes, with RESUME.md saying exactly what is half-done.
 - If a usage limit is close, schedule a `send_later` to this session for just after the reset time.
 - **No scheduled check-ins exist** (creating them was blocked by the session's permission check on 16 Nov 2026). If a

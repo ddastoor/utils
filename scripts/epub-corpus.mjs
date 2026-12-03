@@ -16,7 +16,7 @@ const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k);
 const dir = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
 if (!dir) { console.error('usage: node scripts/epub-corpus.mjs <folder of PDFs> [--save now.json] [--baseline before.json] [--jobs 4] [--only a.pdf,b.pdf]'); process.exit(2); }
 const jobs = +opt('--jobs', 4), only = (opt('--only', '') || '').split(',').filter(Boolean);
-const names = ['maths-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf', ...readdirSync(dir).filter((f) => /\.pdf$/i.test(f)).sort()]
+const names = ['maths-paper.pdf', 'maths-times.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf', ...readdirSync(dir).filter((f) => /\.pdf$/i.test(f)).sort()]
   .filter((n) => !only.length || only.includes(n));
 const tmp = mkdtempSync(join(tmpdir(), 'epub-corpus-'));
 const run = (name) => new Promise((done) => {
@@ -30,16 +30,16 @@ const results = [], queue = [...names];
 await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => { while (queue.length) results.push(await run(queue.shift())); }));
 results.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
 const base = opt('--baseline') && existsSync(opt('--baseline')) ? JSON.parse(readFileSync(opt('--baseline'), 'utf8')) : null;
-const KEYS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe'];
-const cell = (r, k, b) => { const v = r[k]; if (!b || b[k] === undefined || b[k] === v) return String(v); return `${v} (${v > b[k] ? '+' : ''}${v - b[k]})`; };
+const KEYS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe', 'mathsAsText'];
+const cell = (r, k, b) => { const v = r[k] ?? '–'; if (!b || b[k] === undefined || b[k] === v) return String(v); return `${v} (${v > b[k] ? '+' : ''}${v - b[k]})`; };
 let worse = 0;
-console.log(['PDF', 'pages', 'words', 'lost', 'in pictures', 'misplaced', 'not described', 'unsafe', 's'].join(' | '));
+console.log(['PDF', 'pages', 'words', 'lost', 'in pictures', 'misplaced', 'not described', 'unsafe', 'maths as text', 's'].join(' | '));
 const merged = {};
 for (const { name, log, res } of results) {
   if (!res) { console.log(`${name} | failed`); console.log(log.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 6).join('\n')); worse++; continue; }
   merged[name] = res;
   const b = base?.[name];
-  for (const k of KEYS) if (b && res[k] > (b[k] ?? 0)) worse++;
+  for (const k of KEYS) if (b && b[k] !== undefined && res[k] > b[k]) worse++;
   console.log([name, res.pages, res.words, ...KEYS.map((k) => cell(res, k, b)), res.seconds].join(' | '));
 }
 if (opt('--save')) writeFileSync(opt('--save'), JSON.stringify(merged, null, 1));

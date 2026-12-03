@@ -1,0 +1,63 @@
+% A second test paper for PDF → EPUB (tests/unit/pdf2epub.test.mjs), set as the owner's 262-page thesis is: mathptmx at 12 pt —
+% Times for the text and for the maths letters (NimbusRomNo9L: a maths letter is in the text's own italic), Greek from Symbol
+% (StandardSymL), relations from CMSY, the decimal point from CMMI. Every case is one the thesis showed (3 Dec 2026), written
+% here as the thesis has it, so that the converter's fix for it is held by a file we may commit (the thesis may not be).
+% `bash scripts/make-maths-pdf.sh` builds it with the maths paper.
+\documentclass[12pt]{article}
+\usepackage[a4paper,margin=20mm]{geometry}
+\usepackage{mathptmx}
+% (the thesis's \mathcal is Computer Modern's, CMSY: mathptmx would take RSFS)
+\DeclareMathAlphabet{\mathcal}{OMS}{cmsy}{m}{n}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{plain}
+\begin{document}
+\section{Quarks and their colour}
+
+% (a word set against a formula of the text's italic: "ddd"; and a footnote line whose words stand between formulas, its word
+% spaces shrunk below a quarter em as a justified line's are — "and top" was taken into the formula after it: thesis p. 30)
+The quark model had a problem with the $\Delta^{++} = uuu$ and $\Delta^- = ddd$ baryons. Since the quarks have spin one half
+and are thus fermions, this would violate Pauli's exclusion principle.\footnote{\spaceskip=0.2em\relax Later, another three quarks were discovered,
+all heavier than the proton and known as the \textit{heavy quarks}: charm ($\approx 1.27$ GeV), bottom ($\approx 4.18$ GeV)
+and top ($\approx 173$ GeV).}
+
+\section{Observables}
+
+% (a fraction of sums in display style whose numerator holds a glyph of CMSY: MuPDF's box of 𝒪 reaches far below its ink, and the
+% numerator was no longer paired with the denominator; the denominator's size was taken from its superscript: thesis pp. 71, 86)
+Thus, an observable is constructed by averaging some quantity over an ensemble of events in a given centrality bin
+\begin{equation}
+\langle \mathcal{O} \rangle = \frac{\sum_{i=1}^{N_{ev}} w_i \mathcal{O}_i}{\sum_{i=1}^{N_{ev}} w_i},
+\tag{3.10}
+\end{equation}
+where the weights $w_i$ depend on the observable, and the errors are estimated by the jackknife variance
+\begin{equation}
+\langle \mathcal{O} \rangle_j = \frac{\sum_{i\neq j}^{N_{ev}} w_i \mathcal{O}_i}{\sum_{i\neq j}^{N_{ev}} w_i}
+\tag{3.64}
+\end{equation}
+is the average calculated by removing a single event $j$.
+
+% (CMSY's glyphs carry the font's depth in MuPDF's boxes, about an em below their baseline: the lower bar of ≤ stood in the
+% picture of the formula under it, and "≤" boxes joined lines; thesis p. 157)
+Therefore, for the higher energies, convergence can be obtained with $\Delta x_x \leq 0.2$~fm and
+$\Delta x_\eta \leq 0.3$ for most of the observables. For higher-order harmonics, a finer grid of $\Delta x_x \leq 0.1$~fm
+and $\Delta x_\eta \leq 0.1$ is recommended. The momentum is $p^\mu = (m_T\cosh y, p_T\cos\varphi_p, p_T\sin\varphi_p,
+m_T\sinh y)$ in these coordinates.
+
+% (a paragraph whose second line is mostly maths stays a paragraph: it was drawn as a display, thesis p. 244)
+We have essentially three terms to deal with: terms proportional to $\sigma^{\mu\nu}$, one term proportional to
+$\Delta^{\mu\nu}_{\alpha\beta}\pi^{\alpha}_{\lambda}\omega^{\beta\lambda}$ and another to
+$\Delta^{\mu\nu}_{\alpha\beta}\pi^{\lambda\alpha}\sigma^{\beta}_{\lambda}$.
+
+\appendix
+\section{Equilibrium function}
+
+% (a display whose number has an appendix's letter and a dot, "(C.2)"; a minus sign of CMSY in its nested fraction joined the
+% lines of its numerator and denominator: thesis p. 253)
+For the $n$-specie, we have
+\begin{equation}
+f_{\mathrm{eq},n}(x,p) = \frac{g_n}{\exp\left[\dfrac{p\cdot u(x)}{T(x)} - \sum_a^{N_{ch}} q_n^a \alpha_a(x)\right] + \Theta_n},
+\tag{C.2}
+\end{equation}
+and the momentum integrals follow from it.
+\end{document}

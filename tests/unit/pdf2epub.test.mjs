@@ -35,7 +35,9 @@ export default async (t, { load, wasm }) => {
   const drawn = [];
   const engines = { m, tc, ip, jpeg: async (img, grey) => { let dark = 0; for (let i = 0; i < img.data.length; i += 4) if (img.data[i] + img.data[i + 1] + img.data[i + 2] < 300) dark++; drawn.push({ w: img.width, h: img.height, grey, dark, ...(img.height <= 400 ? { img } : {}) }); return new Uint8Array(JPEG); } };
   const open = (b) => m.Document.openDocument(b, 'application/pdf').asPDF();
-  const base = { mode: 'reflow', width: 1236, grey: true, removeHeaders: true, labels: true };
+  // (formulas as text where they are exact — the setting; picture mode, the default since the owner's word of 3 Dec 2026, has a
+  // section of its own below)
+  const base = { mode: 'reflow', width: 1236, grey: true, removeHeaders: true, labels: true, formulas: 'text' };
   const tmp = mkdtempSync(join(tmpdir(), 'pdf2epub-'));
   let n = 0;
   const convert = async (doc, o = {}) => {
@@ -318,28 +320,35 @@ export default async (t, { load, wasm }) => {
     // installations write them so): MuPDF gives those letters boxes 10 pt tall, reaching up over the wide tildes of the line
     // above. A copy of the maths paper whose Latin Modern paragraph (p. 2, small type) has those numbers, nothing else changed
     // (the old reading made two of its lines a display's picture — "subscripts" of the next line in it, the WGC paper p. 8)
-    const tallBoxes = (() => {
-      const d = open(readFileSync(P('maths-paper.pdf'))), seen = new Set();
+    const tall = (bytes, re) => {
+      const d = open(bytes), seen = new Set();
       for (let i = 0; i < d.countPages(); i++) d.loadPage(i).getObject().getInheritable('Resources').get('Font').forEach((v) => {
         const f = v.resolve(), n = String(f.get('BaseFont'));
-        if (!/LMRoman\d+-Regular/.test(n) || seen.has(n)) return;
+        if (!re.test(n) || seen.has(n)) return;
         seen.add(n);
         const fd = f.get('FontDescriptor'), bb = fd.get('FontBBox');
         fd.put('Ascent', bb.get(3)); fd.put('Descent', bb.get(1)); fd.put('CapHeight', bb.get(3));
       });
-      t.ok(seen.size >= 1, `maths paper: its Latin Modern text fonts given their FontBBox as Ascent and Descent (${[...seen].join(', ')})`);
+      t.ok(seen.size >= 1, `fonts given their FontBBox as Ascent and Descent (${[...seen].join(', ')})`);
       return new Uint8Array(d.saveToBuffer('').asUint8Array());
-    })();
-    const files = ['maths-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((n) => ({ name: n, bytes: readFileSync(P(n)) }));
+    };
+    const tallBoxes = tall(readFileSync(P('maths-paper.pdf')), /LMRoman\d+-Regular/);
+    const files = ['maths-paper.pdf', 'maths-times.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((n) => ({ name: n, bytes: readFileSync(P(n)) }));
     files.push({ name: 'maths-paper.pdf with tall Latin Modern boxes', bytes: tallBoxes });
+    // (and the Times paper with its fonts' boxes as the thesis's are — NimbusRomNo9L, CMR10, CMSY10 and CMMI10 give their FontBBox as
+    // Ascent and Descent there: CMSY10's descent −960, a glyph's box nearly an em under its line)
+    files.push({ name: 'maths-times.pdf with the thesis\'s tall boxes', bytes: tall(readFileSync(P('maths-times.pdf')), /NimbusRomNo9L-Regu|CMR10|CMSY10|CMMI10/) });
     if (process.env.ARVIX) files.push({ name: process.env.ARVIX.split(/[\\/]/).pop(), bytes: readFileSync(process.env.ARVIX) });
-    for (const { name, bytes } of files) {
-      const doc = open(bytes), r = await E.pdfToEpub(doc, base, undefined, engines), c = integrity(doc, r.epub, r.report);
+    for (const { name: file, bytes } of files) for (const formulas of ['text', 'pictures']) {
+      // (both settings: formulas as text where exact, and every formula in a sentence a picture of its own — the default)
+      const name = `${file} (${formulas === 'text' ? 'formulas as text' : 'formulas as pictures'})`;
+      const doc = open(bytes), r = await E.pdfToEpub(doc, { ...base, formulas }, undefined, engines), c = integrity(doc, r.epub, r.report);
       const where = (k) => c.pages.flatMap((p) => p[k].slice(0, 6).map((x) => `p${p.page} ${x.word || x.pair}`)).join(', ');
       t.eq(c.lost, 0, `${name}: every word of the PDF is in the EPUB — ${c.words} words, ${c.text} as text, the rest in pictures it reports${c.lost ? ` (lost: ${where('lost')})` : ''}`);
       t.eq(c.sentenceInPicture, 0, `${name}: no word of a sentence inside a formula's picture${c.sentenceInPicture ? ` (${where('sentenceInPicture')})` : ''}`);
       t.eq(c.misplaced, 0, `${name}: every two touching glyphs of a formula (${c.pairs}) side by side in the text, on their level${c.misplaced ? ` (${where('misplaced')})` : ''}`);
       t.eq(c.notDescribed, 0, `${name}: every glyph drawn in a formula's picture is one its description names — none written as text too${c.notDescribed ? ` (${c.pages.flatMap((p) => p.notDescribed.slice(0, 6).map((x) => `p${p.page} ${x.glyph} in ${x.alt}`)).join(', ')})` : ''}`);
+      if (formulas === 'pictures') t.eq(c.mathsAsText, 0, `${name}: every glyph of a maths font is in a formula's picture — none written as text${c.mathsAsText ? ` (${c.pages.flatMap((p) => p.mathsAsText.slice(0, 6).map((x) => `p${p.page} ${x.glyph}`)).join(', ')})` : ''}`);
     }
     // the maths paper (scripts/maths-paper.tex — `bash scripts/make-maths-pdf.sh`) read as it is set
     const e = await convert(open(readFileSync(P('maths-paper.pdf'))));
@@ -402,6 +411,79 @@ export default async (t, { load, wasm }) => {
       if (eq) for (let y = Math.floor(0.92 * eq.h); y < eq.h; y++) for (let x = Math.floor(0.88 * eq.w); x < eq.w; x++) { const i = 4 * (y * eq.w + x); if (eq.img.data[i] + eq.img.data[i + 1] + eq.img.data[i + 2] < 450) corner++; }
       t.ok(eq && corner === 0 && eq.dark > 2000, `… and the display's picture holds none of the number's ink (dark pixels at its foot under the number: ${corner}; ${eq ? `${eq.w} × ${eq.h}` : 'no picture'})`);
       t.ok(/the Coulomb gauge, <img src="images\/i\d+\.jpg" class="m" alt="∇⃗ · A⃗"/.test(p2), `maths paper, appendix: "gauge, ∇⃗·A⃗" keeps its space, the arrow described on ∇ (${(p2.match(/Coulomb gauge.{0,90}/) || [''])[0]})`);
+    }
+
+    // every formula in a sentence a picture of its own, exactly as printed (the owner, 3 Dec 2026: "Just make each inline
+    // expression an image and put it on the next line in it's exact form") — the default. Its edges, where TeX takes digits,
+    // = ( ) and the names of functions from the text font: the edge paragraph of the appendix (scripts/maths-paper.tex)
+    {
+      const pe = await convert(open(readFileSync(P('maths-paper.pdf'))), { formulas: 'pictures' }), ph = pe.pages.join('').replace(/<img src="[^"]*" /g, '<img ');
+      const seq = [...ph.matchAll(/<img class="m own" alt="([^"]*)"/g)].map((x) => unesc(x[1]));
+      const want = ['0 < ω < m.', 'm = g =', '1', 'ψ = e^{−iωt}R(x)(cos θ, sin θ)', 'j^1 = 0,', '2 ≤ κ ≤ 5,', '10^{−6}.', 'κ', 'κ = 1', 'N = 10', '2κ', 'κ', '∆E ≈ 3', 'Γ(N, 1)', 'x ∈ [0, 1].'];
+      const at = seq.indexOf(want[0]);
+      t.eq(at >= 0 ? seq.slice(at, at + want.length) : seq, want, 'formulas as pictures: each formula of the edge paragraph whole — the number before a relation (0 <) and after one (= 1), a formula TeX broke over two lines in two pictures, a function\'s name with its brackets (cos θ), the sentence\'s punctuation right after it');
+      for (const [s2, what] of [
+        ['On the positive branch, <img class="m own" alt="0 &lt; ω &lt; m."', 'the sentence before the formula is text'],
+        ['/> where convenient. For <img', '"1" of "m = g = 1", TeX\'s next line, in a picture of its own, the sentence after it text'],
+        ['/> the current has <img', 'the words between two formulas text'],
+        ['/>-dependence of the rate is weak (where <img', 'the hyphen of the κ-dependence and the sentence\'s bracket are text'],
+        ['alt="κ = 1" style="width:[\\d.]+em;max-width:100%;height:auto"/>\\), a lattice with', 'the closing bracket of the sentence stays text'],
+        ['/> sites shows the <img', 'a unit word of the sentence (sites) after "N = 10" is text'],
+        ['/> term, and in 2024, <img', 'a year with the sentence\'s comma before a formula is text'],
+        ['/> eV and <img', 'a unit after a word\'s room (eV) is the sentence\'s'],
+      ]) t.ok(s2.includes('\\[') || s2.includes('[\\d') ? new RegExp(s2).test(ph) : ph.includes(s2), `formulas as pictures: ${what} — ${s2}`);
+      // (a word's own mark — the asterisk after "Reader", a footnote's — is no formula: it stays beside its word)
+      const inLine = [...ph.matchAll(/<img class="m" alt="([^"]*)"/g)].map((x) => unesc(x[1]));
+      t.ok(inLine.every((a) => /^[\^_]?[∗†‡⋆]$/u.test(a)), `formulas as pictures: no formula left in a line — every one on a line of its own, only a word's mark beside its word (${inLine.join(' | ')})`);
+      for (const [a, what] of [
+        ['7 × 10^{−9} rad/√Hz', 'a unit TeX set in the formula (\\mathrm{rad} against /√Hz) stays in its picture'],
+        ['P_{rx} ≃ 2.7 mW', 'a unit after a thin space (\\,mW) stays in its picture'],
+        ['g_{aγ} ≤ 10^{−12} GeV^{−1},', 'GeV, set against its ⁻¹, stays in its picture'],
+        ['(ê_1±iê_2)/√2,', 'a hat TeX set apart over its letter goes with it'],
+        ['3/2', 'a fraction in a formula\'s picture described num/den'],
+        ['min(η_1, η_2) ≠ 0.', 'a slash TeX drew over = described as ≠'],
+        ['D_T ≃', 'the room round a relation, stretched to 0.68 em in a justified line, keeps it in its expression\'s one picture'],
+        ['3.03√(λL/π)', 'a big radical of the extension font (no Unicode meaning) described with its radicand'],
+      ]) t.ok(seq.includes(a), `formulas as pictures: ${what} — ${a} (${seq.filter((x) => x.includes(a.slice(0, 4))).join(' | ')})`);
+      t.ok(seq.some((x) => x.includes('√(λL/π)')), `formulas as pictures: a radicand in brackets in the description (${seq.filter((x) => x.includes('√')).join(' | ')})`);
+      check(pe, 'maths paper, formulas as pictures');
+    }
+
+    // the cases of the owner's papers of 3 Dec 2026 (the regression set), as the two test papers set them — each one checked to
+    // fail with its fix taken out. The maths paper's last page: two fractions side by side in one display wider than its
+    // column, its number under it flush at the column's edge (the Thirring paper's (A11): the first denominator's line took in
+    // the second numerator — MuPDF gives "] = (" one span on three baselines); a page of plots set as a table of numbers in a
+    // smaller face, its 10-pt lines text, not headings; "d+1dimensional" (the Z2 paper's title), the word the sentence's; a
+    // table note's label before its first word (the Thirring paper's "ᵃNext"); the comma of a subscript p_{T,J} over the
+    // formula of the next line (the lattice paper), never in that formula's picture (the integrity check above holds it)
+    {
+      const pe = await convert(open(readFileSync(P('maths-paper.pdf'))), { formulas: 'pictures' }), p3 = pe.pages[2].replace(/<img src="[^"]*" /g, '<img ');
+      t.ok(/decays\.<\/p>\s*<div class="fig"><img alt="equation"[^>]*\/><\/div>\s*<p class="eqno">\(A2\)<\/p>/.test(p3), `maths paper, p. 3: two fractions side by side, one display's picture, its number under it (${(p3.match(/decays.{0,220}/s) || [''])[0]})`);
+      t.ok(!/<h[23]>/.test(p3) && p3.includes('<p>Posing <img'), 'maths paper, p. 3: on a page of plots whose numbers outnumber its words, the text is no heading');
+      t.ok(p3.includes('alt="d+1" style="width:') && /alt="d\+1"[^>]*\/>dimensional space\.<\/p>/.test(p3), `maths paper, p. 3: "d+1" a picture, "dimensional" the sentence's (${(p3.match(/closes on itself.{0,160}/) || [''])[0]})`);
+      t.ok(p3.includes('<p><sup><i>a</i></sup>Next point, <img'), `maths paper, p. 3: a table note's label stays beside its first word (${(p3.match(/.{0,40}Next point.{0,40}/) || [''])[0]})`);
+      t.ok(/The cuts are <img class="m own" alt="p_\{T,J\} &gt; 15"[^>]*\/> GeV and<br\/>the rapidity <img class="m own" alt="0\.01 &lt; y &lt; 0\.20"/.test(p3), `maths paper, p. 3: the subscript's comma in its own formula, the formula under it without it (${(p3.match(/The cuts are.{0,260}/) || [''])[0]})`);
+      const e3 = (await convert(open(readFileSync(P('maths-paper.pdf'))))).pages[2];
+      t.ok(/<p class="eqno">\(A2\)<\/p>/.test(e3) && !/<h[23]>/.test(e3) && e3.includes('<sup><i>a</i></sup>Next point'), 'maths paper, p. 3, formulas as text: the same number, no heading, the note\'s label');
+    }
+    // the Times paper (scripts/maths-times.tex), set as the owner's thesis is — mathptmx: the maths letters in the text's own
+    // italic, Greek from Symbol, relations from CMSY. "∆⁻ = ddd": the letters after the relation the formula's (they are the
+    // text's italic); a paragraph whose second line is mostly maths stays a paragraph (thesis p. 244); displays numbered (3.10),
+    // (3.64) and an appendix's (C.2) (p. 253: a label with a letter and a dot), the numerator of a fraction of sums holding CMSY's
+    // 𝒪 paired with its denominator (pp. 71, 86); a footnote's words between formulas, its spaces shrunk, the sentence's (p. 30)
+    {
+      const te = await convert(open(readFileSync(P('maths-times.pdf'))), { formulas: 'pictures' }), th = te.pages.join('').replace(/<img src="[^"]*" /g, '<img ');
+      const seq = [...th.matchAll(/<img class="m own" alt="([^"]*)"/g)].map((x) => unesc(x[1]));
+      t.ok(seq.includes('∆^{++} = uuu') && seq.includes('∆^−= ddd') && th.includes('alt="∆^−= ddd" style="width:') && /ddd"[^>]*\/> baryons\./.test(th), `Times paper: the letters after a relation, in the text's italic, in the formula's picture (${seq.slice(0, 2).join(' | ')})`);
+      t.eq((th.match(/<div class="fig"><img alt="equation"[^>]*\/><\/div>\s*<p class="eqno">\((?:3\.10|3\.64|C\.2)\)<\/p>/g) || []).length, 3, 'Times paper: the three displays each one picture with its number — (3.10), (3.64), (C.2)');
+      t.ok(/one term proportional to <img class="m own" alt="∆\^\{µν\}_\{αβ\}π\^α_λ ω\^\{βλ\}"[^>]*\/> and another to <img class="m own" alt="∆\^\{µν\}_\{αβ\}π\^\{λα\}σ\^β_λ"/.test(th), `Times paper: a paragraph whose second line is mostly maths stays a paragraph, each formula a picture (${(th.match(/one term proportional.{0,300}/) || [''])[0]})`);
+      t.ok(/GeV\), bottom \(<img class="m own" alt="≈ 4\.18"[^>]*\/> GeV\) and top \(<img class="m own" alt="≈ 173"/.test(th), `Times paper: "and top" in a footnote of formulas is the sentence's (${(th.match(/bottom.{0,200}/) || [''])[0]})`);
+      // (after a lowered mark TeX adds its script space: the room before "sinh" of "m_T sinh y" is wider than before a function's
+      // name elsewhere — "sinh y)" was left out of the picture; the description spaced as TeX writes it)
+      t.ok(seq.includes('∆x_x ≤ 0.2') && seq.includes('∆x_η ≤ 0.3') && seq.includes('p^µ = (m_T cosh y, p_T cos ϕ_p, p_T sin ϕ_p, m_T sinh y)') && /sinh y\)"[^>]*\/> in these coordinates/.test(th), `Times paper: formulas of CMSY's relations and of functions' names in Times each one picture (${seq.filter((x) => /≤|cosh/.test(x)).join(' | ')})`);
+      check(te, 'Times paper');
+      const tt = (await convert(open(readFileSync(P('maths-times.pdf'))))).pages.join('');
+      t.eq((tt.match(/<p class="eqno">\((?:3\.10|3\.64|C\.2)\)<\/p>/g) || []).length, 3, 'Times paper, formulas as text: the three numbers too');
     }
 
     // references (the owner, 29 Nov 2026: "the references in square brackets for the EPUB, try and make them clickable
