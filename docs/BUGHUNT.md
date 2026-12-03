@@ -3983,6 +3983,47 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## PDF → EPUB: no line of a sentence in a display's picture; "≠" kept in the text (3 Dec 2026, later; to-do #42m)
+The owner asked: "I hope you're only changing inline expressions to images and not regular reflow words?" — yes; but the check
+had found 46 lines of sentences drawn into *display* pictures (the NLS paper 38 words, the Thirring paper 4, the thesis 2 + 2 the
+check counted wrongly). Each case was set on two new pages of the maths test paper (`scripts/maths-paper.tex`, pp. 4 – 5) and
+checked to fail before its fix:
+- **A fraction or a matrix TeX set taller than a line inside a sentence** ("it blows up at t = ±π/(4|α²−β²|) if α ≠ β", NLS p. 18;
+  "where H_D = (m ∂ₓ; −∂ₓ −m) and I is …", Thirring p. 4): the lines beside it were joined to it, sentence and all. Now a line of a
+  sentence beside a display (`besideOf`: a line touching its column's edge with words of three letters, the two side by side) is
+  never absorbed; a short tail after the fraction ("if α ≠ β" — a word, not an operator's name, on its baseline) stays the
+  sentence's; loose stacking is judged only after the tight links, per group (a matrix's bracket piece let the display above take
+  the matrix). **The formula's part in the sentence's line goes with it** (`Line.split`: the line cut where its last formula
+  begins, or its first one ends — read in both settings, text mode on a copy of its spans): "t = ±" and "H_D =" are in their
+  pictures, the line keeps its words. The display is read between the sentence's halves (`row`: the sentence's line's height).
+- **Words TeX set inside a display** ("+ (sextic term).", NLS p. 36) are the display's — and the check now knows it (the operand
+  rule: up to three words right after an operator or a relation are a formula's).
+- **A list's rows** ("(iv) (p_{2,1,1,1}, …) = (−1, −1, 1, 1, …)" over "and all the other parameters are zero.", NLS p. 29): an item
+  (its label first: "(iii)", "(b)", "2.") whose next line starts under its text is a paragraph's line, not a display.
+- **"One has" right over a display that rises towards it** (NLS p. 33): a sentence's line is never a display's.
+- **A paragraph's line that is mostly maths under a display** (a thesis, p. 151): its words are the sentence's.
+- **"≠" written "=" in the text setting** (found on the way: every "≠" of every paper in that setting — "min(η₁, η₂) = 0" on the
+  maths paper, 53 on the NLS paper): TeX's \neq is CMSY's slash, U+0338, a glyph of **no width** set where the pen stands before the
+  relation's room, its ink over the "=". It is outside WGL4, so it was made a picture — of nothing (its box has no width) — and the
+  text said "=". Now a mark is judged with the glyph it stands on: the slash with the relation after it (`NEGATED`) — together "≠",
+  which every reader's font has; a slash that makes no such sign (≢, ∉) is drawn with its relation. In picture mode the formula's
+  left side is set against the slash: it is "wide" and a relation's edge for the expression marks — "Suppose that Λ ≠ 0." drew
+  "≠ 0." and wrote Λ. And a Greek letter alone is taken at a relation's room as a number is (TeX sets capital Greek in the text
+  font: "Let Λ ∈ ℝ¹² with" wrote Λ). Stacked accents (a hat over a bar, ˆ¯π of the thesis set with mathptmx) are each their
+  combining mark: drawn with the letter, not "ˆπ̄".
+- **The check sees a negation lost** (`symbolCheck`): a slash is a combining mark, which the maths pairs leave out and a word's
+  skeleton takes off — "α ≠ β" written "α = β" was seen by nothing. Every slash and negated sign outside the pictures must be
+  one in the text; the slash's place is its ink, over the relation, not its box of no width (`slashInk`). A unit check writes
+  "≠" as "=" in a converted book and the check names it.
+**Measured** (the regression set, against the code before under the new check — `$S/pic10n.json`, `$S/text10n.json`): picture
+mode (the default) — sentence words in display pictures NLS 38 → 0, the thesis 2 → 0, Thirring 4 → 0; maths pairs out of place NLS
+5 → 0, the thesis 34 → 31 (lost negations); nothing worse. Formulas as text — the same 0s; maths pairs out of place NLS 54 → 1,
+Thirring 13 → 10, the thesis 399 → 396, the maths paper 1 → 0; glyphs not described NLS 0 → 0 (a⃗ ≠ 0 drew a sliver of the slash
+on the way: the slash is placed by its ink now); the maths glyphs written as text are up (NLS +276, the thesis and Thirring +9
+each) — the lines that were wrongly drawn as display pictures are text, and that setting writes formulas as text. The 18 new unit
+checks of pp. 4 – 5 fail on the code before and pass now. Still open in the text setting (the thesis, mathptmx): an accent over a
+letter of the text's italic — f̃, f̄ — written with its combining mark (10 characters a reader's font may lack).
+
 ## PDF → EPUB: picture mode three times faster (3 Dec 2026, later; to-do #42l)
 Every formula a picture made the owner's papers slow to convert: the Thirring paper 54 s against 9 s with formulas as text (Node,
 one process). Profiled:

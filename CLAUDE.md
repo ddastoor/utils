@@ -4521,7 +4521,7 @@ commands, not a leak; a new core loads from the browser's cache in a second or t
   scripts/make-ffmpeg-fixtures.mjs` (17 files; the HDR clips by BT.2100's formulas, not by zscale). All four FFmpeg suites
   also in Chrome on Windows (the Windows check, run 18: 196 / 196, read back by the native FFmpeg 9.1 there).
 
-### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 293 (with `ARVIX=…`) + `xycut.test.mjs` 33, e2e `tests/e2e/epub.e2e.mjs` 70)
+### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 308 (with `ARVIX=…`) + `xycut.test.mjs` 33, e2e `tests/e2e/epub.e2e.mjs` 70)
 **The owner's integrity rule (29 Nov 2026; standing — to-do #42, built 29 Nov – 3 Dec 2026):** "the reader reading the converted technical
 document on his Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of
 the content matter. This is very, very important. and actually not just the inline math, but the content integrity of the entire
@@ -4595,7 +4595,22 @@ picture is not read aloud).
   band's pixel grid is the page's: the same pixels as drawn alone). The formulas of a page are drawn at **one scale per text size**
   (the page's text size within 6 %, another to a quarter of a point — lines of one size are measured 9.96 and 10.06 pt). The
   picture's pixel work is imgproc.wasm's (`fpic.c`: the ink's components, the picture of those kept). The Thirring paper 54 → 16 s.
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 293 with `ARVIX=…`, e2e `epub` 70):**
+- **No line of a sentence in a display's picture (to-do #42m; the owner: "I hope you're only changing inline expressions to images
+  and not regular reflow words?"):** a display takes no line of a sentence beside it (`besideOf`: a line that touches its column's
+  edge and has words of three letters, the two side by side) nor a short tail after its fraction ("if α ≠ β"); a fraction or a
+  matrix TeX set taller than a line inside a sentence is a display read between the sentence's halves (its `row`), **the formula's
+  part in the sentence's line with it** (`Line.split`, read in both settings: "t = ±" of "t = ±π/(4|α²−β²|)", "H_D =" before its
+  matrix); a list's numbered rows (`ITEM`: "(iii)", "(b)", "2.") whose next lines start under their text, a line right over a
+  display ("One has"), a paragraph's line that is mostly maths under one — the sentence's. Words TeX set inside a display ("+
+  (sextic term).") stay the display's; the check takes up to three words right after an operator or a relation as the formula's.
+  The cases: the maths test paper's pp. 4 – 5.
+- **"≠" (to-do #42m):** TeX's \neq is CMSY's slash (U+0338, of no width, set before the relation's room, its ink over the "=");
+  joined to the relation after it (`NEGATED`) it is "≠" in the text — drawn apart it had been a picture of nothing and the text
+  setting wrote "=" for every "≠". In picture mode the formula's left side is set against it ("Λ ≠ 0." whole), and a Greek letter
+  alone is taken at a relation's room as a number is ("Λ ∈ ℝ¹²"); stacked accents (ˆ¯π, mathptmx) are drawn with their letter.
+  The check counts every slash and negated sign outside the pictures against the negated signs of the text (`symbolCheck`, a
+  slash placed by its ink — `slashInk`).
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 308 with `ARVIX=…`, e2e `epub` 70):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
@@ -4677,8 +4692,9 @@ picture is not read aloud).
   its appendix, a page of its own, the display with (A1) under it and "gauge, ∇⃗ · A⃗", and a caption in small type set in Latin
   Modern with wide tildes over subscripts (as the WGC paper); a third page of plots (a sans-serif table) whose caption, in small
   type with 10-pt tildes, is the paper's text face. The unit suite checks its readings exactly, and checks a copy whose Latin
-  Modern fonts give their FontBBox as Ascent and Descent (the WGC paper's: letters with boxes 10 pt tall). Its last page holds
-  the cases of the owner's papers of 3 Dec 2026 (below).
+  Modern fonts give their FontBBox as Ascent and Descent (the WGC paper's: letters with boxes 10 pt tall). Its third page holds
+  the cases of the owner's papers of 3 Dec 2026 (below); its fourth and fifth (one column) the sentence lines under displays of the
+  NLS paper, the Thirring paper and the thesis, and a "≠" after a fraction (to-do #42m).
 - **The Times test paper** `tests/fixtures/pdf/maths-times.pdf` (`scripts/maths-times.tex`, built by the same script) is set as the
   owner's thesis is — mathptmx: the maths letters in the text's own italic, Greek from Symbol (StandardSymL), relations from CMSY,
   \mathcal from CMSY, 12 pt — with the thesis's cases; the unit suite checks it also with the thesis's fonts (NimbusRomNo9L, CMR10,

@@ -78,12 +78,17 @@ export type Line = Box & {
   keep?: boolean;
   /** the bars of the radicals the line writes as text (√ and its radicand, in brackets where it holds more than one symbol) */
   rad?: Box[];
+  /** the line cut where its last formula begins (`tail`) or its first one ends (`head`): the part that stays and the formula —
+   *  a formula set against a display's fraction in this line goes to the display (null where there is no such formula) */
+  split?: (which: 'tail' | 'head') => { kept: Piece; gone: Piece } | null;
 };
+/** a piece of a line: its runs (text mode's, and picture mode's where it holds a formula), its box and its counts */
+type Piece = Box & { runs: Run[]; pruns?: Run[]; chars: number; math: number; bad: number; rad?: Box[] };
 type Item =
   | { kind: 'line'; l: Line }
   | { kind: 'fig'; f: Fig }
   | { kind: 'table'; f: Fig }
-  | { kind: 'eq'; f: Fig; label: string; lines: Line[]; num?: Line }
+  | { kind: 'eq'; f: Fig; label: string; lines: Line[]; num?: Line; row?: Box }
   | { kind: 'hr'; f: Fig };
 type Phase = 'read' | 'pages';
 
@@ -118,6 +123,9 @@ const MATH_FONT = /^(?:CM(?:MI|SY|EX|BSY|MIB)\d*|MSAM|MSBM|EU[FSRB][MB]?\d*|RSFS
 const PICTURE_FONT = /Skak|Chess|Figurine|Wingding|Webding|Marvosym|bbding|ifsym|FontAwesome|Starburst/i;
 // (an appendix's or a chapter's letters with a dot: (C.2), (B.64), (IV.2) of a thesis — capitals only, "(Fig. 2)" is none)
 const LABEL = /^\s*(?:\(\s*(?:[A-Za-z]{0,2}|[A-Z]{1,4}\s*\.)\s*\d+(?:[.-]\d+)*\s*[A-Za-z]?\s*['′]*\s*\)|\[\s*\d+(?:\.\d+)*[A-Za-z]?\s*\]|(?:[Ee]quation|[Ee][Qq][Nn]?\.?)\s*\(?\s*[A-Z]{0,2}\d+(?:\.\d+)*[A-Za-z]?['′]*\s*\)?\.?)\s*$/;
+/** A list's numbered item: its label first ("(iii)", "(b)", "2.", "b)"), then its text. (A bulleted item that is one formula
+ *  stays a display, its bullet in its picture — a thesis, p. 245.) */
+const ITEM = /^\s*(?:\((?:[ivxlcdm]{1,6}|[a-z]|\d{1,3})\)|(?:[ivxlcdm]{1,6}|[a-z]|\d{1,3})[.)])\s/i;
 /** A page number on its own: 12, "Page 12", "12 of 30", "– 12 –", or a Roman numeral (xiv — not "ill" or "civil"). */
 export const pageNumberLike = /^\s*[-–—]?\s*(?:page\s*)?(?:\d{1,6}|(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3}))(?:\s*(?:of|\/)\s*\d+)?\s*[-–—]?\s*$/i;
 const tick = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -159,6 +167,8 @@ export const safeChar = (c: string) => {
     || (u >= 0x2013 && u <= 0x2015) || (u >= 0x2017 && u <= 0x201e) || (u >= 0x2020 && u <= 0x2022) || WGL4_MORE.includes(c);
 };
 const ACCENT_ONLY = /^[\s¨´`ˆ˜¯˘˙˚ˇ˝\u0300-\u036F\u20D0-\u20FF]+$/u;
+/** A relation TeX's slash (\\not) can stand over, at the start of the span after it. */
+const NEGATED = /^\s*([=<>∈∋≡∼≃≈⊂⊃⊆⊇∃])/u;
 /** A mathematical italic, bold or bold italic letter or digit (𝐾 U+1D43E, 𝛔, 𝟐; ℎ, Planck's italic h) is the plain letter in a
  *  style: K in italic, σ in bold — text a reader's font carries, written in <i> / <b> (the owner's Z2 paper, newtxmath, sets its
  *  maths in these). Script, fraktur, double-struck, sans-serif and monospace letters mean something else (ℛ is no R) and stay as
@@ -279,7 +289,9 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     // the formula)
     const solidX = (q: Span): [number, number] => { const g = q.chs.filter((c) => c.c.trim() && c.x1 - c.x0 > 0.05); return g.length ? [Math.min(...g.map((c) => c.x0)), Math.max(...g.map((c) => c.x1))] : [q.x0, q.x1]; };
     const x0Of = (e: Ent) => ('span' in e ? solidX(e.span)[0] : e.x0), x1Of = (e: Ent) => ('span' in e ? solidX(e.span)[1] : e.x1);
-    const wide = (e: Ent) => !('span' in e) || e.span.chs.some((c) => c.c.trim() && c.x1 - c.x0 > 0.05);
+    // (TeX's slash of \neq is of no width too, but it negates the relation after it: the formula's left side is set against it —
+    // "Suppose that Λ ≠ 0." of the NLS paper drew "≠ 0." and wrote Λ, its slash outside the picture)
+    const wide = (e: Ent) => !('span' in e) || e.span.chs.some((c) => c.c.trim() && (c.x1 - c.x0 > 0.05 || c.c === '\u0338'));
     // an expression's edge: a relation or an operator (it goes on), an opening bracket, a separator of the maths font (the
     // comma of "(cos θ, sin θ)"), the sentence's punctuation (it ends there), else an atom
     const edge = (e: Ent, end: boolean): string => {
@@ -288,9 +300,9 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       // P₋)" of the NLS paper took "(resp.")
       if (e.span.script) return 'atom';
       const cs = [...e.span.text.trim()], c = (end ? cs[cs.length - 1] : cs[0]) || '';
-      return RELC.test(c) ? 'rel' : BINC.test(c) ? 'bin' : OPENC.test(c) ? 'open' : /^[,;]$/.test(c) ? 'sep' : 'atom';
+      return RELC.test(c) || c === '\u0338' ? 'rel' : BINC.test(c) ? 'bin' : OPENC.test(c) ? 'open' : /^[,;]$/.test(c) ? 'sep' : 'atom';
     };
-    const em = (v: number) => v / size;
+    const em = (v: number) => v / size, GREEK1 = /^\p{Script=Greek}$/u;
     // (a raised or lowered mark, a span of its own or a piece of one: smaller than the line)
     const small = (e: Ent) => { const q = 'span' in e ? e.span : ss[e.k]; return !!q && (!!q.script || q.size < 0.85 * size); };
     const right = (n: number) => {
@@ -316,7 +328,8 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
         // (and the letters after a relation, in an italic face, the relation's right-hand side: a document set with mathptmx writes
         // its maths letters in the text's own italic — "∆⁻ = ddd" of the owner's thesis left ddd out of its picture; a formula
         // does not end with a relation)
-        case 'word': return wide(e) && ((g < 0.05 && [...t.t].length <= 6) || (g < 0.12 && [...t.t].length <= 2 && (!after || 'span' in after ? !after : after.kind === 'punct' || em(after.x0 - t.x1) >= 0.12))
+        case 'word': if (GREEK1.test(t.t) && goesOn && g <= 1.0) return true;
+          return wide(e) && ((g < 0.05 && [...t.t].length <= 6) || (g < 0.12 && [...t.t].length <= 2 && (!after || 'span' in after ? !after : after.kind === 'punct' || em(after.x0 - t.x1) >= 0.12))
           || ([...t.t].length <= 4 && g < 0.25 && g * size < 0.7 * wordGap)
           || (ek === 'rel' && [...t.t].length <= 6 && g <= 0.45 && !!ss[t.k]?.italic && !ss[t.k]?.bold));
         case 'acc': return g < 0.15;
@@ -339,7 +352,10 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
         case 'close': return g < 0.3 && sk !== 'atom';
         case 'op': return g < 0.21;
         // (a letter or two set against it, on their own: the d of dx; a word with no room at all before it: rad of rad/√Hz)
-        case 'word': return wide(e) && ((g < 0.05 && [...t.t].length <= 6) || (g < 0.12 && [...t.t].length <= 2 && !glued));
+        // (a Greek letter alone, as a number is, at a relation's or an operator's room: TeX takes the capitals from the text font —
+        // "Let Λ ∈ ℝ¹² with" of the NLS paper wrote Λ and drew "∈ ℝ¹²")
+        case 'word': if (GREEK1.test(t.t) && (sk === 'rel' || sk === 'bin') && g <= 1.0) return true;
+          return wide(e) && ((g < 0.05 && [...t.t].length <= 6) || (g < 0.12 && [...t.t].length <= 2 && !glued));
         case 'acc': return g < 0.15;
         case 'sym': return g < 0.15;
         case 'punct': return false;
@@ -640,12 +656,23 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     // text could show a blank where the PDF has the sign (to-do #42; MuPDF's own fonts showed "x  −x" for "x⃗ ⟶ −x⃗")
     for (const s of ss) {
       if (s.pic) continue;
-      if (MATH_FONT.test(s.meta.name.replace(/^[A-Z]{6}\+/, '')) && [...s.text].some((c) => !safeChar(c))) { s.pic = true; continue; }
-      if (!ACCENT_ONLY.test(s.text)) continue;
-      const a = s.text.trim(), comb = ACCENT_BEFORE[a] ?? ([...a].every((c) => /\p{M}/u.test(c)) ? a : '');
-      const mid = (s.x0 + s.x1) / 2, q = ss.find((o) => o !== s && !ACCENT_ONLY.test(o.text) && o.chs.some((c) => c.c.trim() && c.x0 <= mid && c.x1 >= mid));
-      const letter = q?.chs.find((c) => c.c.trim() && c.x0 <= mid && c.x1 >= mid)?.c;
-      if (comb && letter) { const made = (letter + comb).normalize('NFC'); if ([...made].length > 1 || !safeChar(made)) s.pic = true; }
+      const unsafe = MATH_FONT.test(s.meta.name.replace(/^[A-Z]{6}\+/, '')) && [...s.text].some((c) => !safeChar(c));
+      if (!ACCENT_ONLY.test(s.text)) { if (unsafe) s.pic = true; continue; }
+      // (accents stacked over one letter — a hat over a bar, ˆ¯π of a thesis set with mathptmx — each its combining mark)
+      const a = s.text.trim(), comb = [...a].every((c) => ACCENT_BEFORE[c] || /\p{M}/u.test(c)) ? [...a].map((c) => ACCENT_BEFORE[c] ?? c).join('') : '';
+      // a mark of a maths font is judged with the glyph it stands on. TeX's \neq is CMSY's slash (U+0338, of no width) set before
+      // "=" and drawn over it: together "≠", which a reader's font has — drawn apart, the slash was a picture of nothing and the
+      // text said "α = β" (to-do #42); a slash that makes no such sign (≢, ∉) is drawn with its relation
+      let letter: string | undefined, under: Span | undefined;
+      if (a === '\u0338') {
+        under = ss.find((o) => o !== s && o.x0 >= s.x0 - 0.1 * size && o.x0 - s.x1 <= 0.6 * size && NEGATED.test(o.text));
+        letter = under ? NEGATED.exec(under.text)?.[1] : undefined;
+      } else {
+        const mid = (s.x0 + s.x1) / 2, q = ss.find((o) => o !== s && !ACCENT_ONLY.test(o.text) && o.chs.some((c) => c.c.trim() && c.x0 <= mid && c.x1 >= mid));
+        letter = q?.chs.find((c) => c.c.trim() && c.x0 <= mid && c.x1 >= mid)?.c;
+      }
+      if (comb && letter) { const made = (letter + comb).normalize('NFC'); if ([...made].length > 1 || !safeChar(made)) { s.pic = true; if (under) under.pic = true; } }
+      else if (unsafe) s.pic = true;
     }
     // a raised or lowered mark drawn so takes its letter (R_⊕, e^∗, B_∥: the letter as text and its mark as a picture split them)
     for (let i = 1; i < ss.length; i++) {
@@ -803,15 +830,35 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     // picture mode: the line as text mode reads it (its layout decides displays, tables and paragraphs), and beside it the runs
     // with every expression a picture, used when the line is set as text (an expression's pictures counted as maths made a
     // paragraph's line a display: "For ψ = e^{−iωt}R(x)(cos θ, sin θ) the current has …" of the Thirring paper)
-    if (exprPics) {
+    // (text mode reads the line's formulas too, on a copy of its spans: where its first and last formulas are — a formula set
+    // against a display's fraction goes to the display, below)
+    {
       // (a formula TeX broke at the end of the line above — after a relation, an operator, an opening bracket — goes on at the
       // start of this one: "We set m = g =" | "1 where convenient")
       const carry = !!openAbove && base - openAbove.base > 0.8 * openAbove.size && base - openAbove.base < 2.2 * openAbove.size && Math.min(l.x1, openAbove.x1) - Math.max(l.x0, openAbove.x0) > 0;
-      exprMarks(ss, size, carry);
-      (globalThis as any).__exprDebug?.(ss);
-      if (ss.some((x) => x.expr)) l.pruns = buildRuns(ss);
-      const end = [...ss].reverse().find((x) => x.text.trim());
+      const es = exprPics ? ss : ss.map((x) => ({ ...x }));
+      exprMarks(es, size, carry);
+      if (exprPics) {
+        (globalThis as any).__exprDebug?.(ss);
+        if (ss.some((x) => x.expr)) l.pruns = buildRuns(ss);
+      }
+      const end = [...es].reverse().find((x) => x.text.trim());
       openAbove = end?.expr && /[=<>≤≥≠≈≃∼≡+−×·÷/±∓([{⟨→⟶]$/u.test(end.text.trim()) ? { x0: l.x0, x1: l.x1, base, size } : null;
+      if (es.some((x) => x.expr) && es.some((x) => !x.expr)) l.split = (which) => {
+        let k = 0;
+        if (which === 'tail') { k = es.length; while (k > 0 && es[k - 1].expr) k--; } else while (k < es.length && es[k].expr) k++;
+        if (k === 0 || k === es.length) return null;
+        const left = es.slice(0, k), right = es.slice(k);
+        // (cut cleanly: everything of the one part left of everything of the other)
+        if (Math.min(...right.map((x) => x.x0)) < Math.max(...left.map((x) => x.x1)) - 0.1 * size) return null;
+        const piece = (xs: Span[]): Piece => ({
+          ...unionAll(xs), runs: buildRuns(xs.map((x) => ({ ...x, expr: false }))), ...(exprPics && xs.some((x) => x.expr) ? { pruns: buildRuns(xs) } : {}),
+          chars: xs.reduce((n2, x) => n2 + x.n, 0), math: xs.reduce((n2, x) => n2 + (x.math || x.pic ? x.n : 0), 0), bad: xs.reduce((n2, x) => n2 + x.bad, 0),
+          ...(xs.some((x) => x.bar) ? { rad: xs.filter((x) => x.bar).map((x) => x.bar as Box) } : {}),
+        });
+        const a2 = piece(left), b2 = piece(right);
+        return which === 'tail' ? { kept: a2, gone: b2 } : { kept: b2, gone: a2 };
+      };
     }
     const h = l.y1 - l.y0;
     (h > 2.5 * size && h > 3 * (l.x1 - l.x0) ? vertical : lines).push(l);
@@ -1371,6 +1418,13 @@ function mergeBoxes(boxes: Fig[], pad = 4): Fig[] {
 /** Running text: a line of words (a column's, a paragraph's). */
 const running = (l: Line) => l.frags.length === 1 && l.text.length >= 40 && (l.text.match(/\p{L}{2,}/gu) || []).length >= 5;
 
+/** TeX's operator names and a few more set upright in formulas: such a word beside a formula is the formula's, not a sentence's. */
+const OPNAME = /^(?:arc(?:cos|sin|tan)h?|arg|cos|cosh|cot|coth|csc|csch|deg|det|dim|exp|gcd|hom|inf|ker|lcm|lim|liminf|limsup|log|max|min|sec|sech|sin|sinh|sup|tan|tanh|sgn|sign|span|Span|diag|rank|Tr|tr|const|erf|erfc|mod|Res|Ker|Hom|End|Aut|Spec|supp|card|Var|Cov|var|cov|grad|div|curl|rot|Arg|Log|Exp|Max|Min|Sup|Inf|Lim|Det|Dim)$/;
+
+/** A sentence's words in a line: words of three Latin letters and more at the text's size (not raised or lowered, not an
+ *  operator's name: "tanhρ", "Ω_compressed" have none). */
+const sentenceWords = (l: Line) => l.runs.flatMap((r) => ('pic' in r || r.sup || r.sub ? [] : r.t.match(/[A-Za-z\u00C0-\u024F]{3,}/g) || [])).filter((w) => !OPNAME.test(w));
+
 /** Rows of lines: the lines on one baseline. */
 function rowsOf(lines: Line[]): Line[][] {
   const rows: Line[][] = [];
@@ -1872,7 +1926,44 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         && Math.min(o.y1, l.y1) - Math.max(o.y0, l.y0) > 0.5 * Math.min(o.y1 - o.y0, l.y1 - l.y0)
         && !rest.some((q) => q !== l && q !== o && q.x0 >= l.x1 - 1 && q.x1 <= o.x0 + 1 && Math.min(q.y1, l.y1) - Math.max(q.y0, l.y0) > 0)
         && rest.some((q) => running(q) && q.x0 <= l.x0 + 1 && q.x1 >= o.x0 - 1));
-      const cand = rest.filter((l) => (mathy(l) || (fracOf.has(l) && l.size >= 0.85 * body) || numbered(l)) && !LABEL.test(l.text)), up = cand.map((_, i) => i);
+      // a piece of a sentence: a line of a paragraph, or a part of one — words of the sentence at the text's size in a line that
+      // is not mostly maths, reaching where the column's lines start (an indent allowed) or end. A line of words in the middle
+      // of a display ("+ (sextic term).", "for all x") is the display's
+      const edgesOf = (l: Line) => {
+        const col = rest.filter((o) => running(o) && o.x0 < l.x1 && o.x1 > l.x0);
+        return col.length ? { x0: Math.min(...col.map((o) => o.x0)), x1: Math.max(...col.map((o) => o.x1)) } : null;
+      };
+      const sentencePiece = (l: Line) => {
+        if (running(l)) return true;
+        if (l.size < 0.9 * body || mathy(l) || !sentenceWords(l).length) return false;
+        const e = edgesOf(l);
+        return !!e && (l.x0 <= e.x0 + 2.5 * body || l.x1 >= e.x1 - 1.0 * body);
+      };
+      // a formula set in a sentence's line: a piece of that sentence beside it on its row — to its left or right, up to an em and
+      // a half away (a line under or over it, touching, is not beside it: the next paragraph's line under a display, a thesis,
+      // p. 86)
+      const besideOf = (l: Line) => rest.find((o) => {
+        if (o === l || !sentencePiece(o)) return false;
+        const vo = Math.min(o.y1, l.y1) - Math.max(o.y0, l.y0), gap = Math.max(o.x0, l.x0) - Math.min(o.x1, l.x1);
+        return vo >= 0.3 * Math.min(o.y1 - o.y0, l.y1 - l.y0) && gap >= -0.2 * body && gap <= 1.5 * Math.max(o.size, body);
+      });
+      const inSentence = (l: Line) => !!besideOf(l);
+      // a line of words between two pieces, over each other (a sentence between two rows is no part of a formula)
+      const sentenceBetween = (p: Box, q: Box) => {
+        const top = Math.min(p.y1, q.y1), bot = Math.max(p.y0, q.y0), a2 = Math.max(p.x0, q.x0), b2 = Math.min(p.x1, q.x1);
+        return rest.some((o) => o !== p && o !== q && !mathy(o) && sentenceWords(o).length > 0 && (o.y0 + o.y1) / 2 > top && (o.y0 + o.y1) / 2 < bot && o.x1 > a2 && o.x0 < b2);
+      };
+      // the rest of a sentence's line after a formula set in it: a piece on the sentence's row that begins with a word of the text
+      // (upright, not an operator's name) — "if α ≠ β" after "blows up at t = ±π/(4|α²−β²|)" — is the sentence's, however much
+      // maths it holds
+      const sentenceTail = (l: Line) => {
+        const first = l.runs.find((r) => !('pic' in r) && r.t.trim()) as { t: string; i?: boolean; sup?: boolean; sub?: boolean } | undefined;
+        const w = first && !first.i && !first.sup && !first.sub ? /^\s*([a-z]{2,})(?:\s|$)/.exec(first.t)?.[1] : undefined;
+        return !!w && !OPNAME.test(w) && rest.some((o) => o !== l && sentencePiece(o) && Math.abs(o.base - l.base) <= 0.3 * Math.max(o.size, l.size)
+          && Math.max(o.x0, l.x0) - Math.min(o.x1, l.x1) <= 6 * body);
+      };
+      const cand = rest.filter((l) => (mathy(l) || (fracOf.has(l) && l.size >= 0.85 * body) || numbered(l)) && !LABEL.test(l.text) && !sentenceTail(l)), up = cand.map((_, i) => i);
+      const looseLinks: Array<[number, number]> = [];
       const find = (i: number): number => (up[i] === i ? i : (up[i] = find(up[i])));
       for (let i = 0; i < cand.length; i++) for (let k2 = i + 1; k2 < cand.length; k2++) {
         // distances in ems of the page's text (a formula's pieces are often set small: limits, exponents)
@@ -1884,7 +1975,23 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         // pieces of one row further apart (the room around a big sum with wide limits, a quad between two formulas) — where
         // a line of running text spans the gap: a gutter between columns is never spanned (another_one (S150), 21 Nov 2026)
         const spanned = () => { const a2 = Math.min(p.x1, q.x1), b2 = Math.max(p.x0, q.x0); return rest.some((l) => running(l) && l.x0 <= a2 + 1 && l.x1 >= b2 - 1); };
-        if ((vgap < 0 && (hgap <= 1.5 * z || (hgap <= 4 * z && spanned()))) || (vgap <= 0.6 * z && hgap <= 1.0 * z) || (over >= 0.5 * Math.min(p.x1 - p.x0, q.x1 - q.x0) && vgap <= 1.5 * z)) up[find(i)] = find(k2);
+        // (stacked further apart: never a line of a paragraph, a piece set in a sentence's line, or across a sentence's line —
+        // the denominator of "±π/(4|α²−β²|)" in a line under a display, a matrix in "where H_D = (…) and I is …", the rows of a
+        // list with "and the all other parameters are zero." between them, a paragraph's line that is mostly maths: the NLS
+        // paper, pp. 18 and 29, the Thirring paper, p. 4, a thesis, p. 151)
+        // (judged once the close pieces are joined: a formula set in a sentence's line is the whole of it — the top of a matrix's
+        // bracket stands over the sentence's line, its rows on it)
+        if ((vgap < 0 && (hgap <= 1.5 * z || (hgap <= 4 * z && spanned()))) || (vgap <= 0.6 * z && hgap <= 1.0 * z)) up[find(i)] = find(k2);
+        else if (over >= 0.5 * Math.min(p.x1 - p.x0, q.x1 - q.x0) && vgap <= 1.5 * z && !running(p) && !running(q) && !sentenceBetween(p, q)) looseLinks.push([i, k2]);
+      }
+      {
+        const setIn = new Map<number, boolean>();
+        const compIn = (i: number) => { const r2 = find(i); if (!setIn.has(r2)) setIn.set(r2, cand.some((l, k3) => find(k3) === r2 && inSentence(l))); return setIn.get(r2)!; };
+        for (const [i, k2] of looseLinks) {
+          if (find(i) === find(k2) || compIn(i) || compIn(k2)) continue;
+          const a2 = find(i), b2 = find(k2), merged = setIn.get(a2) || setIn.get(b2) || false;
+          up[a2] = b2; setIn.delete(a2); setIn.set(b2, merged);
+        }
       }
       const groups0 = new Map<number, Line[]>();
       for (let i = 0; i < cand.length; i++) { const g = groups0.get(find(i)) || []; g.push(cand[i]); groups0.set(find(i), g); }
@@ -1895,32 +2002,46 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         for (let i = 0; i < gl.length && !again; i++) for (let k2 = i + 1; k2 < gl.length; k2++) {
           const p = unionAll(gl[i]), q = unionAll(gl[k2]);
           const vgap = Math.max(p.y0, q.y0) - Math.min(p.y1, q.y1), over = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0);
-          if (vgap <= 0.9 * body && over >= 0.3 * Math.min(p.x1 - p.x0, q.x1 - q.x0)) { gl[i] = [...gl[i], ...gl[k2]]; gl.splice(k2, 1); again = true; break; }
+          if (vgap <= 0.9 * body && over >= 0.3 * Math.min(p.x1 - p.x0, q.x1 - q.x0) && !(vgap > 0 && (gl[i].some(running) || gl[k2].some(running) || sentenceBetween(p, q)))) { gl[i] = [...gl[i], ...gl[k2]]; gl.splice(k2, 1); again = true; break; }
         }
       }
       // a line of a paragraph that happens to be mostly maths ("Here δξ₊ = … are the") stays text: a display stands apart,
       // with more room above and below it than the lines of a paragraph have
       const inPara = (g: Line[]) => {
-        if (g.length !== 1 || !/\p{L}{3}/u.test(g[0].runs.map((r) => ('pic' in r ? '' : r.t)).join(' '))) return false;
+        if (g.length !== 1 || (!ITEM.test(g[0].text) && !/\p{L}{3}/u.test(g[0].runs.map((r) => ('pic' in r ? '' : r.t)).join(' ')))) return false;
+        // (a line of running text with words of a sentence — "where π̂ ≡ …, and … = cπ(η/s)(…). The non-", the last line of a
+        // thesis's page, p. 151, under a display — is a paragraph's, however much maths it holds and wherever it stands)
+        if (running(g[0]) && sentenceWords(g[0]).length >= 3) return true;
         const l = g[0], col = rest.filter((o) => o !== l && !cand.includes(o) && o.x0 < l.x1 && o.x1 > l.x0);
         const above = col.filter((o) => o.y1 <= l.y0 + 1).sort((a2, b2) => b2.y1 - a2.y1)[0], below = col.filter((o) => o.y0 >= l.y1 - 1).sort((a2, b2) => a2.y0 - b2.y0)[0];
         // (in a list the next line of an item starts under the item's text, an em or two right of its number; a paragraph's
         // second line starts left of its first, by the indent — "tional to Δ^{μν}_{αβ} π^α_λ ω^{βλ} and another to …" of a thesis,
         // p. 244, under "We have essentially three terms …", was drawn as a display)
         // (only under a line of running text: the rows of an aligned display start a little left of each other, at their "=")
-        return (!!above && l.y0 - above.y1 <= 0.5 * body && l.x0 >= above.x0 - (running(above) ? 2.5 * body : 2) && l.x0 <= above.x0 + 2.5 * body) || (!!below && below.y0 - l.y1 <= 0.5 * body && below.x0 >= l.x0 - 2.5 * body && below.x0 <= l.x0 + 2);
+        // (an item of a list — its label first: "(iii)", "(b)", "2." — starts left of the line above it, the previous item's next
+        // line, and its own next line starts under its text: the items of the NLS paper's theorem, p. 29, "(iv) (p_{2,1,1,1}, …) =
+        // (−1, −1, 1, 1, …)" over "and the all other parameters are zero.")
+        const item = ITEM.test(l.text);
+        return (!!above && l.y0 - above.y1 <= 0.5 * body && l.x0 >= above.x0 - (running(above) || item ? 2.5 * body : 2) && l.x0 <= above.x0 + 2.5 * body) || (!!below && below.y0 - l.y1 <= 0.5 * body && below.x0 >= l.x0 - 2.5 * body && below.x0 <= l.x0 + (item ? 3.5 * body : 2));
       };
       const groups = new Map(gl.filter((g) => !inPara(g)).map((g, i) => [i, g]));
       const eqs: Array<Item & { kind: 'eq' }> = [], hrs: Array<Item & { kind: 'hr' }> = [];
       const taken = new Set<Line>();
       for (const g of groups.values()) {
         let f = unionAll(g);
+        const gIn = g.some(inSentence);
         // what stands inside the formula (a word in a text font: "cos", "for") is part of it, and so are small pieces right
         // beside it — the limits under a sum, a denominator or a closing comma set in the text font
         for (let more = true; more;) {
           more = false;
           for (const l of rest) {
-            if (g.includes(l) || taken.has(l) || LABEL.test(l.text) || area(l) <= 0) continue;
+            // (a line of a paragraph is never inside a formula, and a piece of a sentence is never one of its small pieces —
+            // "One has" over a display, "where H_D =" before a matrix set in its line: the NLS paper, p. 33, the Thirring paper, p. 4)
+            if (g.includes(l) || taken.has(l) || LABEL.test(l.text) || area(l) <= 0 || running(l)) continue;
+            // (nor a formula set in a sentence's line — a fraction's numerator and denominator, "±π/(4|α²−β²|)" in the line under a
+            // display, the NLS paper, p. 18 — unless this formula is one in that sentence itself)
+            if ((!gIn && (inSentence(l) || !!fracOf.get(l)?.some(inSentence))) || sentenceTail(l)) continue;
+            const piece = sentencePiece(l);
             const ov = Math.max(0, Math.min(l.x1, f.x1) - Math.max(l.x0, f.x0)) * Math.max(0, Math.min(l.y1, f.y1) - Math.max(l.y0, f.y0));
             const z = Math.max(l.size, g[0].size), small = l.chars <= 6 && !/\p{L}{4}/u.test(l.text);
             const below = l.y0 >= f.y1 - 1 ? l.y0 - f.y1 : f.y0 - l.y1, beside = l.x0 >= f.x1 - 1 ? l.x0 - f.x1 : f.x0 - l.x1;
@@ -1931,8 +2052,29 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             // words in small type right under or over it (the limits of a sum: "j at FS crossings", "along C")
             const limits = l.size <= 0.8 * body && l.text.length <= 40 && !running(l) && below <= 0.8 * z && l.x0 < f.x1 && l.x1 > f.x0;
             const frac = !!fracOf.get(l)?.some((o) => g.includes(o));   // the other part of a fraction in the formula
-            if (ov >= 0.5 * area(l) || near || stacked || limits || frac) { g.push(l); f = union(f, l); more = true; }
+            if (ov >= 0.5 * area(l) || (!piece && (near || stacked || limits)) || frac) { g.push(l); f = union(f, l); more = true; }
           }
+        }
+        // a formula of a sentence whose fraction or matrix TeX set taller than a line: its part in the sentence's line, set against
+        // it — "t = ±" of "it blows up at t = ±π/(4|α²−β²|) if α ≠ β" (the NLS paper, p. 18), "H_D =" before its matrix — goes to
+        // its picture, the line keeping its words: the formula one picture, not "±" written and its fraction drawn
+        if (gIn) for (const l of rest) {
+          if (g.includes(l) || taken.has(l) || !l.split) continue;
+          const z = Math.max(l.size, body), vo = Math.min(l.y1, f.y1) - Math.max(l.y0, f.y0);
+          if (vo < 0.3 * Math.min(l.y1 - l.y0, f.y1 - f.y0)) continue;
+          // (TeX's room inside a formula: a thick space round a relation and the bearing of a big bracket — "H_D = (…)" stood 0.54
+          // em from its matrix, the Thirring paper, p. 4 — less than a word space and a word between two formulas)
+          const which = l.x1 <= f.x0 + 0.2 * z && f.x0 - l.x1 <= 0.7 * z ? 'tail' : l.x0 >= f.x1 - 0.2 * z && l.x0 - f.x1 <= 0.7 * z ? 'head' : null;
+          const c = which ? l.split(which) : null;
+          if (!c) continue;
+          const asLine = (q: Piece): Line => {
+            const { runs, pruns, chars, math, bad, rad, ...b } = q;
+            const frags = l.frags.map(([u, v]): [number, number] => [Math.max(u, b.x0), Math.min(v, b.x1)]).filter(([u, v]) => v > u);
+            return { ...l, ...b, runs, pruns, chars, math, bad, rad, frags: frags.length ? frags : [[b.x0, b.x1]], text: runs.map((r) => ('pic' in r ? '\uFFFC' : r.t)).join(''), split: undefined };
+          };
+          const formula = asLine(c.gone);
+          Object.assign(l, asLine(c.kept));
+          g.push(formula); f = union(f, formula);
         }
         // the picture takes in the ink that runs out of the boxes (MuPDF's box of a big Σ or a tall bracket is too short),
         // up to an em and a bit each way, never into a line that is not the formula's
@@ -1975,8 +2117,10 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         if (g.length === 1 && !labels.length && inkRows <= 3 && f.x1 - f.x0 > 30) { hrs.push({ kind: 'hr', f }); continue; }
         // a lone speck (a stroke, a dot of a font without a Unicode map, off by itself) is no equation
         if (!labels.length && f.x1 - f.x0 <= 0.6 * g[0].size && f.y1 - f.y0 <= 1.6 * g[0].size) continue;
-        if (labels.length > 1) { f = union(f, unionAll(labels)); eqs.push({ kind: 'eq', f, label: '', lines: g }); }
-        else eqs.push({ kind: 'eq', f, label: labels[0]?.text || '', lines: g, num: labels[0] });
+        // (a formula set in a sentence's line keeps that line's row: it is read between the sentence's halves)
+        const by = gIn ? g.map(besideOf).find(Boolean) : undefined, row = by ? { x0: by.x0, y0: by.y0, x1: by.x1, y1: by.y1 } : undefined;
+        if (labels.length > 1) { f = union(f, unionAll(labels)); eqs.push({ kind: 'eq', f, label: '', lines: g, row }); }
+        else eqs.push({ kind: 'eq', f, label: labels[0]?.text || '', lines: g, num: labels[0], row });
       }
       rest = rest.filter((l) => !taken.has(l));
       // groups that grew into each other are one formula (else the same ink is drawn twice); and so are two on one row of a
@@ -1993,7 +2137,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         again = false;
         for (let i = 0; i < eqs.length && !again; i++) for (let k2 = i + 1; k2 < eqs.length; k2++) {
           const p = eqs[i].f, q = eqs[k2].f, ov = Math.max(0, Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0)) * Math.max(0, Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0));
-          if (ov > 0.1 * Math.min(area(p), area(q)) || sameRow(p, q)) { eqs[i] = { kind: 'eq', f: union(p, q), label: eqs[i].label || eqs[k2].label, lines: [...eqs[i].lines, ...eqs[k2].lines], num: eqs[i].label ? eqs[i].num : eqs[k2].num }; eqs.splice(k2, 1); again = true; break; }
+          if (ov > 0.1 * Math.min(area(p), area(q)) || sameRow(p, q)) { eqs[i] = { kind: 'eq', f: union(p, q), label: eqs[i].label || eqs[k2].label, lines: [...eqs[i].lines, ...eqs[k2].lines], num: eqs[i].label ? eqs[i].num : eqs[k2].num, row: eqs[i].row && eqs[k2].row ? eqs[i].row : undefined }; eqs.splice(k2, 1); again = true; break; }
         }
       }
       // a footnote's separator: a short rule at the left of the text with notes under it
@@ -2028,7 +2172,12 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         }
         return r;
       };
-      const layoutOf = (it: Item) => toColumn(it.kind === 'eq' && it.lines.length ? unionAll(it.lines) : boxOf(it));
+      // (a formula set in a sentence's line is read on that line's row, between its halves: the fraction of "blows up at
+      // t = ±π/(4|α²−β²|) if α ≠ β" rises above the line, and came before the sentence — the NLS paper, p. 18)
+      const layoutOf = (it: Item) => {
+        if (it.kind === 'eq' && it.row && it.lines.length) { const u = toColumn(unionAll(it.lines)); return { x0: u.x0, y0: it.row.y0, x1: u.x1, y1: it.row.y1 }; }
+        return toColumn(it.kind === 'eq' && it.lines.length ? unionAll(it.lines) : boxOf(it));
+      };
       // an equation, a table or a rule stands in its text column: for the reading order it is as wide as the lines just
       // above and below it (a short line beside a centred equation is no column of its own) — unless something stands
       // beside it on its own rows

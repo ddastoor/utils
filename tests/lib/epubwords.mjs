@@ -100,10 +100,14 @@ const quadBox = (q) => [Math.min(q[0], q[2], q[4], q[6]), Math.min(q[1], q[3], q
 export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest()) {
   const lines = [];
   let line = null, cur = null, last = null, before = null, fnName = null, grp = null;
+  // (words right after an operator or a relation of a formula — "+ (sextic term).", "= (sextic term).", "+Diffusion terms." of
+  // displays in the NLS paper and a thesis — are its operand: TeX's \text set in the formula, up to three words, until another
+  // sign; not a sentence's)
+  let op = null, opWords = 0;
   // (words in brackets set against the formula on both sides are the formula's — TeX's \text inside a formula: ε⁴(quartic terms)(u₀))
   const flush = () => { if (cur && cur.t) { line.words.push(cur); if (grp) grp.words.push(cur); } cur = null; };
   page.toStructuredText('preserve-whitespace').walk({
-    beginLine: () => { line = { words: [], hy: false }; lines.push(line); last = null; before = null; fnName = null; grp = null; },
+    beginLine: () => { line = { words: [], hy: false }; lines.push(line); last = null; before = null; fnName = null; grp = null; op = null; opWords = 0; },
     onChar: (c, origin, font, size, quad) => {
       c = fix(c, String(font?.getName?.() || ''));
       const ch = c.normalize('NFKC'), name = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '');
@@ -141,13 +145,18 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
         // (and letters of an italic face right after a relation are its right-hand side: a document set with mathptmx writes its
         // maths letters in the text's own italic — "∆⁻ = ddd" of the owner's thesis)
         const rhs = !!last && /^[=<>≤≥≠≈≃∼≡∝→⟶]$/u.test(last.c) && !!font?.isItalic?.() && b[0] - last.x1 <= 0.45 * size && Math.abs(origin[1] - last.y) < 0.3 * size;
-        if (!cur) cur = { t: '', box: b, fonts: new Set(), size, base: origin[1], first: ch, tl: 0, glued: rhs || (!!last && last.math && !label && b[0] - last.x1 < 0.05 * size && Math.abs(origin[1] - last.y) < 0.6 * size) };
+        if (!cur) {
+          cur = { t: '', box: b, fonts: new Set(), size, base: origin[1], first: ch, tl: 0, glued: rhs || (!!last && last.math && !label && b[0] - last.x1 < 0.05 * size && Math.abs(origin[1] - last.y) < 0.6 * size) };
+          if ((op === 'op' || (op === 'phrase' && opWords < 3)) && /\p{L}/u.test(ch) && !isMath(name)) { cur.glued = true; opWords = op === 'op' ? 1 : opWords + 1; op = 'phrase'; }
+          else op = null;
+        }
         cur.t += ch;
         if (!isMath(name)) cur.tl += [...ch].filter((x) => /\p{L}/u.test(x)).length;
         cur.box = [Math.min(cur.box[0], b[0]), Math.min(cur.box[1], b[1]), Math.max(cur.box[2], b[2]), Math.max(cur.box[3], b[3])];
         cur.fonts.add(name);
         line.hy = false;
       } else {
+        if (c.trim()) op = /^[+\-−=<>≤≥≠≈≃∼≡∝×±∓·]$/u.test(c) && (isMath(name) || /\p{Sm}|−/u.test(c)) ? 'op' : op === 'op' && /^[([{]$/.test(c) ? 'op' : null;
         const w = cur; flush();
         if (w && c.trim() && isMath(name) && quadBox(quad)[0] - w.box[2] < 0.05 * size) w.glued = true;
         // (a name set against an opening bracket whose contents are maths is a function's: Gamma(N, 1), quantile of the Gamma
@@ -194,6 +203,9 @@ const within = (b, r, pad = 1) => { const cx = (b[0] + b[2]) / 2, cy = (b[1] + b
 // outside the picture it was drawn in)
 const inkBand = (b, o, size) => (o && size ? [b[0], Math.max(b[1], Math.min(b[3], o[1] - 1.0 * size)), b[2], Math.min(b[3], Math.max(b[1], o[1] + 0.35 * size))] : b);
 const looseBox = (c, font) => /^[√∛∜]$/u.test(c) || /CMEX|Extension/i.test(font || '');
+/** Where TeX's slash of \neq is: a glyph of no width set where the pen stands before the relation's room, its ink over the
+ *  relation (a picture that ends at the letter before it does not hold it: "a⃗" of "a⃗ ≠ 0" did not draw it). */
+const slashInk = (c, b, size) => (c === '\u0338' && b[2] - b[0] < 0.05 * size ? [b[0] + 0.1 * size, b[1], b[0] + 0.6 * size, b[3]] : b);
 /** … is in a picture when its box meets the picture across half its width. */
 const meets = (b, r) => Math.min(b[2], r[3]) - Math.max(b[0], r[1]) >= 0.5 * (b[2] - b[0]) && Math.min(b[3], r[4]) - Math.max(b[1], r[2]) > 0;
 
@@ -324,7 +336,7 @@ export function integrity(doc, epub, report) {
         if (!c.trim() || /[\uFFFD\uE000-\uF8FF]/u.test(c)) return;
         // (of the pictures its middle lies in, the one of its own line — the ² of Z² under an overline reaches up into the picture
         // of the line above, whose glyphs it is not: the owner's WGC paper, p. 2)
-        const b = quadBox(quad), rs = inl.filter((x) => within(inkBand(b, _o, _s), x, 0));
+        const b = slashInk(c, quadBox(quad), _s), rs = inl.filter((x) => within(inkBand(b, _o, _s), x, 0));
         if (!rs.length) return;
         const r = rs.length > 1 ? rs.reduce((p, x) => (x.length > 6 && p.length > 6 && Math.abs(x[5] - _o[1]) < Math.abs(p[5] - _o[1]) ? x : p)) : rs[0];
         // (a glyph whose box stands away from its ink — TeX's √ hangs from its bar, its box a third of an em above its line — is
@@ -382,11 +394,14 @@ export function integrity(doc, epub, report) {
  *  has them. Glyphs inside a region drawn as a picture or left out are not looked at. Raised and lowered marks stacked at
  *  one place give a glyph two neighbours: one of them is enough (F^ρσ_µν is written F µν ρσ). */
 export function symbolCheck(page, xhtml, regions = [], fix = (c) => c, isMath = mathTest()) {
-  const chs = [];
+  const chs = [], negs = [];
   let prev = null;
   page.toStructuredText('preserve-whitespace').walk({
     onChar: (c, origin, font, size, quad) => {
       c = fix(c, String(font?.getName?.() || ''));
+      // (a negated relation — TeX's slash over "=", or a sign drawn so, ≠ ∉: the slash is a combining mark, which the pairs
+      // below leave out, and a word's skeleton takes it off — "α ≠ β" written "α = β" was seen by nothing)
+      if (c.normalize('NFD').includes('\u0338')) negs.push(slashInk(c, quadBox(quad), size));
       // (a glyph without a Unicode meaning — U+FFFD, private use — is never text: it is drawn, and so are the glyphs that
       // touch it; MuPDF's box of an extension font's accent reaches into the next line, where it "touched" the h of "the")
       if (/[\uFFFD\uE000-\uF8FF]/u.test(c)) { prev = null; return; }
@@ -467,5 +482,12 @@ export function symbolCheck(page, xhtml, regions = [], fix = (c) => c, isMath = 
     if (ds.every(({ d }) => (left.get(d) || []).some((o) => o !== c && ok.has(o)))) continue;
     misplaced.push({ pair: c.c + ds.map(({ d, r }) => (r === 'u' ? '^' : r === 'd' ? '_' : '') + d.c).join('|'), box: [c.x0, c.y0, c.x1, c.y1].map((v) => +v.toFixed(1)) });
   }
+  // every negation outside the pictures is one in the text: as many negated signs (≠, ∉, ≢ …, a slash on a sign) as the page
+  // has slashes and negated signs written as text
+  const shown = negs.filter((b) => !regions.some((r) => within(b, r, 0.5)));
+  let written = 0;
+  for (const m of body.matchAll(/<[^>]+>|([^<]+)/g)) if (m[1]) for (const ch of m[1].replace(/&[a-z]+;/g, ' ').normalize('NFC')) if (ch.normalize('NFD').includes('\u0338')) written++;
+  pairs += shown.length;
+  for (const b of shown.slice(written)) misplaced.push({ pair: '\u0338 (a negation lost: ≠ written =)', box: b.map((v) => +v.toFixed(1)) });
   return { pairs, misplaced };
 }

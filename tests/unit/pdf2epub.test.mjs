@@ -367,6 +367,7 @@ export default async (t, { load, wasm }) => {
     // "i∗" and written "Feri": the i twice)
     t.ok(/A\. Reader<img src="images\/i\d+\.jpg" class="m" alt="\^∗" style="height:[\d.]+em;width:[\d.]+em;vertical-align:0\.[1-9]\d?em"\/> and B\. Writer/.test(flat), `maths paper: "Reader" stays a word, its raised asterisk a picture raised beside it (${(flat.match(/A\. Reader.{0,140}/) || [''])[0]})`);
     has('F<sub>µν</sub>', 'a lowered mark');
+    has('min(η<sub>1</sub>, η<sub>2</sub>) ≠ 0.', 'a slash TeX drew over "=" (CMSY\'s, a glyph of no width before it) is ≠ in the text — it was "= 0"');
     has('(ê<sub>1</sub>', 'an accent TeX set apart from its letter is on it');
     has('/√2,', 'a radical in a line: "/√2" — its sign on its own line, not between "cir-" and "cular" of the line above');
     has('rad/√Hz', 'a unit under a radical');
@@ -465,6 +466,36 @@ export default async (t, { load, wasm }) => {
       t.ok(/The cuts are <img class="m own" alt="p_\{T,J\} &gt; 15"[^>]*\/> GeV and<br\/>the rapidity <img class="m own" alt="0\.01 &lt; y &lt; 0\.20"/.test(p3), `maths paper, p. 3: the subscript's comma in its own formula, the formula under it without it (${(p3.match(/The cuts are.{0,260}/) || [''])[0]})`);
       const e3 = (await convert(open(readFileSync(P('maths-paper.pdf'))))).pages[2];
       t.ok(/<p class="eqno">\(A2\)<\/p>/.test(e3) && !/<h[23]>/.test(e3) && e3.includes('<sup><i>a</i></sup>Next point'), 'maths paper, p. 3, formulas as text: the same number, no heading, the note\'s label');
+    }
+    // a line of a sentence is never drawn into a display's picture (the owner's NLS paper, Thirring paper and thesis, 3 Dec 2026 —
+    // 46 such lines), as the maths paper's pages 4 and 5 set the cases, each checked to fail with its fix taken out: a fraction
+    // and a matrix TeX set taller than a line inside a sentence ("it blows up at t = ±π/(4|α²−β²|) if α ≠ β", NLS p. 18; "where
+    // H_D = (m ∂ₓ; −∂ₓ −m) and I is …", Thirring p. 4) — the formula whole in its picture, its part in the sentence's line with it,
+    // the sentence's halves text round it; words TeX set inside a display ("+ (sextic term).") the display's; the rows of a list
+    // whose second lines are the sentence's (NLS p. 29); "One has" right over a display that rises towards it (NLS p. 33); a
+    // paragraph's line that is mostly maths under a display (a thesis, p. 151)
+    for (const formulas of ['pictures', 'text']) {
+      const pe = await convert(open(readFileSync(P('maths-paper.pdf'))), { formulas }), [p4, p5] = [pe.pages[3], pe.pages[4]].map((x) => x.replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, ''));
+      const w = `maths paper, pp. 4 – 5 (${formulas === 'text' ? 'formulas as text' : 'formulas as pictures'})`, fig = '\\s*<div class="fig"><img alt="equation"\\/><\\/div>\\s*';
+      const words = (x) => unesc(x.replace(/<head>[\s\S]*?<\/head>/, '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+      t.ok(new RegExp(`it blows up at</p>${fig}<p>if `).test(p4), `${w}: "t = ±" and its fraction one display between the sentence's halves (${(p4.match(/where.{0,200}/s) || [''])[0]})`);
+      t.ok(p4.includes(formulas === 'text' ? '<p>if <i>α</i> ≠ <i>β</i> and stays bounded otherwise' : '<p>if <img class="m own" alt="α ≠ β"/> and stays bounded otherwise'), `${w}: "if α ≠ β" the sentence's, after the display — ≠ with its slash (${(p4.match(/<p>if .{0,90}/) || [''])[0]})`);
+      t.ok(new RegExp(`<p>where</p>${fig}<p>and `).test(p4), `${w}: "H_D =" and its matrix one display between "where" and "and I is …" (${(p4.match(/operator reads.{0,260}/s) || [''])[0]})`);
+      t.ok(new RegExp(`<p>A last display keeps its words:</p>${fig}`).test(p4) && !/sextic/.test(words(p4)), `${w}: words TeX set in a display are the display's — "sextic term" not in the text`);
+      const list = p5.split('Finally')[0];
+      t.ok(!list.includes('<div class="fig">') && (words(list).match(/and all the other parameters are zero\./g) || []).length === 5, `${w}: every row of the list text — no display among them, each row's "and all the other parameters are zero." its own`);
+      t.ok(new RegExp(`<p>One has</p>${fig}<p>and the other three are alike\\. The pressure relaxes as</p>${fig}<p>where `).test(p5) && words(p5).includes('The non-equilibrium part decays.'), `${w}: "One has" text over its display; the line under the second display that is mostly maths a paragraph's (${(p5.match(/One has.{0,320}/s) || [''])[0]})`);
+    }
+    // the check sees a negation lost: "≠" written "=" (the text setting wrote "min(η₁, η₂) = 0" until 3 Dec 2026 — a slash TeX
+    // draws over "=" is a combining mark, which a word's skeleton and the maths pairs leave out)
+    {
+      const { integrity } = await import('../lib/epubwords.mjs'), { zipSync } = await import('fflate');
+      const doc = open(readFileSync(P('maths-paper.pdf'))), r = await E.pdfToEpub(doc, base, undefined, engines), z = unzipSync(r.epub), f = 'OEBPS/p0001.xhtml';
+      const before = integrity(doc, r.epub, r.report);
+      t.ok(strFromU8(z[f]).includes(') ≠ 0.') && before.misplaced === 0, `the text writes ≠ and the check finds it (misplaced ${before.misplaced})`);
+      z[f] = new TextEncoder().encode(strFromU8(z[f]).replace(') ≠ 0.', ') = 0.'));
+      const after = integrity(doc, zipSync(z), r.report);
+      t.ok(after.pages[0].misplaced.some((x) => /negation lost/.test(x.pair)), `the same book with "≠" written "=": the check names the negation lost (${after.pages[0].misplaced.map((x) => x.pair).join(', ')})`);
     }
     // the Times paper (scripts/maths-times.tex), set as the owner's thesis is — mathptmx: the maths letters in the text's own
     // italic, Greek from Symbol, relations from CMSY. "∆⁻ = ddd": the letters after the relation the formula's (they are the

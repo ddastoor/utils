@@ -15,7 +15,29 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — #42l pushed: picture mode three times faster, every number the same
+## ▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — #42m pushed: no line of a sentence in a display's picture; "≠" kept in the text
+**The owner asked:** "I hope you're only changing inline expressions to images and not regular reflow words?" — answered yes, and
+the 46 sentence lines the check found inside *display* pictures (NLS 38 words, Thirring 4, thesis 2 + 2 miscounted) are fixed.
+**Pushed with this block:** displays never take a sentence's line (`besideOf`, `sentencePiece`, `sentenceTail`, loose links judged
+after the tight ones, list items `ITEM`); a fraction or matrix set in a sentence is a display read between the sentence's halves
+(`row`) with the formula's part in the sentence's line (`Line.split` — "t = ±", "H_D ="); "≠" joined from TeX's slash of no width
+(`NEGATED`; the text setting wrote "=" for every "≠" until now); a formula's left side set against the slash ("Λ ≠ 0."), a Greek
+letter alone at a relation's room ("Λ ∈ ℝ¹²"); stacked accents; the check counts lost negations (`symbolCheck`, `slashInk`) and
+takes up to three words after an operator as a formula's. The cases: `scripts/maths-paper.tex` pp. 4 – 5 (fixture rebuilt; 18 new
+unit checks fail on the code before). Docs: docs/BUGHUNT.md "no line of a sentence in a display's picture", CLAUDE.md §3 PDF → EPUB.
+**Measured** (against the code before under the new check, `$S/pic10n.json` / `$S/text10n.json`): pictures — nothing worse; NLS
+38 → 0 sentence words in pictures, 5 → 0 lost negations; thesis 2 → 0 and 34 → 31; Thirring 4 → 0. Text — the same 0s; NLS pairs
+54 → 1, Thirring 13 → 10, thesis 399 → 396; maths glyphs as text up (lines that were wrongly pictures are text — that setting's
+design). **New baselines:** `$S/pic15.json`, `$S/text15.json` ($S = the session's scratchpad; the owner's papers in `$S/corpus/`,
+never committed). Suites run: unit pdf2epub (308 with ARVIX), epub-corpus, audiobook, kindlepdf, pdfcompare, pdftables; e2e epub
+70, audiobook 55, kindlepdf 36 — all green.
+**Next, in order:** (a) the text setting's accents over a letter of mathptmx's italic (f̃, f̄ — 10 characters of the thesis a
+reader's font may lack); (b) **#42h** footnotes as linked notes; (c) **#42i** author–year citations linked; (d) #42j's rest (the
+PDF's web links; drawings under 36 × 36 pt); (e) **#42f** the rest of the numbers (the thesis: 43 words lost, 31 pairs); (f)
+**#42g** freely downloadable technical PDFs into the set. After each fix: the whole set in both settings against the last numbers.
+After #42: #103 (paused below), #92, groups 4 – 7.
+
+## ▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 — #42l pushed: picture mode three times faster, every number the same
 **Pushed with this block:** a page's formulas drawn in bands (a formula and the next ones in reading order, ≤ 12 megapixels, drawn
 once at the formulas' scale — MuPDF draws every glyph of a page's text for each drawing, however small), one scale per text size,
 and the picture's pixel work in imgproc.wasm (`wasm/imgproc/fpic.c`: `p_fpic_label`, `p_fpic_out`; binding `fpic` in
