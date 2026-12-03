@@ -15,7 +15,27 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — #42m pushed: no line of a sentence in a display's picture; "≠" kept in the text
+## ▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — #42n pushed: the thesis's accents and cedilla; the check's pairs across two lines
+**Pushed with this block:** an accent over a narrow italic letter finds its letter by overlap (mathptmx's f̃, f̄_{0,i}: the text
+setting wrote a combining tilde a reader's font may lack); a lone italic or maths letter under such an accent is a symbol (`acc`
+— a formula in picture mode); stacked accents described hat over bar ("π̄̂"); a cedilla TeX's \accent sets before its letter goes
+onto that letter ("Ambruş", not "Ambru̧s"); the check's maths pairs stand within 0.8 em of each other's baselines (radicals and
+extension glyphs, hung from their origins, exempt — the first try dropped "/√" and the unit suite caught it); the link checker's
+timing check as the best of three runs (it stopped the last deploy on GitHub's runner — fixed and deployed in 1b279eb). The cases:
+`scripts/maths-times.tex` (a new paragraph; fixture rebuilt). Docs: docs/BUGHUNT.md "accents over the thesis's italic letters",
+CLAUDE.md §3 PDF → EPUB "Accents over a letter of the text's italic".
+**Measured** (against `$S/pic15.json` / `$S/text15.json`): pictures — nothing worse; thesis lost 43 → 40, pairs 31 → 23 (each of
+the 8 looked at: across two lines), unsafe 8 → 1 (left: the polytonic Greek "ἄτομος", a word of the text); lattice pairs 6 → 0
+(plot tick labels against an axis label in STIX's tall boxes); NLS unsafe 1 → 0. Text — thesis lost 64 → 60, pairs 396 → 350,
+unsafe 10 → 1; WGC pairs 26 → 19; Thirring 10 → 8; the maths and Times papers' "maths as text" up by their new test pages only.
+**New baselines:** `$S/pic16.json`, `$S/text16.json`. Suites: unit pdf2epub 311 (ARVIX), epub-corpus, audiobook, kindlepdf,
+links; e2e epub 70, audiobook 55, kindlepdf 36 — all green.
+**Next, in order:** (a) **#42h** footnotes as linked notes (the mark in the text ⇄ the note under the column's rule, kept visible
+where it stands); (b) **#42i** author–year citations linked; (c) #42j's rest (the PDF's web links; drawings under 36 × 36 pt);
+(d) **#42f** the rest of the numbers (the thesis: 40 words lost, 23 pairs); (e) **#42g** freely downloadable technical PDFs into
+the set. After each fix: the whole set in both settings against the last numbers. After #42: #103 (paused below), #92, groups 4 – 7.
+
+## ▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 — #42m pushed: no line of a sentence in a display's picture; "≠" kept in the text
 **The owner asked:** "I hope you're only changing inline expressions to images and not regular reflow words?" — answered yes, and
 the 46 sentence lines the check found inside *display* pictures (NLS 38 words, Thirring 4, thesis 2 + 2 miscounted) are fixed.
 **Pushed with this block:** displays never take a sentence's line (`besideOf`, `sentencePiece`, `sentenceTail`, loose links judged

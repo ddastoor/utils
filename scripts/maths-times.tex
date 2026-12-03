@@ -1,7 +1,9 @@
 % A second test paper for PDF → EPUB (tests/unit/pdf2epub.test.mjs), set as the owner's 262-page thesis is: mathptmx at 12 pt —
 % Times for the text and for the maths letters (NimbusRomNo9L: a maths letter is in the text's own italic), Greek from Symbol
 % (StandardSymL), relations from CMSY, the decimal point from CMMI. Every case is one the thesis showed (3 Dec 2026), written
-% here as the thesis has it, so that the converter's fix for it is held by a file we may commit (the thesis may not be).
+% here as the thesis has it, so that the converter's fix for it is held by a file we may commit (the thesis may not be): a
+% word set against a formula, displays of sums and their numbers, CMSY's relations, a paragraph's line that is mostly maths,
+% accents over a letter of the text's italic, stacked accents and a cedilla.
 % `bash scripts/make-maths-pdf.sh` builds it with the maths paper.
 \documentclass[12pt]{article}
 \usepackage[a4paper,margin=20mm]{geometry}
@@ -48,6 +50,15 @@ m_T\sinh y)$ in these coordinates.
 We have essentially three terms to deal with: terms proportional to $\sigma^{\mu\nu}$, one term proportional to
 $\Delta^{\mu\nu}_{\alpha\beta}\pi^{\alpha}_{\lambda}\omega^{\beta\lambda}$ and another to
 $\Delta^{\mu\nu}_{\alpha\beta}\pi^{\lambda\alpha}\sigma^{\beta}_{\lambda}$.
+
+% (accents over a letter of the text's italic, set by mathptmx in Times Roman and moved right by the letter's slant: the middle of
+% the tilde stood past the narrow f, which was written f + U+0303 — a sign a reader's font may not place; a hat over a bar, two
+% glyphs, came out "ˆπ̄"; thesis pp. 97, 151, 164) and a cedilla TeX set before its letter ("Ambruş" of the thesis's references
+% came out "Ambru̧s", p. 222)
+The constrained distribution is $\tilde f$, with $\bar f_{0,i} = 1 \mp f_{0,i}$ for fermions, and the relaxed pressure is
+$\hat{\bar\pi} \equiv \hat\pi/(\hat\varepsilon + \hat P)$, as Victor E. Ambru{\accent24 s} showed (and Ambru\c{s}, with
+\verb|\c|).
+% (TeX's \accent sets the cedilla before its letter, as the thesis's was; LaTeX's \c of OT1 sets the letter first)
 
 \appendix
 \section{Equilibrium function}

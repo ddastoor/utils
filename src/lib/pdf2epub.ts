@@ -111,7 +111,8 @@ export const texish = (xs: Array<[number, string]>) => {
   put();
   // a spacing accent TeX set before its letter onto it; a combining mark with nothing before it (MuPDF gives the arrow of ∇⃗
   // before ∇, in a font of its own) after the glyph it stands on
-  return out.replace(/([¨´`ˆ˜¯˘˙˚ˇ˝])(\p{L})/gu, (_m, a: string, c: string) => c + ACCENT_BEFORE[a])
+  // (accents stacked over one letter each onto it: ˆ¯π is π̂̄ — the hat over the bar)
+  return out.replace(/([¨´`ˆ˜¯˘˙˚ˇ˝]+)(\p{L})/gu, (_m, a: string, c: string) => c + [...a].reverse().map((x) => ACCENT_BEFORE[x]).join(''))
     .replace(/(^|[\s({^_])([\u0300-\u036F\u20D0-\u20FF]+)([^\s\u0300-\u036F\u20D0-\u20FF])/gu, (_m, p: string, mk: string, b: string) => p + b + mk).normalize('NFC').trim();
 };
 /** The names of functions TeX sets in the text font (\\sin, \\cosh, \\exp …). */
@@ -186,7 +187,9 @@ export const mathStyle = (c: string): { c: string; b: boolean; i: boolean } | nu
 type SpanMeta = { name: string; size: number; bold: boolean; italic: boolean };
 type SpanCh = { c: string; x0: number; y0: number; x1: number; y1: number; oy: number };
 type Span = Box & { font: boolean; size: number; base: number; bold: boolean; italic: boolean; fam: string; math: boolean; text: string; n: number; bad: number; pic: boolean; script: 0 | 1 | -1;
-  meta: SpanMeta; chs: SpanCh[]; bar?: Box; open?: boolean; close?: boolean; nest?: 1 | -1; expr?: boolean };
+  meta: SpanMeta; chs: SpanCh[]; bar?: Box; open?: boolean; close?: boolean; nest?: 1 | -1; expr?: boolean;
+  /** an accent drawn with the letter it stands on, a letter alone of an italic or a maths font: a symbol of a formula (f̃) */
+  acc?: boolean };
 type Acc = { spans: Span[]; ms: number; base: number; cy0: number; cy1: number; x0: number; x1: number };
 
 /** The lines of a page. MuPDF's spans (each in one font) are joined into lines across its blocks — a block may end in
@@ -244,6 +247,7 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       // (nor a note's mark set before its first word: "(Sec. III E). ᵃNext point, …" of a table's notes — the owner's Thirring paper)
       const noteMark = q.script === 1 && [...t].length === 1 && (!prev || /[.;:!?]$/u.test(prev.text.trim())) && !!next && /^\p{L}/u.test(next.text.trim())
         && !mathFace(next) && next.x0 - q.x1 < 0.3 * size;
+      if (q.acc) { q.expr = true; continue; }
       if (mathFace(q)) { if (!(MARKS.test(t) && (onWord || !prev)) && !between && !noteMark) q.expr = true; continue; }
       if (q.script && prev && q.x0 - prev.x1 < 0.3 * size && (prev.expr || /[\d)\]′]$/u.test(prev.text.trim()))) q.expr = true;
     }
@@ -449,9 +453,11 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     if (!cs) return;
     const c0 = cs; cs = null;
     const chs = c0.chs;
+    // (a combining mark, a cedilla or an ogonek goes after the letter it stands on: TeX's \c{s} in "Ambruş" came "u", "¸", "s" —
+    // a cedilla is written after its letter, and it went on the u: "Ambru̧s", a thesis's references)
     for (let i = 0; i + 1 < chs.length; i++) {
       const m = chs[i], q = chs[i + 1], p = chs[i - 1];
-      if (!MARK.test(m.c) || !/^\p{L}$/u.test(q.c)) continue;
+      if (!(MARK.test(m.c) || /^[¸˛]$/u.test(m.c)) || !/^\p{L}$/u.test(q.c)) continue;
       const cx = (m.x0 + m.x1) / 2, dq = Math.abs(cx - (q.x0 + q.x1) / 2), dp = p && /^\p{L}$/u.test(p.c) ? Math.abs(cx - (p.x0 + p.x1) / 2) : Infinity;
       if (dq < dp) { chs[i] = q; chs[i + 1] = m; i++; }
     }
@@ -668,11 +674,21 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
         under = ss.find((o) => o !== s && o.x0 >= s.x0 - 0.1 * size && o.x0 - s.x1 <= 0.6 * size && NEGATED.test(o.text));
         letter = under ? NEGATED.exec(under.text)?.[1] : undefined;
       } else {
-        const mid = (s.x0 + s.x1) / 2, q = ss.find((o) => o !== s && !ACCENT_ONLY.test(o.text) && o.chs.some((c) => c.c.trim() && c.x0 <= mid && c.x1 >= mid));
-        letter = q?.chs.find((c) => c.c.trim() && c.x0 <= mid && c.x1 >= mid)?.c;
+        // (the glyph it stands over: under its middle, or the one it overlaps most — TeX moves an accent over an italic letter to
+        // the right by the letter's slant, and its middle stood past the narrow f of a thesis set with mathptmx: "f̃" was
+        // written with U+0303, which a reader's font may not place)
+        const mid = (s.x0 + s.x1) / 2, ov = (c: SpanCh) => Math.min(c.x1, s.x1) - Math.max(c.x0, s.x0);
+        const under2 = ss.filter((o) => o !== s && !ACCENT_ONLY.test(o.text)).flatMap((o) => o.chs.filter((c) => !!c.c.trim()).map((c) => ({ c, o })));
+        const hit = under2.find(({ c }) => c.x0 <= mid && c.x1 >= mid) ?? under2.filter(({ c }) => ov(c) > 0.3 * Math.min(c.x1 - c.x0, s.x1 - s.x0)).sort((p2, q2) => ov(q2.c) - ov(p2.c))[0];
+        letter = hit?.c.c;
+        // (a letter alone of an italic or a maths font under an accent is a symbol — $\tilde f$ of a thesis set with mathptmx,
+        // where no glyph of a maths font says so: picture mode draws it on a line of its own, as every formula)
+        if (hit && hit.o.text.trim().length === 1 && (hit.o.italic || hit.o.math)) under = hit.o;
       }
-      if (comb && letter) { const made = (letter + comb).normalize('NFC'); if ([...made].length > 1 || !safeChar(made)) { s.pic = true; if (under) under.pic = true; } }
-      else if (unsafe) s.pic = true;
+      if (comb && letter) {
+        const made = (letter + comb).normalize('NFC');
+        if ([...made].length > 1 || !safeChar(made)) { s.pic = true; if (under) { under.pic = true; if (a !== '\u0338') s.acc = under.acc = true; } }
+      } else if (unsafe) s.pic = true;
     }
     // a raised or lowered mark drawn so takes its letter (R_⊕, e^∗, B_∥: the letter as text and its mark as a picture split them)
     for (let i = 1; i < ss.length; i++) {

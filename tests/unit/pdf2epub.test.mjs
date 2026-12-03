@@ -512,9 +512,16 @@ export default async (t, { load, wasm }) => {
       // (after a lowered mark TeX adds its script space: the room before "sinh" of "m_T sinh y" is wider than before a function's
       // name elsewhere — "sinh y)" was left out of the picture; the description spaced as TeX writes it)
       t.ok(seq.includes('∆x_x ≤ 0.2') && seq.includes('∆x_η ≤ 0.3') && seq.includes('p^µ = (m_T cosh y, p_T cos ϕ_p, p_T sin ϕ_p, m_T sinh y)') && /sinh y\)"[^>]*\/> in these coordinates/.test(th), `Times paper: formulas of CMSY's relations and of functions' names in Times each one picture (${seq.filter((x) => /≤|cosh/.test(x)).join(' | ')})`);
+      // (an accent over a letter of the text's italic, moved right by the letter's slant past the narrow f, drawn with its letter
+      // — f + U+0303 may not be placed by a reader's font; a lone accented letter is a formula of its own; a hat over a bar
+      // described π̄̂; a cedilla set before or after its letter on that letter: thesis pp. 97, 151, 164, 222)
+      t.ok(th.includes('<img class="m own" alt="f̃"') && seq.includes('f̄_{0,i} = 1 ∓ f_{0,i}') && seq.includes('π̄̂ ≡ π̂/(ε̂ +P̂),'), `Times paper: f̃, f̄ and π̄̂ formulas of their own, each described with its accents (${seq.filter((x) => /[\u0302-\u0304]/u.test(x)).join(' | ')})`);
+      t.eq((th.match(/Ambruş/g) || []).length, 2, 'Times paper: "Ambruş" with its cedilla on the s — set before its letter (TeX\'s \\accent) or after it (\\c)');
       check(te, 'Times paper');
       const tt = (await convert(open(readFileSync(P('maths-times.pdf'))))).pages.join('');
       t.eq((tt.match(/<p class="eqno">\((?:3\.10|3\.64|C\.2)\)<\/p>/g) || []).length, 3, 'Times paper, formulas as text: the three numbers too');
+      const ttext = tt.replace(/<head>[\s\S]*?<\/head>/g, '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
+      t.ok(/<img [^>]*class="m" alt="f̃"/.test(tt) && (tt.match(/Ambruş/g) || []).length === 2 && [...ttext].every((c) => E.safeChar(c)), `Times paper, formulas as text: f̃ a picture in its line, "Ambruş" twice, every character of the text one a reader's font carries (${[...new Set([...ttext].filter((c) => !E.safeChar(c)))].join(' ')})`);
     }
 
     // references (the owner, 29 Nov 2026: "the references in square brackets for the EPUB, try and make them clickable

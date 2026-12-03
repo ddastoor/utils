@@ -4521,7 +4521,7 @@ commands, not a leak; a new core loads from the browser's cache in a second or t
   scripts/make-ffmpeg-fixtures.mjs` (17 files; the HDR clips by BT.2100's formulas, not by zscale). All four FFmpeg suites
   also in Chrome on Windows (the Windows check, run 18: 196 / 196, read back by the native FFmpeg 9.1 there).
 
-### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 308 (with `ARVIX=…`) + `xycut.test.mjs` 33, e2e `tests/e2e/epub.e2e.mjs` 70)
+### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 311 (with `ARVIX=…`) + `xycut.test.mjs` 33, e2e `tests/e2e/epub.e2e.mjs` 70)
 **The owner's integrity rule (29 Nov 2026; standing — to-do #42, built 29 Nov – 3 Dec 2026):** "the reader reading the converted technical
 document on his Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of
 the content matter. This is very, very important. and actually not just the inline math, but the content integrity of the entire
@@ -4610,7 +4610,16 @@ picture is not read aloud).
   alone is taken at a relation's room as a number is ("Λ ∈ ℝ¹²"); stacked accents (ˆ¯π, mathptmx) are drawn with their letter.
   The check counts every slash and negated sign outside the pictures against the negated signs of the text (`symbolCheck`, a
   slash placed by its ink — `slashInk`).
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 308 with `ARVIX=…`, e2e `epub` 70):**
+- **Accents over a letter of the text's italic (to-do #42n; the thesis, set with mathptmx):** TeX moves an accent over an italic
+  letter to the right by the letter's slant — over mathptmx's narrow f its middle stood past the letter, and the text setting wrote
+  "f" and a combining tilde a reader's font may not place. The letter under an accent is the one under its middle, else the one it
+  overlaps most; a letter alone of an italic or a maths font under an accent that makes no letter of WGL4 is a symbol (`acc`: the
+  f̃ of $\tilde f$ is a formula — a picture on its own line in picture mode, drawn with its letter in the text setting). TeX's
+  \accent sets a cedilla before its letter: it goes onto the letter its middle is nearer (Ambruş, not Ambru̧s). Stacked accents
+  are described hat over bar (alt "π̄̂"). The check's maths pairs stand within 0.8 em of each other's baselines (with the thesis's
+  tall font boxes the "(" of a line touched a subscript's comma in the line above) — a radical's sign and an extension font's
+  glyphs, hung from their origins, are exempt.
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 311 with `ARVIX=…`, e2e `epub` 70):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
@@ -4697,7 +4706,8 @@ picture is not read aloud).
   NLS paper, the Thirring paper and the thesis, and a "≠" after a fraction (to-do #42m).
 - **The Times test paper** `tests/fixtures/pdf/maths-times.pdf` (`scripts/maths-times.tex`, built by the same script) is set as the
   owner's thesis is — mathptmx: the maths letters in the text's own italic, Greek from Symbol (StandardSymL), relations from CMSY,
-  \mathcal from CMSY, 12 pt — with the thesis's cases; the unit suite checks it also with the thesis's fonts (NimbusRomNo9L, CMR10,
+  \mathcal from CMSY, 12 pt — with the thesis's cases (and, since #42n, its accents over italic letters — f̃, f̄_{0,i}, π̄̂ — and
+  the cedilla of TeX's \accent, "Ambruş"); the unit suite checks it also with the thesis's fonts (NimbusRomNo9L, CMR10,
   CMSY10, CMMI10 giving their FontBBox as Ascent and Descent: CMSY10's descent −960, a relation's box nearly an em under its line).
 - **The edges on the owner's papers** (3 Dec 2026, later — each measured on the whole set, each held by a test paper where it can
   be made; docs/BUGHUNT.md): a span cut where its visible characters' baseline jumps (MuPDF's "] = (" of two fractions side by side

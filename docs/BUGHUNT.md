@@ -3983,6 +3983,42 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## PDF → EPUB: accents over the thesis's italic letters, its cedilla, and the check's pairs across two lines (3 Dec 2026, later; to-do #42n)
+What the last round left open in the text setting (the thesis, set with mathptmx: the maths letters in the text's own italic),
+each case set on the Times test paper (`scripts/maths-times.tex`, a new paragraph before its appendix) and checked to fail first:
+- **An accent over a narrow italic letter** ($\tilde f$, $\bar f_{0,i}$): TeX moves an accent over an italic letter to the right
+  by the letter's slant, and over mathptmx's f its middle stood past the letter — the letter under the accent was not found, and
+  the text setting wrote "f" and a combining tilde, U+0303, which a reader's font may not place (10 such characters on the
+  thesis). The letter under an accent is now the one under its middle, else the one it overlaps most (by a third of the narrower
+  of the two at least). And a letter alone of an italic or a maths font under an accent that makes no letter of WGL4 is a symbol
+  (`acc`): in picture mode the f̃ is a formula — a picture on its own line, as every formula — where nothing of a maths font had
+  said so; in the text setting it is drawn with its letter.
+- **Stacked accents** (a hat over a bar, ˆ¯π): described hat over bar in the picture's alt — "π̄̂", not "ˆπ̄".
+- **A cedilla TeX's \accent sets before its letter** (the thesis's references: "Victor E. Ambruş"): MuPDF gives "u", "¸", "s" —
+  the cedilla was written after the u: "Ambru̧s", and the word was lost to the check. A cedilla or an ogonek now goes onto the
+  letter its middle is nearer, as a combining mark already did (LaTeX's \c of OT1 sets the letter first, and was right).
+- **The check's maths pairs across two lines** (found by the Times paper with the thesis's tall font boxes, then on the set): two
+  glyphs "touched" when their MuPDF boxes met, and with fonts whose boxes reach an em above their letters (the thesis's FontBBox
+  as Ascent and Descent; STIX's 18-pt boxes for 12-pt letters on the lattice paper's plots) the "(" of a line touched a
+  subscript's comma in the line above, a plot's tick label "1.0" its axis label "b⊥ [fm]". A pair now stands within 0.8 em of
+  each other's baselines — a raised mark is set less than 0.7 em above its glyph. **Except a glyph hung from its origin:** TeX's
+  radical sign has its origin at the top of the sign, 0.84 em above the line it stands on — the first try of the rule dropped
+  the pair "/√" of "rad/√Hz" and the unit suite caught it (the "1" of a citation "[1]" in the line above was then left with no
+  excuse); radicals and the extension fonts' glyphs are exempt. Every pair the rule removes was looked at on the thesis in
+  picture mode (8: ∥ / {/ − / ⟨ of a line with a letter of the next, a plot legend's "=" with the line under it) and on the
+  lattice paper (6: tick labels with the axis label): all across two lines.
+- **The link checker's timing** (found by the deploy of the last round, which it stopped): a message of 20,500 characters
+  scanned in 1,662 ms against a limit of 1,500 on GitHub's runner, where every unit suite runs at once on a few cores (about
+  640 ms alone) — the scan is now timed as the best of three runs.
+**Measured** (the regression set against the last round's numbers, `$S/pic15.json` / `$S/text15.json`): picture mode — nothing
+worse; the thesis: words lost 43 → 40 (Ambruş), maths pairs out of place 31 → 23 (the 8 across lines), characters a reader's
+font may lack 8 → 1 (the one left: the polytonic Greek of "ἄτομος", text of the sentence); the lattice paper's pairs 6 → 0 (the
+plot's labels); NLS's one unsafe character 1 → 0. Formulas as text — the thesis: lost 64 → 60, pairs 396 → 350, unsafe 10 → 1;
+WGC pairs 26 → 19 and "r̂(u, ϑ̂" no longer one picture with an unbalanced bracket in its description (r̂ and ϑ̂ pictures, "(u,"
+text); Thirring 10 → 8; the maths and Times papers' "maths as text" up by their new test pages (the baselines were saved before
+the fixtures grew from 3 to 5 pages and 182 to 201 words). Suites: unit pdf2epub 311 (with ARVIX), epub-corpus, audiobook,
+kindlepdf, links; e2e epub 70, audiobook 55, kindlepdf 36.
+
 ## PDF → EPUB: no line of a sentence in a display's picture; "≠" kept in the text (3 Dec 2026, later; to-do #42m)
 The owner asked: "I hope you're only changing inline expressions to images and not regular reflow words?" — yes; but the check
 had found 46 lines of sentences drawn into *display* pictures (the NLS paper 38 words, the Thirring paper 4, the thesis 2 + 2 the

@@ -422,6 +422,7 @@ export function symbolCheck(page, xhtml, regions = [], fix = (c) => c, isMath = 
     if (r > 1.18) return cc < dc - 0.12 * d.size ? 'd' : cc > dc + 0.12 * d.size ? 'u' : '=';
     return '=';
   };
+  const hangs = (q) => /[√∛∜]/u.test(q.c) || /CMEX|Extension|esint/i.test(q.font);
   const byX = [...chs].sort((a, b) => a.x0 - b.x0);
   const firstAt = (x) => { let lo = 0, hi = byX.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (byX[mid].x0 < x) lo = mid + 1; else hi = mid; } return lo; };
   const right = new Map(), left = new Map(), misplaced = [];
@@ -431,6 +432,11 @@ export function symbolCheck(page, xhtml, regions = [], fix = (c) => c, isMath = 
       const d = byX[i];
       if (d.x0 > c.x1 + 0.35 && d.size > 0.85 * c.size) continue;
       if (d === c || Math.min(c.y1, d.y1) - Math.max(c.y0, d.y0) <= 0 || !(c.maths || d.maths)) continue;
+      // (a pair stands within a script's rise of each other — a raised mark is set less than 0.7 em above its glyph: with a font
+      // whose boxes reach an em above its letters, the "(" of a line touched the subscript comma of f̄_{0,i} in the line above —
+      // but not a glyph that hangs from its origin: TeX's radical sign has its origin at the top of the sign, 0.84 em above the
+      // line it stands on (the "/" and "√" of "rad/√Hz"), and so have the extension font's big signs)
+      if (!hangs(c) && !hangs(d) && Math.abs(c.base - d.base) > 0.8 * Math.max(c.size, d.size)) continue;
       const rc = inRegion(c), rd = inRegion(d), r = rel(c, d);
       // a glyph and its own raised or lowered mark are never split between a picture and the text (P drawn, "rx" written) —
       // but the last letter of a word of the text keeps its word, its mark drawn beside it at its height ("Feri" and ∗)
