@@ -15,7 +15,37 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — #42h pushed: footnotes linked both ways
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — a broad arXiv corpus; two-column pages and IEEE headings fixed (in progress)
+**The owner (3 Dec 2026):** "Download and test multi column PDF from arxiv too", then "Download all sorts of papers to test.. single
+column multi column complicated diagrams complicated large formula multiline formula, which contains citations foot notes,
+internal links etc". **The corpus** (scratchpad, never committed — arXiv's licences): `$S/web` = 145 recent arXiv papers in 33
+categories (`$S/mc` 40, `$S/dl2` 8, `$S/dl4` 97 — symlinked), 29 of them two-column (REVTeX, IEEE, ACM, A&A, MNRAS-like, CVPR,
+Elsevier); the owner's 7 in `$S/corpus`. `node scripts/epub-corpus.mjs $S/web --jobs 3 --save X.json` (≈ 1 h a setting).
+**The check measures reading order now** (`outOfOrder` in tests/lib/epubwords.mjs, the corpus suite and script): the PDF's words in
+MuPDF's order (TeX draws a page column by column) against the EPUB page's text — the longest common subsequence; words of the
+text not in it are out of order. And it joins small capitals (IEEE's "P" + "RELIMINARIES") into one word.
+**Pushed with this block (pdf2epub.ts):** a display's pieces are never joined across the gutter between two text columns
+(`columnGutters`: IEEE's columns stand 12 pt apart and the 1.5 em rule joined a matrix of the left column with maths of the right
+— the page read across); a justified line of a column with sentence words is no display's piece (`textColumns`, `paraLine`);
+lines are laid out by their text band (`bandOf`: a caption's maths glyph boxes 30 pt tall hid the gap above the columns), and
+"is this a paragraph's line" judged by bands (a big inline ∑ with limits); headings: small capitals of the text's size, centred
+or numbered ("II. PRELIMINARIES AND SYMBOLS"), italic numbered titles over a paragraph ("A. Proof of Proposition 1"), a numbered
+title under another starts a heading of its own; a line of a bold paragraph (IEEE's abstract) is no heading. **Measured so far**
+(not yet the whole set): 2612.00510 (IEEE) lost 27 → 0; 2612.03851 (IEEE, maths-dense) lost 24 → 6, out of order 275 → 59,
+sentence words in pictures 392 → 314. Suites: unit pdf2epub 348 (ARVIX), epub-corpus, audiobook 61, kindlepdf 68, pdfcompare 45,
+pdftables 71, xycut 33 — all green.
+**Also pushed (not wired in yet):** `src/lib/authoryear.ts` (#42i: entry keys, citations found, which entry, links written into
+HTML) with `tests/unit/authoryear.test.mjs` 39.
+**Next, in order:** (1) read the corpus run (`$S/web-pic-a.json`, `.log`) — the commonest failures first; (2) baselines with the
+last pushed code AND the current check (copy tests/lib/epubwords.mjs, the corpus suite and script into `$S/wt-head`, checked out at
+the commit before the fixes — the check changed today); (3) **#42i**: bibliography lists without "[n]" (hanging indent; "1."
+labels) as entries, author–year citations linked by `linkCitations` (the PDF's cite links as `allowed`), a test paper of our own
+(natbib authoryear, two-column, with and without hyperref); (4) #42j's rest; (5) #42f. The owner was told (3 Dec 2026): roughly
+20 – 40 more hours for PDF → EPUB at this pace, most of it fixing what the corpus turns up; a finish line suggested — every corpus
+paper with no lost words, the right column order, the right headings, no sentence words in formula pictures, bar a short list
+of documented exceptions.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 — #42h pushed: footnotes linked both ways
 **Pushed with this block:** the papers' own footnotes as linked notes — the rule found where it was missed (REVTeX's gap, a thesis's
 indent, rules taken for underlines by tall boxes, a rule touching a display), every line under it a `p.fnote` (a note at each
 label; a note broken into the next column joined), each linked with its mark (`linkNotes`: the last mark before it, in tiers — after

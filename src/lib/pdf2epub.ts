@@ -1254,7 +1254,31 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
     }
     para = [];
   };
-  const head = lines.map((l) => l.size >= body * 1.18 || (l.bold && lineText(l).length < 80 && !/[.,;:]$/.test(lineText(l)) && /^[\p{Lu}\d]/u.test(lineText(l))));
+  // a heading: a line set larger than the text; a short bold line that ends no sentence — not a line of a bold paragraph (IEEE
+  // sets its abstract in bold: a line of it that began with a capital was taken for a heading, the abstract cut in pieces); a
+  // title in capitals of the text's size or smaller, centred or after its number (IEEE's sections in small capitals, "II.
+  // PRELIMINARIES AND SYMBOLS", were run into their first paragraph, and a list of references took in "VIII. PROOFS" and the
+  // appendix after it); an italic title after its letter or number, over a paragraph ("A. Proof of Proposition 1", IEEE's
+  // subsections) — arXiv 2612.03851
+  const right = left + width;
+  const boldPara = (i: number) => {
+    const l = lines[i], just = (q: Line) => q.x1 >= right - 1.5;
+    const sameBold = (q: Line | undefined, below: boolean) => !!q && q.bold && Math.abs(q.size - l.size) <= 0.5 && Math.abs(q.x0 - l.x0) <= 1.5 * body
+      && (below ? q.cy0 - l.cy0 : l.cy0 - q.cy0) > 0 && (below ? q.cy0 - l.cy0 : l.cy0 - q.cy0) <= 1.6 * l.size;
+    return (just(l) && sameBold(lines[i + 1], true)) || (sameBold(lines[i - 1], false) && just(lines[i - 1]));
+  };
+  const NUMBERED = /^(?:[IVXLC]{1,6}|\d{1,2}(?:\.\d{1,2})*|[A-Z])\.?\s+/;
+  const capsTitle = (l: Line) => {
+    const t = lineText(l).trim(), core = t.replace(NUMBERED, ''), letters = core.match(/\p{L}/gu) || [];
+    if (letters.length < 4 || t.length > 70 || /[.,;:]$/.test(t) || l.size > body * 1.05 || letters.some((c) => c === c.toLowerCase())) return false;
+    const centred = Math.abs((l.x0 + l.x1) / 2 - (left + right) / 2) <= 0.06 * width && l.x1 - l.x0 < 0.9 * width;
+    return centred || (core !== t && l.x1 < right - 1.5);
+  };
+  const italicTitle = (i: number) => {
+    const l = lines[i], t = lineText(l).trim(), n = lines[i + 1];
+    return l.italic && !l.bold && /^(?:[A-Z]|\d{1,2}(?:\.\d{1,2})*)\.\s+\p{Lu}/u.test(t) && t.length < 70 && !/[.,;:]$/.test(t) && l.x1 < right - 0.15 * width && !!n && !n.italic && n.cy0 - l.cy0 <= 2.5 * body;
+  };
+  const head = lines.map((l, i) => l.size >= body * 1.18 || (l.bold && lineText(l).length < 80 && !/[.,;:]$/.test(lineText(l)) && /^[\p{Lu}\d]/u.test(lineText(l)) && !boldPara(i)) || capsTitle(l) || italicTitle(i));
   // more than three such lines of one size in a row are text set larger than most of the page (a page that is mostly
   // footnotes), not a heading
   for (let i = 0; i < lines.length;) {
@@ -1294,6 +1318,7 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
     const gap = !!prev && l.cy0 - prev.cy0 > pitch * 1.35 + 0.5 && l.y0 - prev.y1 > 0.35 * pitch;   // blank space (a line with a tall formula has more room above it, but no gap)
     const newBlock = listed ? !prev || kind === 'h' || label > 0 || (gap && li >= tail)
       : !prev || isHead !== (kind === 'h') || (isHead && Math.abs(l.size - hsize) > 0.5) || (Math.abs(l.size - prev.size) > 0.8 && ends(prev)) // caption → text (OCR layers vary the size line by line, so only after a sentence end)
+      || (isHead && NUMBERED.test(lineText(l)) && (capsTitle(l) || italicTitle(li) || capsTitle(prev) !== capsTitle(l)))                                  // a numbered title under another ("VIII. PROOFS" over "A. Proof of …")
       || gap
       || (!isHead && ends(prev) && (l.x0 > prev.x0 + body * 0.8 || prev.x1 < prev.x0 + width * 0.8));               // indent / short last line
     if (newBlock) {
@@ -1530,6 +1555,29 @@ function mergeBoxes(boxes: Fig[], pad = 4): Fig[] {
 
 /** Running text: a line of words (a column's, a paragraph's). */
 const running = (l: Line) => l.frags.length === 1 && l.text.length >= 40 && (l.text.match(/\p{L}{2,}/gu) || []).length >= 5;
+/** Where a line's text stands: its box, cut to its text band with room for raised and lowered marks (a maths font's glyph boxes,
+ *  a sum's limits reach far above and below the line's text). */
+function bandOf(l: Line): Box {
+  return l.cy1 > l.cy0 ? { x0: l.x0, y0: Math.max(l.y0, l.cy0 - 0.3 * l.size), x1: l.x1, y1: Math.min(l.y1, l.cy1 + 0.3 * l.size) } : l;
+}
+/** A page's text columns, from its running lines (clusters of overlapping extents, three lines and more): their extent, and
+ *  where their lines start and end — the most common left and right edges of the running lines (a justified paragraph's
+ *  lines end at the column's right edge; an overfull line or a paragraph's first line does not move the edge). */
+function textColumns(lines: Line[]): Array<{ x0: number; x1: number; left: number; right: number }> {
+  const groups: Line[][] = [];
+  for (const l of lines.filter(running).sort((a, b) => a.x0 - b.x0)) { const g = groups[groups.length - 1]; if (g && l.x0 <= Math.max(...g.map((q) => q.x1)) + 1) g.push(l); else groups.push([l]); }
+  const mode = (xs: number[]) => { const n = new Map<number, number>(); for (const x of xs) n.set(Math.round(x), (n.get(Math.round(x)) || 0) + 1); const best = [...n].sort((a, b) => b[1] - a[1])[0][0]; return median(xs.filter((x) => Math.abs(x - best) <= 1)); };
+  return groups.filter((g) => g.length >= 3).map((g) => ({ x0: Math.min(...g.map((l) => l.x0)), x1: Math.max(...g.map((l) => l.x1)), left: mode(g.map((l) => l.x0)), right: mode(g.map((l) => l.x1)) }));
+}
+/** The gutters between a page's text columns, from its running lines: the lines' extents sorted from the left and joined where
+ *  they overlap; two neighbouring columns of three lines and more, 6 pt apart or more, have a gutter between them. */
+function columnGutters(lines: Line[]): Array<[number, number]> {
+  const cols: Array<[number, number, number]> = [];
+  for (const l of lines.filter(running).sort((a, b) => a.x0 - b.x0)) { const c = cols[cols.length - 1]; if (c && l.x0 <= c[1] + 1) { c[1] = Math.max(c[1], l.x1); c[2]++; } else cols.push([l.x0, l.x1, 1]); }
+  const out: Array<[number, number]> = [];
+  for (let i = 1; i < cols.length; i++) if (cols[i - 1][2] >= 3 && cols[i][2] >= 3 && cols[i][0] - cols[i - 1][1] >= 6) out.push([cols[i - 1][1], cols[i][0]]);
+  return out;
+}
 
 /** TeX's operator names and a few more set upright in formulas: such a word beside a formula is the formula's, not a sentence's. */
 const OPNAME = /^(?:arc(?:cos|sin|tan)h?|arg|cos|cosh|cot|coth|csc|csch|deg|det|dim|exp|gcd|hom|inf|ker|lcm|lim|liminf|limsup|log|max|min|sec|sech|sin|sinh|sup|tan|tanh|sgn|sign|span|Span|diag|rank|Tr|tr|const|erf|erfc|mod|Res|Ker|Hom|End|Aut|Spec|supp|card|Var|Cov|var|cov|grad|div|curl|rot|Arg|Log|Exp|Max|Min|Sup|Inf|Lim|Det|Dim)$/;
@@ -2076,7 +2124,22 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         return !!w && !OPNAME.test(w) && rest.some((o) => o !== l && sentencePiece(o) && Math.abs(o.base - l.base) <= 0.3 * Math.max(o.size, l.size)
           && Math.max(o.x0, l.x0) - Math.min(o.x1, l.x1) <= 6 * body);
       };
-      const cand = rest.filter((l) => (mathy(l) || (fracOf.has(l) && l.size >= 0.85 * body) || numbered(l)) && !LABEL.test(l.text) && !sentenceTail(l)), up = cand.map((_, i) => i);
+      // a line of a paragraph, however much maths it holds, is no display's: set from its column's left edge (or its paragraph's
+      // indent) to the column's right edge — justified —, with words of a sentence ("For …, and"): IEEE's robotics papers write
+      // whole sentences of symbols, and two such lines with an inline matrix between them were drawn as one display, the
+      // sentence's line under them whitened in its picture (arXiv 2612.03851, p. 3)
+      const cols0 = textColumns(rest);
+      const paraLine = (l: Line) => {
+        const c = cols0.find((k) => l.x0 >= k.x0 - 3 && l.x1 <= k.x1 + 3);
+        return !!c && Math.abs(l.x1 - c.right) <= 1.5 && l.x0 >= c.left - 1.5 && l.x0 <= c.left + 1.5 * body && sentenceWords(l).length >= 2;
+      };
+      const cand = rest.filter((l) => (mathy(l) || (fracOf.has(l) && l.size >= 0.85 * body) || numbered(l)) && !LABEL.test(l.text) && !sentenceTail(l) && !paraLine(l)), up = cand.map((_, i) => i);
+      // a formula's pieces are never joined across the gutter between two text columns: IEEE sets its columns 12 pt apart, 1.2 em,
+      // and two pieces on one row of the two columns — a matrix in a sentence of the left column, a line of maths in the right —
+      // were joined by the 1.5 em rule below; the display then filled the page's width and its columns were read across, a line of
+      // each in turn (arXiv 2612.03851, p. 3)
+      const gutters0 = columnGutters(rest);
+      const across = (p: Box, q: Box) => gutters0.some(([ga, gb]) => Math.min(p.x1, q.x1) <= ga + 1 && Math.max(p.x0, q.x0) >= gb - 1);
       const looseLinks: Array<[number, number]> = [];
       const find = (i: number): number => (up[i] === i ? i : (up[i] = find(up[i])));
       for (let i = 0; i < cand.length; i++) for (let k2 = i + 1; k2 < cand.length; k2++) {
@@ -2095,6 +2158,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         // paper, pp. 18 and 29, the Thirring paper, p. 4, a thesis, p. 151)
         // (judged once the close pieces are joined: a formula set in a sentence's line is the whole of it — the top of a matrix's
         // bracket stands over the sentence's line, its rows on it)
+        if (across(p, q)) continue;
         if ((vgap < 0 && (hgap <= 1.5 * z || (hgap <= 4 * z && spanned()))) || (vgap <= 0.6 * z && hgap <= 1.0 * z)) up[find(i)] = find(k2);
         else if (over >= 0.5 * Math.min(p.x1 - p.x0, q.x1 - q.x0) && vgap <= 1.5 * z && !running(p) && !running(q) && !sentenceBetween(p, q)) looseLinks.push([i, k2]);
       }
@@ -2127,7 +2191,10 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         // thesis's page, p. 151, under a display — is a paragraph's, however much maths it holds and wherever it stands)
         if (running(g[0]) && sentenceWords(g[0]).length >= 3) return true;
         const l = g[0], col = rest.filter((o) => o !== l && !cand.includes(o) && o.x0 < l.x1 && o.x1 > l.x0);
-        const above = col.filter((o) => o.y1 <= l.y0 + 1).sort((a2, b2) => b2.y1 - a2.y1)[0], below = col.filter((o) => o.y0 >= l.y1 - 1).sort((a2, b2) => a2.y0 - b2.y0)[0];
+        // (by the lines' text bands: a sum with its limits in a sentence's line — "as B(A) = −∑_{i=1}^m log(…). This σ₊ bounds …" —
+        // reaches into the lines above and below it, which then stood neither above nor below it: arXiv 2612.03851, p. 13)
+        const lb = bandOf(l);
+        const above = col.filter((o) => bandOf(o).y1 <= lb.y0 + 1).sort((a2, b2) => bandOf(b2).y1 - bandOf(a2).y1)[0], below = col.filter((o) => bandOf(o).y0 >= lb.y1 - 1).sort((a2, b2) => bandOf(a2).y0 - bandOf(b2).y0)[0];
         // (in a list the next line of an item starts under the item's text, an em or two right of its number; a paragraph's
         // second line starts left of its first, by the indent — "tional to Δ^{μν}_{αβ} π^α_λ ω^{βλ} and another to …" of a thesis,
         // p. 244, under "We have essentially three terms …", was drawn as a display)
@@ -2136,7 +2203,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         // line, and its own next line starts under its text: the items of the NLS paper's theorem, p. 29, "(iv) (p_{2,1,1,1}, …) =
         // (−1, −1, 1, 1, …)" over "and the all other parameters are zero.")
         const item = ITEM.test(l.text);
-        return (!!above && l.y0 - above.y1 <= 0.5 * body && l.x0 >= above.x0 - (running(above) || item ? 2.5 * body : 2) && l.x0 <= above.x0 + 2.5 * body) || (!!below && below.y0 - l.y1 <= 0.5 * body && below.x0 >= l.x0 - 2.5 * body && below.x0 <= l.x0 + (item ? 3.5 * body : 2));
+        return (!!above && lb.y0 - bandOf(above).y1 <= 0.5 * body && l.x0 >= above.x0 - (running(above) || item ? 2.5 * body : 2) && l.x0 <= above.x0 + 2.5 * body) || (!!below && bandOf(below).y0 - lb.y1 <= 0.5 * body && below.x0 >= l.x0 - 2.5 * body && below.x0 <= l.x0 + (item ? 3.5 * body : 2));
       };
       const groups = new Map(gl.filter((g) => !inPara(g)).map((g, i) => [i, g]));
       const eqs: Array<Item & { kind: 'eq' }> = [], hrs: Array<Item & { kind: 'hr' }> = [];
@@ -2281,13 +2348,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // one from each column in turn (the owner's arvix1, p. 8, 29 Nov 2026)
       // and the page's text columns come from its running lines: what only juts into a gutter (an equation set wider than its
       // column — TeX's overfull line, 15 pt past it on arvix1 p. 8 —, a figure a little wide) is read as part of its own column
-      const gutters = (() => {
-        const rl = rest.filter(running), cols: Array<[number, number, number]> = [];
-        for (const l of [...rl].sort((a2, b2) => a2.x0 - b2.x0)) { const c = cols[cols.length - 1]; if (c && l.x0 <= c[1] + 1) { c[1] = Math.max(c[1], l.x1); c[2]++; } else cols.push([l.x0, l.x1, 1]); }
-        const out: Array<[number, number]> = [];
-        for (let i = 1; i < cols.length; i++) if (cols[i - 1][2] >= 3 && cols[i][2] >= 3 && cols[i][0] - cols[i - 1][1] >= 6) out.push([cols[i - 1][1], cols[i][0]]);
-        return out;
-      })();
+      const gutters = columnGutters(rest);
       const toColumn = (b: Box): Box => {
         let r = b;
         for (const [ga, gb] of gutters) {
@@ -2298,9 +2359,13 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       };
       // (a formula set in a sentence's line is read on that line's row, between its halves: the fraction of "blows up at
       // t = ±π/(4|α²−β²|) if α ≠ β" rises above the line, and came before the sentence — the NLS paper, p. 18)
+      // (a line stands where its text stands — its band, with room for raised and lowered marks: a maths font's glyph boxes reach
+      // far above and below its ink — a caption across two columns with symbols in it had lines 30 pt tall, which hid the gap
+      // between the caption and the columns under it, and the columns were read across, a line of each in turn: arXiv
+      // 2612.03851, p. 5)
       const layoutOf = (it: Item) => {
         if (it.kind === 'eq' && it.row && it.lines.length) { const u = toColumn(unionAll(it.lines)); return { x0: u.x0, y0: it.row.y0, x1: u.x1, y1: it.row.y1 }; }
-        return toColumn(it.kind === 'eq' && it.lines.length ? unionAll(it.lines) : boxOf(it));
+        return toColumn(it.kind === 'eq' && it.lines.length ? unionAll(it.lines) : it.kind === 'line' ? bandOf(it.l) : boxOf(it));
       };
       // an equation, a table or a rule stands in its text column: for the reading order it is as wide as the lines just
       // above and below it (a short line beside a centred equation is no column of its own) — unless something stands

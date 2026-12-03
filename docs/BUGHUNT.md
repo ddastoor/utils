@@ -3983,6 +3983,30 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## PDF → EPUB: a broad arXiv corpus — two-column pages, IEEE's titles (3 Dec 2026, later; to-do #42g)
+The owner asked for multi-column papers from arXiv and then "all sorts of papers"; 145 recent papers of 33 categories went into the
+regression set (`$S/web`, not committed), and the check got a measure of reading order (`outOfOrder`). Found and fixed:
+- **IEEE two-column pages read across** (arXiv 2612.03851, p. 3): the display grouping joins pieces on one row up to 1.5 em apart;
+  IEEE's gutter is 12 pt (1.2 em), and a matrix in a sentence of the left column joined maths of the right column — the display
+  filled the page's width, the XY-cut found no gutter, the lines of the two columns came in turn. Pieces are never joined across a
+  gutter found from the running lines (`columnGutters`). Out of order on the page 94 → 0.
+- **Paragraph lines dense with maths drawn as displays** (the same page): two such lines with an inline matrix between them were one
+  display and the sentence's line under them whitened in its picture. A justified line of its column with two sentence words is no
+  display's piece (`textColumns`, `paraLine`).
+- **A caption across both columns with lines 30 pt tall** (p. 5): its maths glyphs' boxes reach far below the line; the gap between
+  the caption and the columns was hidden and the columns read across. Lines are laid out by their text band (`bandOf`). Out of order
+  on the paper 275 → 59.
+- **A sentence with a big ∑ and its limits drawn as a display** (p. 13): its box reached into the lines above and below, which then
+  stood neither above nor below it for the paragraph test; judged by bands now.
+- **IEEE's section titles in small capitals** ("II. P RELIMINARIES" — a P and the rest a size smaller): no size or weight said
+  heading, the title ran into its first paragraph, and the last reference took in "VIII. PROOFS" with the appendix after it. Small
+  capitals of the text's size, centred or after a number, are a heading; an italic numbered title over an upright paragraph ("A. Proof
+  of Proposition 1") too; a numbered title under another is a heading of its own. 2612.00510: lost 27 → 0.
+- **IEEE's bold abstract cut into headings**: its lines that began with a capital were short bold lines without a full stop. A line of
+  a bold paragraph (justified, with a bold line of the same size under it, or under a justified one) is no heading.
+- **The check** split IEEE's small capitals into "p" and "reliminaries" (a size jump): a size jump on one baseline in one font between
+  capitals is no word's end now.
+
 ## PDF → EPUB: footnotes linked both ways (3 Dec 2026, later; to-do #42h)
 The owner: "I want, citations , footnotes, everything!!!" The papers' footnotes were in the book as plain paragraphs — when their rule
 was found at all — and nothing tied a mark to its note. Now each note is a `p.fnote` with its id, the mark a noteref and the note's

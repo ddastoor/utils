@@ -136,7 +136,9 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
           (cur.cuts ||= []).push({ left: skel(cur.t), x: b[0] });
         } else if (cur && last && /\p{N}$/u.test(cur.t) && /^\p{L}/u.test(ch)) (cur.cuts ||= []).push({ left: skel(cur.t), x: b[0] });
         // (and where a number meets a word in one face: TeX sets the digits of "$d+1$dimensional" in the text's own face)
-        if (cur && last && (Math.abs(size - last.size) > 0.15 * Math.max(size, last.size) || Math.abs(origin[1] - last.y) > 0.15 * size || b[0] - last.x1 > 0.15 * size)) flush();
+        // (not where small capitals begin: IEEE's "PRELIMINARIES" is a P and the rest a size smaller, on one baseline, in one font)
+        const smallCaps = !!last && Math.abs(origin[1] - last.y) <= 0.05 * size && last.font === name && /\p{Lu}/u.test(last.c) && /\p{Lu}/u.test(ch);
+        if (cur && last && ((Math.abs(size - last.size) > 0.15 * Math.max(size, last.size) && !smallCaps) || Math.abs(origin[1] - last.y) > 0.15 * size || b[0] - last.x1 > 0.15 * size)) flush();
         // (a word set against a maths glyph with no room at all — TeX's \mathrm{rad} in rad/√Hz, GeV before its ⁻¹ — is the
         // formula's unit, not a word of the sentence: a sentence leaves a word's room before a formula)
         // (but a note's label before its first word is no formula: "ᵃNext point" of a table's note — one raised glyph at a line's
@@ -164,7 +166,7 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
         if (w && /^[([]$/.test(c) && quadBox(quad)[0] - w.box[2] < 0.05 * size) fnName = w;
         if (/^[-­‐]$/.test(c) && w) line.hy = true; else if (c.trim()) line.hy = false;
       }
-      if (c.trim()) { before = last; last = { size, y: origin[1], x1: quadBox(quad)[2], math: isMath(name), c }; }
+      if (c.trim()) { before = last; last = { size, y: origin[1], x1: quadBox(quad)[2], math: isMath(name), c, font: name }; }
     },
     endLine: () => flush(),
   });
@@ -385,15 +387,24 @@ export function integrity(doc, epub, report) {
       res.pictured[k] = (res.pictured[k] || 0) + 1;
     }
     {
-      const a = ew.text, b = pw.filter((w) => w.t.length >= 2).map((w) => w.t);
+      // the order (the owner, 3 Dec 2026: "Download and test multi column PDF from arxiv too"): the page's words in MuPDF's order —
+      // the order the page draws them; TeX draws a page column by column, a column's floats and notes where they stand — against
+      // the EPUB page's text, the longest run of them in order (a common subsequence); a word of the PDF that is in the page's text
+      // but not in that run is out of order (two columns read across: half the page). Not looked at: words the conversion moves or
+      // draws on purpose (running heads, margin notes, formulas, figures, tables) and a word broken at a line's end.
+      const have = new Map(); for (const w of ew.text) have.set(w, (have.get(w) || 0) + 1);
+      const b = [];
+      for (const w of pw) if (w.t.length >= 2 && !w.joined && !w.joined2 && !regionOf(w) && take(have, w.t)) b.push(w.t);
+      const a = ew.text;
       let prev = new Uint16Array(b.length + 1), cur = new Uint16Array(b.length + 1);
       for (let i = 1; i <= a.length; i++) { for (let j = 1; j <= b.length; j++) cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]); [prev, cur] = [cur, prev]; }
+      res.inOrder = prev[b.length]; res.ordered = b.length; res.outOfOrder = b.length - prev[b.length];
       res.order = b.length ? prev[b.length] / b.length : 1;
     }
     pages.push(res);
   }
   const sum = (k) => pages.reduce((a, p) => a + (typeof p[k] === 'number' ? p[k] : p[k].length), 0);
-  return { pages, words: sum('words'), text: sum('text'), lost: sum('lost'), sentenceInPicture: sum('sentenceInPicture'), pairs: sum('pairs'), misplaced: sum('misplaced'), notDescribed: sum('notDescribed'), mathsAsText: sum('mathsAsText') };
+  return { pages, words: sum('words'), text: sum('text'), lost: sum('lost'), sentenceInPicture: sum('sentenceInPicture'), pairs: sum('pairs'), misplaced: sum('misplaced'), notDescribed: sum('notDescribed'), mathsAsText: sum('mathsAsText'), ordered: sum('ordered'), outOfOrder: sum('outOfOrder') };
 }
 
 /** The symbols of a formula set in a line (to-do #42: "the content integrity of the entire PDF"; a √ that left its place

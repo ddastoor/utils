@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
 
-const METRICS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe', 'mathsAsText'];
+const METRICS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe', 'mathsAsText', 'outOfOrder'];
 
 export default async (t, { load, wasm }) => {
   const E = await load('/src/lib/pdf2epub.ts');
@@ -49,12 +49,15 @@ export default async (t, { load, wasm }) => {
       const text = strFromU8(b).replace(/<head>[\s\S]*?<\/head>/, '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
       for (const ch of text) if (!E.safeChar(ch)) unsafe.set(ch, (unsafe.get(ch) || 0) + 1);
     }
-    const res = { pages: c.pages.length, words: c.words, text: c.text, lost: c.lost, sentenceInPicture: c.sentenceInPicture, misplaced: c.misplaced, notDescribed: c.notDescribed, unsafe: [...unsafe.values()].reduce((a, b) => a + b, 0), mathsAsText: c.mathsAsText, seconds: Math.round((Date.now() - t0) / 100) / 10 };
+    const res = { pages: c.pages.length, words: c.words, text: c.text, lost: c.lost, sentenceInPicture: c.sentenceInPicture, misplaced: c.misplaced, notDescribed: c.notDescribed, unsafe: [...unsafe.values()].reduce((a, b) => a + b, 0), mathsAsText: c.mathsAsText, ordered: c.ordered, outOfOrder: c.outOfOrder, seconds: Math.round((Date.now() - t0) / 100) / 10 };
     out[name] = res;
     const where = (k, x) => (x.word || x.pair || x.glyph) + (k === 'notDescribed' ? ` in ${x.alt}` : '');
     const detail = (k) => c.pages.flatMap((p) => (p[k] || []).slice(0, 4).map((x) => `p${p.page} ${where(k, x)}`)).slice(0, 10).join(', ');
-    t.ok(true, `${name}: ${res.pages} pages, ${res.words} words (${res.text} as text) — lost ${res.lost}, sentence words in formula pictures ${res.sentenceInPicture}, misplaced ${res.misplaced} of ${c.pairs} pairs, not described ${res.notDescribed}, unsafe characters ${res.unsafe}${unsafe.size ? ` (${[...unsafe.keys()].join(' ')})` : ''}, maths glyphs as text ${res.mathsAsText} — ${res.seconds} s`);
+    t.ok(true, `${name}: ${res.pages} pages, ${res.words} words (${res.text} as text) — lost ${res.lost}, sentence words in formula pictures ${res.sentenceInPicture}, misplaced ${res.misplaced} of ${c.pairs} pairs, not described ${res.notDescribed}, unsafe characters ${res.unsafe}${unsafe.size ? ` (${[...unsafe.keys()].join(' ')})` : ''}, maths glyphs as text ${res.mathsAsText}, out of order ${res.outOfOrder} of ${res.ordered} — ${res.seconds} s`);
     for (const k of ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'mathsAsText']) if (res[k]) t.ok(true, `   ${k}: ${detail(k)}`);
+    // (the pages read out of order: a fifth of their words or more)
+    const disorder = c.pages.filter((p) => p.ordered >= 20 && p.outOfOrder >= 0.2 * p.ordered).map((p) => `p${p.page} ${p.outOfOrder}/${p.ordered}`);
+    if (disorder.length) t.ok(true, `   out of order: ${disorder.slice(0, 12).join(', ')}`);
     if (base?.[name]) for (const k of METRICS) {
       if (base[name][k] === undefined) continue;                          // (a measure the baseline did not have)
       const was = base[name][k];

@@ -4760,6 +4760,18 @@ picture is not read aloud).
   paper** `tests/fixtures/pdf/notes-paper.pdf` (`scripts/notes-paper.tex`, the same build script) holds the cases. Measured: arvix1
   8 notes, WGC 17, the Federal Register 15, the thesis 63 — every one linked to the right mark (each looked at); no note on the papers
   without footnotes. The Audiobook leaves out (or reads at the page's end) exactly the `p.fnote` paragraphs.
+- **A broad corpus; two columns and IEEE's titles (3 Dec 2026 — the owner: "Download and test multi column PDF from arxiv too", "Download
+  all sorts of papers to test.. single column multi column complicated diagrams complicated large formula multiline formula, which contains
+  citations foot notes, internal links etc"):** 145 recent arXiv papers of 33 categories in the regression set (the scratchpad; not
+  committed), 29 of them two-column. **The check measures the reading order** (`outOfOrder`: the PDF's words in the order the page draws
+  them — TeX draws a page column by column — against the EPUB's text, their longest common run; the corpus table's "out of order"), and
+  joins small capitals into one word. **Fixed on them:** a display's pieces are never joined across the gutter between two text columns
+  (`columnGutters` — IEEE's columns stand 12 pt apart, and a matrix in the left column joined maths in the right: the page was read
+  across); a justified line of a column with words of a sentence is no display's piece (`paraLine`); lines are laid out, and judged as a
+  paragraph's, by their text band (`bandOf`: a caption's maths glyph boxes 30 pt tall hid the gap over the columns; a big ∑ with limits
+  in a sentence); headings in small capitals of the text's size, centred or numbered ("II. PRELIMINARIES AND SYMBOLS" — run into its
+  paragraph, and "VIII. PROOFS" into the last reference), italic numbered titles over a paragraph ("A. Proof of Proposition 1"), a
+  numbered title under another a heading of its own; a line of a bold paragraph (IEEE's bold abstract) no heading.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   author–year citations linked; the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an
   icon) — today not found at all. (A font carried in the book for marks a reader's font may lack was planned; the glyphs are
