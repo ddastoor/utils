@@ -1,0 +1,82 @@
+% A small two-column paper of our own (text written for SuperUtils' tests) whose citations are by name and year, as natbib's
+% authoryear style and the journals that use it print them (to-do #42i — the owner, 3 Dec 2026: "I want, citations , footnotes,
+% everything!!!"): parenthetical citations of one and several works, "e.g." before them, narrative citations of one, two and
+% three authors, several years of the same authors, two works of one author in one year told apart by a letter (2014a, b), a
+% possessive, a name with a particle, a hyphenated name with an accent, a collaboration, and a year that is no citation. The
+% list of references has natbib's hanging indent. Built twice: with hyperref's links (cites-paper.pdf) and without
+% (cites-paper-nolinks.pdf: \nolinks defined) — the converter must link the citations either way. Set in Latin Modern.
+% Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/cites-paper.pdf, cites-paper-nolinks.pdf
+\documentclass[10pt,twocolumn]{article}
+\usepackage[a4paper,margin=18mm,columnsep=7mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[authoryear,round]{natbib}
+\ifdefined\nolinks\else\usepackage[hidelinks]{hyperref}\fi
+\title{Brightness Changes of Young Stars, by Name and Year}
+\author{Mira Halvorsen}
+\date{}
+\begin{document}
+\maketitle
+
+\section{Introduction}
+Young stars change in brightness over days and years, and several processes are known to cause it \citep{cody2014,codyhill2018,fischer2023}.
+The first catalogues were made by eye \citep[e.g.][]{joy1945,herbst1994}, and the photometric surveys that followed found many more
+variables than expected. \citet{liu2015} combined two lines of work on sampling, while \citet{bertanha2020} went beyond the cut-offs of
+the earlier designs; later \citet{bertanha2026} extended the approach to matching markets. The open clusters of the Galaxy were
+catalogued twice by \citet{hunt2021,hunt2023}, and the second catalogue is the one we use.
+
+Two works of one author in one year are told apart by a letter after the year: \citet{smith2014a,smith2014b} describe the instrument and
+its first results. The numerical tools of \citet{vanderwalt2014} serve for the image processing, and the distances come from the survey
+of \citet{ortizleon2017} and from the catalogue of the \citet{gaia2023}. \citeauthor{lorden1971}'s procedure \citeyearpar{lorden1971} is
+the classical rule for detecting a change in a stream of measurements.
+
+\section{Data}
+In 2022, the observing programme was extended to a second telescope; this sentence names a year but cites nothing. The light curves were
+taken every night for three seasons, and each was cleaned of outliers before the analysis. The cleaning follows the rules set out by
+\citet{herbst1994} for the older photographic data, adapted to the electronic detectors now in use. A light curve is kept when it holds
+at least forty points spread over two seasons or more; shorter ones are listed but not used further.
+
+The stars were classified by the shape of their light curves into dippers, bursters and stochastic variables, following the scheme of
+\citet{cody2014} with the thresholds of \citet{codyhill2018}. Where the two schemes disagree, the later one is preferred, as argued by
+\citet{fischer2023} in their review of the field.
+
+\section{Results}
+About a fifth of the stars vary by more than a tenth of a magnitude, in line with the earlier estimates \citep{joy1945,cody2014}. The
+bursters are rarer than in the older samples, which agrees with the selection effects discussed by \citet{smith2014b}. The distances of
+\citet{ortizleon2017} place most of the variables in two groups, both younger than ten million years.
+
+\begin{thebibliography}{99}
+\bibitem[{Bertanha}(2020)]{bertanha2020} Bertanha, M. 2020, Regression discontinuity design with many thresholds, Journal of
+  Econometrics, 218, 216
+\bibitem[{Bertanha et~al.}(2026)]{bertanha2026} Bertanha, M., Luflade, M., \& Mourifi\'e, I. 2026, Causal effects in matching
+  mechanisms with strategically reported preferences, Working paper
+\bibitem[{Cody \& Hillenbrand}(2018)]{codyhill2018} Cody, A. M. \& Hillenbrand, L. A. 2018, The many-faceted light curves of young
+  disk-bearing stars, Astronomical Journal, 156, 71
+\bibitem[{Cody et~al.}(2014)]{cody2014} Cody, A. M., Stauffer, J., Baglin, A., et~al. 2014, Simultaneous space-based observations of
+  young stars, Astronomical Journal, 147, 82
+\bibitem[{Fischer et~al.}(2023)]{fischer2023} Fischer, W. J., Hillenbrand, L. A., Herczeg, G. J., et~al. 2023, Accretion variability
+  as a guide to stellar mass assembly, in Protostars and Planets VII, 355
+\bibitem[{{Gaia Collaboration} et~al.}(2023)]{gaia2023} Gaia Collaboration, Vallenari, A., Brown, A. G. A., et~al. 2023, Gaia Data
+  Release 3: summary of the content and survey properties, Astronomy and Astrophysics, 674, A1
+\bibitem[{Herbst et~al.}(1994)]{herbst1994} Herbst, W., Herbst, D. K., Grossman, E. J., \& Weinstein, D. 1994, Catalogue of UBVRI
+  photometry of T Tauri stars, Astronomical Journal, 108, 1906
+\bibitem[{Hunt \& Reffert}(2021)]{hunt2021} Hunt, E. L. \& Reffert, S. 2021, Improving the open cluster census. I, Astronomy and
+  Astrophysics, 646, A104
+\bibitem[{Hunt \& Reffert}(2023)]{hunt2023} Hunt, E. L. \& Reffert, S. 2023, Improving the open cluster census. II, Astronomy and
+  Astrophysics, 673, A114
+\bibitem[{Joy}(1945)]{joy1945} Joy, A. H. 1945, T Tauri variable stars, Astrophysical Journal, 102, 168
+\bibitem[{Liu et~al.}(2015)]{liu2015} Liu, K., Mei, Y., \& Shi, J. 2015, An adaptive sampling strategy for online high-dimensional
+  process monitoring, Technometrics, 57, 305
+\bibitem[{Lorden}(1971)]{lorden1971} Lorden, G. 1971, Procedures for reacting to a change in distribution, Annals of Mathematical
+  Statistics, 42, 1897
+\bibitem[{Ortiz-Le\'on et~al.}(2017)]{ortizleon2017} Ortiz-Le\'on, G. N., Loinard, L., Kounkel, M. A., et~al. 2017, The Gould's
+  Belt Distances Survey, Astrophysical Journal, 834, 141
+\bibitem[{Smith}(2014{\natexlab{a}})]{smith2014a} Smith, J. 2014a, A camera for fast photometry, Publications of the Astronomical
+  Society of the Pacific, 126, 1
+\bibitem[{Smith}(2014{\natexlab{b}})]{smith2014b} Smith, J. 2014b, First results of the fast photometry camera, Publications of the
+  Astronomical Society of the Pacific, 126, 2
+\bibitem[{van der Walt et~al.}(2014)]{vanderwalt2014} van der Walt, S., Sch\"onberger, J. L., Nunez-Iglesias, J., et~al. 2014,
+  scikit-image: image processing in Python, PeerJ, 2, e453
+\end{thebibliography}
+
+\end{document}

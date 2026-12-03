@@ -15,7 +15,29 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — a broad arXiv corpus; two-column pages and IEEE headings fixed (in progress)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — citations of every kind linked (#42i); the corpus's next faults (in progress)
+**Pushed with this block:** bibliographies found from their heading (`BIB_HEAD`, across parts and pages: `ctx.bib`) and read in their
+style — "[n]", "n." labels (`dotLabel`), alphabetic labels "[AS23]" (`alphaLabel`, linked label by label), author–year entries
+(hanging indent, or an entry's start after an entry's end; kept when most entries have an author and a year) — and author–year
+citations linked by name and year (`src/lib/authoryear.ts`: `entryKey` with `firsts` for ACL's first-names-first entries,
+`findCites`, `resolveCite`, `linkCitations`; the converter's C0 markers read as spaces). ACM's labels drawn apart from (and after)
+their entries taken onto the entry's line. textcore.wasm's XY-cut cuts a line across the gutter that touches the columns (`span`,
+PDF → EPUB only). A compound that goes on with another hyphen keeps its hyphen. A display row with an equation's number is never a
+paragraph's line; italic capitals are no title. **Test papers:** `scripts/cites-paper.tex` (+ `-nolinks`), `scripts/cites-numbered.tex`
+→ `tests/fixtures/pdf/cites-*.pdf` (`bash scripts/make-maths-pdf.sh`). **The corpus measures** `citesLinked`, `pdfCites`,
+`notesLinked` (must not fall). Suites: unit pdf2epub 364, authoryear 41, epub-corpus — green.
+**Measured:** the #42i snapshot against 686b884: web corpus nothing worse (2611.37174 lost 6 → 4); the owner's papers nothing worse in
+pictures (thesis lost 40 → 20), in text the thesis's p. 145 (+1 misplaced, +6 maths as text) — fixed since (the numbered row). Citation
+links on the corpus: 7,445 at the snapshot (64 % of the PDF's 11,556 cite links); after the ACL / alphabetic / initials fixes papers
+at 0 now link: 2611.29888 162, 2612.02199 121, 2612.03529 50, 2612.03359 55 …
+**A regression run of everything pushed here is under way** (`$S/wt-new`, baselines `$S/own-pic-i.json`, `$S/own-text-i.json`,
+`$S/web-pic-i.json` → `-j.json` / `.log`): read it first.
+**Next, in order:** (1) read `$S/*-j.log` — fix anything worse; (2) the corpus's remaining faults, worst first: sentence words in
+pictures (2612.02936 521, 2612.02276 335, 2612.03851 314), lost words (2612.02647 p. 40, 2612.03529 pp. 24 – 28, the "ef fi cient"
+ligature on 2612.03368), papers under 70 % of their cite links (`node -e` over the json: `citesLinked` / `pdfCites`); (3) #42j's
+rest (web links, small drawings), superscript citations; (4) #42f.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 — a broad arXiv corpus; two-column pages and IEEE headings fixed
 **The owner (3 Dec 2026):** "Download and test multi column PDF from arxiv too", then "Download all sorts of papers to test.. single
 column multi column complicated diagrams complicated large formula multiline formula, which contains citations foot notes,
 internal links etc". **The corpus** (scratchpad, never committed — arXiv's licences): `$S/web` = 145 recent arXiv papers in 33

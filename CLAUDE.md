@@ -4772,9 +4772,31 @@ picture is not read aloud).
   in a sentence); headings in small capitals of the text's size, centred or numbered ("II. PRELIMINARIES AND SYMBOLS" — run into its
   paragraph, and "VIII. PROOFS" into the last reference), italic numbered titles over a paragraph ("A. Proof of Proposition 1"), a
   numbered title under another a heading of its own; a line of a bold paragraph (IEEE's bold abstract) no heading.
+- **Citations of every kind linked to their entries (to-do #42i; the owner, 3 Dec 2026: "I want, citations , footnotes,
+  everything!!!"):** a bibliography is found from its heading ("References", "Bibliography", "Literature Cited", in any size or style
+  — `BIB_HEAD`) to the next heading, across parts and pages (`ctx.bib`), and its entries read in the style it has: **"[n]"** as before;
+  **"n."** labels (the Royal Society's, Vancouver's — `dotLabel`, numbers in a row at the list's left, reading like references);
+  **alphabetic labels** "[AS23]", "[CdP18]" (amsalpha's — 10 of 145 corpus papers; `alphaLabel`), cited "[AS23, Theorem 1.1]", "[BN83;
+  CW19]" label by label; **author–year entries** (natbib, A&A, Econometrica, APA, Chicago, ACL, abbrvnat) — the first lines of a hanging
+  indent (or, without one, a line that reads like an entry's start after an entry's end or blank space), kept only when most of
+  them read like an entry (an author and a year: `entryKey` of `src/lib/authoryear.ts`), each cited by name and year — "(Cody et al.,
+  2014; Fischer et al., 2023)", "Liu et al. (2015)", "Hunt & Reffert (2021, 2023)", "Smith (2014a,b)", "van der Walt et al.",
+  "Ortiz-León et al.", the "Gaia Collaboration et al.", ACL's "Orevaoghene Ahia, … 2023" cited as "Ahia et al." (`firsts`) —
+  `findCites` / `resolveCite` / `linkCitations`, the PDF's own links deciding between entries that fit alike. A single "[1]" under a
+  heading "References" is a list too. Each entry an EPUB 3 endnote whose label (or, author–year, its authors and year) links back
+  to the first citation. **ACM's labels** set in a column of their own beside the entries — and given by MuPDF after the entries'
+  text, in three spans "[", "1", "]" — are taken onto their entry's line (the list was read as all its entries, then all its
+  labels). Test papers of our own: `scripts/cites-paper.tex` → `tests/fixtures/pdf/cites-paper.pdf` (two columns, natbib authoryear,
+  hyperref) and `cites-paper-nolinks.pdf` (the same without links), `scripts/cites-numbered.tex` → `cites-numbered.pdf` ("1." labels,
+  "References" in the text's size, an appendix after the list); the unit suite holds all 37 of the first's citations to their entries.
+  The corpus measures `citesLinked` beside the PDF's own cite links (`pdfCites`) and `notesLinked` — numbers that must not fall.
+- **A line across the gutter touching the columns** (to-do #42g): a line of keywords under an abstract, set right above the start of
+  the right-hand column, left neither a gutter nor a gap: the two columns were read across, a line of each in turn (arXiv 2612.04070,
+  p. 1). textcore.wasm's XY-cut (`span`, PDF → EPUB only) cuts the fewest boxes at a region's top or foot that lie wholly above
+  (below) the rest when the rest splits into two real columns or more.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
-  author–year citations linked; the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an
-  icon) — today not found at all. (A font carried in the book for marks a reader's font may lack was planned; the glyphs are
+  the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
+  citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are
   pictures instead — exact, and no font to ship.)
 **Owner's rule for the reading order (21 Nov 2026; standing):** "in the original PDF, whenever there are multiple columns
 or things which are not exactly top to bottom, then you should make it top to bottom in the EPUB and space it out

@@ -14,6 +14,7 @@ import { mupdf } from './pdf';
 import { textcore } from '../wasm/textcore';
 import { imgprocDirect, type Img, type Imgproc } from '../wasm/imgproc';
 import { unicodeRepair } from './pdfunicode';
+import { entryKey, resolveCite, linkCitations, type EntryKey } from './authoryear';
 
 export interface EpubOptions {
   mode: 'reflow' | 'columns'; width: number; grey: boolean; removeHeaders: boolean;
@@ -43,7 +44,7 @@ export type RegionKind = 'header' | 'margin' | 'page' | 'part' | 'fig' | 'table'
 /** What the conversion runs on: the app's engines by default; the unit suite brings its own. */
 export interface EpubEngines {
   m: any;
-  tc: { xycut(boxes: number[][], gx?: number, gy?: number, minh?: number, heavy?: boolean[], hd?: number): { order: number[]; col: number[]; part: number[] } };
+  tc: { xycut(boxes: number[][], gx?: number, gy?: number, minh?: number, heavy?: boolean[], hd?: number, span?: boolean): { order: number[]; col: number[]; part: number[] } };
   ip: {
     grayscale(i: Img): Img; expand(s: Uint8Array | Uint8ClampedArray, w: number, h: number, comps: number): Img;
     inkRegions(i: Img, skip: Array<[number, number, number, number]>, o?: { thr?: number; dil?: number; minArea?: number; max?: number }): Array<{ x: number; y: number; w: number; h: number }>;
@@ -596,7 +597,10 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     // (a lowered mark stacked under a raised one starts where the raised one did, at the end of their letter: P^{−1/2}_{rx})
     const letter = small ? [...a.spans].reverse().find((x) => x.size >= 0.8 * a.ms) : undefined;
     const stackedMark = !!letter && s.x0 >= letter.x1 - 0.5 && s.x0 <= letter.x1 + 0.3 * a.ms;
-    if ((s.x0 < last.x0 - (small ? 1.5 * s.size : 0.5) && !under && !stackedMark) || s.x0 - a.x1 > 1.5 * Math.max(s.size, a.ms)) return false;
+    // (a reference's label set apart from its entry may stand up to 3 em before it — ACM's "[1]" in a column of its own)
+    const far = s.x0 - a.x1 > 1.5 * Math.max(s.size, a.ms)
+      && !(a.spans.length <= 5 && LABEL_ONLY.test(a.spans.map((x) => x.text).join('').trim()) && s.x0 - a.x1 <= 3 * Math.max(s.size, a.ms) && Math.abs(s.base - a.base) <= 0.3 * Math.max(s.size, a.ms));
+    if ((s.x0 < last.x0 - (small ? 1.5 * s.size : 0.5) && !under && !stackedMark) || far) return false;
     // on the line's baseline: one line, whatever its box (TeX's extension font gives a glyph a box far below the line it stands
     // on — the line was cut in three at F̃'s tilde, to-do #42)
     if (!small && Math.abs(s.base - a.base) <= 0.3 * Math.max(s.size, a.ms)) return true;
@@ -889,6 +893,28 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
   // (over a letter: across it, its origin on that letter's baseline — TeX sets the accent's origin there; a big bracket of the
   // display below that stands under the line's last letter has its origin far off it)
   const over = (s: Span, o: Span | undefined) => !!o && o.chs.some((c) => c.c.trim() && Math.min(c.x1, s.x1) - Math.max(c.x0, s.x0) > 0.3 * Math.max(0.1, Math.min(s.x1 - s.x0, c.x1 - c.x0)) && Math.abs(s.base - c.oy) <= 0.3 * Math.max(s.size, o.size));
+  // a reference's label set apart from its entry (ACM sets "[1]" in a column of its own beside the entry's text — as three spans,
+  // "[", "1", "]" —, and MuPDF gives the labels after the entries' text: each closed a line of its own, the list was read as all
+  // its entries, then all its labels, and nothing was linked — arXiv 2612.04070, p. 20): the label is taken in just before the
+  // first span on its baseline to its right, up to 3 em away
+  for (let i = 0; i < spans.length; i++) {
+    let j = i, text = spans[i].text;
+    while (!LABEL_ONLY.test(text.trim()) && j + 1 < spans.length && j - i < 4 && Math.abs(spans[j + 1].base - spans[i].base) <= 0.3 * spans[i].size
+      && spans[j + 1].x0 >= spans[j].x1 - 0.5 && spans[j + 1].x0 - spans[j].x1 <= 0.5 * spans[i].size) text += spans[++j].text;
+    if (!LABEL_ONLY.test(text.trim())) continue;
+    const s0 = spans[i], s1 = spans[j];
+    let best = -1;
+    for (let k = 0; k < spans.length; k++) {
+      if (k >= i && k <= j) continue;
+      const t = spans[k], z = Math.max(s0.size, t.size);
+      if (Math.abs(t.base - s0.base) > 0.3 * z || t.x0 < s1.x1 - 0.5 || t.x0 - s1.x1 > 3 * z || !t.text.trim()) continue;
+      if (best < 0 || t.x0 < spans[best].x0) best = k;
+    }
+    if (best < 0 || best === j + 1) { i = j; continue; }
+    const group = spans.splice(i, j - i + 1);
+    spans.splice(best > j ? best - group.length : best, 0, ...group);
+    if (best > j) i--; else i += group.length - 1;
+  }
   let a: Acc | null = null;
   for (const [k, s] of spans.entries()) {
     if (a && fits(a, s)) {
@@ -1170,11 +1196,13 @@ const urlGoesOn = (pt: string, next: string) => {
   return url && /[/:._#?=&~-]$/.test(w) && /^[\w/%~-]/.test(n) && /[/.]/.test(n);
 };
 /** A numbered reference of a bibliography ("[12] A. Author, …"): its number, where its label stands, in which list. */
-type RefEntry = { n: number; page: number; order: number; file: string; x0: number; y0: number; list: number };
+type RefEntry = { n: number; page: number; order: number; file: string; x0: number; y0: number; list: number; ay?: EntryKey | null; alpha?: string };
 /** What the paragraphs of a book tell the references' pass: the entries of its bibliographies, the links on each paragraph,
  *  and where a list of references goes on (to-do #42: "the references in square brackets … clickable footnotes"). */
-export type RefContext = { refs: RefEntry[]; cites: PageLink[][]; refNext: number; list: number; lastN: number; page: number; order: number; file: string; links: PageLink[]; vocab?: Vocab };
-export const newRefContext = (): RefContext => ({ refs: [], cites: [], refNext: 0, list: 0, lastN: 0, page: 0, order: 0, file: '', links: [] });
+export type RefContext = { refs: RefEntry[]; cites: PageLink[][]; refNext: number; list: number; lastN: number; page: number; order: number; file: string; links: PageLink[]; vocab?: Vocab;
+  /** a bibliography under a heading "References" goes on into the next part: its kind — "12." labels or author–year entries — and how many entries it has */
+  bib: { on: boolean; mode: '' | 'ay' | 'dot' | 'alpha'; n: number } };
+export const newRefContext = (): RefContext => ({ refs: [], cites: [], refNext: 0, list: 0, lastN: 0, page: 0, order: 0, file: '', links: [], bib: { on: false, mode: '', n: 0 } });
 /** The document's own words (lower case; not the pieces of a word broken at a line's end) and the compounds it writes with a
  *  hyphen inside a line. */
 export type Vocab = { words: Map<string, number>; hyph: Set<string> };
@@ -1207,7 +1235,10 @@ export async function vocabulary(doc: any, pause: () => Promise<void> = async ()
  *  root-mean-square, Soler-type): its own; else a break (experi-ment, re-gion). Measured on five of the owner's papers: 58 of
  *  their compounds (hep-ph of an arXiv number, excited-state, space-time) were joined before; no joined form of the 13 kept by
  *  the third rule is a word (to-do #42). Without the document's words: a break. */
-export function keepsHyphen(a: string, b: string, v?: Vocab): boolean {
+export function keepsHyphen(a: string, b: string, v?: Vocab, after = ''): boolean {
+  // (a compound that goes on with another hyphen after the next half, "point-" + "of-interest": a hyphen of its own — it was
+  // joined to "pointof-interest", arXiv 2612.04070)
+  if (a && b && /^[-‐]\p{L}/u.test(after)) return true;
   if (!v || !a || !b) return false;
   const A = a.toLowerCase(), B = b.toLowerCase();
   if (v.hyph.has(`${A}-${B}`)) return true;
@@ -1216,8 +1247,22 @@ export function keepsHyphen(a: string, b: string, v?: Vocab): boolean {
 }
 // markers in a paragraph's HTML until the references' pass replaces them: C0 controls, which XML never lets the text hold
 const ENTRY = (i: number) => `\u0003${i}\u0004`, CITES = (k: number) => `\u0001${k}\u0002`;
+/** A span that is only a reference's label, "[12]" or "12." */
+const LABEL_ONLY = /^(?:\[\d{1,4}\]|\d{1,4}\.)$/;
 /** A line that starts with a reference's label: its number. */
 const refLabel = (l: Line) => { const m = /^\[(\d{1,4})\](?=\s|$)/.exec(lineText(l)); return m ? +m[1] : 0; };
+/** A bibliography's heading: "References", "REFERENCES", "7 References", "Bibliography", "Literature Cited", "Works Cited". */
+const BIB_HEAD = /^(?:(?:\d{1,2}|[IVXLC]{1,6}|[A-Z])\.?\s+)?(?:references?(?:\s+(?:and|&)\s+notes)?|bibliography|literature\s+cited|works\s+cited|references\s+cited|cited\s+literature)\s*:?$/i;
+/** An alphabetic label of a reference, "[AS23]", "[CdP18]", "[ABC+20]" (amsalpha's, alpha's): the label. */
+const ALPHA = /^[A-Z][A-Za-z+\-]{0,8}\d{2,4}[a-z]?$/;
+const alphaLabel = (l: Line) => { const m = /^\[([^\]\s]{2,14})\](?=\s|$)/.exec(lineText(l)); return m && ALPHA.test(m[1]) ? m[1] : ''; };
+/** A line that starts with a reference's label "12." (the Royal Society's, Vancouver's): its number. */
+const dotLabel = (l: Line) => { const m = /^(\d{1,4})\.\s+\S/.exec(lineText(l)); return m ? +m[1] : 0; };
+/** The first line of an author–year entry: a surname (with its particles) and a comma or initials, or a body's name before its
+ *  year ("Smith, J.", "Roze D,", "van der Walt, S.", "ACER (2022"). */
+const entryStart = (t: string) => /^(?:(?:van|von|de|der|den|del|della|di|da|du|la|le|ten|ter)\s+)*\p{Lu}[\p{L}\p{M}'’\-‐]+(?:\s+\p{Lu}[\p{L}\p{M}'’\-‐]+)?(?:,|\s+\p{Lu}{1,3}[,.\s]|\s*\()/u.test(t.trim())
+  // (or initials first: "A. Abaskohi, A. Dabiriaghdam, …", "O. Chapelle. Modeling …", "J.-P. Serre and …" — abbrvnat's)
+  || /^(?:\p{Lu}\.(?:[-‐]\p{Lu}\.)?\s*){1,3}(?:(?:van|von|de|der|den|del|della|di|da|du|la|le|ten|ter)\s+)*\p{Lu}[\p{L}\p{M}'’\-‐]+(?:,|\.|\s+and\b|\s*\()/u.test(t.trim());
 /** A line's text as its layout is read: in picture mode the text it had before its expressions became pictures. */
 const lineText = (l: Line) => l.stext ?? l.text;
 /** An entry of a bibliography reads like one: a year, "et al.", a journal's abbreviation, a DOI or arXiv number. */
@@ -1233,7 +1278,7 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
   const pitch = pagePitch || body * 1.2, left = Math.min(...lines.map((l) => l.x0)), width = Math.max(...lines.map((l) => l.x1)) - left;
   let para: Array<{ l: Line; join: string; cut: boolean }> = [], kind: 'p' | 'h' = 'p', prev: Line | null = null, hsize = 0;
   // the paragraph's place in a list of references: an entry's number, -1 the end of an entry begun before this part
-  let paraRef = 0;
+  let paraRef = 0, paraAy = false, paraAlpha = '';
   const flush = () => {
     if (!para.length) return;
     const isH = kind === 'h';
@@ -1243,8 +1288,8 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
       let mark = '';
       if (ctx && paraRef > 0) {
         const l = para[0].l;
-        ctx.refs.push({ n: paraRef, page: ctx.page, order: ctx.order, file: ctx.file, x0: l.x0, y0: l.y0, list: ctx.list });
-        ctx.lastN = paraRef;
+        ctx.refs.push({ n: paraRef, page: ctx.page, order: ctx.order, file: ctx.file, x0: l.x0, y0: l.y0, list: ctx.list, ay: paraAy ? entryKey(para.map((x) => lineText(x.l)).join(' ')) : undefined, alpha: paraAlpha || undefined });
+        if (!paraAy && !paraAlpha) ctx.lastN = paraRef;
         mark += ENTRY(ctx.refs.length - 1);
       }
       // the PDF's links on the paragraph's lines (where a citation's number stands): where they lead
@@ -1270,7 +1315,8 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
   const NUMBERED = /^(?:[IVXLC]{1,6}|\d{1,2}(?:\.\d{1,2})*|[A-Z])\.?\s+/;
   const capsTitle = (l: Line) => {
     const t = lineText(l).trim(), core = t.replace(NUMBERED, ''), letters = core.match(/\p{L}/gu) || [];
-    if (letters.length < 4 || t.length > 70 || /[.,;:]$/.test(t) || l.size > body * 1.05 || letters.some((c) => c === c.toLowerCase())) return false;
+    // (not in italics: a thesis's running head "6.2. CODE STRUCTURE", italic capitals over its page, is no title — p. 145)
+    if (l.italic || letters.length < 4 || t.length > 70 || /[.,;:]$/.test(t) || l.size > body * 1.05 || letters.some((c) => c === c.toLowerCase())) return false;
     const centred = Math.abs((l.x0 + l.x1) / 2 - (left + right) / 2) <= 0.06 * width && l.x1 - l.x0 < 0.9 * width;
     return centred || (core !== t && l.x1 < right - 1.5);
   };
@@ -1287,9 +1333,70 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
     if (j - i > 3) for (let k = i; k < j; k++) head[k] = false;
     i = j;
   }
+  // a bibliography without "[n]" labels (to-do #42i): from a heading "References" — in any size or style: LaTeX's econometrics
+  // class sets it in small capitals of the text's size — to the next heading; an entry a paragraph: a label "12." (the Royal
+  // Society's), else the first line of each at the list's left with its next lines indented (a hanging indent: natbib, A&A,
+  // Chicago, APA, Econometrica), else blank space between entries
+  let bibFrom = -1, bibTo = lines.length, ayStart: Set<number> | null = null, ayTail = -1;
+  if (ctx) {
+    const at = lines.findIndex((l) => { const t = lineText(l).trim(); return t.length <= 40 && BIB_HEAD.test(t); });
+    if (at >= 0) { head[at] = true; bibFrom = at + 1; ctx.bib = { on: true, mode: '', n: 0 }; }
+    else if (ctx.bib.on) bibFrom = 0;
+    if (bibFrom >= 0) { const end = head.findIndex((h, i) => h && i >= bibFrom); if (end >= 0) bibTo = end; }
+  }
+  const region = bibFrom >= 0 ? lines.map((_, i) => i).filter((i) => i >= bibFrom && i < bibTo && !head[i]) : [];
+  const alphas = ctx && region.length ? region.filter((i) => alphaLabel(lines[i])) : [];
+  if (ctx && region.length && !region.some((i) => refLabel(lines[i]) > 0) && (ctx.bib.mode === 'alpha'
+    || (ctx.bib.mode === '' && alphas.length >= 1 && (alphas.length >= 2 || alphas[0] === region[0])
+      && alphas.map((s, k) => lines.slice(s, k + 1 < alphas.length ? alphas[k + 1] : Math.min(bibTo, s + 6)).map((l) => lineText(l)).join(' ')).filter(bibLike).length * 2 >= alphas.length))) {
+    // (alphabetic labels: each starts an entry; the lines before the first, in a part after the list's first, end the entry begun
+    // there)
+    if (ctx.bib.mode !== 'alpha') ctx.list++;
+    ctx.bib.mode = 'alpha';
+  } else if (ctx && region.length && !region.some((i) => refLabel(lines[i]) > 0)) {
+    const dots = region.filter((i) => dotLabel(lines[i]) > 0 && lines[i].x0 - Math.min(...region.map((j) => lines[j].x0)) <= 0.3 * body);
+    const chained = dots.filter((i, k) => k > 0 && dotLabel(lines[i]) === dotLabel(lines[dots[k - 1]]) + 1).length;
+    // ("1." labels: numbers in a row at the list's left, from 1 — or going on with the list of the part before)
+    const dotTexts = dots.map((s, k) => lines.slice(s, k + 1 < dots.length ? dots[k + 1] : Math.min(bibTo, s + 6)).map((l) => lineText(l)).join(' '));
+    const dotList = dots.length >= 1 && chained >= dots.length - 1 - Math.floor(dots.length / 4) && dotTexts.filter(bibLike).length * 2 >= dotTexts.length
+      && (dots.length >= 3 || dotLabel(lines[dots[0]]) === (ctx.bib.mode === 'dot' ? ctx.refNext || 1 : 1));
+    if (ctx.bib.mode === 'dot' || (ctx.bib.mode === '' && dotList)) ctx.bib.mode = 'dot';
+    else {
+      const L = Math.min(...region.map((i) => lines[i].x0));
+      const flushed = region.filter((i) => lines[i].x0 - L <= 0.3 * body), ind = region.filter((i) => lines[i].x0 - L > 0.3 * body && lines[i].x0 - L <= 4 * body);
+      // (which lines start the entries: with a hanging indent, the group whose lines read like an entry's start more often — a
+      // list may indent its first lines instead; without one, a line that reads like an entry's start after an entry's end or
+      // blank space)
+      const like = (g: number[]) => (g.length ? g.filter((i) => entryStart(lineText(lines[i]))).length / g.length : 0);
+      const hanging = ind.length >= Math.max(1, 0.15 * region.length) && flushed.length >= 1;
+      const startsAt = (i: number, k: number) => {
+        // (the first lines flush and the next ones indented, unless the indented ones read clearly more like an entry's start: a
+        // title's line that runs on, "Linguistics (ACL Findings), 2024.", reads like a name with its bracket)
+        if (hanging) return like(ind) < like(flushed) + 0.3 ? lines[i].x0 - L <= 0.3 * body : lines[i].x0 - L > 0.3 * body;
+        const p = k > 0 ? lines[region[k - 1]] : null, t = lineText(lines[i]);
+        if (!p) return entryStart(t) || ctx.bib.n === 0;
+        const gapped = lines[i].cy0 - p.cy0 > pitch * 1.35 + 0.5 && lines[i].y0 - p.y1 > 0.35 * pitch;
+        return gapped || (entryStart(t) && (/[.!?)\]]$/.test(lineText(p).trim()) || p.x1 < left + width - 2 * body));
+      };
+      const starts = region.filter((i, k) => startsAt(i, k));
+      // (it is a bibliography when most of its entries read like one: an author and a year — else, an appendix the heading's
+      // finder did not see, the lines are read as before)
+      const texts = starts.map((s, k) => region.filter((i) => i >= s && (k + 1 >= starts.length || i < starts[k + 1])).map((i) => lineText(lines[i])).join(' '));
+      const keyed = texts.filter((t) => entryKey(t)).length;
+      // (a part of a list already found gets the benefit of the doubt: entries "in press", a part of one or two entries)
+      const need = ctx.bib.mode === 'ay' ? (texts.length <= 2 ? 0 : 0.3 * texts.length) : Math.max(1, 0.6 * texts.length);
+      if (starts.length && keyed >= need) {
+        if (ctx.bib.mode !== 'ay') ctx.list++;
+        ctx.bib.mode = 'ay';
+        ayStart = new Set(starts);
+        // (the lines before the first start: the end of an entry begun in the part before)
+        ayTail = ctx.bib.n > 0 ? starts[0] : -1;
+      } else if (ctx.bib.mode === 'ay' || (texts.length >= 3 && keyed === 0)) { ctx.bib.on = false; bibTo = bibFrom; }
+    }
+  }
   // a list of references: from the label that goes on with the list of the part before (the lines above it end the entry
   // begun there), or from the first of three labels in a row (n, n + 1, n + 2) whose entries read like references
-  const labs = lines.map((l, i) => (head[i] ? 0 : refLabel(l)));
+  const labs = lines.map((l, i) => (head[i] ? 0 : refLabel(l) || (ctx?.bib.mode === 'dot' && i >= bibFrom && i < bibTo ? dotLabel(l) : 0)));
   let listFrom = -1, tail = 0;
   if (ctx && ctx.refNext > 1 && labs.includes(ctx.refNext)) {
     listFrom = labs.indexOf(ctx.refNext);
@@ -1303,6 +1410,12 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
       const texts = chain.map((s, k) => lines.slice(s, k + 1 < chain.length ? chain[k + 1] : Math.min(lines.length, s + 6)).map((l) => lineText(l)).join(' '));
       if (texts.filter(bibLike).length * 2 >= texts.length && texts.reduce((a, t) => a + t.length, 0) / texts.length <= 600) listFrom = i;
     }
+    // (under a heading "References": the list's first label, however few entries the part holds — when they read like
+    // references: a contents page under such a heading numbers its lines too)
+    if (listFrom < 0 && region.length) {
+      const chain = region.filter((i) => labs[i] > 0), texts = chain.map((s, k) => lines.slice(s, k + 1 < chain.length ? chain[k + 1] : Math.min(bibTo, s + 6)).map((l) => lineText(l)).join(' '));
+      if (chain.length && labs[chain[0]] === 1 && texts.filter(bibLike).length * 2 >= texts.length) listFrom = chain[0];
+    }
     // (a list that starts where the last one stopped is that list going on — something between them broke the thread)
     if (ctx && listFrom >= 0 && !(ctx.lastN > 0 && labs[listFrom] === ctx.lastN + 1)) ctx.list++;
   }
@@ -1313,17 +1426,23 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
     if (isHead) inList = false;
     // in a list of references a label starts an entry (up to three numbers on: a label lost in a picture), and nothing else
     // but a heading or blank space starts a paragraph
-    const label = inList && labs[li] >= expect && labs[li] <= expect + 3 ? labs[li] : 0, listed = !isHead && (inList || li < tail);
+    const label = inList && labs[li] >= expect && labs[li] <= expect + 3 ? labs[li] : 0;
+    // (an author–year entry: its first line starts it; without a hanging indent, blank space does)
+    const ay = !!ayStart && !isHead && li >= bibFrom && li < bibTo;
+    // (an entry with an alphabetic label: its label starts it)
+    const alphaIn = ctx?.bib.mode === 'alpha' && !isHead && li >= bibFrom && li < bibTo, alpha = alphaIn ? alphaLabel(l) : '';
+    const listed = !isHead && (inList || li < tail || ay || alphaIn);
     const ends = (p: Line) => /[.!?:"”)\]]$/.test(lineText(p));
     const gap = !!prev && l.cy0 - prev.cy0 > pitch * 1.35 + 0.5 && l.y0 - prev.y1 > 0.35 * pitch;   // blank space (a line with a tall formula has more room above it, but no gap)
-    const newBlock = listed ? !prev || kind === 'h' || label > 0 || (gap && li >= tail)
+    const newBlock = listed ? !prev || kind === 'h' || label > 0 || (ay && ayStart!.has(li)) || !!alpha || (gap && li >= tail)
       : !prev || isHead !== (kind === 'h') || (isHead && Math.abs(l.size - hsize) > 0.5) || (Math.abs(l.size - prev.size) > 0.8 && ends(prev)) // caption → text (OCR layers vary the size line by line, so only after a sentence end)
       || (isHead && NUMBERED.test(lineText(l)) && (capsTitle(l) || italicTitle(li) || capsTitle(prev) !== capsTitle(l)))                                  // a numbered title under another ("VIII. PROOFS" over "A. Proof of …")
       || gap
       || (!isHead && ends(prev) && (l.x0 > prev.x0 + body * 0.8 || prev.x1 < prev.x0 + width * 0.8));               // indent / short last line
     if (newBlock) {
       flush(); kind = isHead ? 'h' : 'p'; hsize = l.size; para = [{ l, join: '', cut: false }];
-      paraRef = label || (li < tail ? -1 : 0);
+      paraRef = ay ? (ayTail >= 0 && li < ayTail ? -1 : ++ctx!.bib.n) : alphaIn ? (alpha ? ++ctx!.bib.n : -1) : label || (li < tail ? -1 : 0);
+      paraAy = ay && paraRef > 0; paraAlpha = alpha;
       if (label) expect = label + 1;
     } else {
       const pt = lineText(prev!), lt = lineText(l);
@@ -1331,7 +1450,7 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
       if (prev!.keep || l.keep) join = '<br/>';                                                    // contents: an entry a line
       else if (urlGoesOn(pt, lt)) join = '';                                                   // a web address broken at the line's end
       else if (/\p{L}{2,}[-\u00AD]$/u.test(pt) && /^\p{Ll}/u.test(lt)
-        && !(pt.endsWith('-') && keepsHyphen(/(\p{L}+)-$/u.exec(pt)?.[1] || '', /^\p{L}+/u.exec(lt)?.[0] || '', ctx?.vocab))) { join = ''; para[para.length - 1].cut = true; } // de-hyphenate ("experi-ment"; not "lattice-constrained")
+        && !(pt.endsWith('-') && keepsHyphen(/(\p{L}+)-$/u.exec(pt)?.[1] || '', /^\p{L}+/u.exec(lt)?.[0] || '', ctx?.vocab, lt.slice((/^\p{L}+/u.exec(lt)?.[0] || '').length)))) { join = ''; para[para.length - 1].cut = true; } // de-hyphenate ("experi-ment"; not "lattice-constrained")
       else if (/[-\u00AD]$/.test(pt)) join = '';                                                   // "e-reader": a one-letter prefix keeps its hyphen
       else if (!isHead && !listed && prev!.x1 < left + width * 0.7 && !/[,;]$/.test(pt)) join = '<br/>'; // a short line: its break is the author's
       para.push({ l, join, cut: false });
@@ -1340,6 +1459,8 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
   }
   flush();
   if (ctx) ctx.refNext = inList ? expect : listFrom >= 0 ? 0 : ctx.refNext;
+  // (a heading after the list ends the bibliography)
+  if (ctx && bibFrom >= 0 && bibTo < lines.length) ctx.bib.on = false;
   return out.join('\n');
 }
 
@@ -1377,14 +1498,14 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
   refs.forEach((r, i) => {
     let L = lists.get(r.list);
     if (!L) lists.set(r.list, (L = { first: r.order, byN: new Map() }));
-    if (!L.byN.has(r.n)) L.byN.set(r.n, i);
+    if (!r.ay && !r.alpha && !L.byN.has(r.n)) L.byN.set(r.n, i);
   });
   const listAfter = (order: number): List => {
     let best: List | null = null;
     for (const L of lists.values()) if (L.first >= order && (!best || L.first < best.first)) best = L;
     return best || [...lists.values()].reduce((a, b) => (b.first > a.first ? b : a));
   };
-  const cited = refs.map(() => 0), firstCite: string[] = refs.map(() => '');
+  const cited = refs.map(() => 0), firstCite: string[] = refs.map(() => ''), hasAy = refs.some((r) => !!r.ay), hasAlpha = refs.some((r) => !!r.alpha);
   const CITE = /\[(\s*\d{1,4}(?:\s*[–‒-]\s*\d{1,4})?(?:\s*[,;]\s*\d{1,4}(?:\s*[–‒-]\s*\d{1,4})?)*\s*)\]/g;
   /** the text of a paragraph's HTML (outside tags, not inside <sup>, <sub> or a link) with its citations linked: `pick` gives
    *  the entries of a bracket's numbers, or null when the bracket is no citation */
@@ -1416,7 +1537,7 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
     if (cls && cls !== 'ref' && cls !== 'fnote') return whole;
     const entry = /^\u0003\d+\u0004/.test(body), cites = /\u0001(\d+)\u0002/.exec(body);
     // the entry's own label is no citation
-    const label = entry ? /^(?:\u0003\d+\u0004)?(?:\u0001\d+\u0002)?(?:<[^>]+>)*\[\d+\]/.exec(body)?.[0] || '' : '';
+    const label = entry ? /^(?:\u0003\d+\u0004)?(?:\u0001\d+\u0002)?(?:<[^>]+>)*(?:\[\d+\]|\d+\.(?=\s)|\[[A-Z][A-Za-z+\-]{0,8}\d{2,4}[a-z]?\])/.exec(body)?.[0] || '' : '';
     let rest = body.slice(label.length);
     if (byLinks) {
       // each link of the PDF on the paragraph stands for one number: a bracket is a citation when every number in it has a
@@ -1425,7 +1546,7 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
         const pool = pools[+cites[1]], used = pool.map(() => false);
         rest = linkText(rest, pg.file, (nums) => {
           const take: number[] = [];
-          for (const n of nums) { const j = pool.findIndex((i, q) => !used[q] && !take.includes(q) && refs[i].n === n); if (j < 0) return null; take.push(j); }
+          for (const n of nums) { const j = pool.findIndex((i, q) => !used[q] && !take.includes(q) && refs[i].n === n && !refs[i].ay && !refs[i].alpha); if (j < 0) return null; take.push(j); }
           for (const q of take) used[q] = true;
           return take.map((q) => pool[q]);
         }, false);
@@ -1434,13 +1555,54 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
       const L = listAfter(order);
       rest = linkText(rest, pg.file, (nums) => { const out = nums.map((n) => L.byN.get(n) ?? -1); return out.some((i) => i < 0) ? null : out; }, true);
     }
+    // alphabetic labels ("[AS23]", "[AS23, Theorem 1.1]", "[BN83; CdP18]"): each label of an entry of the list after the page
+    // (else the last) is linked where it starts a part of a bracket
+    if (hasAlpha && (!cls || cls === 'fnote')) {
+      const L = listAfter(order), byLabel = new Map<string, number>();
+      refs.forEach((r, i) => { if (r.alpha && lists.get(r.list) === L && !byLabel.has(r.alpha)) byLabel.set(r.alpha, i); });
+      let depth = 0;
+      rest = rest.split(/(<[^>]+>)/).map((seg) => {
+        if (seg.startsWith('<')) { if (/^<(sup|sub|a)\b/.test(seg)) depth++; else if (/^<\/(sup|sub|a)>/.test(seg)) depth--; return seg; }
+        if (depth > 0) return seg;
+        return seg.replace(/\[([^\[\]]{2,200})\]/g, (whole: string, inner: string) => {
+          let any = false;
+          const out = inner.replace(/(^|[,;]\s*)([A-Z][A-Za-z+\-]{0,8}\d{2,4}[a-z]?)(?![A-Za-z0-9])/g, (w: string, pre: string, lab: string) => {
+            const i = byLabel.get(lab);
+            if (i === undefined) return w;
+            any = true;
+            const id = `cite-${rid[i].slice(4)}-${++cited[i]}`;
+            if (!firstCite[i]) firstCite[i] = `${pg.file}#${id}`;
+            return `${pre}<a epub:type="noteref" href="${refs[i].file}#${rid[i]}" id="${id}">${lab}</a>`;
+          });
+          return any ? `[${out}]` : whole;
+        });
+      }).join('');
+    }
+    // author–year citations (to-do #42i): of the entries of the bibliography after the page (else the last), the one each names;
+    // the PDF's own links on the paragraph decide between entries that fit alike
+    if (hasAy && (!cls || cls === 'fnote')) {
+      const L = listAfter(order), keys = refs.map((r) => (r.ay && lists.get(r.list) === L ? r.ay : null));
+      const pool = cites ? new Set(pools[+cites[1]]) : undefined;
+      rest = linkCitations(rest, (c) => resolveCite(c, keys, pool && pool.size ? pool : undefined), (i) => {
+        const id = `cite-${rid[i].slice(4)}-${++cited[i]}`;
+        if (!firstCite[i]) firstCite[i] = `${pg.file}#${id}`;
+        return `<a epub:type="noteref" href="${refs[i].file}#${rid[i]}" id="${id}">`;
+      }).html;
+    }
     return open + label + rest + close;
   }));
   // the entries: their ids, and their labels linked back to where each was first cited
-  return linked.map((html) => strip(html.replace(/<p class="ref">\u0003(\d+)\u0004((?:\u0001\d+\u0002)?(?:<[^>]+>)*)\[(\d+)\]/g, (_w: string, i: string, pre: string, n: string) => {
-    const k = +i, back = firstCite[k] ? `<a epub:type="backlink" href="${firstCite[k]}">[${n}]</a>` : `[${n}]`;
-    return `<p class="ref" id="${rid[k]}" epub:type="endnote">${pre}${back}`;
-  })));
+  return linked.map((html) => strip(html
+    .replace(/<p class="ref">\u0003(\d+)\u0004((?:\u0001\d+\u0002)?(?:<[^>]+>)*)(?:\[(\d+|[A-Z][A-Za-z+\-]{0,8}\d{2,4}[a-z]?)\]|(\d+)\.(?=\s))/g, (_w: string, i: string, pre: string, n: string | undefined, d: string | undefined) => {
+      const k = +i, lab = n ? `[${n}]` : `${d}.`, back = firstCite[k] ? `<a epub:type="backlink" href="${firstCite[k]}">${lab}</a>` : lab;
+      return `<p class="ref" id="${rid[k]}" epub:type="endnote">${pre}${back}`;
+    })
+    // an author–year entry: its authors and year a link back to where it was first cited
+    .replace(/<p class="ref">\u0003(\d+)\u0004((?:\u0001\d+\u0002)?)([^<]*)/g, (_w: string, i: string, pre: string, head: string) => {
+      const k = +i, y = firstCite[k] ? /(?<![\p{L}\p{N}])(?:1[5-9]\d\d|20\d\d)[a-z]?(?![\p{L}\p{N}])/u.exec(head) : null;
+      const back = y && y.index < 400 ? `<a epub:type="backlink" href="${firstCite[k]}">${head.slice(0, y.index + y[0].length)}</a>${head.slice(y.index + y[0].length)}` : head;
+      return `<p class="ref" id="${rid[k]}" epub:type="endnote">${pre}${back}`;
+    })));
 }
 
 /** A footnote's label at the start of a line (to-do #42h): a raised mark — a number, a letter, ∗ † ‡ § ¶ ‖ # — or one of the
@@ -2190,6 +2352,9 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         // (a line of running text with words of a sentence — "where π̂ ≡ …, and … = cπ(η/s)(…). The non-", the last line of a
         // thesis's page, p. 151, under a display — is a paragraph's, however much maths it holds and wherever it stands)
         if (running(g[0]) && sentenceWords(g[0]).length >= 3) return true;
+        // (a line with an equation's number on its row is a display's, whatever stands above and below it: the rows of a thesis's
+        // (6.64), set in the text's own italic, were read as a paragraph by their text bands — p. 145)
+        if (numbered(g[0])) return false;
         const l = g[0], col = rest.filter((o) => o !== l && !cand.includes(o) && o.x0 < l.x1 && o.x1 > l.x0);
         // (by the lines' text bands: a sum with its limits in a sentence's line — "as B(A) = −∑_{i=1}^m log(…). This σ₊ bounds …" —
         // reaches into the lines above and below it, which then stood neither above nor below it: arXiv 2612.03851, p. 13)
@@ -2381,7 +2546,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // gutters from 0.45 × the body text (the Federal Register's are 7.5 pt); a column holds three lines and is a tenth
       // of the page high (a note in the margin is none); a figure or a table beside text is a part of its own
       const heavy = items.map((it) => (it.kind === 'fig' || it.kind === 'table') && area(it.f) >= 0.015 * pg.W * pg.H);
-      const r = tc.xycut(items.map((it) => { const b = wide.get(it) || layoutOf(it); return [b.x0, b.y0, b.x1, b.y1]; }), Math.max(3, 0.45 * body), 2, pg.H * 0.1, heavy, 0.8 * body);
+      const r = tc.xycut(items.map((it) => { const b = wide.get(it) || layoutOf(it); return [b.x0, b.y0, b.x1, b.y1]; }), Math.max(3, 0.45 * body), 2, pg.H * 0.1, heavy, 0.8 * body, true);
       const partOf = r.part || r.order.map(() => 0);
       (globalThis as any).__epubDebug?.(pageNo, items.map((it, i) => ({ kind: it.kind, box: boxOf(it), xy: wide.get(it), text: it.kind === 'line' ? it.l.text : it.kind === 'eq' ? `${it.label} ⟨${it.lines.map((l) => `${l.text}@${l.x0.toFixed(0)}–${l.x1.toFixed(0)}`).join(' | ')}⟩` : '', pos: r.order.indexOf(i), part: partOf[r.order.indexOf(i)] })));
       // the page's usual line pitch (top to top, same column) decides what counts as a blank line
@@ -2649,7 +2814,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         if (!ra || !rb || 'pic' in ra || 'pic' in rb || ra.sup || ra.sub || rb.sup || rb.sub) continue;
         const ma = /(\p{L}{2,})([-\u00AD])$/u.exec(ra.t), mb = /^(\p{Ll}[\p{L}\p{M}]*)([.,;:!?)\]]*)\s*/u.exec(rb.t);
         if (!ma || !mb) continue;
-        const kept = ma[2] === '-' && keepsHyphen(ma[1], mb[1], rctx.vocab);
+        const kept = ma[2] === '-' && keepsHyphen(ma[1], mb[1], rctx.vocab, rb.t.slice(mb[1].length));
         ra.t = (kept ? ra.t : ra.t.slice(0, -1)) + mb[1] + mb[2];
         rb.t = rb.t.slice(mb[0].length);
         // (and the text its layout is read from, in picture mode)
@@ -2737,7 +2902,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     if (before && before.pageNo === pageNo - 1) {
       const ma = /(\p{L}{2,})([-\u00AD])<\/p>\s*$/u.exec(before.html), mb = /^(\s*(?:<h4 class="part">[^<]*<\/h4>\s*)?<p>)(\p{Ll}[\p{L}\p{M}]*)([.,;:!?)\]]*)\s*/u.exec(html);
       if (ma && mb) {
-        const keep = ma[2] === '-' && keepsHyphen(ma[1], mb[2], rctx.vocab);
+        const keep = ma[2] === '-' && keepsHyphen(ma[1], mb[2], rctx.vocab, html.slice(mb[1].length + mb[2].length));
         before.html = before.html.slice(0, ma.index) + ma[1] + (keep ? '-' : '') + mb[2] + mb[3] + before.html.slice(ma.index + ma[1].length + ma[2].length);
         html = mb[1] + html.slice(mb[0].length);
       }

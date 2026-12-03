@@ -4,7 +4,8 @@
 // number may get worse.
 //   node scripts/epub-corpus.mjs <folder of PDFs> [--save now.json] [--baseline before.json] [--jobs 4] [--only a.pdf,b.pdf]
 // Exit code 1 when a number is worse than in the baseline (words lost, sentence words in formula pictures, maths pairs out of
-// place, glyphs not described, characters a reader's font may lack, words out of the PDF's order).
+// place, glyphs not described, characters a reader's font may lack, words out of the PDF's order) or fewer citations or
+// footnote marks are linked.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync, mkdtempSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -31,16 +32,19 @@ await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () 
 results.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
 const base = opt('--baseline') && existsSync(opt('--baseline')) ? JSON.parse(readFileSync(opt('--baseline'), 'utf8')) : null;
 const KEYS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe', 'mathsAsText', 'outOfOrder'];
+// (numbers that must not fall: citations and footnote marks linked)
+const GAINS = ['citesLinked', 'notesLinked'];
 const cell = (r, k, b) => { const v = r[k] ?? '–'; if (!b || b[k] === undefined || b[k] === v) return String(v); return `${v} (${v > b[k] ? '+' : ''}${v - b[k]})`; };
 let worse = 0;
-console.log(['PDF', 'pages', 'words', 'lost', 'in pictures', 'misplaced', 'not described', 'unsafe', 'maths as text', 'out of order', 's'].join(' | '));
+console.log(['PDF', 'pages', 'words', 'lost', 'in pictures', 'misplaced', 'not described', 'unsafe', 'maths as text', 'out of order', 'citations linked', 'PDF cite links', 'notes linked', 's'].join(' | '));
 const merged = {};
 for (const { name, log, res } of results) {
   if (!res) { console.log(`${name} | failed`); console.log(log.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 6).join('\n')); worse++; continue; }
   merged[name] = res;
   const b = base?.[name];
   for (const k of KEYS) if (b && b[k] !== undefined && res[k] > b[k]) worse++;
-  console.log([name, res.pages, res.words, ...KEYS.map((k) => cell(res, k, b)), res.seconds].join(' | '));
+  for (const k of GAINS) if (b && b[k] !== undefined && res[k] < b[k]) worse++;
+  console.log([name, res.pages, res.words, ...KEYS.map((k) => cell(res, k, b)), cell(res, 'citesLinked', b), res.pdfCites ?? '–', cell(res, 'notesLinked', b), res.seconds].join(' | '));
 }
 if (opt('--save')) writeFileSync(opt('--save'), JSON.stringify(merged, null, 1));
 if (base) console.log(worse ? `${worse} number(s) worse than the baseline` : 'nothing worse than the baseline');

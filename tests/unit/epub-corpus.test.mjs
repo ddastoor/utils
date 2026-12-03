@@ -11,6 +11,9 @@ import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from '
 import { join, basename } from 'node:path';
 
 const METRICS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe', 'mathsAsText', 'outOfOrder'];
+// (and what must not fall: citations linked to their references, footnote marks linked to their notes — the owner, 3 Dec 2026:
+// "I want, citations, footnotes, everything!!!"; beside them the PDF's own links to its citations, hyperref's "cite." ones)
+const GAINS = ['citesLinked', 'notesLinked'];
 
 export default async (t, { load, wasm }) => {
   const E = await load('/src/lib/pdf2epub.ts');
@@ -49,11 +52,22 @@ export default async (t, { load, wasm }) => {
       const text = strFromU8(b).replace(/<head>[\s\S]*?<\/head>/, '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
       for (const ch of text) if (!E.safeChar(ch)) unsafe.set(ch, (unsafe.get(ch) || 0) + 1);
     }
-    const res = { pages: c.pages.length, words: c.words, text: c.text, lost: c.lost, sentenceInPicture: c.sentenceInPicture, misplaced: c.misplaced, notDescribed: c.notDescribed, unsafe: [...unsafe.values()].reduce((a, b) => a + b, 0), mathsAsText: c.mathsAsText, ordered: c.ordered, outOfOrder: c.outOfOrder, seconds: Math.round((Date.now() - t0) / 100) / 10 };
+    let citesLinked = 0, notesLinked = 0, pdfCites = 0;
+    for (const [n, b] of Object.entries(z)) {
+      if (!/p\d+\.xhtml$/.test(n)) continue;
+      const x = strFromU8(b);
+      citesLinked += (x.match(/epub:type="noteref" href="[^"]*#ref-/g) || []).length;
+      notesLinked += (x.match(/epub:type="noteref" href="[^"]*#fn-/g) || []).length;
+    }
+    for (let i = 0; i < doc.countPages(); i++) {
+      const pg = doc.loadPage(i);
+      try { for (const l of pg.getLinks()) if (/^#(?:nameddest=)?cite\./.test(String(l.getURI() || ''))) pdfCites++; } finally { pg.destroy?.(); }
+    }
+    const res = { pages: c.pages.length, words: c.words, text: c.text, lost: c.lost, sentenceInPicture: c.sentenceInPicture, misplaced: c.misplaced, notDescribed: c.notDescribed, unsafe: [...unsafe.values()].reduce((a, b) => a + b, 0), mathsAsText: c.mathsAsText, ordered: c.ordered, outOfOrder: c.outOfOrder, citesLinked, pdfCites, notesLinked, seconds: Math.round((Date.now() - t0) / 100) / 10 };
     out[name] = res;
     const where = (k, x) => (x.word || x.pair || x.glyph) + (k === 'notDescribed' ? ` in ${x.alt}` : '');
     const detail = (k) => c.pages.flatMap((p) => (p[k] || []).slice(0, 4).map((x) => `p${p.page} ${where(k, x)}`)).slice(0, 10).join(', ');
-    t.ok(true, `${name}: ${res.pages} pages, ${res.words} words (${res.text} as text) — lost ${res.lost}, sentence words in formula pictures ${res.sentenceInPicture}, misplaced ${res.misplaced} of ${c.pairs} pairs, not described ${res.notDescribed}, unsafe characters ${res.unsafe}${unsafe.size ? ` (${[...unsafe.keys()].join(' ')})` : ''}, maths glyphs as text ${res.mathsAsText}, out of order ${res.outOfOrder} of ${res.ordered} — ${res.seconds} s`);
+    t.ok(true, `${name}: ${res.pages} pages, ${res.words} words (${res.text} as text) — lost ${res.lost}, sentence words in formula pictures ${res.sentenceInPicture}, misplaced ${res.misplaced} of ${c.pairs} pairs, not described ${res.notDescribed}, unsafe characters ${res.unsafe}${unsafe.size ? ` (${[...unsafe.keys()].join(' ')})` : ''}, maths glyphs as text ${res.mathsAsText}, out of order ${res.outOfOrder} of ${res.ordered}; citations linked ${res.citesLinked} (the PDF links ${res.pdfCites}), notes linked ${res.notesLinked} — ${res.seconds} s`);
     for (const k of ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'mathsAsText']) if (res[k]) t.ok(true, `   ${k}: ${detail(k)}`);
     // (the pages read out of order: a fifth of their words or more)
     const disorder = c.pages.filter((p) => p.ordered >= 20 && p.outOfOrder >= 0.2 * p.ordered).map((p) => `p${p.page} ${p.outOfOrder}/${p.ordered}`);
@@ -62,6 +76,11 @@ export default async (t, { load, wasm }) => {
       if (base[name][k] === undefined) continue;                          // (a measure the baseline did not have)
       const was = base[name][k];
       t.ok(res[k] <= was, `${name}: ${k} ${was} → ${res[k]}${res[k] < was ? ' (better)' : res[k] > was ? ' — WORSE' : ''}`);
+    }
+    if (base?.[name]) for (const k of GAINS) {
+      if (base[name][k] === undefined) continue;
+      const was = base[name][k];
+      t.ok(res[k] >= was, `${name}: ${k} ${was} → ${res[k]}${res[k] > was ? ' (more)' : res[k] < was ? ' — FEWER' : ''}`);
     }
   }
   if (process.env.EPUB_SAVE) writeFileSync(process.env.EPUB_SAVE, JSON.stringify(out, null, 1));

@@ -24,8 +24,11 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
    its own line, its edges fixed on the whole set and held by two test papers (the maths paper's last page; a new Times paper set
    as the thesis is) — 3 Dec 2026, later; the papers' own footnotes linked both ways, the mark to its note and back, the notes kept
    where they stand (arvix1 8, WGC 17, the Federal Register 15, the thesis 63 — all linked; a test paper of our own holds the cases)
-   — 3 Dec 2026, later still. Still to do: author–year citations linked, the PDF's web links, drawings under 36 × 36 pt, and the
-   numbers left on the set (docs/RESUME.md). What was built before: #42 under Done.
+   — 3 Dec 2026, later still; citations of every kind linked to their entries — "[n]", "n.", alphabetic "[AS23]", author–year by
+   name and year (natbib, A&A, APA, ACL, abbrvnat) — with test papers of our own, and the corpus's next faults (a keywords line
+   across the gutter, ACM's labels apart from their entries) — 3 Dec 2026, latest. Still to do: the PDF's web links, drawings under
+   36 × 36 pt, superscript citations (Nature's), and the numbers left on the set (docs/RESUME.md). What was built before: #42 under
+   Done.
 
 ## Done
 - **42. PDF → EPUB: inline maths whole inside the sentence, references clickable** (owner, 29 Nov 2026 — his words and the plan he

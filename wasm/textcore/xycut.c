@@ -17,7 +17,12 @@
  * of them end at least `hd` above the top of every other column, with a gap of at least gy under them across the whole
  * region (an epigraph or a quotation set above the start of the right-hand column), the region is cut across that gap
  * first: the head is read before the columns — read inside the right-hand column it cut a sentence that runs on there
- * from the left-hand one (test_2, 21 Nov 2026). */
+ * from the left-hand one (test_2, 21 Nov 2026).
+ * A line across the gutter at the top or the foot of the columns (span ≠ 0): where a region has neither a gutter nor a gap of
+ * gy, the fewest boxes at its top (or its foot) that lie wholly above (below) the others are cut off when the rest splits at a
+ * gutter into two real columns or more — a line of keywords under an abstract, set right above the start of the right-hand
+ * column, ran across the gutter and touched that column: no gutter, no gap, and the two columns were read across, a line of
+ * each in turn (arXiv 2612.04070, p. 1). At most a quarter of the region's boxes; a gap of at least −0.5. */
 #include <stdint.h>
 #include <stdlib.h>
 #define API __attribute__((visibility("default")))
@@ -34,6 +39,7 @@ static int by_y(const void *a, const void *b) {
 static int *g_order, *g_col, *g_part, g_k, g_parts;
 static const int32_t *g_heavy;
 static float g_minh, g_hd;
+static int g_span;
 /* a part of a vertical split that reads as a column of its own */
 static int real_column(const int *idx, int n) {
     if (g_minh <= 0) return 1;
@@ -47,6 +53,20 @@ static int real_part(const int *idx, int n) {
     if (real_column(idx, n)) return 1;
     if (g_heavy) for (int i = 0; i < n; i++) if (g_heavy[idx[i]]) return 1;
     return 0;
+}
+/* whether boxes split at a vertical gap of at least gx into two real columns or more (idx stays as it was) */
+static int has_columns(const int *idx, int n, float gx) {
+    if (n < 6) return 0;
+    int *s = malloc(sizeof(int) * n), real = 0, start = 0;
+    for (int i = 0; i < n; i++) s[i] = idx[i];
+    qsort(s, n, sizeof(int), by_x);
+    float maxx = B[s[0]].x1;
+    for (int i = 1; i <= n; i++) {
+        if (i == n || B[s[i]].x0 - maxx >= gx) { if (real_column(s + start, i - start)) real++; start = i; }
+        if (i < n && B[s[i]].x1 > maxx) maxx = B[s[i]].x1;
+    }
+    free(s);
+    return real >= 2;
 }
 static void put(int i, int col, int part) { g_order[g_k] = i; g_col[g_k] = col; if (g_part) g_part[g_k] = part; g_k++; }
 static void cut(int *idx, int n, float gx, float gy, int col, int part, int depth) {
@@ -107,6 +127,22 @@ static void cut(int *idx, int n, float gx, float gy, int col, int part, int dept
     qsort(idx, n, sizeof(int), by_y);
     float maxy = B[idx[0]].y1, best = gy; int at = -1;
     for (int i = 1; i < n; i++) { float g = B[idx[i]].y0 - maxy; if (g >= best) { best = g; at = i; } if (B[idx[i]].y1 > maxy) maxy = B[idx[i]].y1; }
+    /* a line across the gutter at the top or the foot of the columns (see the top) */
+    if (at < 0 && g_span && n >= 7) {
+        float my = B[idx[0]].y1;
+        for (int i = 1; i <= n / 4 + 1 && i <= n - 6; i++) {
+            if (B[idx[i]].y0 - my >= -0.5f && has_columns(idx + i, n - i, gx)) { at = i; break; }
+            if (B[idx[i]].y1 > my) my = B[idx[i]].y1;
+        }
+        if (at < 0) {
+            float *pm = malloc(sizeof(float) * n);
+            pm[0] = B[idx[0]].y1;
+            for (int i = 1; i < n; i++) pm[i] = B[idx[i]].y1 > pm[i - 1] ? B[idx[i]].y1 : pm[i - 1];
+            for (int j = n - 1; j >= n - n / 4 - 1 && j >= 6; j--)
+                if (B[idx[j]].y0 - pm[j - 1] >= -0.5f && has_columns(idx, j, gx)) { at = j; break; }
+            free(pm);
+        }
+    }
     if (at < 0) { for (int i = 0; i < n; i++) put(idx[i], col, part); return; } /* one block: top-to-bottom */
     int *rest = malloc(sizeof(int) * (n - at));
     for (int i = at; i < n; i++) rest[i - at] = idx[i];   /* the first part's recursion re-sorts idx[0..at) in place */
@@ -115,9 +151,9 @@ static void cut(int *idx, int n, float gx, float gy, int col, int part, int dept
     free(rest);
 }
 
-API int t_xycut(const float *boxes, const int32_t *heavy, int n, float gx, float gy, float minh, float hd, int32_t *out_order, int32_t *out_col, int32_t *out_part) {
+API int t_xycut(const float *boxes, const int32_t *heavy, int n, float gx, float gy, float minh, float hd, int32_t span, int32_t *out_order, int32_t *out_col, int32_t *out_part) {
     if (n <= 0) return 0;
-    B = (const Box *)boxes; g_heavy = heavy; g_order = out_order; g_col = out_col; g_part = out_part; g_k = 0; g_parts = 0; g_minh = minh; g_hd = hd;
+    B = (const Box *)boxes; g_heavy = heavy; g_order = out_order; g_col = out_col; g_part = out_part; g_k = 0; g_parts = 0; g_minh = minh; g_hd = hd; g_span = span;
     int *idx = malloc(sizeof(int) * n);
     for (int i = 0; i < n; i++) idx[i] = i;
     cut(idx, n, gx, gy, 0, 0, 0);

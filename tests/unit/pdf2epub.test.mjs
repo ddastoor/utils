@@ -60,6 +60,14 @@ export default async (t, { load, wasm }) => {
   };
   const order = (e, ref) => { const a = words(e.pages.map(e.plain).join(' ')), b = words(ref.join(' ')); const l = lcs(a, b); return { inOrder: l / a.length, found: l / b.length, a: a.length, b: b.length }; };
 
+  // a hyphen at a line's end: the document's own words decide ("re-" + "gion" joined, "lattice-" + "constrained" kept); a compound
+  // that goes on with another hyphen keeps it ("point-" + "of-interest" — it was joined to "pointof-interest", arXiv 2612.04070)
+  {
+    const v = { words: new Map([['region', 2], ['lattice', 3], ['constrained', 2]]), hyph: new Set(['lattice-constrained']) };
+    t.ok(!E.keepsHyphen('re', 'gion', v) && E.keepsHyphen('lattice', 'constrained', v) && E.keepsHyphen('point', 'of', v, '-interest visit') && E.keepsHyphen('state', 'of', undefined, '-the-art')
+      && !E.keepsHyphen('point', 'of', v, ' interest') && !E.keepsHyphen('experi', 'ment', undefined, ''), 'a hyphen at a line\'s end: joined, kept by the document\'s words, kept in a compound that goes on with another hyphen');
+  }
+
   // ── reading order against poppler ───────────────────────────────────────────────────────────────────────────────
   // (poppler reads this one wrong — the top of the right column before the left one's heading — so it is held to the
   // order its generator wrote, scripts/make-paper-pdf.mjs)
@@ -499,7 +507,7 @@ export default async (t, { load, wasm }) => {
         `${w}: nine notes, each with its id and its label a link back to its mark (${notes.map((n) => n[1] + ' ' + n[2].slice(0, 70)).join(' | ')})`);
       const ref = (k) => `<a epub:type="noteref" href="#fn-1-${k}" id="fnref-1-${k}">`;
       for (const [k, s2, what] of [[1, `Lindqvist<sup>${ref(1)}∗</a></sup>`, "the first author's ∗"], [2, `Okafor<sup>${ref(2)}†</a></sup>`, "the second author's †"],
-        [3, `(GPI)<sup>${ref(3)}1</a></sup>`, 'after a bracket of words, as text'], [4, `[1]<sup>${ref(4)}2</a></sup>`, 'after a citation'],
+        [3, `(GPI)<sup>${ref(3)}1</a></sup>`, 'after a bracket of words, as text'], [4, `[<a epub:type="noteref" href="p0001.xhtml#ref-1" id="cite-1-1">1</a>]<sup>${ref(4)}2</a></sup>`, 'after a citation (itself linked to the list’s one entry, under its heading "References")'],
         [5, `balloon B<sup>${ref(5)}3</a></sup>`, 'after a lone letter of the text'], [7, `segments<sup>${ref(7)}5</a></sup>`, 'after a word'],
         [8, `pointing<sup>${ref(8)}6</a></sup> completes`, 'after a word; "com-" at the column\'s foot over its notes joined to "pletes"'], [9, `flight<sup>${ref(9)}7</a></sup>`, 'in the second column']])
         t.ok(p1.includes(s2), `${w}: note ${k}'s mark ${what} — ${s2}`);
@@ -507,6 +515,35 @@ export default async (t, { load, wasm }) => {
         `${w}: note 4's mark after σ_gg (${formulas === 'text' ? 'text' : 'in its picture: the picture links'}); 10⁴ after it, before the note, no mark (${(p1.match(/cross section.{0,200}/) || [''])[0]})`);
       t.ok(notes[7] && notes[7][2].includes('The pointing system uses') && notes[7][2].includes('has not happened since the field of view was widened.') && !/<p class="fnote">/.test(p1),
         `${w}: note 6, broken by LaTeX into the second column, is one note — its rest joined to it`);
+    }
+    // author–year citations linked to their entries (to-do #42i — the owner, 3 Dec 2026: "I want, citations, footnotes,
+    // everything!!!"): the citations paper (scripts/cites-paper.tex — natbib's authoryear in two columns, the list with a hanging
+    // indent; "Cody et al., 2014", "Liu et al. (2015)", "Hunt & Reffert (2021, 2023)", "Smith (2014a,b)", "van der Walt et al.",
+    // "Ortiz-León et al.", the "Gaia Collaboration et al.") with hyperref's links and without, and the numbered paper
+    // (scripts/cites-numbered.tex — "1." labels, "References" in the text's size and weight, an appendix after the list)
+    {
+      const AY = [4, 3, 5, 10, 7, 11, 11, 1, 1, 2, 2, 8, 8, 9, 14, 14, 15, 16, 16, 13, 13, 6, 6, 7, 7, 4, 4, 3, 3, 5, 5, 10, 4, 15, 15, 13, 13];
+      for (const [file, formulas] of [['cites-paper.pdf', 'pictures'], ['cites-paper-nolinks.pdf', 'pictures'], ['cites-paper.pdf', 'text']]) {
+        const w = `citations paper (${file}, formulas as ${formulas})`;
+        const e = await convert(open(readFileSync(P(file))), { formulas }), all = e.pages.join('\n');
+        const cites = [...all.matchAll(/<a epub:type="noteref" href="p\d{4}\.xhtml#ref-(\d+)" id="cite-\d+-\d+">([^<]*)<\/a>/g)];
+        t.eq(cites.map((c) => +c[1]), AY, `${w}: every citation linked to its entry, in order (${cites.map((c) => c[2] + '→' + c[1]).join(', ')})`);
+        const entries = [...all.matchAll(/<p class="ref" id="ref-(\d+)" epub:type="endnote">(<a epub:type="backlink" href="p\d{4}\.xhtml#(cite-\d+-1)">([^<]*)<\/a>)?/g)];
+        t.ok(entries.length === 16 && entries.every((x, k) => +x[1] === k + 1) && entries.filter((x) => x[2]).length === 15,
+          `${w}: sixteen entries, each a paragraph with its id; the fifteen cited link back with their authors and year (${entries.map((x) => x[1] + ':' + (x[4] || '—')).join(' | ')})`);
+        t.ok(entries.filter((x) => x[3]).every((x) => all.includes(`id="${x[3]}"`)), `${w}: every link back leads to a citation`);
+        t.ok(/<p>In 2022, the observing programme/.test(all) && /Lorden’s procedure \(1971\)/.test(all),
+          `${w}: a year that cites nothing stays text; "Lorden’s procedure (1971)" — the name and its year apart — is not guessed`);
+        check(e, w);
+      }
+      const e = await convert(open(readFileSync(P('cites-numbered.pdf'))), { formulas: 'pictures' }), p1 = e.pages[0];
+      t.eq([...p1.matchAll(/<a epub:type="noteref" href="p0001\.xhtml#ref-(\d+)"/g)].map((c) => +c[1]), [1, 2, 3, 4, 6, 2, 5, 3, 6],
+        'numbered paper: "[1, 2]", "[3]", "[4–6]", "[2]", "[5]", "[3, 6]" linked to the entries labelled "1." … "6."');
+      const ents = [...p1.matchAll(/<p class="ref" id="ref-(\d+)" epub:type="endnote"><a epub:type="backlink" href="[^"]+">(\d+)\.<\/a> /g)];
+      t.ok(ents.length === 6 && ents.every((x, k) => +x[1] === k + 1 && +x[2] === k + 1), `numbered paper: six entries labelled "1." … "6.", each linked back (${ents.map((x) => x[1]).join(',')})`);
+      t.ok(/<h3>References<\/h3>/.test(p1) && /<h3>Appendix: the measurements<\/h3>\s*<p>The measurements/.test(p1),
+        'numbered paper: "References" in the text\'s size a heading; the appendix after the list a heading and a paragraph of its own');
+      check(e, 'numbered paper');
     }
     // the Federal Register's pages: no footnote rule over "SUMMARY:" (its text stays the page's), nine and six notes linked,
     // "(MCAS)⁸" text, note 12 broken into the next column one note
@@ -617,6 +654,40 @@ export default async (t, { load, wasm }) => {
     const tl = targets(L);
     t.ok(tl.links === 9 + 8 && !tl.broken.length, `without links: every citation and back link leads to an element that is there (${tl.links}; broken: ${JSON.stringify(tl.broken)})`);
     check(L, 'references without links');
+  }
+  // ACM's labels: "[1]" in a column of its own beside its entry, drawn after the entries' text and in three pieces — each entry
+  // with its label, the citations linked (they were read as all the entries, then all the labels, nothing linked: arXiv
+  // 2612.04070, p. 20)
+  {
+    const lab = (y, k) => `BT /F1 11 Tf 72 ${y} Td ([) Tj ET BT /F1 11 Tf 75.5 ${y} Td (${k}) Tj ET BT /F1 11 Tf ${75.5 + 6.2 * String(k).length} ${y} Td (]) Tj ET`;
+    const doc = mk([{ content: [para(72, 740, ['Introduction'], 'F2', 14),
+      para(72, 712, ['The rotation was first measured with a long baseline [1] and later with cavities [2].', 'Both methods are compared in the last section of this short note.']),
+      para(72, 660, ['References'], 'F2', 14),
+      para(96, 636, ['A. First, Rotations of light in slowly varying fields, J. Test.', 'Phys. 1, 1 (2026).']),
+      para(96, 604, ['B. Second, Cavity searches at the shot-noise limit, J. Test.', 'Phys. 2, 10 (2026).']),
+      para(96, 572, ['C. Third, Balanced detection of small angles, J. Test. Phys.', '3, 20 (2026).']),
+      lab(636, 1), lab(604, 2), lab(572, 3)].join('\n') }]);
+    const x = (await convert(doc)).pages[0];
+    t.ok(x.includes('<p class="ref" id="ref-1" epub:type="endnote"><a epub:type="backlink" href="p0001.xhtml#cite-1-1">[1]</a> A. First, Rotations') && x.includes('baseline [<a epub:type="noteref" href="p0001.xhtml#ref-1" id="cite-1-1">1</a>]')
+      && x.includes('cavities [<a epub:type="noteref" href="p0001.xhtml#ref-2" id="cite-2-1">2</a>]') && (x.match(/<p class="ref" id="ref-\d"/g) || []).length === 3,
+    `ACM's labels drawn apart from their entries and after them: each entry with its label, the citations linked (${x.slice(x.indexOf('References'), x.indexOf('References') + 400)})`);
+  }
+  // alphabetic labels (amsalpha's "[AS23]" — 10 of 145 arXiv papers): each entry a paragraph of its own, its label a link back;
+  // "[AS23, Theorem 1.1]" and "[BN83; CW19]" linked label by label; "[0, 1]" is no citation
+  {
+    const entry = (y, first, rest) => [para(72, y, [first]), para(100, y - 14, [rest])];
+    const doc = mk([{ content: [para(72, 740, ['Introduction'], 'F2', 14),
+      para(72, 712, ['The problem was solved in [AS23, Theorem 1.1] for small orders, and the critical case', 'goes back to [BN83; CW19]. On the interval [0, 1] nothing more is cited here at all.']),
+      para(72, 660, ['References'], 'F2', 14),
+      ...entry(636, '[AS23] F. Angeles and A. Saldana. Small order limit of fractional Dirichlet', 'problems. Fract. Calc. Appl. Anal. 26 (2023), 1594-1631.'),
+      ...entry(604, '[BN83] H. Brezis and L. Nirenberg. Positive solutions of nonlinear elliptic', 'equations. Comm. Pure Appl. Math. 36 (1983), 437-477.'),
+      ...entry(572, '[CW19] H. Chen and T. Weth. The Dirichlet problem for the logarithmic', 'Laplacian. Comm. Partial Differential Equations 44 (2019), 1100-1139.')].join('\n') }]);
+    const x = (await convert(doc)).pages[0];
+    const cite = (k, lab) => `<a epub:type="noteref" href="p0001.xhtml#ref-${k}" id="cite-${k}-1">${lab}</a>`;
+    t.ok(x.includes(`[${cite(1, 'AS23')}, Theorem 1.1]`) && x.includes(`[${cite(2, 'BN83')}; ${cite(3, 'CW19')}]`) && x.includes('interval [0, 1] nothing'),
+      `alphabetic labels: "[AS23, Theorem 1.1]" and "[BN83; CW19]" linked label by label, "[0, 1]" text (${x.slice(x.indexOf('solved'), x.indexOf('solved') + 400)})`);
+    const ents = [...x.matchAll(/<p class="ref" id="ref-(\d)" epub:type="endnote"><a epub:type="backlink" href="p0001\.xhtml#cite-\d-1">\[([A-Z]+\d+)\]<\/a> /g)].map((m) => m[2]);
+    t.eq(ents, ['AS23', 'BN83', 'CW19'], 'alphabetic labels: three entries, each with its label a link back to its citation');
   }
 
   // a page with a shading: mupdf.js 1.28.6 hands a device's fillShade a wrapper that took no reference of its own (its paths,

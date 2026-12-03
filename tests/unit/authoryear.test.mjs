@@ -26,6 +26,8 @@ export default async (t, { load }) => {
   t.ok(k9 && k9.first === 'ortizleon', `a hyphenated surname with an accent (${JSON.stringify(k9)})`);
   t.ok(A.entryKey('Some text without a year at all, just words.') === null, 'no year: no key');
   t.ok(A.entryKey('arXiv:2307.14282 [hep-th]') === null, 'an arXiv number is no year');
+  const k11 = key('Orevaoghene Ahia, Sachin Kumar, Hila Gonen, Jungo Kasai, David Mortensen, Noah Smith, and Yulia Tsvetkov. 2023. Do all languages cost the same?');
+  t.ok(k11 && k11.firsts.includes('ahia') && k11.etal && k11.year === '2023', `ACL: the given names first — the surname among the first author's names (${JSON.stringify(k11)})`);
   const k10 = key('J. Smith and K. Jones, Phys. Rev. Lett. 12, 345 (2020).');
   t.ok(k10 && k10.first === 'smith' && k10.year === '2020', `initials first: Smith 2020 (${JSON.stringify(k10)})`);
 
@@ -58,6 +60,12 @@ export default async (t, { load }) => {
     'Bertanha, M., M. Luflade, and I. Mourifié (2026): “Causal Effects in Matching Mechanisms”',
   ].map(A.entryKey);
   const which = (s) => A.findCites(s).map((c) => { const r = A.resolveCite(c, entries); return r ? `${r.entry}@${s.slice(r.a0, c.a1)}` : 'none'; });
+  {
+    const acl = ['Orevaoghene Ahia, Sachin Kumar, Hila Gonen, Jungo Kasai, David Mortensen, Noah Smith, and Yulia Tsvetkov. 2023. Do all languages cost the same?',
+      'Taku Kudo and John Richardson. 2018. SentencePiece: A simple and language independent subword tokenizer.', 'Aleksandar Petrov, Emanuele La Malfa, Philip Torr, and Adel Bibi. 2023. Language model tokenizers introduce unfairness.'].map(A.entryKey);
+    const w2 = (s) => A.findCites(s).map((c) => A.resolveCite(c, acl)?.entry ?? 'none');
+    t.eq(w2('far more tokens in other languages (Petrov et al., 2023; Ahia et al., 2023), as SentencePiece (Kudo and Richardson, 2018)'), [2, 0, 1], 'ACL: citations by surname find the entries that give the first names first');
+  }
   t.eq(which('(Cody et al. 2014; Cody & Hillenbrand 2018; Fischer et al. 2023)'), ['0@Cody et al.', '1@Cody & Hillenbrand', '2@Fischer et al.'], 'each citation its entry');
   t.eq(which('(Hunt & Reffert 2021, 2023, 2024)'), ['3@Hunt & Reffert', '4@', 'none'], 'the next years: the same authors’ entries; a year without an entry: none');
   t.eq(which('Smith (2014a, b)'), ['5@Smith', '6@'], 'the letters tell the two entries apart');

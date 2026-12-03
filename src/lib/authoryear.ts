@@ -9,7 +9,10 @@ export const nameKey = (s: string): string => s.normalize('NFKD').replace(/\p{M}
 
 /** What an entry is known by: its first author (as `nameKey` writes it), all its authors (the same, run together — a second
  *  author is looked for in it), its year and the letter after it (2014a), and whether it has more than two authors. */
-export type EntryKey = { first: string; authors: string; year: string; suffix: string; etal: boolean };
+export type EntryKey = { first: string; authors: string; year: string; suffix: string; etal: boolean;
+  /** the first author's name as a citation may give it: the whole name, and its last word or words — an entry that writes the
+   *  given names first ("Orevaoghene Ahia, Sachin Kumar, … 2023." — ACL's, NeurIPS's) is cited by the surname, "Ahia et al." */
+  firsts: string[] };
 
 /** A year as a citation or an entry writes it: 1500 – 2099, a letter after it for a second work of one author in one year; not a
  *  part of a number, a date written with slashes or dashes, an identifier (arXiv:2307.14282, 10.1093/…) or a word. */
@@ -38,7 +41,9 @@ export function entryKey(text: string): EntryKey | null {
   if (!first || !/\p{L}/u.test(first)) return null;
   const parts = authors.split(/\s*,\s*|\s+(?:and|&)\s+|\s*&\s*/u).map((x) => x.trim()).filter((x) => x && !/^et al\.?$/i.test(x) && !INITIALS.test(x));
   const etal = /\bet\.? al\b/i.test(authors) || parts.length >= 3;
-  return { first: nameKey(first), authors: nameKey(authors), year: m[1], suffix: m[2] || '', etal };
+  const ws = first.split(/\s+/).filter(Boolean), firsts = [nameKey(first)];
+  for (let k = 1; k < ws.length; k++) { const key = nameKey(ws.slice(k).join(' ')); if (key && !firsts.includes(key)) firsts.push(key); }
+  return { first: nameKey(first), authors: nameKey(authors), year: m[1], suffix: m[2] || '', etal, firsts };
 }
 
 /** A citation found in a text: the author part [a0, a1) — empty for a year that goes on from the one before ("2021, 2023") —,
@@ -144,6 +149,8 @@ export function resolveCite(c: Cite, entries: Array<EntryKey | null>, allowed?: 
       const key = nameKey(ws.slice(d).map((x) => x.w).join(' '));
       if (!key) continue;
       let pick = byYear.filter((i) => entries[i]!.first === key);
+      // (else the surname of an entry that gives the first names first)
+      if (!pick.length) pick = byYear.filter((i) => entries[i]!.firsts.includes(key));
       if (!pick.length) continue;
       const next = c.names[k + 1];
       if (pick.length > 1 && next) { const n2 = nameKey(next.words.map((x) => x.w).join(' ')); const p2 = pick.filter((i) => entries[i]!.authors.includes(n2)); if (p2.length) pick = p2; }
@@ -173,7 +180,8 @@ function textOf(html: string): { text: string; hs: number[]; he: number[]; block
       continue;
     }
     const ch = s.length === 1 ? s : s === '&amp;' ? '&' : s === '&lt;' ? '<' : s === '&gt;' ? '>' : s === '&quot;' ? '"' : s === '&apos;' ? "'" : String.fromCodePoint(s[2] === 'x' ? parseInt(s.slice(3, -1), 16) : parseInt(s.slice(2, -1), 10));
-    text += ch; hs.push(m.index); he.push(m.index + s.length); blocked.push(depth > 0);
+    // (a control character is a marker of the converter's — a paragraph's place in the references' pass —, no part of a word)
+    text += /[\u0000-\u0008\u000e-\u001f]/.test(ch) ? ' ' : ch; hs.push(m.index); he.push(m.index + s.length); blocked.push(depth > 0);
   }
   return { text, hs, he, blocked };
 }

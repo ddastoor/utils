@@ -24,6 +24,18 @@ export default async (t, { load, wasm }) => {
   const many = Array.from({ length: 4000 }, (_, i) => [i % 2 ? 320 : 50, Math.floor(i / 2) * 12, i % 2 ? 550 : 280, Math.floor(i / 2) * 12 + 10]);
   const rm = tc.xycut(many);
   t.ok(rm.order.length === 4000 && rm.col[0] === 1 && rm.col[3999] === 2 && rm.order[1999] === 3998, '4000 lines in two columns');
+  // span: a line across the gutter at the columns' top, touching the right-hand column's first line (keywords under an abstract,
+  // arXiv 2612.04070): without span, one block read across (a line of each column in turn); with it, the line, then the columns
+  {
+    const kw = [50, 321.3, 385, 331.4], left = lines(50, 296, 337.5, 12, 10.5), right = lines(316, 573, 331.8, 12, 10.5);
+    const bx = [kw, ...left, ...right], plain = tc.xycut(bx, 4, 2, 100), sp = tc.xycut(bx, 4, 2, 100, undefined, 0, true);
+    t.ok(plain.col.every((c) => c === 0) && plain.order[1] === 13 && plain.order[2] === 1, `without span: no columns, the lines of the two columns in turn (${plain.order.slice(0, 6)})`);
+    t.eq(sp.order, [0, ...left.map((_, i) => i + 1), ...right.map((_, i) => i + 13)], 'span: the line across the gutter, then the left column, then the right one');
+    t.eq(sp.col, [0, ...left.map(() => 1), ...right.map(() => 2)], 'span: the columns numbered');
+    const foot = [...left, ...right.map((b) => [b[0], b[1] - 5.7, b[2], b[3] - 5.7]), [50, 337.5 + 12 * 10.5, 400, 347.5 + 12 * 10.5]];
+    const sf = tc.xycut(foot, 4, 2, 100, undefined, 0, true);
+    t.ok(sf.order[sf.order.length - 1] === 24 && sf.col[0] === 1 && sf.col[12] === 2, `span: a line across the gutter at the columns' foot comes after them (${sf.order.slice(-3)})`);
+  }
   // minh: a part counts as a column only with three boxes and that height (the EPUB tab passes a quarter of the page)
   const stamp = [[18, 600, 23, 760]];                                       // a vertical stamp in the left margin
   const cols3 = [...lines(45, 214, 60, 20, 12), ...lines(222, 396, 60, 20, 12), ...lines(404, 575, 60, 20, 12)];

@@ -1,0 +1,46 @@
+% A short one-column paper of our own (text written for SuperUtils' tests) whose references are numbered "1.", "2." … at the
+% start of each entry, the Royal Society's and Vancouver's way, and cited in square brackets — "[1, 2]", "[3–5]" (to-do #42i).
+% The list's heading is "References" in the text's size and weight (no larger, not bold), and an appendix with a heading of its
+% own follows the list (it must not be taken into the last entry).
+% Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/cites-numbered.pdf
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\makeatletter
+\renewcommand\@biblabel[1]{#1.}
+\renewcommand\refname{\normalfont\normalsize References}
+\makeatother
+\setlength{\bibsep}{2pt}
+\begin{document}
+\section*{Recombination along the chromosome}
+Crossovers reshuffle the alleles of linked loci and so change how well selection works \citep{roze2006,barton2010}. They also hold
+the homologous chromosomes together at the first meiotic division \citep{jones2024}. Both their number and their places along the
+chromosome differ between species, populations, individuals and the two sexes \citep{zickler2015,stapley2017,mank2009}, and the
+differences between the sexes are the subject of this note. A summary of the older measurements is given elsewhere \citep{barton2010}.
+
+The pattern is extreme in amphibians: in males the crossovers sit near the ends of the chromosomes, in females they are spread along
+them \citep{stapley2017}. Why this should be so is not known, but the sex chromosomes are one candidate \citep{mank2009,jones2024}.
+
+\begin{thebibliography}{9}
+\bibitem{roze2006} Roze D, Barton NH. 2006 The Hill–Robertson effect and the evolution of recombination. Genetics 173, 1793–1811.
+  (doi:10.1534/genetics.106.058586)
+\bibitem{barton2010} Barton NH. 2010 Genetic linkage and natural selection. Philosophical Transactions of the Royal Society B:
+  Biological Sciences 365, 2559–2569. (doi:10.1098/rstb.2010.0106)
+\bibitem{jones2024} Jones G, Kleckner N, Zickler D. 2024 Meiosis through three centuries. Chromosoma 133, 93–115.
+  (doi:10.1007/s00412-024-00822-0)
+\bibitem{zickler2015} Zickler D, Kleckner N. 2015 Recombination, pairing, and synapsis of homologs during meiosis. Cold Spring
+  Harbor Perspectives in Biology 7, a016626.
+\bibitem{stapley2017} Stapley J, Feulner PGD, Johnston SE, Santure AW, Smadja CM. 2017 Variation in recombination frequency and
+  distribution across eukaryotes: patterns and processes. Philosophical Transactions of the Royal Society B 372, 20160455.
+\bibitem{mank2009} Mank JE. 2009 Sex chromosomes and the evolution of sexual dimorphism: lessons from the genome. The American
+  Naturalist 173, 141–150. (doi:10.1086/595754)
+\end{thebibliography}
+
+\appendix
+\section*{Appendix: the measurements}
+The measurements of the appendix are summarised here in a few sentences, so that the last entry of the list above is followed by a
+heading and a paragraph of its own.
+\end{document}

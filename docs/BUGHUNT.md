@@ -3983,6 +3983,36 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## PDF → EPUB: citations of every kind linked; what the corpus showed next (3 Dec 2026, later; to-do #42i, #42g)
+The corpus run of the code of 686b884 (152 PDFs, 3,563 pages, 1.56 million words): 208 words lost, 2,198 sentence words in formula
+pictures, 6,625 words out of the PDF's order, and 7,445 of the PDF's 11,556 cite links matched by a linked citation. Found and fixed:
+- **Author–year citations were never linked** (#42i): only "[n]" was. Bibliographies are found from their heading; "n." labels,
+  alphabetic labels and author–year entries read; citations by name and year linked (`src/lib/authoryear.ts`). The citations paper
+  of our own: 37 of 37 linked with and without hyperref's links (the converter's markers, C0 controls before a paragraph's first
+  word, hid the first citation of a paragraph with links: they read as part of the name — treated as spaces now).
+- **ACL's entries give the first names first** ("Orevaoghene Ahia, Sachin Kumar, … 2023."): "Ahia et al." found no entry — 4 of
+  136 links in 2612.03368. The first author's last words are keys too (`firsts`): 25 of 136.
+- **abbrvnat's entries start with initials** ("A. Abaskohi, A. Dabiriaghdam, … 2026.") and the title's line that runs on —
+  "Linguistics (ACL Findings), 2024." — read like an entry's start: the indented lines were taken for the entries' first lines,
+  every entry cut in two (2612.03359, 0 of 163 links). An entry may start with initials; the flush lines are the starts unless the
+  indented ones read clearly more like one: 55 of 163.
+- **Alphabetic labels** ("[AS23]", amsalpha — 10 of the 145 papers): no list found, entries run together ("… (2025). [AM26] R.
+  Arora …"), nothing linked (2612.03529, 0 of 48). Read and linked label by label: 27 entries, 50 citations.
+- **ACM's labels in a column of their own** (2612.04070, p. 20): "[", "1", "]" — three spans, given by MuPDF after the entries'
+  text; each label closed a line of its own, the XY-cut found a gutter between labels and entries, the list was read as all its
+  entries, then all its labels, and no citation was linked. The label is taken onto its entry's line: 27 citations linked.
+- **A keywords line across the gutter** (2612.04070, p. 1 and 22): set right above the right-hand column's first line, 0.4 pt from
+  it — no gutter, no gap; the columns were read across. The XY-cut cuts such a line off where the rest splits into real columns:
+  out of order 1,686 → 631 on the paper.
+- **"point-" + "of-interest" joined into "pointof-interest"**: a compound that goes on with another hyphen keeps its hyphen.
+- **A thesis's display row with its number read as a paragraph** (p. 145, text setting): since its lines are judged by their text
+  bands, the rows of (6.64), set in the text's own italic (mathptmx), stood close enough to be a paragraph; a line with an equation's
+  number on its row is a display's. And its running head "6.2. CODE STRUCTURE" in italic capitals became a heading: italic capitals
+  are no title.
+- **Seen, not a fault of the conversion:** 894 words "out of order" on the Federal Register and 537 on 2612.04070's p. 20 — the PDFs
+  draw their columns (and the labels) in another order than they are read; the measure assumes TeX's order and is a signal only.
+  Arabic (2612.03484) and Devanagari (2612.03368) text is kept as text — outside WGL4, counted "unsafe"; Kindles carry fonts for both.
+
 ## PDF → EPUB: a broad arXiv corpus — two-column pages, IEEE's titles (3 Dec 2026, later; to-do #42g)
 The owner asked for multi-column papers from arXiv and then "all sorts of papers"; 145 recent papers of 33 categories went into the
 regression set (`$S/web`, not committed), and the check got a measure of reading order (`outOfOrder`). Found and fixed:
