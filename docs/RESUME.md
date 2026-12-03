@@ -15,7 +15,24 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — #42n pushed: the thesis's accents and cedilla; the check's pairs across two lines
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — #42h pushed: footnotes linked both ways
+**Pushed with this block:** the papers' own footnotes as linked notes — the rule found where it was missed (REVTeX's gap, a thesis's
+indent, rules taken for underlines by tall boxes, a rule touching a display), every line under it a `p.fnote` (a note at each
+label; a note broken into the next column joined), each linked with its mark (`linkNotes`: the last mark before it, in tiers — after
+a word or sign, after a bracket or picture, after a lone italic letter, inside a formula's picture; never after a digit), noteref ⇄
+backlink, the notes visible where they stand; "(MCAS)⁸" text, not a formula; a word broken at a column's foot over its notes
+joined; the Audiobook leaves out (or reads after the page) exactly the notes — it had dropped whole second columns. The cases:
+`scripts/notes-paper.tex` → `tests/fixtures/pdf/notes-paper.pdf` (new; in the regression set and the unit suite). Docs:
+docs/BUGHUNT.md "footnotes linked both ways", CLAUDE.md §3 PDF → EPUB "Footnotes linked both ways", todo.md #42.
+**Measured:** arvix1 8 notes, WGC 17, the Federal Register 15, the thesis 63 — all linked, each mark looked at; the set in both
+settings nothing worse. **New baselines:** `$S/pic17.json`, `$S/text17.json`. Suites: unit pdf2epub 348 (ARVIX), epub-corpus,
+audiobook 61, kindlepdf 68; e2e epub 70, audiobook 55, kindlepdf 36 — all green.
+**Next, in order:** (a) **#42i** author–year citations linked to their references; (b) #42j's rest (the PDF's web links as links;
+drawings under 36 × 36 pt); (c) **#42f** the rest of the numbers (the thesis: 40 words lost, 23 pairs); (d) **#42g** freely
+downloadable technical PDFs into the set. After each fix: the whole set in both settings against the last numbers. After #42: #103
+(paused below), #92, groups 4 – 7.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 — #42n pushed: the thesis's accents and cedilla; the check's pairs across two lines
 **Pushed with this block:** an accent over a narrow italic letter finds its letter by overlap (mathptmx's f̃, f̄_{0,i}: the text
 setting wrote a combining tilde a reader's font may lack); a lone italic or maths letter under such an accent is a symbol (`acc`
 — a formula in picture mode); stacked accents described hat over bar ("π̄̂"); a cedilla TeX's \accent sets before its letter goes

@@ -3983,6 +3983,39 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## PDF → EPUB: footnotes linked both ways (3 Dec 2026, later; to-do #42h)
+The owner: "I want, citations , footnotes, everything!!!" The papers' footnotes were in the book as plain paragraphs — when their rule
+was found at all — and nothing tied a mark to its note. Now each note is a `p.fnote` with its id, the mark a noteref and the note's
+label a link back (CLAUDE.md §3, "Footnotes linked both ways"). On the way:
+- **Most footnote rules were missed.** REVTeX sets its notes 18.7 pt under the rule (the limit was 18); a thesis indents the mark
+  14 pt (the limit was 12). A rule is now also a footnote's when the line under it begins with a note's label, a little further down
+  or indented — and, by the old geometry, only when the line under it is smaller than the text: a rule over the Federal Register's
+  "SUMMARY:" had made its paragraphs footnotes.
+- **The thesis's rules were taken for underlines** twice over: the raised note number's box reaches up to the rule (0.8 pt), and
+  with its tall CMSY boxes the line over the rule reached down to it. A rule is "in a line" only from 0.6 em above its baseline to
+  0.3 em under it. And a rule that only touches a display above it (p. 96) is no fraction's bar (one inside it is).
+- **"(MCAS)⁸" was drawn as a formula on a line of its own** (the Federal Register): a raised mark after ")" was taken for an
+  exponent of a bracket. After a bracket of words or a citation ("(GPI)¹", "[23]¹") it is a note's mark and text; TeX's "(a + b)²"
+  sets its ")" alone after maths glyphs and stays a formula.
+- **Choosing the mark:** WGC's title block uses the same numbers for affiliations ("Herderschee¹"), so the mark is the last one before
+  its note; an exponent may come between ("10⁴" after the mark of note 4 — the notes paper's first run linked the picture of 10⁴): never
+  after a digit, in the text or in a picture's description; a mark after a lone italic letter ("resonances i⁹") or inside a formula's
+  picture ("σ_gg²", "η_{s,j}⁹" — TeX gives no sign of which it is) only when nothing better is there — the picture is then the link.
+  Formula pictures carry `src` before `class`: the first pattern never matched a pictured mark (arvix1's "Feri∗").
+- **A note broken into the next column** (the Federal Register's note 12; LaTeX with \interfootnotelinepenalty=0) was a note of its
+  own without a label: joined to the page's last note. A number at a note line's start is a label only in a block of notes where none
+  is raised ("10 seconds." became a note).
+- **"com-" at a column's foot and "pletes" at the next column's top stayed apart** (an old bug the notes paper showed): the join looked
+  at the part's last item, its notes. It looks at the last line before the rule — and the integrity check, which paired a line-end
+  fragment only with MuPDF's next line (the first note), now also tries the next column's first word.
+- **The Audiobook left out a whole column** after a page's first footnote rule with "Read the footnotes" off (arvix1 p. 1, WGC p. 2):
+  it took everything after the rule for notes. It now leaves out exactly the `p.fnote` paragraphs (or reads them after the page).
+**Measured:** arvix1 8 notes, WGC 17, the Federal Register 15, the thesis 63 on 53 pages — every one linked, each mark looked at; no
+note on NLS, the lattice, Thirring and Z2 papers, nor on the maths papers but the Times paper's one; the regression set in both
+settings: nothing worse (new baselines `$S/pic17.json`, `$S/text17.json`). The notes paper (`scripts/notes-paper.tex`) holds the
+cases; the tall-box Times paper's note was seen missed with the old underline test and found with the new one. Suites: unit pdf2epub
+348 (with ARVIX), epub-corpus, audiobook 61, kindlepdf; e2e epub 70, audiobook 55, kindlepdf 36 — and epubcheck on every EPUB.
+
 ## PDF → EPUB: accents over the thesis's italic letters, its cedilla, and the check's pairs across two lines (3 Dec 2026, later; to-do #42n)
 What the last round left open in the text setting (the thesis, set with mathptmx: the maths letters in the text's own italic),
 each case set on the Times test paper (`scripts/maths-times.tex`, a new paragraph before its appendix) and checked to fail first:

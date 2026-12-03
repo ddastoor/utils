@@ -16,7 +16,7 @@ const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k);
 const dir = args.find((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
 if (!dir) { console.error('usage: node scripts/epub-corpus.mjs <folder of PDFs> [--save now.json] [--baseline before.json] [--jobs 4] [--only a.pdf,b.pdf]'); process.exit(2); }
 const jobs = +opt('--jobs', 4), only = (opt('--only', '') || '').split(',').filter(Boolean);
-const names = ['maths-paper.pdf', 'maths-times.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf', ...readdirSync(dir).filter((f) => /\.pdf$/i.test(f)).sort()]
+const names = ['maths-paper.pdf', 'maths-times.pdf', 'notes-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf', ...readdirSync(dir).filter((f) => /\.pdf$/i.test(f)).sort()]
   .filter((n) => !only.length || only.includes(n));
 const tmp = mkdtempSync(join(tmpdir(), 'epub-corpus-'));
 const run = (name) => new Promise((done) => {

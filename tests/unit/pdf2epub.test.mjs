@@ -176,12 +176,12 @@ export default async (t, { load, wasm }) => {
   t.ok(two.drawn.length === 2 && two.drawn.every((d) => d.w < 0.5 * 1236 * 3), `… two pictures, neither across both columns (${two.drawn.map((d) => d.w).join(', ')})`);
   // a footnote's rule: a short rule with a note under it
   const fnr = await convert(mk([{ content: [para(72, 720, filler(8)), '0 g 72 140 110 0.5 re f', para(72, 128, ['1 A footnote that explains a word in the text above.'], 'F1', 8, 10)].join('\n') }]));
-  t.ok(/<hr class="fn"\/>\s*<p>1 A footnote that explains/.test(fnr.pages[0]) && fnr.drawn.length === 0, 'a footnote\'s rule: a rule in the EPUB, not a picture');
+  t.ok(/<hr class="fn"\/>\s*<p class="fnote">1 A footnote that explains/.test(fnr.pages[0]) && fnr.drawn.length === 0, 'a footnote\'s rule: a rule in the EPUB, not a picture; the note a note (p.fnote)');
   // the separator drawn twice — a line of rule glyphs without a Unicode map and a rule inside its box (AJUR, 21 Nov 2026):
   // one rule in the EPUB
   const under = (d) => fontWith([['5F', 'FFFD']])(d);
   const fn2 = await convert(mk([{ fonts: under, content: [para(72, 720, filler(8)), para(72, 146, ['__________________'], 'F3', 11), '0 g 72 145 110 0.6 re f', para(72, 128, ['1 A footnote that explains a word in the text above.'], 'F1', 8, 10)].join('\n') }]));
-  t.ok((fn2.pages[0].match(/<hr class="fn"\/>/g) || []).length === 1 && /<p>1 A footnote that explains/.test(fn2.pages[0]), `a separator drawn as glyphs and as a rule: one rule (${(fn2.pages[0].match(/<hr[^>]*>|<img[^>]*>/g) || []).join(' ')})`);
+  t.ok((fn2.pages[0].match(/<hr class="fn"\/>/g) || []).length === 1 && /<p class="fnote">1 A footnote that explains/.test(fn2.pages[0]), `a separator drawn as glyphs and as a rule: one rule (${(fn2.pages[0].match(/<hr[^>]*>|<img[^>]*>/g) || []).join(' ')})`);
   // a logo in the running footer of every page (beside the footer text): kept once with the footer — nothing left out, and no
   // repeat on every page
   const logo = await convert(mk([1, 2, 3].map((k) => ({ content: [para(72, 720, [`${['one', 'two', 'three'][k - 1]} ${filler(1)[0]}`, ...filler(5)]), '0 g 72 30 60 40 re f', para(140, 46, [`Volume 13 | Issue 1 | January 2016   ${k}`], 'F1', 9)].join('\n') }))));
@@ -333,7 +333,7 @@ export default async (t, { load, wasm }) => {
       return new Uint8Array(d.saveToBuffer('').asUint8Array());
     };
     const tallBoxes = tall(readFileSync(P('maths-paper.pdf')), /LMRoman\d+-Regular/);
-    const files = ['maths-paper.pdf', 'maths-times.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((n) => ({ name: n, bytes: readFileSync(P(n)) }));
+    const files = ['maths-paper.pdf', 'maths-times.pdf', 'notes-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((n) => ({ name: n, bytes: readFileSync(P(n)) }));
     files.push({ name: 'maths-paper.pdf with tall Latin Modern boxes', bytes: tallBoxes });
     // (and the Times paper with its fonts' boxes as the thesis's are — NimbusRomNo9L, CMR10, CMSY10 and CMMI10 give their FontBBox as
     // Ascent and Descent there: CMSY10's descent −960, a glyph's box nearly an em under its line)
@@ -485,6 +485,44 @@ export default async (t, { load, wasm }) => {
       const list = p5.split('Finally')[0];
       t.ok(!list.includes('<div class="fig">') && (words(list).match(/and all the other parameters are zero\./g) || []).length === 5, `${w}: every row of the list text — no display among them, each row's "and all the other parameters are zero." its own`);
       t.ok(new RegExp(`<p>One has</p>${fig}<p>and the other three are alike\\. The pressure relaxes as</p>${fig}<p>where `).test(p5) && words(p5).includes('The non-equilibrium part decays.'), `${w}: "One has" text over its display; the line under the second display that is mostly maths a paragraph's (${(p5.match(/One has.{0,320}/s) || [''])[0]})`);
+    }
+    // footnotes linked both ways (to-do #42h — the owner, 3 Dec 2026: "I want, citations, footnotes, everything!!!"): the notes
+    // paper (scripts/notes-paper.tex) — the authors' ∗ and †, a mark after a word, after a lone letter, after "(GPI)" (the
+    // Federal Register's "(MCAS)⁸" was drawn as a formula), after a citation, in a formula's picture (σ_gg⁴), an exponent between
+    // a mark and its note (10⁴, no mark), a note LaTeX broke into the next column, a word broken at the column's foot under its
+    // notes ("com-" / "pletes") — each seen to fail before its fix, here or on the owner's papers
+    for (const formulas of ['pictures', 'text']) {
+      const w = `notes paper (${formulas === 'text' ? 'formulas as text' : 'formulas as pictures'})`;
+      const pe = await convert(open(readFileSync(P('notes-paper.pdf'))), { formulas }), p1 = pe.pages[0].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
+      const notes = [...p1.matchAll(/<p class="fnote"([^>]*)>([\s\S]*?)<\/p>/g)];
+      t.ok(notes.length === 9 && notes.every((n, k) => n[1] === ` id="fn-1-${k + 1}" epub:type="footnote"` && n[2].startsWith(`<sup><a epub:type="backlink" href="#fnref-1-${k + 1}">`)),
+        `${w}: nine notes, each with its id and its label a link back to its mark (${notes.map((n) => n[1] + ' ' + n[2].slice(0, 70)).join(' | ')})`);
+      const ref = (k) => `<a epub:type="noteref" href="#fn-1-${k}" id="fnref-1-${k}">`;
+      for (const [k, s2, what] of [[1, `Lindqvist<sup>${ref(1)}∗</a></sup>`, "the first author's ∗"], [2, `Okafor<sup>${ref(2)}†</a></sup>`, "the second author's †"],
+        [3, `(GPI)<sup>${ref(3)}1</a></sup>`, 'after a bracket of words, as text'], [4, `[1]<sup>${ref(4)}2</a></sup>`, 'after a citation'],
+        [5, `balloon B<sup>${ref(5)}3</a></sup>`, 'after a lone letter of the text'], [7, `segments<sup>${ref(7)}5</a></sup>`, 'after a word'],
+        [8, `pointing<sup>${ref(8)}6</a></sup> completes`, 'after a word; "com-" at the column\'s foot over its notes joined to "pletes"'], [9, `flight<sup>${ref(9)}7</a></sup>`, 'in the second column']])
+        t.ok(p1.includes(s2), `${w}: note ${k}'s mark ${what} — ${s2}`);
+      t.ok(formulas === 'text' ? p1.includes(`<i>σ</i><sub><i>gg</i></sub><sup>${ref(6)}4</a></sup>`) && p1.includes('about 10<sup>4</sup> in') : p1.includes(`${ref(6)}<img class="m own" alt="σ_{gg}^4"/></a>`) && p1.includes('about <img class="m own" alt="10^4"/> in'),
+        `${w}: note 4's mark after σ_gg (${formulas === 'text' ? 'text' : 'in its picture: the picture links'}); 10⁴ after it, before the note, no mark (${(p1.match(/cross section.{0,200}/) || [''])[0]})`);
+      t.ok(notes[7] && notes[7][2].includes('The pointing system uses') && notes[7][2].includes('has not happened since the field of view was widened.') && !/<p class="fnote">/.test(p1),
+        `${w}: note 6, broken by LaTeX into the second column, is one note — its rest joined to it`);
+    }
+    // the Federal Register's pages: no footnote rule over "SUMMARY:" (its text stays the page's), nine and six notes linked,
+    // "(MCAS)⁸" text, note 12 broken into the next column one note
+    {
+      const fr = await convert(open(readFileSync(P('federal-register-3p.pdf'))), { formulas: 'pictures' }), [f1, f2, f3] = fr.pages;
+      t.ok(!f1.includes('class="fnote"') && f1.includes('<p><b>SUMMARY:</b> The FAA proposes'), 'Federal Register p. 1: the rule over "SUMMARY:" is no footnote rule — its paragraphs stay the page\'s');
+      const ids = (x, p) => [...x.matchAll(new RegExp(`<p class="fnote" id="fn-${p}-(\\d+)" epub:type="footnote">`, 'g'))].length, refs = (x) => (x.match(/epub:type="noteref" href="#fn-/g) || []).length;
+      t.ok(ids(f2, 2) === 9 && refs(f2) === 9 && ids(f3, 3) === 6 && refs(f3) === 6, `Federal Register pp. 2 – 3: nine and six notes, each linked to its mark (${ids(f2, 2)}/${refs(f2)}, ${ids(f3, 3)}/${refs(f3)})`);
+      t.ok(f2.includes('(MCAS)<sup><a epub:type="noteref" href="#fn-2-8" id="fnref-2-8">8</a></sup>'), 'Federal Register p. 2: "(MCAS)⁸" — the mark is text, linked, not a formula on a line of its own');
+      t.ok(/<p class="fnote" id="fn-3-3"[^>]*>[\s\S]*?The magnitude of the command[\s\S]*?altitude and airspeed[\s\S]*?<\/p>/.test(f3) && !/<p class="fnote">/.test(f3), 'Federal Register p. 3: note 12, broken into the next column, is one note');
+    }
+    // the Times paper's note with the thesis's tall boxes: its rule is no underline of the line over it (that line's box reached
+    // down to it), nor of the note's line (the raised number's box reached up to it)
+    {
+      const d = open(tall(readFileSync(P('maths-times.pdf')), /NimbusRomNo9L-Regu|CMR10|CMSY10|CMMI10/)), x = (await convert(d, { formulas: 'pictures' })).pages[0];
+      t.ok(x.includes('<p class="fnote" id="fn-1-1" epub:type="footnote">') && x.includes('epub:type="noteref" href="#fn-1-1"'), 'the Times paper with the thesis\'s tall boxes: its footnote found under its rule and linked');
     }
     // the check sees a negation lost: "≠" written "=" (the text setting wrote "min(η₁, η₂) = 0" until 3 Dec 2026 — a slash TeX
     // draws over "=" is a combining mark, which a word's skeleton and the maths pairs leave out)

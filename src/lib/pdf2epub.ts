@@ -249,7 +249,10 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
         && !mathFace(next) && next.x0 - q.x1 < 0.3 * size;
       if (q.acc) { q.expr = true; continue; }
       if (mathFace(q)) { if (!(MARKS.test(t) && (onWord || !prev)) && !between && !noteMark) q.expr = true; continue; }
-      if (q.script && prev && q.x0 - prev.x1 < 0.3 * size && (prev.expr || /[\d)\]′]$/u.test(prev.text.trim()))) q.expr = true;
+      // (a bracket of words or a citation's before it is the sentence's, and the mark a note's: "(MCAS)⁸", "[23]¹" — the Federal
+      // Register's mark was drawn as a formula on a line of its own; TeX's "(a + b)²" sets its ")" alone, after maths glyphs)
+      const words = !!prev && (/(?:\(\p{L}{2,}[\p{L}\s.'’-]*\)|\[[\d,\s–-]+\])$/u.test(prev.text.trim()) || (/\(\p{L}\)$/u.test(prev.text.trim()) && !prev.italic && !mathFace(prev)));
+      if (q.script && prev && q.x0 - prev.x1 < 0.3 * size && !words && (prev.expr || /[\d)\]′]$/u.test(prev.text.trim()))) q.expr = true;
     }
     // what the text font sets against an expression (TeX takes digits, = + ( ) and the names of functions from the text font):
     // grown out from the maths glyphs a piece at a time, as TeX writes a formula — a relation or an operator after an
@@ -1385,7 +1388,7 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
   };
   const PARA = /(<p(?: class="([^"]*)")?>)([\s\S]*?)(<\/p>)/g;
   const linked = pages.map((pg, order) => pg.html.replace(PARA, (whole: string, open: string, cls: string | undefined, body: string, close: string) => {
-    if (cls && cls !== 'ref') return whole;
+    if (cls && cls !== 'ref' && cls !== 'fnote') return whole;
     const entry = /^\u0003\d+\u0004/.test(body), cites = /\u0001(\d+)\u0002/.exec(body);
     // the entry's own label is no citation
     const label = entry ? /^(?:\u0003\d+\u0004)?(?:\u0001\d+\u0002)?(?:<[^>]+>)*\[\d+\]/.exec(body)?.[0] || '' : '';
@@ -1402,7 +1405,7 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
           return take.map((q) => pool[q]);
         }, false);
       }
-    } else if (!cls) {
+    } else if (!cls || cls === 'fnote') {
       const L = listAfter(order);
       rest = linkText(rest, pg.file, (nums) => { const out = nums.map((n) => L.byN.get(n) ?? -1); return out.some((i) => i < 0) ? null : out; }, true);
     }
@@ -1413,6 +1416,100 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
     const k = +i, back = firstCite[k] ? `<a epub:type="backlink" href="${firstCite[k]}">[${n}]</a>` : `[${n}]`;
     return `<p class="ref" id="${rid[k]}" epub:type="endnote">${pre}${back}`;
   })));
+}
+
+/** A footnote's label at the start of a line (to-do #42h): a raised mark — a number, a letter, ∗ † ‡ § ¶ ‖ # — or one of the
+ *  symbols at the text's height followed by a space ("* Corresponding author"), with the note's text after it. */
+const NOTE_LABEL = /^(?:\d{1,3}|[a-z]|[∗*†‡§¶‖#]{1,3})$/u;
+export function noteLabel(l: Line, plain = false): string | null {
+  const rs = l.runs.filter((r) => !('t' in r) || r.t.trim());
+  const r = rs[0];
+  if (!r) return null;
+  if ('t' in r) {
+    const t = r.t.trim();
+    if (r.sup) return rs.length > 1 && NOTE_LABEL.test(t) ? t : null;
+    // (and, under a footnote rule, a number at the text's height: "1 A footnote that …" — `plain`)
+    return /^([∗*†‡§¶‖])\s+\S/u.exec(r.t.trimStart())?.[1] ?? (plain ? /^(\d{1,3})\s+\S/u.exec(r.t.trimStart())?.[1] ?? null : null);
+  }
+  // (a mark drawn: arvix1's ∗ of a maths font, a picture in either setting)
+  const t = (r.parts || []).map((p) => p.text).join('').trim();
+  return rs.length > 1 && t && (r.parts || []).every((p) => p.script === 1 || /^[∗*†‡§¶‖]+$/u.test(p.text.trim())) && NOTE_LABEL.test(t) ? t : null;
+}
+
+/** A page's footnotes linked both ways (to-do #42h — the owner, 3 Dec 2026: "I want, citations, footnotes, everything!!!"):
+ *  each note under the page's footnote rule (`<p class="fnote">`, from the line with its label) and the mark with the same
+ *  label in the text before it — the last such mark set after a word or a sign ("product.¹", an author's "Feri∗"; an
+ *  affiliation's number in the title block comes before it), never one inside a note or a link. The mark becomes a link to
+ *  the note (epub:type="noteref"), the note's label a link back (epub:type="backlink"): Kindle's pop-up notes want the two
+ *  ways. The notes stay where they stand, visible on every reader; a note whose mark is not found stays as it is. */
+export function linkNotes(html: string, pageNo: number): string {
+  const OPEN = '<p class="fnote"';
+  // a label or a mark: raised text, or a picture of a raised mark (its class "m", its description "^∗")
+  const IMG = String.raw`<img\b(?=[^>]*\bclass="m\b)[^>]*?\balt="\^?([^"]{1,3})"[^>]*\/>`;
+  // (or a number at the text's height, followed by the note: "1 A footnote that …")
+  const LABEL_AT = new RegExp(String.raw`^(<sup>(?:<[ib]>)*([^<]{1,3})(?:<\/[ib]>)*<\/sup>|${IMG}|(\d{1,3})(?=\s))`);
+  // a raised label, or a formula's picture (its description)
+  const CAND = /<sup>(?:<[ib]>)*([^<]{1,3})(?:<\/[ib]>)*<\/sup>|<img\b(?=[^>]*\bclass="m\b)[^>]*?\balt="([^"]*)"[^>]*\/>/g;
+  // a note that runs on under the next column's rule (the Federal Register sets its notes across three columns) joins its
+  // start: a note under a rule without a label, after a note of this page
+  for (let from = 0; ;) {
+    const hr = html.indexOf('<hr class="fn"/>', from);
+    if (hr < 0) break;
+    from = hr + 1;
+    const m = /^<hr class="fn"\/>\s*<p class="fnote">([\s\S]*?)<\/p>/.exec(html.slice(hr));
+    const prevOpen = html.lastIndexOf(OPEN, hr), prevClose = prevOpen < 0 ? -1 : html.indexOf('</p>', prevOpen);
+    if (!m || LABEL_AT.test(m[1]) || prevOpen < 0 || prevClose < 0 || prevClose > hr) continue;
+    const head = html.slice(prevOpen, prevClose), cont = m[1];
+    // (a word broken at the column's end: its halves joined)
+    const glued = /\p{L}-$/u.test(head) && /^\p{Ll}/u.test(cont) ? head.slice(0, -1) + cont : head + ' ' + cont;
+    html = html.slice(0, prevOpen) + glued + html.slice(prevClose, hr) + '<hr class="fn"/>' + html.slice(hr + m[0].length);
+  }
+  let k = 0;
+  for (let i = 0; ; i++) {
+    // the i-th note, found again in the page as it now stands (a note linked already has its id)
+    let at = -1;
+    for (let j = 0, from = 0; j <= i; j++) { at = html.indexOf(OPEN, from); if (at < 0) break; from = at + OPEN.length; }
+    if (at < 0) break;
+    if (html[at + OPEN.length] !== '>') continue;
+    const open = at + OPEN.length + 1, lm = LABEL_AT.exec(html.slice(open));
+    if (!lm) continue;
+    const label = (lm[2] ?? lm[3] ?? lm[4]).trim();
+    // the marks before it with its label, outside notes and links, best first: raised after a word (two letters and more, or
+    // one of the text's own — "balloon B¹") or a sign, or a picture of the raised label alone ("Feri∗", "p₀ ⁶"); raised after
+    // a bracket or a picture; raised after a lone italic letter ("resonances i⁹" — a formula's exponent as often); last, a
+    // formula's picture that ends with the label raised (TeX gives "σ_gg²" no sign of which it is: the picture is the link).
+    // Never after a digit (10⁴). The last of the best.
+    const before = html.slice(0, at), lre = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // (in a picture's description too: "10^4" is a number's power, "σ_{gg}^4" may be the mark)
+    const inAlt = new RegExp(String.raw`(?:^|[^\d])\^\{?${lre}\}?$`);
+    let best: { at: number; len: number; tier: number } | null = null, inNote = false, inA = 0, last = 0;
+    for (const mm of before.matchAll(CAND)) {
+      for (const t of before.slice(last, mm.index).matchAll(/<(\/?)(p|a)\b([^>]*)>/g)) {
+        if (t[2] === 'p') inNote = !t[1] && /class="fnote"/.test(t[3]);
+        else inA += t[1] ? -1 : 1;
+      }
+      last = mm.index!;
+      if (inNote || inA > 0) continue;
+      let tier: number;
+      if (mm[1] !== undefined) {
+        if (mm[1].trim() !== label) continue;
+        const tail = before.slice(Math.max(0, mm.index! - 400), mm.index).replace(/^[^<]*>/, '');
+        const prev = tail.replace(/<img\b[^>]*>/g, '\uFFFC').replace(/<[^>]+>/g, '').trimEnd();
+        const italic = /<\/i>\s*$/.test(tail);
+        tier = /\p{L}{2}$/u.test(prev) || (/(?:^|[^\p{L}])\p{L}$/u.test(prev) && !italic) || /[.,;:!?’”"'»]$/u.test(prev) ? 3
+          : /[)\]\uFFFC]$/u.test(prev) ? 2 : /(?:^|[^\p{L}])\p{L}$/u.test(prev) ? 1 : -1;
+      } else tier = mm[2] === '^' + label ? 3 : inAlt.test(mm[2]) ? 0 : -1;
+      if (tier < 0) continue;
+      if (!best || tier >= best.tier) best = { at: mm.index!, len: mm[0].length, tier };
+    }
+    if (!best) continue;
+    const id = `fn-${pageNo}-${++k}`, ref = `fnref-${pageNo}-${k}`;
+    const wrap = (x: string, attrs: string) => (x.startsWith('<sup>') ? x.replace(/^<sup>([\s\S]*)<\/sup>$/, `<sup><a ${attrs}>$1</a></sup>`) : `<a ${attrs}>${x}</a>`);
+    const mark = wrap(html.slice(best.at, best.at + best.len), `epub:type="noteref" href="#${id}" id="${ref}"`);
+    const lab = wrap(lm[1], `epub:type="backlink" href="#${ref}"`);
+    html = html.slice(0, best.at) + mark + html.slice(best.at + best.len, at) + `<p class="fnote" id="${id}" epub:type="footnote">` + lab + html.slice(open + lm[1].length);
+  }
+  return html;
 }
 
 /** Boxes that touch or overlap (within `pad`) become one, until no two touch. */
@@ -1591,6 +1688,7 @@ h4.part { font-size: 0.8em; color: #555; font-weight: bold; margin: 1.8em 0 0.6e
 .fig { text-align: center; margin: 0.6em 0; } .fig img { max-width: 100%; height: auto; } .full img { width: 100%; }
 p.eqno { text-align: right; margin: -0.2em 0 0.8em; font-size: 0.9em; } img.m { max-width: 100%; } img.own { display: block; margin: 0.3em auto; }
 hr.fn { width: 30%; margin: 1.2em auto 0.6em 0; border: 0; border-top: 1px solid #888; } sup, sub { font-size: 0.7em; line-height: 0; }
+p.fnote { font-size: 0.85em; margin: 0 0 0.4em; }
 `;
 
 export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: number, of: number, phase: Phase) => void, engines?: EpubEngines): Promise<{ epub: Uint8Array; report: PageReport[] }> {
@@ -2158,10 +2256,20 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       }
       // a footnote's separator: a short rule at the left of the text with notes under it
       for (const r of hr) {
-        if (inTable(r) || inFig(r) || eqs.some((e) => touches(e.f, r, 1)) || r.x1 - r.x0 < 30 || r.x1 - r.x0 > 0.5 * pg.W || r.y0 < pg.H * 0.4) continue;
-        if (rest.some((l) => l.y0 - 2 <= r.y1 && l.y1 + 2 >= r.y0 && l.x0 <= r.x1 && l.x1 >= r.x0)) continue;   // a rule in a line: an underline
+        // (not a fraction's bar: inside a formula — a footnote's rule under a display only touches it, the thesis p. 96)
+        if (inTable(r) || inFig(r) || eqs.some((e) => centreIn(r, e.f, -0.5)) || r.x1 - r.x0 < 30 || r.x1 - r.x0 > 0.5 * pg.W || r.y0 < pg.H * 0.4) continue;
+        // (a rule in a line: an underline, a strike-through — from 0.6 em above its baseline to 0.3 em under it, by the baseline,
+        // not the boxes: a raised note number's box reaches up to a footnote rule above its line, and with the thesis's tall font
+        // boxes the line over the rule reached down to it — its notes were taken for underlined text)
+        if (rest.some((l) => r.y1 >= l.base - 0.6 * l.size && r.y0 <= l.base + 0.3 * l.size && l.x0 <= r.x1 && l.x1 >= r.x0)) continue;
         if (hrs.some((h) => (r.y0 + r.y1) / 2 >= h.f.y0 - 1 && (r.y0 + r.y1) / 2 <= h.f.y1 + 1 && Math.min(r.x1, h.f.x1) - Math.max(r.x0, h.f.x0) > 0.5 * (r.x1 - r.x0))) continue; // drawn twice: a rule inside a line of rule glyphs (AJUR)
-        if (rest.some((l) => l.y0 >= r.y1 && l.y0 - r.y1 <= 18 && Math.abs(l.x0 - r.x0) <= 12)) hrs.push({ kind: 'hr', f: r });
+        // (or the first line under it begins with a note's label, a little further down or indented: REVTeX sets its notes 18.7 pt
+        // under the rule, a thesis indents the mark by 14 pt — to-do #42h)
+        // — and the lines under it are smaller than the text: notes are set small, a rule above the Federal Register's
+        // "SUMMARY:" is no footnote's)
+        const first = rest.filter((l) => l.y0 >= r.y1 - 1 && l.y0 - r.y1 <= Math.max(18, 2.5 * body) && l.x0 >= r.x0 - 3 && l.x0 - r.x0 <= 2.2 * body).sort((a2, b2) => a2.y0 - b2.y0)[0];
+        const near = rest.filter((l) => l.y0 >= r.y1 && l.y0 - r.y1 <= 18 && Math.abs(l.x0 - r.x0) <= 12).sort((a2, b2) => a2.y0 - b2.y0)[0];
+        if ((near && near.size <= 0.92 * body) || (first && noteLabel(first))) hrs.push({ kind: 'hr', f: r });
       }
       const items: Item[] = [
         ...rest.map((l) => ({ kind: 'line' as const, l })), ...figs.map((f) => ({ kind: 'fig' as const, f })),
@@ -2468,7 +2576,9 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // a word broken at the foot of one part and finished at the head of the next ("re-" and "gion, we …"): whole at the end of
       // the first part, as a line's end joins it (to-do #42: "region" was "re-" in part 1 and "gion" in part 2)
       for (let k = 0; k + 1 < segs.length; k++) {
-        const a = segs[k].items[segs[k].items.length - 1], b = segs[k + 1].items[0];
+        // (the part's text ends where its notes begin: under a footnote rule)
+        const its = segs[k].items, hrAt = its.findIndex((it) => it.kind === 'hr');
+        const a = hrAt > 0 ? its[hrAt - 1] : its[its.length - 1], b = segs[k + 1].items[0];
         if (a?.kind !== 'line' || b?.kind !== 'line') continue;
         const ra = a.l.runs[a.l.runs.length - 1], rb = b.l.runs[0];
         if (!ra || !rb || 'pic' in ra || 'pic' in rb || ra.sup || ra.sub || rb.sup || rb.sub) continue;
@@ -2499,16 +2609,30 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           continue;
         }
         // text as text (formulas in its lines as small pictures); a figure, a table, an equation as a picture
-        let run: Line[] = [];
+        let run: Line[] = [], notes = false;
         const emit = async () => {
           if (!run.length) return;
+          if (notes) {
+            // the lines under a footnote rule are notes (to-do #42h): a note from each line that begins with its label, the
+            // lines without one running on (the first, without one, goes on with a note of the page before)
+            // (a number at the text's height is a label only where no note's label is raised: "10 seconds." at a line's start
+            // of the Federal Register's raised notes is its note's text)
+            const groups: Line[][] = [], plain = !run.some((l) => noteLabel(l));
+            for (const l of run) { if (!groups.length || noteLabel(l, plain)) groups.push([l]); else groups[groups.length - 1].push(l); }
+            for (const g of groups) {
+              for (const l of g) { ruled(l); await inline(l, order.slice(at.get(l) ?? order.length)); }
+              parts.push(toHtml(g, body, pagePitch, rctx).replace(/<p>/g, '<p class="fnote">'));
+            }
+            run = [];
+            return;
+          }
           for (const l of run) { ruled(l); await inline(l, order.slice(at.get(l) ?? order.length)); }
           parts.push(toHtml(run, body, pagePitch, rctx)); run = [];
         };
         for (const it of s.items) {
           if (it.kind === 'line') { run.push(it.l); continue; }
           await emit();
-          if (it.kind === 'hr') { parts.push('<hr class="fn"/>'); continue; }
+          if (it.kind === 'hr') { parts.push('<hr class="fn"/>'); notes = true; continue; }
           const pad = it.kind === 'fig' ? { x: 3, y: 3 } : { x: 2, y: 1.5 }, f = it.f;
           // an equation or a table is set at the size of the text around it (in em: it grows with the reader's font)
           const em = it.kind === 'fig' ? '' : ` style="width:${((f.x1 - f.x0 + 2 * pad.x) / body).toFixed(2)}em;max-width:100%;height:auto"`;
@@ -2562,7 +2686,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
   }
   onProgress?.(pages.length, pages.length, 'pages');
   // citations linked to their references; then the pages' files
-  const final = linkReferences(made, rctx);
+  const final = linkReferences(made, rctx).map((h, k) => linkNotes(h, made[k].pageNo));
   made.forEach(({ file, pageNo, top, bottom, printed }, k) => {
     const marker = `<p class="pgno">Page ${pageNo}${printed ? ` (printed ${esc(printed)})` : ''}</p>`, body = [top, final[k], bottom].filter(Boolean).join('\n');
     files[`OEBPS/${file}`] = strToU8(`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${lang}" xml:lang="${lang}"><head><meta charset="utf-8"/><title>Page ${pageNo}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body><section class="page" id="page${pageNo}" epub:type="chapter">${marker}\n${body}\n</section></body></html>\n`);

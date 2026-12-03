@@ -1,0 +1,72 @@
+% A small two-column paper of our own (text written for SuperUtils' tests) with the footnotes PDF → EPUB must link both ways
+% (to-do #42h — the owner, 3 Dec 2026: "I want, citations, footnotes, everything!!!"): the authors' notes (\thanks: ∗ and †,
+% the ∗ of the maths font); a note's mark after a word, after a single letter of the text ("balloon B"), after a bracket of
+% words ("(GPI)" — the Federal Register's "(MCAS)⁸" was drawn as a formula), after a citation ("[1]"), after a formula (σ_gg —
+% TeX gives no sign of which it is), and an exponent after the mark and before its note (10³, which is no mark); a long note that
+% LaTeX breaks from the foot of the first column into the second's; numbered notes in both columns. Set in Latin Modern (the
+% owner's WGC paper's face; Type 1 with Unicode names — LaTeX's Computer Modern took its † from a bitmap font).
+% Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/notes-paper.pdf
+\documentclass[10pt,twocolumn]{article}
+\usepackage[a4paper,margin=18mm,columnsep=7mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\interfootnotelinepenalty=0
+\title{Notes on a Folded Laser Link}
+\author{Ada Lindqvist\thanks{Corresponding author: ada.lindqvist@example.org} \and Rui Okafor\thanks{Present address: Harbour Institute, Cape Town.}}
+\date{}
+\begin{document}
+\maketitle
+
+\section{Introduction}
+A folded laser link between two balloons measures a small rotation of the polarization of light over a long baseline. The
+gravitational path integral (GPI)\footnote{Here the path integral is taken over geometries with fixed boundary data; nothing in
+the argument depends on the choice of gauge.} plays no part in what follows, and we name it only to set the scene for the
+reader who knows the theoretical side of the problem better than the instrument.
+
+The idea of measuring the rotation with two separated platforms was put forward earlier~\cite{one}\footnote{That proposal
+assumed a ground station at one end of the link, which limits the baseline to the horizon.} and refined since then. In the
+folded configuration the laser is pointed from balloon A towards the remote terminal on balloon B\footnote{The terminal is a
+corner reflector with a small telescope in front of it.} and returns along the same path.
+
+The effective cross section $\sigma_{gg}$\footnote{Typical values for the cross section can be found in the tables of the
+appendix.} sets the rate of the background events, of which we expect about $10^{4}$ in a flight, while the signal stays below
+one event per hour. The segments\footnote{A segment is a stretch of data of fixed length between two calibrations.} of the
+data are analysed one at a time, and $10^{5}$ of them are needed for the bound quoted below.
+
+The analysis compares the measured rotation with the rotation expected from the known optics of the instrument, segment by
+segment. The residual drifts are slow, and they are removed by a fit of a low-order polynomial to each segment, which leaves
+the fast part of the signal untouched. The remaining noise is close to the shot noise of the detected light, as the next
+section shows in detail. The temperature of the optical bench is held constant to within a tenth of a kelvin during the
+whole flight, which keeps the alignment of the two terminals stable over many hours of data taking. The gondolas swing
+slowly in the wind, and their motion is followed by the pointing system with a delay of a few milliseconds, small against
+the time over which a segment is taken. A further note on the pointing\footnote{The pointing system uses the guide laser of
+the other balloon, seen by a camera with a narrow field of view, and a motorized mount that keeps the spot centred on the
+detector as the gondolas move. Its residual error is a few microradians, which broadens the beam only slightly. The error is
+measured during the flight and recorded with the data, so that every segment can be weighted by the power that reached the
+receiver. A long series of tests on the ground showed that the system keeps its accuracy in the cold of the stratosphere,
+where the electronics are kept warm by small heaters and the mechanics are lubricated with a grease that does not freeze. The
+same tests showed that the pointing does not drift when the sun rises over the gondolas in the morning, which warms one side of
+the frame more than the other: the camera follows the guide laser, not the frame, so a bending of the frame is taken out by the
+loop. The camera's own temperature changes its scale by a few parts in a million for each kelvin, which is far below what the
+loop can notice. Only the slow rotation of a gondola about its cable is left to the mount, which turns at most a few degrees a
+minute; the loop keeps the spot centred through such turns without losing it, as the records of every flight so far show, and
+the loss of the spot, which happened twice in the first flight, has not happened since the field of view was widened.}
+completes the description of the instrument.
+
+\section{Method}
+The rotation of the polarization is read by a polarimeter at each end of the link. Each polarimeter splits the light into two
+beams with a Wollaston prism and measures the power of each with a photodiode; the difference of the two powers divided by
+their sum gives the angle. The two polarimeters are calibrated against each other before the flight\footnote{The calibration
+uses a rotating half-wave plate in front of both instruments.} and once more after it.
+
+The data are taken at a rate of ten thousand samples a second and stored on board. After the flight they are cut into
+segments, each of which gives one value of the angle with its error. The values of all segments are combined into a single
+estimate with a weighted mean, the weights being the inverse squares of the errors.
+
+\begin{thebibliography}{9}
+\bibitem{one} A. Example and B. Sample, A proposal for a long baseline polarimeter, J. Test. Phys. \textbf{12}, 345 (2020).
+\end{thebibliography}
+
+\end{document}

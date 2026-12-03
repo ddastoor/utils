@@ -164,11 +164,14 @@ export default async (t, { load, wasm }) => {
     const heads = A.dropRunningHeads(pages, ['The Book', 'Chapter One']);
     t.eq(pages.filter((x) => heads.has(x)).map((x) => x.text), ['THE BOOK', 'CHAPTER ONE', '12 THE BOOK', 'Journal of Tides', 'Journal of Tides', 'Journal of Tides'], 'running heads: the book\'s title and the chapter\'s after their first showing, with a page number too, and a line at the edge of three pages; the title page and the chapter\'s heading stay');
     // a PDF page's XHTML
-    const x = `<section class="page"><p class="pgno">Page 3</p><h4 class="part">Page 3, part 1</h4><h2>Chapter 1</h2><p>The <i>ledger</i><sup>1</sup>that she kept &amp; the <b>lamp</b>.</p><p>Time (s)</p><div class="fig"><img src="i.jpg"/></div><p>Figure 1. The tide.</p><div class="fig tbl"><img src="t.jpg"/></div><p class="eqno">(3)</p><p>Lighthouse Road<br/>The Rock</p><p>* * *</p><hr class="fn"/><p>1 The note.</p><p class="margin">A margin note</p></section>`;
+    // (the engine's notes are p.fnote, linked both ways — to-do #42h; a second column after the first one's notes is read: the
+    // Audiobook left out everything after a page's first footnote rule)
+    const x = `<section class="page"><p class="pgno">Page 3</p><h4 class="part">Page 3, part 1</h4><h2>Chapter 1</h2><p>The <i>ledger</i><sup><a epub:type="noteref" href="#fn-3-1" id="fnref-3-1">1</a></sup>that she kept &amp; the <b>lamp</b><sup><i>†</i></sup>.</p><p>Time (s)</p><div class="fig"><img src="i.jpg"/></div><p>Figure 1. The tide.</p><div class="fig tbl"><img src="t.jpg"/></div><p class="eqno">(3)</p><p>Lighthouse Road<br/>The Rock</p><p>* * *</p><hr class="fn"/><p class="fnote" id="fn-3-1" epub:type="footnote"><sup><a epub:type="backlink" href="#fnref-3-1">1</a></sup> The note.</p><h4 class="part">Page 3, part 2</h4><p>The second column goes on.</p><p class="margin">A margin note</p></section>`;
     const pb = A.pdfPageBlocks(x, 2, false);
-    t.eq(pb.blocks.map((y) => [y.kind, y.text]), [['heading', 'Chapter 1'], ['text', 'The ledger that she kept & the lamp.'], ['text', 'Figure 1. The tide.'], ['text', 'Lighthouse Road, The Rock'], ['break', '']],
-      'a PDF page: the label, parts, pictures, a figure\'s label and an equation\'s number go; a caption stays; a note mark goes with a space; a line break is a pause');
+    t.eq(pb.blocks.map((y) => [y.kind, y.text]), [['heading', 'Chapter 1'], ['text', 'The ledger that she kept & the lamp.'], ['text', 'Figure 1. The tide.'], ['text', 'Lighthouse Road, The Rock'], ['break', ''], ['text', 'The second column goes on.']],
+      'a PDF page: the label, parts, pictures, a figure\'s label and an equation\'s number go; a caption stays; a note mark goes with a space, linked or in italics; a line break is a pause; the column after a footnote rule is read');
     t.eq(pb.notes, 2, 'the footnote and the margin note left out');
-    t.ok(A.pdfPageBlocks(x, 2, true).blocks.some((y) => y.text === '1 The note.'), 'notes asked for: the footnote is read');
+    const pn = A.pdfPageBlocks(x, 2, true).blocks.map((y) => y.text);
+    t.ok(pn.includes('The note.') && pn.indexOf('The note.') > pn.indexOf('The second column goes on.'), `notes asked for: the footnote is read, after the page's text (${pn.join(' | ')})`);
   }
 };

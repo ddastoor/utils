@@ -351,17 +351,20 @@ export function pdfPageBlocks(xhtml: string, page: number, notes: boolean): { bl
   // a figure, and a label beside it that the engine left as text ("Metres": a few words without a sentence's end)
   const label = (p: string | undefined) => (p && countWords(p) <= 3 && !/[.!?:]/.test(p) ? '' : p ? `<p>${p}</p>` : '');
   body = body.replace(/(?:<p>([^<]{1,60})<\/p>\s*)?<div class="fig[^"]*">[\s\S]*?<\/div>(?:\s*<p>([^<]{1,60})<\/p>)?/g, (_, a, b) => `${label(a)}\n${label(b)}`);
-  let foot = '', dropped = 0;
-  const hr = body.indexOf('<hr class="fn"');
-  if (hr >= 0) { foot = body.slice(hr); body = body.slice(0, hr); }
-  const margins = [...body.matchAll(/<p class="margin">[\s\S]*?<\/p>/g)].map((x) => x[0]);
-  body = body.replace(/<p class="margin">[\s\S]*?<\/p>/g, '');
-  if (notes) body += foot + margins.join('');
-  else dropped = (foot.match(/<p\b/g) || []).length + margins.length;
+  // the footnotes are the engine's `p.fnote` paragraphs (to-do #42h) — not everything after a page's first footnote rule: on
+  // a page of two columns the second column followed the first one's notes, and was left out with them
+  const NOTE = /<p class="fnote"[^>]*>[\s\S]*?<\/p>/g, MARGIN = /<p class="margin">[\s\S]*?<\/p>/g;
+  const foot = [...body.matchAll(NOTE)].map((x) => x[0]), margins = [...body.matchAll(MARGIN)].map((x) => x[0]);
+  body = body.replace(NOTE, '').replace(MARGIN, '').replace(/<hr class="fn"\s*\/>/g, '');
+  let dropped = 0;
+  // (read, they come after the page's text, as a reader turns to them)
+  if (notes) body += foot.join('') + margins.join('');
+  else dropped = foot.length + margins.length;
   const blocks: Block[] = [];
   for (const mm of body.matchAll(/<(h2|h3|p)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
-    // a raised note mark goes, with a space in its place (the engine keeps none beside it: "ledger<sup>1</sup>that")
-    const inner = mm[2].replace(/<sup>\s*(?:\d{1,3}|[*†‡§¶]{1,3})(?:\s*,\s*\d{1,3})*\s*<\/sup>/g, ' ').replace(/<img\b[^>]*>/g, ' ').replace(/\s*<br\s*\/?>\s*/g, '\n');
+    // a raised note mark goes, with a space in its place (the engine keeps none beside it: "ledger<sup>1</sup>that") — linked
+    // to its note or not, in italics or not ("<sup><a …><i>†</i></a></sup>")
+    const inner = mm[2].replace(/<sup>\s*(?:<a\b[^>]*>)?\s*(?:<[ib]>)?\s*(?:\d{1,3}|[*†‡§¶∗]{1,3})(?:\s*,\s*\d{1,3})*\s*(?:<\/[ib]>)?\s*(?:<\/a>)?\s*<\/sup>/g, ' ').replace(/<img\b[^>]*>/g, ' ').replace(/\s*<br\s*\/?>\s*/g, '\n');
     let text = unescape(inner.replace(/<[^>]+>/g, '')).replace(/[ \t]+/g, ' ').replace(/ ([.,;:!?)])/g, '$1');
     text = text.split('\n').map((s) => s.trim()).filter(Boolean).map((s, i, a) => (i < a.length - 1 && !/[.,;:!?…—–-]$/.test(s) ? s + ',' : s)).join(' ');
     if (!/[\p{L}\p{N}]/u.test(text)) { if (/[*⁂~#•]/.test(text)) blocks.push({ kind: 'break', text: '', page, y: blocks.length }); continue; }

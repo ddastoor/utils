@@ -4521,7 +4521,7 @@ commands, not a leak; a new core loads from the browser's cache in a second or t
   scripts/make-ffmpeg-fixtures.mjs` (17 files; the HDR clips by BT.2100's formulas, not by zscale). All four FFmpeg suites
   also in Chrome on Windows (the Windows check, run 18: 196 / 196, read back by the native FFmpeg 9.1 there).
 
-### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 311 (with `ARVIX=…`) + `xycut.test.mjs` 33, e2e `tests/e2e/epub.e2e.mjs` 70)
+### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 348 (with `ARVIX=…`) + `xycut.test.mjs` 33, e2e `tests/e2e/epub.e2e.mjs` 70)
 **The owner's integrity rule (29 Nov 2026; standing — to-do #42, built 29 Nov – 3 Dec 2026):** "the reader reading the converted technical
 document on his Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of
 the content matter. This is very, very important. and actually not just the inline math, but the content integrity of the entire
@@ -4619,7 +4619,7 @@ picture is not read aloud).
   are described hat over bar (alt "π̄̂"). The check's maths pairs stand within 0.8 em of each other's baselines (with the thesis's
   tall font boxes the "(" of a line touched a subscript's comma in the line above) — a radical's sign and an extension font's
   glyphs, hung from their origins, are exempt.
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 311 with `ARVIX=…`, e2e `epub` 70):**
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 348 with `ARVIX=…`, e2e `epub` 70):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
@@ -4736,11 +4736,34 @@ picture is not read aloud).
   left out of a page as a running head must be in the book (kept on another page) or in the page's marker, else it is lost.
   The Audiobook does not read the kept heads. Measured: the two-column paper's 12 words, the Federal Register's 63, arvix1's 1
   are now in the book.
+- **Footnotes linked both ways (to-do #42h; the owner, 3 Dec 2026: "I want, citations , footnotes, everything!!!"):** a short
+  rule (30 pt to half the page, in its lower 60 %) is a footnote rule when the line under it is set smaller than the text (within
+  18 pt, its left edge within 12 pt), or begins with a note's label (`noteLabel`: a raised number, letter or ∗ † ‡ § ¶ ‖ #, or one of
+  the symbols at the text's height) up to 2.5 lines under it and indented up to 2.2 em (REVTeX sets its notes 18.7 pt under the
+  rule, a thesis indents the mark 14 pt); a rule lies "in a line" (an underline, a strike-through) only from 0.6 em above that
+  line's baseline to 0.3 em under it — by the baseline, not the boxes (a raised number's box reached up to the rule; with the
+  thesis's tall font boxes the line over the rule reached down to it); a rule inside a formula is its fraction's bar, one that only
+  touches a display under it is no part of it. **Every line under the rule in its part is a note** (`<p class="fnote">`, smaller):
+  a new note at each line that begins with a label (a number at the text's height only where no label of the block is raised —
+  "10 seconds." at a line's start is a note's text); a note without a label right under the next part's rule goes on with the last
+  note of the page (the Federal Register sets its notes across three columns; a word broken there joined). **Each note is linked
+  with its mark** (`linkNotes`, after the references' pass): the last mark with its label before it in the text, outside notes and
+  links — raised after a word (two letters and more, or one of the text's own: "balloon B³") or a sign, or a picture of the raised
+  label alone ("Feri∗", "p₀ ⁶"), first; then after a bracket or a picture; then after a lone italic letter ("resonances i⁹"); last, a
+  formula's picture whose description ends with the label raised (TeX gives "σ_gg⁴" no sign of which it is: the picture is the
+  link) — never after a digit, in the text or in a description (10⁴). The mark is an EPUB 3 noteref (`<sup><a epub:type="noteref"
+  href="#fn-3-1" id="fnref-3-1">1</a></sup>`), the note `<p class="fnote" id="fn-3-1" epub:type="footnote">` with its label a link
+  back (`epub:type="backlink"`) — Kindle's pop-up notes want the two ways; the notes stay visible where they stand. **A raised mark
+  after a bracket of words or a citation is a note's** ("(MCAS)⁸", "(GPI)¹", "[23]¹" — the Federal Register's was drawn as a formula
+  on a line of its own); TeX's "(a + b)²" sets its ")" alone after maths glyphs and stays a formula. A word broken at a column's foot
+  over its notes is joined to the next column's first word ("com-" / "pletes": the column's last item was its notes). **The notes
+  paper** `tests/fixtures/pdf/notes-paper.pdf` (`scripts/notes-paper.tex`, the same build script) holds the cases. Measured: arvix1
+  8 notes, WGC 17, the Federal Register 15, the thesis 63 — every one linked to the right mark (each looked at); no note on the papers
+  without footnotes. The Audiobook leaves out (or reads at the page's end) exactly the `p.fnote` paragraphs.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
-  the paper's own footnotes (a raised mark and its note under the column's rule) as linked notes; author–year citations linked;
-  the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at
-  all. (A font carried in the book for marks a reader's font may lack was planned; the glyphs are pictures instead — exact,
-  and no font to ship.)
+  author–year citations linked; the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an
+  icon) — today not found at all. (A font carried in the book for marks a reader's font may lack was planned; the glyphs are
+  pictures instead — exact, and no font to ship.)
 **Owner's rule for the reading order (21 Nov 2026; standing):** "in the original PDF, whenever there are multiple columns
 or things which are not exactly top to bottom, then you should make it top to bottom in the EPUB and space it out
 correctly, and add your own little text and markers saying … this section of the original page is now the next section
@@ -5048,7 +5071,9 @@ chapter" — MuPDF's text, the Kokoro / Piper voices, our LAME; PC and phones (l
   over lines joined, running heads and page numbers by its 40 % rule, figures, tables and display formulas found — no pictures
   made: `jpeg` gives an empty one) and its XHTML is read (`pdfPageBlocks`): page labels, parts' markers, pictures, an
   equation's number and a figure's label (a few words without a sentence's end beside it) out, raised note marks out (with a
-  space: the engine keeps none), the footnotes under its rule and the margin notes out unless asked for. **Running heads it
+  space: the engine keeps none; linked or in italics), the footnotes — the engine's `p.fnote` paragraphs (to-do #42h; it had left
+  out everything after a page's first footnote rule, a two-column page's second column with it) — and the margin notes out unless
+  asked for (then read after the page's text). **Running heads it
   keeps** (`dropRunningHeads`: a book alternates its title and the chapter's, each on fewer than 40 % of the pages): a page's
   first or last paragraph of a few words that is the book's title, the author or a chapter's title after its first showing,
   that copies a heading on its page, or that stands at the edge of three pages; a paragraph that goes on over a page is joined

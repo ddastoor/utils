@@ -22,9 +22,10 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
    very simple") — the default now, "text where exact" a setting; the boundaries checked on every paper. Done so far: running
    heads kept once, printed page numbers in the markers, the margin stamp a note (3 Dec 2026); every inline expression a picture on
    its own line, its edges fixed on the whole set and held by two test papers (the maths paper's last page; a new Times paper set
-   as the thesis is) — 3 Dec 2026, later. Still to do: the papers' own footnotes as linked notes, author–year citations linked,
-   the PDF's web links, drawings under 36 × 36 pt, and the numbers left on the set (docs/RESUME.md). What was built before: #42
-   under Done.
+   as the thesis is) — 3 Dec 2026, later; the papers' own footnotes linked both ways, the mark to its note and back, the notes kept
+   where they stand (arvix1 8, WGC 17, the Federal Register 15, the thesis 63 — all linked; a test paper of our own holds the cases)
+   — 3 Dec 2026, later still. Still to do: author–year citations linked, the PDF's web links, drawings under 36 × 36 pt, and the
+   numbers left on the set (docs/RESUME.md). What was built before: #42 under Done.
 
 ## Done
 - **42. PDF → EPUB: inline maths whole inside the sentence, references clickable** (owner, 29 Nov 2026 — his words and the plan he

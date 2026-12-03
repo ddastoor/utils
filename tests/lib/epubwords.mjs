@@ -176,10 +176,16 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
       // word's own: "TMD-" + "PDFs" — as printed, not as the lower-cased skeleton says)
       const next = made[i + 1]?.[0];
       if (k === ws.length - 1 && lines[i].hy && next && /^\p{Ll}/u.test(next.first || next.t)) { word.joined = skel(word.t + next.t); word.partner = next; }
+      // (or with the first word of the next column: a word broken at a column's foot goes on at the next column's top, which
+      // MuPDF gives after the column's footnotes — "com-" / "pletes" of the notes paper)
+      if (k === ws.length - 1 && lines[i].hy) {
+        const col = made.slice(i + 1).find((m2) => m2[0] && m2[0].box[0] > word.box[2] - 2);
+        if (col && col[0] !== next && /^\p{Ll}/u.test(col[0].first || col[0].t)) { word.joined2 = skel(word.t + col[0].t); word.partner2 = col[0]; }
+      }
       out.push(word);
     }
   }
-  return out.filter((w) => w.t.length >= min || w.joined);
+  return out.filter((w) => w.t.length >= min || w.joined || w.joined2);
 }
 
 /** The words of an EPUB page's XHTML: its text (the page's number and the parts' markers are ours, not the PDF's), a raised or
@@ -350,11 +356,12 @@ export function integrity(doc, epub, report) {
     });
     // (a word broken by a hyphen at a line's end last: written whole or with its hyphen kept, it must not take the place of a
     // word that is written whole elsewhere — "Space-" + "time" took "spacetime" of "spacetime wormholes")
-    const heads = new Set(outside.filter((w) => w.joined)), partners = new Set([...heads].map((w) => w.partner));
+    const heads = new Set(outside.filter((w) => w.joined || w.joined2)), partners = new Set([...heads].flatMap((w) => [w.partner, w.partner2].filter(Boolean)));
     outside.sort((a, b) => (heads.has(a) || partners.has(a) ? 1 : 0) - (heads.has(b) || partners.has(b) ? 1 : 0));
     for (const w of outside) {
       if (w.done) { res.text++; continue; }
       if (w.joined && take(bag, w.joined)) { res.text++; w.partner.done = true; continue; }
+      if (w.joined2 && take(bag, w.joined2)) { res.text++; w.partner2.done = true; continue; }
       // the hyphen kept ("e-reader"): two words of the text, the one-letter half cannot be told apart in the bag
       if (w.joined && w.t.length < 2 && (bag.get(w.partner.t) || 0) > 0) { res.text++; continue; }
       if (w.t.length >= 2 && take(bag, w.t)) { res.text++; continue; }
@@ -372,6 +379,7 @@ export function integrity(doc, epub, report) {
     const marker = new Set(epubPageWords(`<p>${(/<p class="pgno">([^<]*)<\/p>/.exec(xhtml) || ['', ''])[1]}</p>`).text);
     for (const w of insideR) {
       if (w.done || (w.joined && take(bag, w.joined)) || take(bag, w.t)) { res.text++; if (w.joined && w.partner) w.partner.done = true; continue; }
+      if (w.joined2 && take(bag, w.joined2)) { res.text++; w.partner2.done = true; continue; }
       const k = regionOf(w)[0];
       if ((k === 'header' || k === 'margin') && !docWords.has(w.t) && !(w.joined && docWords.has(w.joined)) && !marker.has(w.t)) { res.lost.push({ word: w.t, box: w.box.map((v) => +v.toFixed(1)), fonts: w.fonts, kind: k }); continue; }
       res.pictured[k] = (res.pictured[k] || 0) + 1;
