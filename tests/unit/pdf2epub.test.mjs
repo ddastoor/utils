@@ -173,6 +173,29 @@ export default async (t, { load, wasm }) => {
   // 2612.01848, p. 10)
   const holeP = await convert(mk([{ content: [para(72, 720, filler(3)), 'BT /F1 11 Tf 119 680 Td (v) Tj ET', 'BT /F1 11 Tf 100 680 Td (0 <    < 0.8 PSS25 Detectability) Tj ET', para(72, 640, filler(3))].join('\n') }]));
   t.ok(holeP.pages[0].includes('0 &lt; v &lt; 0.8 PSS25 Detectability') && !/Detectability v/.test(holeP.pages[0]), `a glyph in a run of spaces of a line, drawn before it: read in its place (${(holeP.pages[0].match(/w2x8.{0,80}/) || [''])[0]})`);
+  // a paragraph opened with a large initial letter (IEEE's \IEEEPARstart: a "T" two lines tall, the lines beside it set in): its lines
+  // stay lines — the next lines are not a small fraction's denominator under the first (its text "small" next to the initial
+  // letter), and "critical" and "role" are not run together (arXiv 2612.03513, p. 1)
+  const dropP = await convert(mk([{ content: [para(72, 760, filler(3)), 'BT /F1 30 Tf 72 700 Td (T) Tj ET', para(94, 712, ['URN-TAKING is essential for achieving smooth inter-', 'action in spoken dialogue systems, where timely re-'], 'F1', 10, 12),
+    para(72, 688, ['sponses and natural backchannels play a critical', 'role in the conversation, and the models of it learn', 'to predict when each of the speakers will talk next.']), para(72, 600, filler(3))].join('\n') }]));
+  t.ok(/play a critical role in the conversation/.test(dropP.plain(dropP.pages[0])) && /timely responses and/.test(dropP.plain(dropP.pages[0])), `a paragraph opened with a large initial letter: its lines one after another (${(dropP.plain(dropP.pages[0]).match(/URN.{0,200}/) || [''])[0]})`);
+  // a display at the foot of each of two columns, side by side under the columns' last lines of words, with a caption across the
+  // page above (a line of words spans the gap between them): two pictures, each in its column — joined across the gutter into one,
+  // the columns were read across (arXiv 2611.10333, p. 3). The columns' lines set justified to their edges (x 49–300 and 312–563),
+  // as IEEEtran sets them; the left display, with its number, ends at its column's edge, the right one starts 3 em away; each
+  // column is drawn with its display, as a two-column PDF draws them
+  const helv = new m.Font('Helvetica'), wdH = (l) => [...l].reduce((a, c) => a + helv.advanceGlyph(helv.encodeCharacter(c.codePointAt(0)), 0), 0) * 10;
+  const just = (x, y, lines) => lines.map((l, i) => `BT /F1 10 Tf ${i < lines.length - 1 ? ((251 - wdH(l)) / (l.match(/ /g) || []).length).toFixed(3) : 0} Tw ${x} ${y - 12 * i} Td (${pdfStr(l)}) Tj ET`).join('\n');
+  const footP = await convert(mk([{ fonts: (d) => ({ F3: d.addSimpleFont(new m.Font('Symbol')) }), content: [
+    para(49, 740, ['Fig. 1. A caption that runs across the whole page, wider than either of the two columns below it, as figures do.'], 'F1', 10, 12),
+    just(49, 700, ['The hedge ratios of the five estimators come from', 'one rolling window of returns and one market factor,', 'so that the five differ only in the loss each takes', 'to fit the line; none of them sees the returns ahead', 'of the date of the hedge, and each is fitted again at', 'every date as the window moves on by a day. The five', 'are then joined into one, with equal weights or with the', 'learned weights of the criterion. Collect the five as']),
+    'BT /F3 10 Tf 118 596 Td (b = \\(b1, b2, b3, b4, b5, b6, b7, b8, b9\\) .) Tj ET', 'BT /F1 10 Tf 283 596 Td (\\(10\\)) Tj ET',
+    just(312, 700, ['Each criterion ranks the five candidates by the loss', 'it gives on the realized residual of the next date;', 'the rank of a candidate is the place of its loss in', 'the five losses on that date for that stock, from the', 'smallest to the largest; a lower rank is a better hedge', 'on that date. A model learns to predict the ranks from', 'the features of the stock and of the market on the day,', 'and the predicted ranks give the weights of the hedge,']),
+    'BT /F3 10 Tf 331 596 Td (r = s - t + u - w + x,  k = 1, 2, 3) Tj ET', 'BT /F1 10 Tf 545.2 596 Td (\\(14\\)) Tj ET'].join('\n') }]));
+  {
+    const x = footP.pages[0], pics = [...x.matchAll(/<div class="fig"><img [^>]*alt="equation"/g)].map((mm) => mm.index);
+    t.ok(pics.length === 2 && x.indexOf('Collect the five as') < pics[0] && pics[0] < x.indexOf('Each criterion ranks') && x.indexOf('weights of the hedge,') < pics[1] && /\(14\)/.test(x.slice(pics[1])), `displays at the foot of two columns: two pictures, each after its column's words (${footP.plain(x).slice(0, 300)})`);
+  }
   // a display equation and its number: one picture, the number as text beside it
   const disp = await convert(mk([{ fonts: fffd, content: [para(72, 720, filler(3)), para(220, 660, ['ABBA = BAAB'], 'F3', 12), para(520, 660, ['(3)']), para(72, 620, filler(3).map((l) => l.replace(/w/g, 'v')))].join('\n') }]));
   t.ok(/w0x0[\s\S]*<div class="fig"><img src="[^"]+" alt="equation" style="width:[\d.]+em;max-width:100%;height:auto"\/><\/div>\s*<p class="eqno">\(3\)<\/p>[\s\S]*v0x0/.test(disp.pages[0]) && disp.report[0].equations === 1, 'a numbered equation: one picture sized in em, then its number, between the paragraphs');
@@ -386,7 +409,7 @@ export default async (t, { load, wasm }) => {
     has('rad/√Hz', 'a unit under a radical');
     has('√(P<sub>rx</sub>)', 'a radicand of more than one symbol in brackets, the bracket after the lowered mark');
     has('√(N)η', 'a letter after the bar: √N·η, never √Nη');
-    has('P<sup>−</sup><sup>1</sup><sup>/</sup><sup>2</sup><sub>rx</sub>. Under', 'a lowered mark stacked under a raised one stays with its letter and the line');
+    has('P<sup>−1/2</sup><sub>rx</sub>. Under', 'a lowered mark stacked under a raised one stays with its letter and the line, the raised mark one element');
     has('C<sup>2</sup><sub>n</sub>', 'raised and lowered marks of one letter');
     has('η = <img', 'a fraction in a line is a picture in the line, a word of its own');
     // a formula in a line keeps its own line's ink only (the radical before it hangs into the line above: "to" of that line was
@@ -680,9 +703,20 @@ export default async (t, { load, wasm }) => {
       t.eq((xh.match(/<div class="fig"><img alt="equation"\/><\/div>\s*<p class="eqno">\([123]\)<\/p>/g) || []).length, 3, 'txfonts paper: the three displays each one picture with its number');
       t.ok(/<p>Moreover, if <i>v<\/i><sub><i>n<\/i><\/sub> is a normalised eigenvector of <img/.test(xh), `txfonts paper: the sentence between the displays text (${(xh.match(/\(1\).{0,200}/s) || [''])[0]})`);
       t.ok(xh.includes('grows as <img class="m own" alt="√(2 log N)"/> when the number'), `txfonts paper: the radical whole in its picture, "N" under its bar too (${(xh.match(/grows as.{0,100}/) || [''])[0]})`);
+      // (rows of fractions whose numerators hold a sum with a summand set as a fraction at script size, as arXiv 2610.22896's
+      // (D15) – (D17): the summand, read as one line, looked like running text by its subscripts "life" and "now", the denominator
+      // "N_life" set at TeX's smallest size held "life" on its baseline — no fraction was found, each denominator was taken for a
+      // paragraph's line under the sum's lower limit, and the display was read as loose lines of text)
+      const rowsRe = /gives the probability<\/p>\s*<div class="fig"><img alt="equation"\/><\/div>\s*<div class="fig"><img alt="equation"\/><\/div>\s*<p class="eqno">\(6\)<\/p>\s*<p>The sum is not one/;
+      t.ok(rowsRe.test(xh), `txfonts paper: the rows of fractions (4) – (6) drawn as the display's pictures, nothing of them written as text (${(xh.match(/gives the probability.{0,400}/s) || [''])[0]})`);
       check(xe, 'txfonts paper');
       const xt = (await convert(open(readFileSync(P('maths-tx.pdf'))))).pages[0];
       t.ok(/\(so that ∫<sub>/.test(xt) && (xt.match(/<p class="eqno">\([123]\)<\/p>/g) || []).length === 3, `txfonts paper, formulas as text: the integral in its sentence, the three numbers (${(xt.match(/so that.{0,80}/) || [''])[0]})`);
+      t.ok(rowsRe.test(xt.replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '')), 'txfonts paper, formulas as text: the rows of fractions (4) – (6) the display\'s pictures');
+      // (an index of a letter and a digit on a formula's left side, before the relation's room — "∆BIC_{K0} = BIC_{K0A∗H∗} − BIC₁ > 0"
+      // of arXiv 2612.02820, p. 6: "∆BIC_{K0}" was left out of the formula's picture, and one subscript written as two marks, K and 0)
+      t.ok(xh.includes('kept only when <img class="m own" alt="∆BIC_{K0}'), `txfonts paper: "∆BIC_{K0} = …" one picture, its left side too (${(xh.match(/kept only when.{0,120}/) || [''])[0]})`);
+      t.ok(xt.includes('∆<i>BIC</i><sub><i>K</i>0</sub>') && !/<\/sub><sub>|<\/sup><sup>/.test(xt), `txfonts paper, formulas as text: the subscript K0 one mark (${(xt.match(/kept only when.{0,120}/) || [''])[0]})`);
     }
 
     // references (the owner, 29 Nov 2026: "the references in square brackets for the EPUB, try and make them clickable

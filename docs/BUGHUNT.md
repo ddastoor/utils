@@ -4001,6 +4001,64 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   readings of its turn are garbage (confidence 23 against 24): Tesseract cannot read its blur either way round. The plan: when both
   glances read below a floor, PaddleOCR reads the same windows and decides — to be measured on every set before it goes in.
 
+## PDF → EPUB: an aligned display of fractions, a large initial letter, and the regression they made (3 Dec 2026, later; to-do #42g)
+The regression of the round before left papers the round had made better and a few it had not mended; reading them page by page
+(`$S/zzpph.sh`: the numbers of every page in the pushed tree and in the working tree) found the faults below. Each fix is held by a
+test page or a generated PDF that fails without it; the regression was then run again on all 152 papers (the 145 downloaded and the
+repository's 7) with the pushed code, the code of the round before it and the new code, all three measured with the same check.
+- **An aligned display of fractions read as loose lines** (arXiv 2610.22896's (D15) – (D17): P(AS|AE) = …, three rows whose numerators
+  hold a sum with its summand set as a fraction at script size): a row had five "words" by its subscripts ("life" of N_life, "now" of
+  t_now), its maths italic ("Nmλ", "pt") and an operator's name ("exp") — it was taken for running text, its numerators were no
+  fraction's pieces, the display's "=" and its small fractions "formulas set in a sentence", and the summand of (D16) was written as
+  text between the display's pictures. Running text now needs, beside the five words of two letters, **two words of the text**
+  (`textWords`: on the baseline, in a text font, not glued to the letters of the span before or after it — TeX's smallest size sets a
+  subscript at its letter's size, "N" + "life" —, not an operator's name). And: a paragraph's line beside a display's row has words of
+  its own (`ownWords` — two rows stacked 2 pt apart, the denominator of (D15) over the numerator of (D16), are no paragraph's lines),
+  no two lines of a paragraph have a fraction's bar between them, and a numerator or denominator is found by its glyphs' edge right at
+  the bar as well as by its baseline (a sum's lower limit sets the numerator's baseline 12.8 pt over the bar). Test: the txfonts paper's
+  aligned display (4) – (6), `scripts/maths-tx.tex` — read as loose lines by the pushed code.
+- **The first form of that rule was too strict** (the regression found it): needing five words of the text, a sentence's line full of
+  maths — "For n ≥ k + 1, since min{k, n − 1} = k, we have" (four: 2611.10574, p. 36), "eventually εn ≤ ε, hence (1 − ε) ≤ (1 − εn) and"
+  (three: 2612.01032, p. 31), "xij = pj − pi for every relationship ij." (three: 2611.36900, p. 6), "R0,0 = 0, Rt,0 = (1 + Rt−1,0)Lt, for all
+  t = 1, 2, …" (two: 2612.02773, p. 5), and lines of 2612.01941, p. 4 and 2612.01032, pp. 12 and 40 — was taken for a display's row and
+  drawn into the display beside it: sentence words in pictures +3 to +4 a paper. Two words of the text: the seven papers read as the
+  pushed code read them, (D15) – (D17)'s rows (none) stay a display's.
+- **An index of letter and digit on a formula's left side** (2612.02820, p. 6, "∆BIC_{K0} = BIC_{K0A∗H∗} − BIC₁ > 0"): the lowered "0"
+  after the italic "K" was taken for a number set against a word, and "∆BIC_{K0}" was left out of the formula's picture; and one raised
+  or lowered mark made of two runs (K italic, 0 upright) was written as two marks, <sub><i>K</i></sub><sub>0</sub>. A lowered digit
+  is the formula's index; one mark is one element. Test: the txfonts paper.
+- **IEEE's large initial letter** (2612.03513, p. 1, "T" of "TURN-TAKING is essential …", 30 pt): beside it the paragraph's text counted as
+  "small", and the next two lines of the paragraph went into the first — "critical" and "role" ran together. Small is now judged
+  against the largest size of a span of three characters and more, not a lone tall glyph. Test: a generated PDF.
+- **A formula's description in the order TeX drew it** (the Times paper, found when the index fix moved its expression's edge): the
+  glyphs of a description were sorted by their left edges, so "∆^{µν}_{αβ}" was described "∆_{αβ}^{µν}" and "M^{µν∆σ}_j" as
+  "M^{µν}_j^{∆σ}" (the j's left edge stands inside the raised mark); they keep the drawing order now, with the room TeX leaves round a
+  relation ("= M", not "=M"). Test: the Times paper's exact description.
+- **Two displays at the foot of two columns** (2611.10333, p. 3: (10) at the foot of the left column, (14) of the right, 3 em apart on one
+  row, a caption across the page above): the reading order's gutter ended at the columns' last lines of running text, the displays
+  stood under it, and the 4-em rule for pieces of one row (a line of running text — the caption — spans the gap) joined them into one
+  picture across the page; the columns were then read across at their tops (out of order 0 → 27). The gutter now goes on through the
+  lines wholly on one side of it, one after another, to the columns' head and foot. Test: a generated page with the paper's geometry
+  (justified columns at x 49 – 300 and 312 – 563, the left display and its number ending at its column's edge) — one picture at the
+  pushed code and without the extension, two with it.
+- **The check: words after a set's relation** (2612.01012, p. 19, "BP ⊂ NBP = E-NBP(1) ⊂ E-NBP(d) ⊂ …", a display now drawn whole): the
+  words right after an operator or a relation are its operands (TeX's \text or \mathrm — "= (sextic term)."), and the set relations
+  ⊂ ⊃ ⊆ ⊇ ⊊ ⊋ ∈ ∋ ∉ ≺ ≻ ≼ ≽ ≪ ≫ ≅ are relations too: "NBP" after "⊂" was counted as a sentence's word in the picture. Test: the txfonts
+  paper's display "BP ⊂ NBP = ENBP(1) ⊂ ENBP(d) ⊂ ENBP(d + 1)," — the old list counts "ENBP", 1.
+- **The check: a small mark far over its own line** (2612.01079, p. 5, δ = (q^m − q^{m−1} − q^{⌊(m−3)/2⌋+i} − 1)/2 in a list's item, now a
+  sentence with its formula as a picture, where the pushed code drew the item into a display): a glyph more than 0.9 em off a formula's
+  baseline inside its picture was counted as another line's — the numerator m − 3 of the exponent's fraction stands an em over the
+  line's baseline. A word of the text's size so far off is another line's; a small one is the mark of the line it hangs from (the
+  nearest line of text-size glyphs it stands over, within 1.3 em, or hangs under, within 0.6 em): its own here, the line below's for
+  the ² of x² the rule was made for. Test: the same formula in the txfonts paper — the old rule counts "m" and "3".
+- **Accepted, with the reason:** 2611.09286, p. 11, one word more out of order — a page rendered from HTML by a browser draws all of its
+  column's text and then the maths (KaTeX): "ROD3" of "ROD3^{SPY}_t is the same window" is now written in its sentence, where the
+  pushed code drew it in a picture after the sentence, and the check's order is the drawing order; 2612.02695, p. 13, one more pair
+  split — a display set in Fourier read as lines of text by both versions (below); 2611.38519, p. 21, one more out of order since the
+  round before — a diagram's labels in rows, read left to right where the PDF draws the right-hand label first.
+- **Found, next:** the maths-font pattern misses Libertine's (LibertineMathMI, LibertineMathRM — newtxmath with Libertine, 6 papers of the
+  corpus), Fourier's (Fourier-Math-Letters-Italic, -Symbols, -Extension: 2612.02695's displays are read as text), mathabx's (TeX-matha,
+  -mathb, -mathx) and Mathematica's fonts.
 ## PDF → EPUB: the 21 papers the round made worse, mended (3 Dec 2026, later; to-do #42g)
 The regression of the round before (55518a6 against ce9f5f7, both measured with the same check) found 21 of the 152 downloaded papers
 worse in one number or more. Each was read page by page in the two trees (`$S/zzpp.sh`: the numbers of every page, old and new),

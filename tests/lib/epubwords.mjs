@@ -119,8 +119,8 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
   const lines = [];
   let line = null, cur = null, last = null, before = null, fnName = null, grp = null;
   // (words right after an operator or a relation of a formula — "+ (sextic term).", "= (sextic term).", "+Diffusion terms." of
-  // displays in the NLS paper and a thesis — are its operand: TeX's \text set in the formula, up to three words, until another
-  // sign; not a sentence's)
+  // displays in the NLS paper and a thesis, "⊂ NBP" of arXiv 2612.01012, p. 19 — are its operand: TeX's \text or \mathrm set in
+  // the formula, up to three words, until another sign; not a sentence's)
   let op = null, opWords = 0;
   // (the radicals' signs of the page, for their radicands)
   const rads = [];
@@ -185,7 +185,7 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
         cur.fonts.add(name);
         line.hy = false;
       } else {
-        if (c.trim()) op = /^[+\-−=<>≤≥≠≈≃∼≡∝×±∓·]$/u.test(c) && (isMath(name) || /\p{Sm}|−/u.test(c)) ? 'op' : op === 'op' && /^[([{]$/.test(c) ? 'op' : null;
+        if (c.trim()) op = /^[+\-−=<>≤≥≠≈≃∼≡∝×±∓·⊂⊃⊆⊇⊊⊋∈∋∉≺≻≼≽≪≫≅]$/u.test(c) && (isMath(name) || /\p{Sm}|−/u.test(c)) ? 'op' : op === 'op' && /^[([{]$/.test(c) ? 'op' : null;
         const w = cur; flush();
         if (w && c.trim() && isMath(name) && quadBox(quad)[0] - w.box[2] < 0.05 * size) w.glued = true;
         // (a name set against an opening bracket whose contents are maths is a function's: Gamma(N, 1), quantile of the Gamma
@@ -336,10 +336,20 @@ export function integrity(doc, epub, report) {
     // a formula in a line is drawn from its own line: a word of another line inside its picture — of any length, in any font —
     // was taken from that line ("to" of the line above over a fraction ½); the report gives the formula's baseline and size
     // (any such picture: the glyph may lie in its own formula's picture too — the ² of x² in the line below's)
-    for (const w of pdfPageWords(page, 1, fix, isMath)) {
+    // (a word of the text's size that far off the formula's baseline is another line's; a small one — a mark — is the mark of the
+    // line it hangs from: the nearest line of glyphs at the text's size that it stands over, within 1.3 em, or hangs under, within
+    // 0.6 em. The numerator m − 3 of the exponent ⌊(m−3)/2⌋ of a fraction's numerator set in a line, q^{⌊(m−3)/2⌋+i}, stands an em
+    // over the line's baseline, and is its own: arXiv 2612.01079, p. 5)
+    const allWords = pdfPageWords(page, 1, fix, isMath);
+    for (const w of allWords) {
       const r = regions.find((x) => x[0] === 'inline' && x.length > 6 && within(w.box, x) && Math.abs(w.base - x[5]) > 0.9 * x[6]);
-      if (r && /[\p{L}\p{N}]/u.test(w.t) && !res.sentenceInPicture.some((x) => x.box.join() === w.box.map((v) => +v.toFixed(1)).join()))
-        res.sentenceInPicture.push({ word: w.t, kind: 'inline, from another line', box: w.box.map((v) => +v.toFixed(1)) });
+      if (!r || !/[\p{L}\p{N}]/u.test(w.t) || res.sentenceInPicture.some((x) => x.box.join() === w.box.map((v) => +v.toFixed(1)).join())) continue;
+      if (w.size < 0.85 * r[6]) {
+        const host = allWords.filter((o) => o.size >= 0.85 * r[6] && ((o.base > w.base && o.base - w.base <= 1.3 * o.size) || (o.base <= w.base && w.base - o.base <= 0.6 * o.size)))
+          .sort((a, b) => Math.abs(a.base - w.base) - Math.abs(b.base - w.base))[0];
+        if (host && Math.abs(host.base - r[5]) <= 0.3 * r[6]) continue;
+      }
+      res.sentenceInPicture.push({ word: w.t, kind: 'inline, from another line', box: w.box.map((v) => +v.toFixed(1)) });
     }
     // every inline formula a picture (the owner, 3 Dec 2026: "Just make each inline expression an image … in it's exact form"):
     // a glyph of a maths font that is no picture's — written as text — is a piece of an expression its picture left out (not a

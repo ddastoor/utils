@@ -4834,6 +4834,20 @@ picture is not read aloud).
   room under it over "O = Z[(1+√5)/2]" (by hand, from +10 pt down to −4 pt of room: the display, then the ring's fraction its own),
   "(n−1)/(n−2f+1)" and "n/(n−2f)" in a sentence, "O7⁻", \stackrel in a sentence, an item set in by its label, a booktabs table of
   numbers in small type; the unit suite draws a letter into a legend's run of spaces.
+- **An aligned display of fractions; the next regression mended** (3 Dec 2026, later; to-do #42g — docs/BUGHUNT.md, "an aligned display
+  of fractions, a large initial letter"): **running text** is a line of five words of two letters and more **of which two are words of
+  the text** (`textWords`: on the baseline, in a text font, not glued to another span's letters, not an operator's name) — the rows of
+  2610.22896's (D15) – (D17), whose "words" were subscripts ("N_life", "t_now"), maths italic and "exp", are a display's (needing five,
+  sentence lines full of maths with two to four were drawn into displays: seven papers); a paragraph's line beside a row has words of
+  its own (`ownWords`), no fraction's bar stands between two lines of a paragraph, a numerator or denominator is found by its glyphs'
+  edge at the bar too; a lowered digit after a letter is the formula's index ("∆BIC_{K0}"), one mark is one element; IEEE's large
+  initial letter makes no text "small" (judged against the largest span of three characters); a formula's description in TeX's drawing
+  order with the room round a relation; the reading order's gutters go on to the columns' head and foot through the lines wholly on
+  one side (two displays at the foot of two columns were one picture across the page — 2611.10333). The check: the set relations
+  (⊂ ∈ ∉ ≺ ≪ ≅ …) are relations, the words after them a formula's operands; a small mark more than 0.9 em off a formula's baseline in
+  its picture belongs to the line it hangs from (a fraction in an exponent stands an em up). **The txfonts paper** holds the cases:
+  the aligned display (4) – (6), "∆BIC_{K0}", "BP ⊂ NBP = ENBP(1) ⊂ …", δ = (q^m − q^{m−1} − q^{⌊(m−3)/2⌋+i} − 1)/2 in a sentence; the
+  unit suite builds the large initial letter and the two displays at the columns' foot.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are

@@ -15,7 +15,30 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — the 21 papers the round made worse, mended (#42g, in progress: measured as pushed)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — an aligned display of fractions, and the regression it made, mended (#42g, in progress)
+**Pushed with this block (PDF → EPUB; docs/BUGHUNT.md "an aligned display of fractions, a large initial letter, and the regression they
+made"; CLAUDE.md §3 PDF → EPUB, "An aligned display of fractions; the next regression mended"):** running text = five words of two
+letters and two words of the text (`textWords`, `Run.tw`); `ownWords` for a fraction's pieces and a paragraph's neighbours; no
+fraction's bar between two lines of a paragraph; a numerator or denominator by its glyphs' edge at the bar; a lowered digit after a
+letter a formula's index; one raised or lowered mark one element; IEEE's large initial letter makes no text small; descriptions in
+TeX's drawing order with the room round a relation; the reading order's gutters go on to the columns' head and foot. The check (tests/lib/epubwords.mjs):
+set relations are relations; a small mark far over its line belongs to the line it hangs from. **Test cases:** `scripts/maths-tx.tex`
+(the aligned display (4) – (6), "∆BIC_{K0}", "BP ⊂ NBP = ENBP(1) ⊂ …", δ = (q^m − …)/2 in a sentence), the unit suite's large initial
+letter and two displays at the columns' foot. Suites: pdf2epub 422 (ARVIX), epub-corpus 8, audiobook 61, kindlepdf 68 — green; build
+and typecheck green. Mended by it, read page by page against the pushed code: 2611.10333, 2611.10574, 2611.36900, 2612.01012,
+2612.01032, 2612.01941, 2612.02773, 2610.22896, 2612.02820, 2612.03513. Accepted with the reason (BUGHUNT): 2611.09286 p. 11,
+2612.02695 p. 13, 2611.38519 p. 21.
+**Being measured as this was pushed — read it first:** all 152 papers (`$S/web` + the repository's 7) and the owner's seven (both
+settings) with the old code (ce9f5f7, `$S/wt-686`), the pushed code before this block (14314b8, `$S/wt-head`) and this code
+(`$S/wt-new`), all three with today's check: `$S/runall.sh TREE NAME` → `$S/reg/{old,fin,new}-web3.json`, `-own3-pic.json`,
+`-own3-text.json` (`$S/reg/NAME-done3` when a tree is done); compare with `node $S/cmpjson.mjs A.json B.json`. A paper worse than
+`fin`: read it page by page (`$S/zzpph.sh NAME`), fix with a test, push.
+**Next, in order:** (1) the measurement above; (2) to-do #42g's maths fonts (task: Libertine's LibertineMathMI/RM — 6 papers —,
+Fourier's Fourier-Math-*, mathabx's TeX-matha/b/x, Mathematica's: the converter's MATH_FONT and the check's, a test paper case, all
+papers measured); (3) the OCR's report-tiled-still (the plan below); (4) the corpus's worst faults (below); (5) #42j's rest, superscript
+citations; (6) #42f.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 — the 21 papers the round made worse, mended (#42g, in progress: measured as pushed)
 **Pushed with this block (PDF → EPUB; docs/BUGHUNT.md "the 21 papers the round made worse, mended"; CLAUDE.md §3 PDF → EPUB, "That
 round's regressions mended"):** pieces in and out of a sentence's line joined only when they touch (a fraction's piece across no gap,
 its two parts always together; another piece across 0.4 em; a piece with a radical by its text band; a sentence's fraction piece

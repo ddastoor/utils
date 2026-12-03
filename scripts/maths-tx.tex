@@ -5,10 +5,14 @@
 % "∑︁") but not its wide hats. The cases: an integral in a sentence (its origin raised 0.9 em — it took the line above), a wide hat
 % over S_N in the sentence between two displays (its 48-pt box joined the displays and the sentence into one picture), a display
 % sum with limits, an inline radical; an ellipsis of the maths italic, ". . .," of txfonts' rtxmi (arXiv 2612.02349, p. 11: the
-% picture holds only the dots' ink, at the baseline).
+% picture holds only the dots' ink, at the baseline); an aligned display whose numerators hold a sum with a summand set as a fraction
+% at script size (arXiv 2610.22896, p. 12: the summand was taken for a sentence's line); an index of letter and digit on a formula's left
+% side before the relation's room (arXiv 2612.02820, p. 6); names set in roman after a set's relation in a display (arXiv 2612.01012,
+% p. 19); a fraction in a line with a fraction in its numerator's exponent (arXiv 2612.01079, p. 5).
 % Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-tx.pdf
 \documentclass[11pt]{article}
 \usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{amsmath}
 \usepackage{txfonts}
 \usepackage{amssymb}
 \begin{document}
@@ -32,4 +36,27 @@ $\sqrt{2\log N}$ when the number of atoms in the cloud grows. Convergence in nor
 \end{equation}
 which proves the first part of the statement above, and the second part follows in the same way. Rather than committing every
 estimator to a single model order, each method is run across orders $12, 14, \ldots, 78, 80$ and its pole sets are compared.
+% (an aligned display whose numerators hold a sum at text size with a summand set as a fraction at script size, as arXiv 2610.22896's
+% (D15) – (D17): the summand "p(N_life) N_life m p_t(t_now | t_a)" over "N_life" is read as one line, which looked like running text
+% by its subscripts "life" and "now" — taken for a sentence's line, it made the display's "=" and its small fraction a formula set
+% in a sentence, and was written as text between the display's pictures, its glyphs drawn in them too)
+Summing over the lifetimes of the emitters and dividing by the number expected in the window gives the probability
+\begin{align}
+P(\mathrm{AS}\,|\,\mathrm{AE}) &= \frac{\sum_{N_{\mathrm{life}}=1}^{N} \frac{p(N_{\mathrm{life}})\, N_{\mathrm{life}} \frac{\lambda\exp(-\lambda t_a)}{1-\exp(-\lambda T)}\, m\, p_t(t_{\mathrm{now}}\,|\,t_a)\,\epsilon}{N_{\mathrm{life}}}}{N m\lambda\exp(-\lambda t_a)\, m\, p_t(t_{\mathrm{now}}\,|\,t_a)\,\epsilon}\\
+&= \frac{\frac{\lambda\exp(-\lambda t_a)}{1-\exp(-\lambda T)} \sum_{N_{\mathrm{life}}=1}^{N} \frac{p(N_{\mathrm{life}})\, N_{\mathrm{life}}\, m\, p_t(t_{\mathrm{now}}\,|\,t_a)}{N_{\mathrm{life}}}}{N m\lambda\exp(-\lambda t_a)\, m\, p_t(t_{\mathrm{now}}\,|\,t_a)}\\
+&= \frac{m\, p_t(t_{\mathrm{now}}\,|\,t_a) \frac{\lambda\exp(-\lambda t_a)}{1-\exp(-\lambda T)} \sum_{N_{\mathrm{life}}=1}^{N} p(N_{\mathrm{life}})}{N m\lambda\exp(-\lambda t_a)\, m\, p_t(t_{\mathrm{now}}\,|\,t_a)}.
+\end{align}
+The sum is not one, as it leaves out the term with no lifetime at all.
+% (an index of digits on a formula's left side, its letter italic and its digit upright, before the relation's room: as arXiv
+% 2612.02820, p. 6 — "∆BIC_{K0}" was left out of the formula's picture and its subscript written as two marks, K and 0)
+A model with a second planet is kept only when $\Delta BIC_{K0} = BIC_{K0A*H*} - BIC_1 > 0$, which compares the two fits.
+% (a display of nested families named in roman, "BP ⊂ NBP = ENBP(1) ⊂ ENBP(d) ⊂ …": the names after a set's relation are its
+% operands, as the words after "=" are — the formula's, not a sentence's: arXiv 2612.01012, p. 19)
+The decoder families are nested,
+\[\mathrm{BP}\subset\mathrm{NBP}=\mathrm{ENBP}(1)\subset\mathrm{ENBP}(d)\subset\mathrm{ENBP}(d+1),\]
+each of them adding learned weights to the one before it.
+% (a fraction set in a line whose numerator has a fraction in its exponent, q^{⌊(m−3)/2⌋+i}: the exponent's numerator stands an em
+% over the line's baseline, and is the formula's own — arXiv 2612.01079, p. 5)
+For an odd prime power $q$ the designed distance is $\delta=\frac{q^m-q^{m-1}-q^{\lfloor\frac{m-3}{2}\rfloor+i}-1}{2}$ for each
+$i$ in the range the bound allows, and the code has the dimension the bound predicts.
 \end{document}
