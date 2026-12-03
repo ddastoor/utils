@@ -451,4 +451,53 @@ export default async (t, { load, wasm }) => {
     const e = await convert(band);
     t.ok(e.plain(e.pages[0]).includes('A band shaded from red to blue under this line.'), 'the page with the shading converts');
   }
+
+  // MuPDF 1.28.6 cuts a ToUnicode target beyond U+FFFF to 16 bits (𝐾 U+1D43E → 퐾 U+D43E) in simple and CID fonts, from a range, an
+  // array or a single code: the converter puts it back from the font's own map (src/lib/pdfunicode.ts) and so does the check
+  // (tests/lib/epubwords.mjs, a reader of its own) — both held to the code points the maps give and to poppler. Mathematical
+  // italic and bold letters are then plain letters in <i> / <b>; a blackboard letter (𝔼) is drawn (the owner's Z2 paper, 3 Dec)
+  {
+    const { unicodeRepair, readToUnicode } = await load('/src/lib/pdfunicode.ts');
+    const { cutRepair } = await import('../lib/epubwords.mjs');
+    const cmap = (body) => `/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /T def /CMapType 2 def\n${body}\nendcmap CMapName currentdict /CMap defineresource pop end end`;
+    const simple = (d, base, body) => d.addObject({ Type: d.newName('Font'), Subtype: d.newName('Type1'), BaseFont: d.newName(base), Encoding: d.newName('WinAnsiEncoding'), ToUnicode: d.addStream(cmap(`1 begincodespacerange <00> <FF> endcodespacerange\n${body}`), {}) });
+    const MIXED = '2 beginbfrange\n<41> <43> <D835DC34>\n<44> <45> [<D835DC3E> <D83DDE00>]\nendbfrange\n3 beginbfchar\n<46> <D835DC3F>\n<47> <0041>\n<48> <D835DD38>\nendbfchar';
+    const ITALIC = '3 beginbfrange\n<41> <5A> <D835DC34>\n<61> <67> <D835DC4E>\n<69> <7A> <D835DC56>\nendbfrange\n1 beginbfchar\n<68> <210E>\nendbfchar';
+    const BOLD = '1 beginbfrange\n<41> <5A> <D835DC00>\nendbfrange\n1 beginbfchar\n<45> <D835DD3C>\nendbfchar';
+    const CLASH = '2 beginbfchar\n<41> <D835DC35>\n<42> <D435>\nendbfchar';
+    const fonts = (d) => {
+      const F4 = d.addFont(new m.Font('Courier'));
+      F4.put('ToUnicode', d.addStream(cmap('1 begincodespacerange <0000> <FFFF> endcodespacerange\n1 beginbfrange\n<0024> <0026> <D835DC34>\nendbfrange\n1 beginbfchar\n<0027> <D835DC3F>\nendbfchar'), {}));
+      return { F3: simple(d, 'Times-Roman', MIXED), F4, F5: simple(d, 'Times-Italic', ITALIC), F6: simple(d, 'Symbol', BOLD), F7: simple(d, 'ZapfDingbats', CLASH) };
+    };
+    const cut = mk([
+      { content: 'BT /F3 14 Tf 72 700 Td (ABCDEFGH) Tj ET\nBT /F4 14 Tf 72 670 Td <0024002500260027> Tj ET\nBT /F7 14 Tf 72 640 Td (AB) Tj ET', fonts },
+      { content: `BT /F1 11 Tf 72 700 Td (The coupling ratio ) Tj /F5 11 Tf (K) Tj /F1 11 Tf ( of the link ) Tj /F5 11 Tf (g) Tj /F1 11 Tf ( to the plaquette ) Tj /F5 11 Tf (h) Tj /F1 11 Tf ( is one, with the field ) Tj /F6 11 Tf (B) Tj /F1 11 Tf ( and the mean ) Tj /F6 11 Tf (E) Tj /F1 11 Tf (.) Tj ET`, fonts },
+    ]);
+    const cps = (fix, pg) => { const out = []; cut.loadPage(pg).toStructuredText('preserve-spans').walk({ onChar(c, _o, f) { out.push(fix(c, f.getName()).codePointAt(0)); } }); return out; };
+    const want = [0x1d434, 0x1d435, 0x1d436, 0x1d43e, 0x1f600, 0x1d43f, 0x41, 0x1d538, 0x1d434, 0x1d435, 0x1d436, 0x1d43f];
+    const raw = cps((c) => c, 0), ours = unicodeRepair(cut), theirs = cutRepair(cut);
+    const hex = (a) => a.map((v) => v.toString(16).toUpperCase()).join(' ');
+    t.eq(hex(raw.slice(0, 12)), hex(want.map((v) => v & 0xffff)), 'MuPDF cuts every target beyond U+FFFF to 16 bits (a range, an array, a single code; simple and CID fonts) — the fault this mends');
+    t.eq(hex(cps(ours.fix, 0).slice(0, 12)), hex(want), 'the converter puts back what MuPDF cut, font by font');
+    t.eq(hex(cps(theirs, 0).slice(0, 12)), hex(want), 'the check (its own reader of the maps) puts back the same');
+    t.eq(hex(cps(ours.fix, 0).slice(12)), hex([0xd435, 0xd435]), 'a cut value that the same font also maps a code to is left as it is (it cannot be told apart)');
+    t.eq(hex(cps(theirs, 0).slice(12)), hex([0xd435, 0xd435]), 'the check leaves it too');
+    const pdftotext = (() => { try { execFileSync('pdftotext', ['-v'], { stdio: 'ignore' }); return true; } catch { return false; } })();
+    if (pdftotext) {
+      const f = join(tmp, 'cut.pdf'); writeFileSync(f, cut.saveToBuffer('').asUint8Array());
+      const pt = [...execFileSync('pdftotext', ['-f', '1', '-l', '1', '-raw', f, '-'], { encoding: 'utf8' }).replace(/\s/g, '')].map((c) => c.codePointAt(0));
+      t.eq(hex(pt.slice(0, 12)), hex(want), 'poppler reads the same code points as the repair gives');
+    } else t.ok(true, 'pdftotext is not installed: the comparison with poppler is skipped (apt install poppler-utils)');
+    const r1 = readToUnicode(cmap(ITALIC));
+    t.ok(r1.cut.get(0xd43e) === 0x1d43e && r1.cut.get(0xd467) === 0x1d467 && !r1.cut.has(0xd455) && r1.bmp.some(([v]) => v === 0x210e), 'readToUnicode: the italic alphabet and Planck\'s h');
+    t.eq([E.mathStyle('\u{1D43E}'), E.mathStyle('\u{1D401}'), E.mathStyle('\u{1D70E}'), E.mathStyle('\u{1D7CE}'), E.mathStyle('ℎ'), E.mathStyle('\u{1D53C}'), E.mathStyle('\u{1D5A0}'), E.mathStyle('\u{1D6C1}'), E.mathStyle('K')],
+      [{ c: 'K', b: false, i: true }, { c: 'B', b: true, i: false }, { c: 'σ', b: false, i: true }, { c: '0', b: true, i: false }, { c: 'h', b: false, i: true }, null, null, null, null],
+      'mathStyle: italic, bold, italic Greek, bold digits and ℎ as letters in a style; blackboard, sans-serif and a bold ∇ (outside WGL4) not');
+    const ec = await convert(cut, { pages: [1] }), x = ec.pages[0];
+    t.ok(/coupling ratio <i>K<\/i> of the link <i>g<\/i> to the plaquette <i>h<\/i> is one, with the field <b>B<\/b> and the mean <img/.test(x), `the maths letters are text in their style, the blackboard 𝔼 a picture (${(x.match(/coupling ratio[\s\S]{0,260}/) || [''])[0].replace(/\s+/g, ' ')})`);
+    t.ok(/alt="𝔼"/u.test(x) && ![...ec.plain(x)].some((c) => c.codePointAt(0) >= 0xd400 && c.codePointAt(0) < 0xd800), 'its description says 𝔼; no Hangul syllable is left in the text');
+    const { integrity: integ } = await import('../lib/epubwords.mjs'), whole = await E.pdfToEpub(cut, base, undefined, engines), ci = integ(cut, whole.epub, whole.report);
+    t.ok(ci.lost === 0 && ci.misplaced === 0 && ci.notDescribed === 0, `the check finds every word and maths pair in place (lost ${ci.lost}, misplaced ${ci.misplaced}, not described ${ci.notDescribed})`);
+  }
 };

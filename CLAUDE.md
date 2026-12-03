@@ -4542,7 +4542,7 @@ characters a reader's font may lack; exit 1 when one is worse) — `tests/unit/e
 Thirring-model paper, the NLS-systems paper (57 pages), a Portuguese PhD thesis (262 pages), the Z2-gauge paper; and freely
 downloadable technical PDFs (the owner: "feel free to use any other technical PDFs which you can freely download from the internet
 to test, as this is extremely important").
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 183 with `ARVIX=…`, e2e `epub` 62):**
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 194 with `ARVIX=…`, e2e `epub` 62):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
@@ -4596,6 +4596,14 @@ to test, as this is extremely important").
   hyphen inside a line keeps it ("non-perturbative"), a word it writes whole is joined ("re-" + "gion" → "region"); else both halves
   are words of three letters and more → the hyphen stays. Also across a part's end and a page's end (the half on the next page goes
   back to the word).
+- **Characters beyond U+FFFF** (`src/lib/pdfunicode.ts`, 3 Dec 2026): MuPDF 1.28.6 cuts every ToUnicode target beyond U+FFFF to
+  its low 16 bits, in simple and CID fonts (𝐾 U+1D43E came out as the Hangul syllable 퐾 U+D43E — the owner's Z2 paper, set with
+  newtxmath, had 1,138 of them in its text; every paper with AMS's MSBM10 has a few). Each font's own map is read (its ToUnicode, or
+  the uXXXXX names of a simple font's Differences) and what MuPDF cut is put back, font by font; a cut value the same font also maps
+  a code to is left alone. **Mathematical italic, bold and bold-italic letters and digits** (and ℎ) are then plain letters in `<i>` /
+  `<b>` (`mathStyle`): text a reader's font carries; script, fraktur, double-struck, sans-serif and monospace letters (ℛ is no R)
+  stay as they are — outside WGL4, drawn. The check reads the maps itself (`cutRepair` in tests/lib/epubwords.mjs); the unit suite
+  holds both to poppler.
 - **Shadings** (3 Dec 2026): our MuPDF device has no `fillShade` — mupdf.js 1.28.6 wraps a shading for it without taking a
   reference, yet its finalizer drops one when the wrapper is collected: the shading was freed while the document held it, and the
   owner's 262-page thesis faulted from page 70 on ("Unexpected mesh type 9808383", "table index is out of bounds"). A unit check
@@ -5319,6 +5327,8 @@ Nov 2026 (Line Tools): `src/lib/linetools.ts` — split, trim, a `Set` for dupli
 the shuffle is crypto.wasm's and the line lengths are textkit.wasm's.
 Nov 2026 (Lorem Ipsum): `src/lib/lorem.ts` — reading the count, the `<p>` layout and the line under the text; the
 text is textkit-lorem.wasm's (`docs/WASM-AUDIT.md`, tab 98).
+Dec 2026 (PDF → EPUB, characters beyond U+FFFF): `src/lib/pdfunicode.ts` reads a font's ToUnicode map with a few regular
+expressions to put back what MuPDF cut to 16 bits — glue around MuPDF's own text extraction, a short text a font.
 Nov 2026 (OCR's second reader, PaddleOCR): `src/lib/paddle.ts` — RapidOCR's size rules (a few multiplications and Python's
 rounding), sorting a page's few hundred line boxes, and the lines made into a reading (words, their boxes along each line,
 the text in order); `expectedRight` in `src/lib/readpage.ts` — a table look-up per word. The networks are ONNX Runtime's,

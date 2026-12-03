@@ -12,6 +12,68 @@ const skel = (s) => s.normalize('NFKD').replace(ACCENTS, '').replace(/\p{M}/gu, 
 // the names of functions and operators LaTeX sets in the text font (\\sin, \\exp, \\min …): a formula's, not a sentence's
 const OPERATOR = /^(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|coth|arcsin|arccos|arctan|exp|log|ln|lg|min|max|sup|inf|lim|liminf|limsup|det|dim|deg|arg|ker|hom|gcd|lcm|pr|mod|tr|diag|sgn|re|im)$/;
 const isWordChar = (c) => /^[\p{L}\p{N}]$/u.test(c);
+
+/** What MuPDF 1.28.6 cut to 16 bits, put back — the check's own reading of the fonts' maps (the converter has another, in
+ *  src/lib/pdfunicode.ts; the unit suite holds both to poppler): MuPDF gives a ToUnicode target beyond U+FFFF as its low 16 bits
+ *  (𝐾 U+1D43E as 퐾 U+D43E). Each font's ToUnicode is read token by token; a supplementary target's cut value maps back to it,
+ *  unless the font also maps a code to that value itself. Returns (c, fontName) → c. */
+export function cutRepair(doc) {
+  const fonts = new Map(), seen = new Set();
+  const hex = (t) => { const h = t.replace(/\s/g, ''); const u = []; for (let i = 0; i + 3 < h.length; i += 4) u.push(parseInt(h.slice(i, i + 4), 16)); return u; };
+  const supp = (u) => (u.length === 2 && u[0] >= 0xd800 && u[0] <= 0xdbff && u[1] >= 0xdc00 && u[1] <= 0xdfff ? (u[0] - 0xd800) * 0x400 + (u[1] - 0xdc00) + 0x10000 : 0);
+  const readMap = (text) => {
+    const back = new Map(), own = [];
+    const toks = text.replace(/%.*$/gm, '').match(/<[0-9A-Fa-f\s]*>|\[|\]|[A-Za-z]+/g) || [];
+    let mode = '', i = 0;
+    const dest = (u, k) => { const cp = supp([u[0], u[1] + k]); if (cp) back.set(cp & 0xffff, cp); else if (u.length === 1) own.push(u[0] + k); };
+    while (i < toks.length) {
+      const t = toks[i];
+      if (t === 'beginbfchar' || t === 'beginbfrange') { mode = t; i++; continue; }
+      if (t === 'endbfchar' || t === 'endbfrange') { mode = ''; i++; continue; }
+      if (mode === 'beginbfchar' && t[0] === '<' && toks[i + 1]?.[0] === '<') { dest(hex(toks[i + 1].slice(1, -1)), 0); i += 2; continue; }
+      if (mode === 'beginbfrange' && t[0] === '<' && toks[i + 1]?.[0] === '<') {
+        const lo = parseInt(t.slice(1, -1).replace(/\s/g, '') || '0', 16), hi = parseInt(toks[i + 1].slice(1, -1).replace(/\s/g, '') || '0', 16), d = toks[i + 2];
+        if (d === '[') { let j = i + 3; for (; j < toks.length && toks[j] !== ']'; j++) if (toks[j][0] === '<') dest(hex(toks[j].slice(1, -1)), 0); i = j + 1; continue; }
+        if (d?.[0] === '<') { const u = hex(d.slice(1, -1)); for (let k = 0; k <= hi - lo && k < 65536; k++) { if (u.length === 1) own.push(u[0] + k); else dest(u, k); } }
+        i += 3; continue;
+      }
+      i++;
+    }
+    for (const v of own) back.delete(v);
+    return back;
+  };
+  const addFont = (name, back) => {
+    if (!name || !back.size) return;
+    for (const n of [name, name.replace(/^[A-Z]{6}\+/, '')]) fonts.set(n, new Map([...(fonts.get(n) || []), ...back]));
+  };
+  const walk = (res, depth) => {
+    if (!res || !res.isDictionary?.() || depth > 8) return;
+    for (const key of ['Font', 'XObject', 'Pattern']) {
+      let d; try { d = res.get(key); } catch { continue; }
+      if (!d?.isDictionary?.()) continue;
+      d.forEach((v) => {
+        try {
+          if (v.isIndirect()) { if (seen.has(key + v.asIndirect())) return; seen.add(key + v.asIndirect()); }
+          const o = v.resolve();
+          if (key !== 'Font') { walk(o.get('Resources'), depth + 1); return; }
+          let back = new Map();
+          const tu = o.get('ToUnicode');
+          if (tu?.isStream?.()) back = readMap(tu.readStream().asString());
+          else {
+            const diff = o.get('Encoding')?.isDictionary?.() ? o.get('Encoding').get('Differences') : null;
+            if (diff?.isArray?.()) for (let k = 0; k < diff.length; k++) { const g = diff.get(k); const m = g.isName() && /^u([0-9A-F]{5,6})$/i.exec(g.asName()); if (m) { const cp = parseInt(m[1], 16); if (cp > 0xffff) back.set(cp & 0xffff, cp); } }
+          }
+          const names = [o.get('BaseFont')];
+          const df = o.get('DescendantFonts'); if (df?.isArray?.()) names.push(df.get(0).resolve().get('BaseFont'));
+          for (const nm of names) if (nm?.isName?.()) addFont(nm.asName(), back);
+          if (o.get('Subtype')?.asName?.() === 'Type3') walk(o.get('Resources'), depth + 1);
+        } catch { /* a font MuPDF cannot read */ }
+      });
+    }
+  };
+  for (let i = 0; i < doc.countPages(); i++) { try { walk(doc.loadPage(i).getObject().getInheritable('Resources'), 0); } catch { /* a page MuPDF cannot load */ } }
+  return (c, name) => { const cp = fonts.get(name)?.get(c.charCodeAt(0)) ?? fonts.get(name.replace(/^[A-Z]{6}\+/, ''))?.get(c.charCodeAt(0)); return c.length === 1 && cp ? String.fromCodePoint(cp) : c; };
+}
 // fonts that set formulas, not sentences (TeX's maths italic, symbols and extension fonts and their kin, OpenType maths fonts)
 export const MATH_FONT = /^(?:CMMI|CMMIB|CMSY|CMBSY|CMEX|MSAM|MSBM|EUFM|EUFB|EURM|EUSM|EUEX|RSFS|STMARY|WASY|LINE|LCIRCLE|BBM|DSROM|LMMath|LatinModernMath|STIXMath|STIXTwoMath|XITSMath|CambriaMath|.*-?Math\b)/i;
 const quadBox = (q) => [Math.min(q[0], q[2], q[4], q[6]), Math.min(q[1], q[3], q[5], q[7]), Math.max(q[0], q[2], q[4], q[6]), Math.max(q[1], q[3], q[5], q[7])];
@@ -19,13 +81,14 @@ const quadBox = (q) => [Math.min(q[0], q[2], q[4], q[6]), Math.min(q[1], q[3], q
 /** The words of a PDF page in MuPDF's order, each with its box, baseline and fonts; a word broken by a hyphen at a line's end
  *  carries its whole form (`joined`) with the first word of the next line. A word ends at a space, a sign, or where the size or
  *  the baseline jumps (F and its subscript µν are two). Words of one character too with `min` 1. */
-export function pdfPageWords(page, min = 2) {
+export function pdfPageWords(page, min = 2, fix = (c) => c) {
   const lines = [];
   let line = null, cur = null, last = null;
   const flush = () => { if (cur && cur.t) line.words.push(cur); cur = null; };
   page.toStructuredText('preserve-whitespace').walk({
     beginLine: () => { line = { words: [], hy: false }; lines.push(line); last = null; },
     onChar: (c, origin, font, size, quad) => {
+      c = fix(c, String(font?.getName?.() || ''));
       const ch = c.normalize('NFKC'), name = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '');
       if (ACCENT.test(c)) return;                                    // an accent TeX set apart belongs to its letter
       if ([...ch].every(isWordChar)) {
@@ -78,11 +141,11 @@ const within = (b, r, pad = 1) => { const cx = (b[0] + b[2]) / 2, cy = (b[1] + b
  *  words found as text, in pictures and left out by kind, lost (with their boxes), and words of the text font drawn into a
  *  display equation or a formula in a line. */
 export function integrity(doc, epub, report) {
-  const z = unzipSync(epub), pages = [];
+  const z = unzipSync(epub), pages = [], fix = cutRepair(doc);
   for (const rep of report) {
     const file = `OEBPS/p${String(rep.page).padStart(4, '0')}.xhtml`;
     if (!z[file]) continue;
-    const page = doc.loadPage(rep.page - 1), all = pdfPageWords(page), pw = all.filter((w) => !w.maths), xhtml = strFromU8(z[file]), ew = epubPageWords(xhtml);
+    const page = doc.loadPage(rep.page - 1), all = pdfPageWords(page, 2, fix), pw = all.filter((w) => !w.maths), xhtml = strFromU8(z[file]), ew = epubPageWords(xhtml);
     const bag = new Map(), alts = new Map();
     for (const w of ew.text) bag.set(w, (bag.get(w) || 0) + 1);
     for (const w of ew.alt) alts.set(w, (alts.get(w) || 0) + 1);
@@ -91,7 +154,7 @@ export function integrity(doc, epub, report) {
     const byFont = new Map(); for (const w of pw) for (const f of w.fonts) byFont.set(f, (byFont.get(f) || 0) + 1);
     const textFont = [...byFont].sort((a, b) => b[1] - a[1])[0]?.[0];
     const regions = rep.regions || [];
-    const res = { page: rep.page, words: pw.length, text: 0, pictured: {}, lost: [], sentenceInPicture: [], ...symbolCheck(page, xhtml, regions) };
+    const res = { page: rep.page, words: pw.length, text: 0, pictured: {}, lost: [], sentenceInPicture: [], ...symbolCheck(page, xhtml, regions, fix) };
     // the words outside every region first: they must be text (a figure's label "balloon" must not use up its caption's)
     const regionOf = (w) => regions.find((r) => within(w.box, r));
     const outside = pw.filter((w) => !regionOf(w)), insideR = pw.filter((w) => regionOf(w));
@@ -106,7 +169,7 @@ export function integrity(doc, epub, report) {
     }
     // a formula in a line is drawn from its own line: a word of another line inside its picture — of any length, in any font —
     // was taken from that line ("to" of the line above over a fraction ½); the report gives the formula's baseline and size
-    for (const w of pdfPageWords(page, 1)) {
+    for (const w of pdfPageWords(page, 1, fix)) {
       const r = regions.find((x) => x[0] === 'inline' && x.length > 6 && within(w.box, x));
       if (r && Math.abs(w.base - r[5]) > 0.9 * r[6] && /[\p{L}\p{N}]/u.test(w.t) && !res.sentenceInPicture.some((x) => x.box.join() === w.box.map((v) => +v.toFixed(1)).join()))
         res.sentenceInPicture.push({ word: w.t, kind: 'inline, from another line', box: w.box.map((v) => +v.toFixed(1)) });
@@ -116,12 +179,14 @@ export function integrity(doc, epub, report) {
     res.notDescribed = [];
     const inl = regions.filter((x) => x[0] === 'inline' && typeof x[7] === 'string');
     if (inl.length) page.toStructuredText('preserve-whitespace').walk({
-      onChar: (c, _o, _f, _s, quad) => {
+      onChar: (c, _o, font, _s, quad) => {
+        c = fix(c, String(font?.getName?.() || ''));
         if (!c.trim() || /[\uFFFD\uE000-\uF8FF]/u.test(c)) return;
         const b = quadBox(quad), r = inl.find((x) => within(b, x, 0));
         if (!r) return;
         const alt = r[7].normalize('NFD'), ch = c.normalize('NFD');
-        const ok = [...ch].every((k) => alt.includes(k)) || alt.includes(c) || (SPACING[c] && alt.includes(SPACING[c])) || [...(PIECES[c] || '')].some((k) => alt.includes(k));
+        // (a mathematical italic or bold letter is described as its letter: 𝐾 as K — the text writes it so, in its style)
+        const ok = [...ch].every((k) => alt.includes(k)) || alt.includes(c) || [...c.normalize('NFKC')].every((k) => r[7].normalize('NFKC').includes(k)) || (SPACING[c] && alt.includes(SPACING[c])) || [...(PIECES[c] || '')].some((k) => alt.includes(k));
         if (!ok) res.notDescribed.push({ glyph: c, alt: r[7], box: b.map((v) => +v.toFixed(1)) });
       },
     });
@@ -159,11 +224,12 @@ export function integrity(doc, epub, report) {
  *  in a maths font or a symbol — must stand side by side in the EPUB's text (white space aside), as many times as the page
  *  has them. Glyphs inside a region drawn as a picture or left out are not looked at. Raised and lowered marks stacked at
  *  one place give a glyph two neighbours: one of them is enough (F^ρσ_µν is written F µν ρσ). */
-export function symbolCheck(page, xhtml, regions = []) {
+export function symbolCheck(page, xhtml, regions = [], fix = (c) => c) {
   const chs = [];
   let prev = null;
   page.toStructuredText('preserve-whitespace').walk({
     onChar: (c, origin, font, size, quad) => {
+      c = fix(c, String(font?.getName?.() || ''));
       if (!c.trim() || ACCENT.test(c) || /\p{M}/u.test(c)) { if (!c.trim()) prev = null; return; }
       const k = skel(c); if (!k) return;
       const b = quadBox(quad), name = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '');

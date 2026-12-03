@@ -13,6 +13,7 @@ import { zipSync, strToU8 } from 'fflate';
 import { mupdf } from './pdf';
 import { textcore } from '../wasm/textcore';
 import { imgprocDirect, type Img } from '../wasm/imgproc';
+import { unicodeRepair } from './pdfunicode';
 
 export interface EpubOptions {
   mode: 'reflow' | 'columns'; width: number; grey: boolean; removeHeaders: boolean;
@@ -148,6 +149,20 @@ export const safeChar = (c: string) => {
     || (u >= 0x2013 && u <= 0x2015) || (u >= 0x2017 && u <= 0x201e) || (u >= 0x2020 && u <= 0x2022) || WGL4_MORE.includes(c);
 };
 const ACCENT_ONLY = /^[\s¨´`ˆ˜¯˘˙˚ˇ˝\u0300-\u036F\u20D0-\u20FF]+$/u;
+/** A mathematical italic, bold or bold italic letter or digit (𝐾 U+1D43E, 𝛔, 𝟐; ℎ, Planck's italic h) is the plain letter in a
+ *  style: K in italic, σ in bold — text a reader's font carries, written in <i> / <b> (the owner's Z2 paper, newtxmath, sets its
+ *  maths in these). Script, fraktur, double-struck, sans-serif and monospace letters mean something else (ℛ is no R) and stay as
+ *  they are: outside WGL4, they are drawn. */
+export const mathStyle = (c: string): { c: string; b: boolean; i: boolean } | null => {
+  const u = c.codePointAt(0)!;
+  if (u === 0x210e) return { c: 'h', b: false, i: true };
+  if (u < 0x1d400 || u > 0x1d7d7) return null;
+  const b = u <= 0x1d433 || (u >= 0x1d468 && u <= 0x1d49b) || (u >= 0x1d6a8 && u <= 0x1d6e1) || (u >= 0x1d71c && u <= 0x1d755) || u >= 0x1d7ce;
+  const i = (u >= 0x1d434 && u <= 0x1d49b) || (u >= 0x1d6a4 && u <= 0x1d6a5) || (u >= 0x1d6e2 && u <= 0x1d755);
+  if (!b && !i) return null;
+  const base = c.normalize('NFKC');
+  return [...base].length === 1 && safeChar(base) ? { c: base, b, i } : null;
+};
 type SpanMeta = { name: string; size: number; bold: boolean; italic: boolean };
 type SpanCh = { c: string; x0: number; y0: number; x1: number; y1: number; oy: number };
 type Span = Box & { font: boolean; size: number; base: number; bold: boolean; italic: boolean; fam: string; math: boolean; text: string; n: number; bad: number; pic: boolean; script: 0 | 1 | -1;
@@ -159,7 +174,7 @@ type Acc = { spans: Span[]; ms: number; base: number; cy0: number; cy1: number; 
  *  the line they belong to; a line takes the size and the weight most of its characters have (a line that starts with
  *  a bold word, "Theorem 1.", is not a bold line). Spans whose characters have no Unicode meaning become pictures in
  *  the line. Lines that run up or down the page (a stamp in the margin: arXiv's, the Federal Register's) are kept apart. */
-export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: Line[]; vertical: Line[]; images: Fig[] } {
+export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: string, font: string) => string): { lines: Line[]; vertical: Line[]; images: Fig[] } {
   const images: Fig[] = [], spans: Span[] = [], byFam = new Map<string, number>();
   // MuPDF's characters, one span a font and size: a span's box and baseline are its visible characters' (the space MuPDF puts
   // before a span stands where the glyph before it stood — after a superscript the next span's box and baseline were the
@@ -202,15 +217,25 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
     // an accent TeX set over a letter of another font ends the span of the words before it ("and ˜", then "F" in the maths
     // font): a span of its own, so that the accent rule puts it on its letter — or draws the two, when no character a
     // reader's font carries is both (F̃ was written F + U+0303, which a Kindle's font may not place; to-do #42)
-    const meta = { name: c0.name, size: c0.size, bold: c0.bold, italic: c0.italic };
-    let tail = chs.length;
-    while (tail > 0 && /^[¨´`ˆ˜¯˘˙˚ˇ˝]$/u.test(chs[tail - 1].c)) tail--;
-    const parts = tail > 0 && tail < chs.length && !/TT|Mono|Courier|Consol|Typewriter/i.test(c0.name) ? [chs.slice(0, tail), chs.slice(tail)] : [chs];
-    for (const part of parts) {
-      const sp = makeSpan(meta, part);
-      if (!sp) continue;
-      spans.push(sp);
-      byFam.set(sp.fam, (byFam.get(sp.fam) || 0) + sp.n);
+    // mathematical italic and bold letters as plain letters in their style (mathStyle): a span a style
+    const runs: Array<{ meta: SpanMeta; chs: Ch[] }> = [];
+    for (const ch of chs) {
+      const st = mathStyle(ch.c), b = c0.bold || !!st?.b, it = c0.italic || !!st?.i, k = st ? { ...ch, c: st.c } : ch;
+      const last = runs[runs.length - 1];
+      if (last && last.meta.bold === b && last.meta.italic === it) last.chs.push(k);
+      else runs.push({ meta: { name: c0.name, size: c0.size, bold: b, italic: it }, chs: [k] });
+    }
+    for (const run of runs) {
+      const rc = run.chs;
+      let tail = rc.length;
+      while (tail > 0 && /^[¨´`ˆ˜¯˘˙˚ˇ˝]$/u.test(rc[tail - 1].c)) tail--;
+      const parts = tail > 0 && tail < rc.length && !/TT|Mono|Courier|Consol|Typewriter/i.test(c0.name) ? [rc.slice(0, tail), rc.slice(tail)] : [rc];
+      for (const part of parts) {
+        const sp = makeSpan(run.meta, part);
+        if (!sp) continue;
+        spans.push(sp);
+        byFam.set(sp.fam, (byFam.get(sp.fam) || 0) + sp.n);
+      }
     }
   };
   page.toStructuredText('preserve-images,preserve-whitespace,preserve-spans').walk({
@@ -219,6 +244,7 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
     endLine: () => flush(),
     onChar: (c: string, origin: number[], font: any, size: number, q: number[]) => {
       const name = String(font?.getName?.() || '');
+      if (fix) c = fix(c, name);   // what MuPDF cut to 16 bits, put back (src/lib/pdfunicode.ts)
       if (cs && (cs.name !== name || Math.abs(cs.size - size) > 0.01)) flush();
       if (!cs) cs = { name, size, bold: !!font?.isBold?.(), italic: !!font?.isItalic?.(), chs: [] };
       cs.chs.push({ c, x0: Math.min(q[0], q[2], q[4], q[6]), y0: Math.min(q[1], q[3], q[5], q[7]), x1: Math.max(q[0], q[2], q[4], q[6]), y1: Math.max(q[1], q[3], q[5], q[7]), oy: origin[1] });
@@ -1142,10 +1168,11 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
   const pages: Array<{ i: number; p: any; W: number; H: number; lines: Line[]; vertical: Line[]; images: Fig[] }> = [];
   const imageKey = (b: Fig) => [b.x0, b.y0, b.x1, b.y1].map((v) => Math.round(v / 6)).join(',');
   const imageCount = new Map<string, number>();
+  const uni = unicodeRepair(doc);
   for (const [k, i] of list.entries()) {
     if (k % 10 === 0) onProgress?.(k, list.length, 'read');
     const p = doc.loadPage(i), [x0, y0, x1, y1] = p.getBounds(), W = x1 - x0, H = y1 - y0;
-    const r = readPage(p, W, H);
+    const r = readPage(p, W, H, undefined, uni.fix);
     pages.push({ i, p, W, H, ...r });
     for (const key of new Set(r.images.filter((b) => b.y1 < H * 0.12 || b.y0 > H * 0.88).map(imageKey))) imageCount.set(key, (imageCount.get(key) || 0) + 1);
     await pause();
@@ -1172,7 +1199,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     // what the page draws: its ruled lines, its pictures, and how much of its text is visible. A page with a radical sign is
     // read again with its rules: the bar over a radicand says how far the radicand goes (to-do #42)
     const rl = readRules(m, pg.p, doc);
-    if (pg.lines.some((l) => /[√∛∜]/u.test(l.text))) { const again = readPage(pg.p, pg.W, pg.H, rl.h); pg.lines = again.lines; pg.vertical = again.vertical; }
+    if (pg.lines.some((l) => /[√∛∜]/u.test(l.text))) { const again = readPage(pg.p, pg.W, pg.H, rl.h, uni.fix); pg.lines = again.lines; pg.vertical = again.vertical; }
     const headers = pg.lines.filter((l) => isHeader(l, pg.H)), lines = pg.lines.filter((l) => !isHeader(l, pg.H)), dl = pg.p.toDisplayList();
     // MuPDF draws a part of the page (in points) at `sc` pixels per point, within MAX_PIXELS
     const drawPix = (r: Fig, sc: number): any => {

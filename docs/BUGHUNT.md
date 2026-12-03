@@ -3998,6 +3998,12 @@ may get worse (CLAUDE.md §3 PDF → EPUB, "The owner's regression rule"; `scrip
 - **Words broken at a line's end lost their hyphen or kept a wrong one** — "TMD-" / "PDFs" was joined to "TMDPDFs" (the lattice
   paper writes TMD-PDFs inside lines), "re-" / "gion" at a part's end and "ap-" / "proach" over a page stayed apart. The document's own
   vocabulary decides now (CLAUDE.md, "Words broken at a line's end").
+- **The Z2 paper's maths was Hangul** — 1,138 characters of its text outside WGL4: 퐾/Γ for 𝐾/Γ, 휎푥ℓ for 𝜎ˣℓ. MuPDF 1.28.6 cuts
+  every ToUnicode target beyond U+FFFF to its low 16 bits (U+1D43E → U+D43E), in simple and CID fonts, from a range, an array or a
+  single code — newtxmath maps its letters to the mathematical italic alphabet. poppler reads them right. The fonts' maps are read
+  and what MuPDF cut is put back (src/lib/pdfunicode.ts; the check has a reader of its own), and mathematical italic and bold
+  letters become plain letters in <i> / <b>. The Z2 paper: 1,138 → 0 characters outside WGL4; every paper with MSBM10 (𝔼 drawn
+  as a picture described "피") now says 𝔼. (Worth reporting to Artifex as well.)
 - **The check's own mistakes**, found on the new papers: a word with a zero-width mark at its end read on into the next word
   ("anda", "thata": the words are now cut at a visible gap), a joined pair took a word of the line ("spacetime") before its own pair
   was tried (pairs of hyphen halves are matched last), and a capital after a hyphen was lowered before its test ("TMD-PDFs").
