@@ -3983,6 +3983,26 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## PDF → EPUB: glyphs a reader's font may lack, glyphs written twice (3 Dec 2026; to-do #42)
+MuPDF's own fonts drew the owner's arvix1 EPUB with blanks where the PDF has ⟶ and the arrow of x⃗ — a Kindle's fonts may do the
+same. Maths glyphs outside WGL4 are now pictures in the line (CLAUDE.md §3 PDF → EPUB, "What every e-reader's fonts carry").
+Making them so, and a new check (every glyph inside a formula's picture is one its description names), found:
+- **A glyph drawn in a picture and written as text — shown twice.** A formula's picture kept every dark component that reached into
+  its box padded by 0.6 pt; the "(" before x⃗ ⟶ −x⃗ reached 0.14 pt in. In arvix1 also "i" of "Feri∗" (the name "Feri" written, its
+  "i∗" drawn), a "[" before ϵ and a "," inside √(a²_c + a²_s). Ink inside the box of a glyph the line writes as text is now that
+  glyph's. The old checks counted words, and none of these is a word.
+- **An accent TeX set at the end of the words before its letter** ("and ˜" in the text font, then F in the maths font) was moved onto
+  its letter as F + U+0303, which a reader's font may not place: the accent gets a span of its own and the accent rule draws it with
+  its letter.
+- **The number of a display that fills the line** ((A1) of arvix1, set by TeX on the row under the formula) was a paragraph of its
+  own, and the tops of its brackets — above the box MuPDF gives them — stood at the foot of the formula's picture. It is the
+  display's number now, and a display's picture whitens any glyph of a line written as text (whole, with its soft edge).
+- **"gauge,∇⃗·A⃗" lost its space**: TeX gives the arrow of ∇⃗ first, a glyph of no width right after the comma, so the formula seemed
+  to touch the comma. And its description read "⃗∇·A⃗" (the arrow, in a font of its own, before ∇), later "∇⃗ ·A⃗" (the room TeX left
+  round "·" kept inside a span only). Where a span's glyphs begin to show is measured past such marks now.
+- **The checks' own blind spot, closed:** a raised mark of a word of the text ("Feri∗") is allowed beside it as a picture; a maths
+  letter and its mark still never split.
+
 ## PDF → EPUB: the owner's integrity rule (29 Nov – 3 Dec 2026; to-do #42)
 The owner's arXiv paper (arvix1, REVTeX, 18 pages) and its EPUB: inline maths broken, sentence words drawn into formula pictures.
 Measured with the check written first (`tests/lib/epubwords.mjs`): before, 220 words lost of 11,041 and 15 sentence words inside formula

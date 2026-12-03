@@ -66,6 +66,9 @@ export function epubPageWords(xhtml) {
   return { text: words(text), alt: alts.flatMap(words) };
 }
 
+// an accent TeX set apart, as the combining mark a description writes it with its letter; a piece of a long arrow (⟶ is − and →)
+const SPACING = { '\u02DC': '\u0303', '\u02C6': '\u0302', '\u00A8': '\u0308', '\u00B4': '\u0301', '`': '\u0300', '\u00AF': '\u0304', '\u02D8': '\u0306', '\u02D9': '\u0307', '\u02DA': '\u030A', '\u02C7': '\u030C', '\u02DD': '\u030B', '\u00B8': '\u0327', '\u02DB': '\u0328' };
+const PIECES = { '\u2212': '\u27F6\u27F5\u27F7', '-': '\u27F6\u27F5\u27F7', '\u2192': '\u27F6\u27F7', '\u2190': '\u27F5\u27F7', '=': '\u27F9\u27F8\u27FA', '\u21D2': '\u27F9\u27FA', '\u21D0': '\u27F8\u27FA' };
 const within = (b, r, pad = 1) => { const cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2; return cx >= r[1] - pad && cx <= r[3] + pad && cy >= r[2] - pad && cy <= r[4] + pad; };
 
 /** The check of one conversion: `doc` the PDF (MuPDF), `epub` its bytes, `report` the conversion's page reports. Per page:
@@ -105,6 +108,20 @@ export function integrity(doc, epub, report) {
       if (r && Math.abs(w.base - r[5]) > 0.9 * r[6] && /[\p{L}\p{N}]/u.test(w.t) && !res.sentenceInPicture.some((x) => x.box.join() === w.box.map((v) => +v.toFixed(1)).join()))
         res.sentenceInPicture.push({ word: w.t, kind: 'inline, from another line', box: w.box.map((v) => +v.toFixed(1)) });
     }
+    // every glyph drawn in a formula's picture is one the picture stands for: one of its description's (a "(" the line also
+    // wrote as text was drawn in the picture of x⃗ ⟶ −x⃗ — shown twice, and no word noticed)
+    res.notDescribed = [];
+    const inl = regions.filter((x) => x[0] === 'inline' && typeof x[7] === 'string');
+    if (inl.length) page.toStructuredText('preserve-whitespace').walk({
+      onChar: (c, _o, _f, _s, quad) => {
+        if (!c.trim() || /[\uFFFD\uE000-\uF8FF]/u.test(c)) return;
+        const b = quadBox(quad), r = inl.find((x) => within(b, x, 0));
+        if (!r) return;
+        const alt = r[7].normalize('NFD'), ch = c.normalize('NFD');
+        const ok = [...ch].every((k) => alt.includes(k)) || alt.includes(c) || (SPACING[c] && alt.includes(SPACING[c])) || [...(PIECES[c] || '')].some((k) => alt.includes(k));
+        if (!ok) res.notDescribed.push({ glyph: c, alt: r[7], box: b.map((v) => +v.toFixed(1)) });
+      },
+    });
     for (const w of outside) {
       if (w.done) { res.text++; continue; }
       if (w.joined && take(bag, w.joined)) { res.text++; w.partner.done = true; continue; }
@@ -127,7 +144,7 @@ export function integrity(doc, epub, report) {
     pages.push(res);
   }
   const sum = (k) => pages.reduce((a, p) => a + (typeof p[k] === 'number' ? p[k] : p[k].length), 0);
-  return { pages, words: sum('words'), text: sum('text'), lost: sum('lost'), sentenceInPicture: sum('sentenceInPicture'), pairs: sum('pairs'), misplaced: sum('misplaced') };
+  return { pages, words: sum('words'), text: sum('text'), lost: sum('lost'), sentenceInPicture: sum('sentenceInPicture'), pairs: sum('pairs'), misplaced: sum('misplaced'), notDescribed: sum('notDescribed') };
 }
 
 /** The symbols of a formula set in a line (to-do #42: "the content integrity of the entire PDF"; a √ that left its place
@@ -137,12 +154,16 @@ export function integrity(doc, epub, report) {
  *  one place give a glyph two neighbours: one of them is enough (F^ρσ_µν is written F µν ρσ). */
 export function symbolCheck(page, xhtml, regions = []) {
   const chs = [];
+  let prev = null;
   page.toStructuredText('preserve-whitespace').walk({
     onChar: (c, origin, font, size, quad) => {
-      if (!c.trim() || ACCENT.test(c) || /\p{M}/u.test(c)) return;
+      if (!c.trim() || ACCENT.test(c) || /\p{M}/u.test(c)) { if (!c.trim()) prev = null; return; }
       const k = skel(c); if (!k) return;
       const b = quadBox(quad), name = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '');
-      chs.push({ c, k, x0: b[0], y0: b[1], x1: b[2], y1: b[3], size, maths: MATH_FONT.test(name) || /\p{S}/u.test(c) || /\p{Script=Greek}/u.test(c) });
+      const ch = { c, k, x0: b[0], y0: b[1], x1: b[2], y1: b[3], size, font: name, base: origin[1], maths: MATH_FONT.test(name) || /\p{S}/u.test(c) || /\p{Script=Greek}/u.test(c) };
+      // letters of one word of the text ("Feri" of "Feri∗"): a word is never drawn into a picture, so its mark may be one
+      if (prev && /^\p{L}$/u.test(c) && /^\p{L}$/u.test(prev.c) && prev.font === name && !ch.maths && Math.abs(prev.base - ch.base) < 0.1 * size && ch.x0 - prev.x1 < 0.3 * size) prev.word = ch.word = true;
+      chs.push(ch); prev = ch;
     },
   });
   const inRegion = (q) => regions.some((r) => within([q.x0, q.y0, q.x1, q.y1], r));
@@ -163,8 +184,9 @@ export function symbolCheck(page, xhtml, regions = []) {
       if (d.x0 > c.x1 + 0.35 && d.size > 0.85 * c.size) continue;
       if (d === c || Math.min(c.y1, d.y1) - Math.max(c.y0, d.y0) <= 0 || !(c.maths || d.maths)) continue;
       const rc = inRegion(c), rd = inRegion(d), r = rel(c, d);
-      // a glyph and its own raised or lowered mark are never split between a picture and the text (P drawn, "rx" written)
-      if (rc !== rd) { if (r !== '=') misplaced.push({ pair: c.c + (r === 'u' ? '^' : '_') + d.c + ' (split by a picture)', box: [c.x0, c.y0, c.x1, c.y1].map((v) => +v.toFixed(1)) }); continue; }
+      // a glyph and its own raised or lowered mark are never split between a picture and the text (P drawn, "rx" written) —
+      // but the last letter of a word of the text keeps its word, its mark drawn beside it at its height ("Feri" and ∗)
+      if (rc !== rd) { if (r !== '=' && !(c.word && !rc)) misplaced.push({ pair: c.c + (r === 'u' ? '^' : '_') + d.c + ' (split by a picture)', box: [c.x0, c.y0, c.x1, c.y1].map((v) => +v.toFixed(1)) }); continue; }
       if (rc) continue;
       (right.get(c) || right.set(c, []).get(c)).push({ d, r }); (left.get(d) || left.set(d, []).get(d)).push(c);
     }

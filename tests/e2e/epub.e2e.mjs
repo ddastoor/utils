@@ -128,7 +128,11 @@ export default async ({ base, page: newPage, ok, info, download, tmp, devices, r
   // the formulas in lines: their descriptions, and each picture's pixels in the shape its size in em gives it (the ½ was drawn
   // with the word "to" of the line above in it: 2.34 em tall)
   const forms = [...mx.matchAll(/<img src="(images\/[^"]+)" class="m" alt="([^"]+)" style="height:([\d.]+)em;width:([\d.]+)em/g)].map((x) => ({ alt: x[2], h: +x[3], w: +x[4], img: imgInfo(e.z[`OEBPS/${x[1]}`]) }));
-  ok(forms.map((f) => f.alt).join(' | ') === '1/2 | √(λL/π) | 3/2', `the formulas in lines are described as TeX writes them (${forms.map((f) => f.alt).join(' | ')})`);
+  // (a maths glyph a reader's font may lack — ≃ ⟶ ∼, the arrow of x⃗, a tilde or a hat no single character carries with its
+  // letter — is one of them; the text keeps none of them)
+  ok(forms.map((f) => f.alt).join(' | ') === '^∗ | F̃^{µν} | x⃗ ⟶ −x⃗ | ⟶ | F̃ ⟶ −F̃ | k̂ | ≃ | ∼ | ≃ | 1/2 | ≃ | √(λL/π) | ≃ | 3/2', `the formulas in lines are described as TeX writes them (${forms.map((f) => f.alt).join(' | ')})`);
+  { const plain = mx.replace(/<head>[\s\S]*?<\/head>/, '').replace(/<[^>]+>/g, '');
+    ok(!/[≃⟶∼\u20D7\u0302\u0303]/u.test(plain) && /transformations \(<img [^>]*alt="x⃗ ⟶ −x⃗"/.test(mflat), `the text keeps no glyph a reader's font may lack; the "(" before x⃗ ⟶ −x⃗ is text (${(plain.match(/[≃⟶∼\u20D7\u0302\u0303]/gu) || []).join(' ')})`); }
   ok(forms.every((f) => f.h <= 1.6 && f.img && Math.abs(f.img.h / f.img.w - f.h / f.w) <= 0.04 * (f.h / f.w)), `each a line high at most, its pixels in its shape (${JSON.stringify(forms.map((f) => [f.alt, f.h, f.w, f.img?.w, f.img?.h]))})`);
   { const md2 = m.Document.openDocument(e.buf, 'application/epub+zip'); md2.layout(400, 600, 11);
     let txt = ''; for (let i = 0; i < md2.countPages(); i++) txt += md2.loadPage(i).toStructuredText('').asText() + ' ';

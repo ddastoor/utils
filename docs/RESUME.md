@@ -15,6 +15,20 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
+## ▶▶▶▶▶▶▶▶ 3 Dec 2026 (later) — to-do #42 REOPENED: the owner's three more papers + a corpus of downloaded PDFs
+**Pushed:** maths glyphs a reader's font may lack as pictures in the line; glyphs written twice found and fixed; (A1) under a display;
+"gauge, ∇⃗ · A⃗" (CLAUDE.md §3 PDF → EPUB; docs/BUGHUNT.md "glyphs a reader's font may lack"). **In progress (#42f):** the owner's
+three new pairs, uploaded in chat (ask again in a new session; never commit them — arXiv's licence) — copies in the scratchpad:
+`latest-pdf/in.pdf` (lattice QCD, 33 pages), `more-pdf/in.pdf` (magnetic WGC, 16), `too-pdf/in.pdf` (Thirring model, 21); their
+EPUBs from the live site in `*-epub/given.epub`. Measured with `FILES=<pdf> UNIT_VERBOSE=1 node tests/unit.mjs zzint` (a scratch suite
+— not committed — that runs `integrity()` of tests/lib/epubwords.mjs; DETAIL=<page> lists a page's lost words and regions):
+lattice QCD — 5 lost (TMDPDFs ×4, region: p4–p6), a caption drawn into a display picture (p23, 28 words), s√ misplaced (p27); WGC —
+5 sentence words in a display (p4), 26 misplaced (σ₁, σ₂ …), "subscript" inside a picture (p8); Thirring — 2 lost (2κ p3, μ1 p16),
+18 sentence words in displays (p4, p19), 13 misplaced (many look like an inline fraction after ± read by the check as marks — to
+verify). **Then (#42g):** freely downloadable technical PDFs (the owner: "feel free to use any other technical PDFs which you can
+freely download from the internet to test, as this is extremely important") — arXiv across fields, other TeX classes, Word-made
+papers; kept in the scratchpad only. After that: #103, #92, groups 4 – 7.
+
 ## ▶▶▶▶▶▶▶ 3 Dec 2026 — to-do #42 DONE (pushed); next: Handwriting Analysis (#103), then the Social Media Sizer (#92)
 PDF → EPUB keeps the PDF's content whole (the owner's integrity rule): formulas in lines as text where exact, else pictures in the
 line or on a line of their own, every citation in square brackets a link to its reference and back. The block below is the

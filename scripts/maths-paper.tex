@@ -3,7 +3,9 @@
 % arrows, radicals in a line (their bar says how far the radicand goes), a tall radical in a line, operator names, fractions in
 % a line, numbered displays (fractions, two formulas on one row, a radical over a fraction, words inside), citations
 % (hyperref's links; an interval [1, 2] that is none), a bibliography whose entries LaTeX breaks over lines, a web address,
-% a fraction in display style inside a sentence (taller than a line and a half: a line of its own).
+% a fraction in display style inside a sentence (taller than a line and a half: a line of its own); an author's name with a raised
+% asterisk; and on a page of its own an appendix: a display that fills the column, so that its number (A1) goes on the line under
+% it, and \vec\nabla after a comma (TeX gives the arrow before the nabla, a glyph of no width).
 % Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-paper.pdf
 \documentclass[10pt,twocolumn]{article}
 \usepackage[a4paper,margin=18mm,columnsep=7mm]{geometry}
@@ -12,7 +14,7 @@
 \pagestyle{plain}
 \begin{document}
 \title{Measuring a Slow Rotation of Light Between Two Balloons}
-\author{A. Reader and B. Writer}
+\author{A. Reader$^{\ast}$ and B. Writer}
 \date{}
 \maketitle
 
@@ -76,4 +78,16 @@ relaxes as $\theta(t) = \dfrac{\theta_0}{1 + t/\tau_c}$ towards its mean, and th
 \bibitem{b6} F. Sixth, Limits from the Sun, J. Test. Phys. 6, 50 (2026).
 \bibitem{b7} G. Seventh, Data of the flights, \url{https://example.org/balloons/rotation-of-light/2026/data-release/} (2026).
 \end{thebibliography}
+
+\clearpage
+\appendix
+\renewcommand{\theequation}{A\arabic{equation}}
+\setcounter{equation}{0}
+\section{The field of the axion}
+The axion couples to the photon through the Lagrangian density
+\begin{equation}
+\mathcal{L} = -\frac{1}{2}\,\partial_\mu a\,\partial^\mu a - V(a) - \frac{1}{4}\,F_{\mu\nu}F^{\mu\nu} - \frac{g_{a\gamma}}{4}\,a\,F_{\mu\nu}\tilde{F}^{\mu\nu},
+\end{equation}
+where $V(a)$ is the potential of the field. We work in the Coulomb gauge, $\vec\nabla \cdot \vec A = 0$, so the field has no
+longitudinal part and the two helicities decouple.
 \end{document}

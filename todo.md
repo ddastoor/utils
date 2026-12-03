@@ -23,9 +23,20 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
   reference (from the PDF's own links; an interval [1, 2] stays text) and each reference links back (EPUB 3 noteref / endnote — Kindle's
   pop-up notes), the references one paragraph each. **The check** (`tests/lib/epubwords.mjs`, in the unit suite): arvix1 0 words
   lost of 10,966, no word of a sentence or of another line inside a formula picture, 0 of 804 maths pairs out of place, 95 cited
-  numbers linked. **Not done — to offer:** a font carried in the book for marks a reader's font may lack (the arrow of x⃗), the paper's
-  own footnotes as linked notes, author–year citations linked. **To check on his Kindle:** arvix1 and the maths paper converted by
-  the tab (sent 3 Dec 2026) — that x⃗, ⟶, √ and the raised marks show.
+  numbers linked. **Not done — to offer:** the paper's own footnotes as linked notes, author–year citations linked. **To check on his
+  Kindle:** arvix1 and the maths paper converted by the tab (sent 3 Dec 2026) — that x⃗, ⟶, √ and the raised marks show.
+  - **Then, 3 Dec 2026 — what a reader's font may lack (plan item 6, done another way):** MuPDF's own fonts showed blanks for ⟶ and
+    the arrow of x⃗ — so a maths glyph outside WGL4 (what every e-reader's fonts carry) is a small picture in the line, with its
+    letter where it is a mark on one (≃, ⟶, ϵ, x⃗, F̃, k̂, ∇⃗ · A⃗), described; the text holds only WGL4 (checked on every test PDF).
+    A new check (every glyph inside a formula's picture is one its description names) found glyphs written twice: the "(" before
+    x⃗ ⟶ −x⃗ drawn in its picture too, "Feri" + a picture of "i∗", a "[" and a ","; fixed. A display's number TeX set on the line
+    under it ((A1)) is its number, none of its ink in the picture; "gauge, ∇⃗·A⃗" got its space back. Our maths paper has an
+    appendix page with these cases.
+  - **Reopened 3 Dec 2026 with three more of the owner's papers** ("use this additional pair also to test out the fixes … And this
+    pair too … These too"; and "feel free to use any other technical PDFs which you can freely download from the internet to test, as
+    this is extremely important"): arvix_latest (lattice QCD, 33 pages), arvix - even more (magnetic WGC, 16 pages), arvix - and this
+    too (Thirring model, 21 pages) — copies in the session's scratchpad (`latest-pdf/`, `more-pdf/`, `too-pdf/`; not committed).
+    In progress: what they show (docs/RESUME.md).
   - **His words** (29 Nov 2026, with the pair
     arvix1.pdf / arvix1.epub — uploaded in chat, copies in the session's scratchpad `arvix-pdf/`, `arvix-epub/`; ask again in
     a new session): "the inline equation stuff is being screwed up. So what you could do is, wherever you find inline

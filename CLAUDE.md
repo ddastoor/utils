@@ -4530,7 +4530,7 @@ remove that." And of inline expressions: "the integrity of the inline expression
 should be normal text that can be reflowed." → a standard EPUB of reflowing text for Kindle and Kobo; an inline expression is text
 where it is exact, else a picture of exactly that expression (in the line, or on its own line when too tall); never a word of the
 sentence inside a picture; every word of the PDF accounted for (the check of to-do #42); the page splitting kept as it is.
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 159 with `ARVIX=…`, e2e `epub` 61):**
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 180 with `ARVIX=…`, e2e `epub` 62):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
@@ -4538,8 +4538,18 @@ sentence inside a picture; every word of the PDF accounted for (the check of to-
   else lost; no word of the page's text font inside a formula's picture (in a display, two of one line are a sentence), and **no
   word of another line inside a formula drawn in a line**, whatever its length or font (the report gives each line formula's
   baseline and size); and `symbolCheck`: every two glyphs of a formula that touch stand side by side in the EPUB's text, on their
-  level (raised, lowered, nested), a letter never split from its mark by a picture. The owner's paper: **0 words lost of 10,966,
-  no sentence word in a formula picture, 0 of 804 maths pairs out of place**; every repository PDF 0 / 0 / 0.
+  level (raised, lowered, nested), a letter never split from its mark by a picture (a word of the text keeps its word: "Feri" and
+  its asterisk); and every glyph inside a formula's picture is one its description names (`notDescribed` — a "(" drawn in the
+  picture of x⃗ ⟶ −x⃗ and written before it was shown twice). The owner's paper: **0 words lost of 10,966, no sentence word in a
+  formula picture, 0 of 767 maths pairs out of place, no glyph written twice**; every repository PDF 0 / 0 / 0 / 0.
+- **What every e-reader's fonts carry** (`safeChar`: WGL4 — Latin-1 and Extended-A, Greek, Cyrillic, the common punctuation,
+  ← ↑ → ↓ ↔ and ± × ÷ − √ ∞ ≈ ≠ ≤ ≥ ∂ ∆ ∑ ∏ ∫): a maths glyph outside it (≃ ⟶ ∼ ϵ ℏ ⟨ ⟩, the arrow of x⃗) is a small picture in
+  the line — MuPDF's own fonts showed blanks for ⟶ and x⃗'s arrow, as a Kindle's may —; an accent that makes no single such
+  letter with its letter (F̃, k̂, L̄) is drawn with it (an accent TeX set at the end of the words before its letter gets a span
+  of its own first); a pictured raised or lowered mark takes its maths letter (R_⊕, e^∗); the text holds only WGL4 (unit: the
+  maths paper's and arvix1's text, character by character). Glyphs of a line written as text are never in a formula's picture
+  (ink inside such a glyph's box is that glyph's). A combining mark TeX sets before its glyph in a font of its own (∇⃗) stands on
+  it in the description, and the room before a formula is measured from where its glyphs show ("gauge, ∇⃗ · A⃗").
 - **Lines** (`readPage`): spans from MuPDF's characters — a span's box and baseline its visible characters' —; one printed line
   stays one line (a piece on its baseline joins it whatever its box: TeX's extension font); a line's size from glyphs on one
   baseline; its text band from glyphs whose boxes stand on the baseline (a radical sign hangs from its bar in the line above);
@@ -4556,7 +4566,10 @@ sentence inside a picture; every word of the PDF accounted for (the check of to-
   own between the sentence's halves.
 - **Displays**: lines mostly maths, a display fraction's numerator and denominator (by their baselines round the bar), two
   pieces on one row (TeX's \qquad), a tall radical's ink outside MuPDF's box — one picture with its number as text; a
-  paragraph's line that is mostly maths stays text; two columns stay apart where a display juts into the gutter.
+  paragraph's line that is mostly maths stays text; two columns stay apart where a display juts into the gutter. A number TeX
+  set alone on the row under a display that fills the line ((A1)) is that display's number; a display's picture holds no glyph
+  of a line written as text — each such glyph, whole, and its soft edge whitened (`drawWithout`: the brackets of (A1) rose above
+  their box into the formula's).
 - **References** (`toHtml`, `linkReferences`; the owner, 29 Nov 2026: "the references in square brackets … clickable footnotes"):
   a list of references (lines that start [1], [2], [3] … whose entries read like references — a year, et al., a journal's
   abbreviation, a DOI —, or the label that goes on with the list of the part before) is an entry a paragraph whatever its lines'
@@ -4568,11 +4581,11 @@ sentence inside a picture; every word of the PDF accounted for (the check of to-
   the first citation (`epub:type="backlink"` — Kindle's pop-up notes want the two ways), ids by list where lists share numbers.
   A web address LaTeX broke over lines reads whole. The owner's paper: 95 cited numbers linked, 69 entries one paragraph each.
 - **The maths test paper** `tests/fixtures/pdf/maths-paper.pdf` (ours: `scripts/maths-paper.tex`, `bash scripts/make-maths-pdf.sh`
-  — pdflatex, `apt install texlive-latex-base texlive-latex-recommended texlive-fonts-recommended`) holds every case above; the
-  unit suite checks its readings exactly.
-- **Not done (offered to the owner, 3 Dec 2026):** a font carried in the book for marks a reader's font may lack (the arrow of
-  x⃗, U+20D7); the paper's own footnotes (a raised number and its note under the column's rule) as linked notes; author–year
-  citations linked where the PDF links them.
+  — pdflatex, `apt install texlive-latex-base texlive-latex-recommended texlive-fonts-recommended`) holds every case above — its
+  appendix, a page of its own, the display with (A1) under it and "gauge, ∇⃗ · A⃗"; the unit suite checks its readings exactly.
+- **Not done (offered to the owner, 3 Dec 2026):** the paper's own footnotes (a raised number and its note under the column's
+  rule) as linked notes; author–year citations linked where the PDF links them. (A font carried in the book for marks a reader's
+  font may lack was planned; the glyphs are pictures instead — exact, and no font to ship.)
 **Owner's rule for the reading order (21 Nov 2026; standing):** "in the original PDF, whenever there are multiple columns
 or things which are not exactly top to bottom, then you should make it top to bottom in the EPUB and space it out
 correctly, and add your own little text and markers saying … this section of the original page is now the next section

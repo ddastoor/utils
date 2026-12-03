@@ -33,7 +33,7 @@ export default async (t, { load, wasm }) => {
   const m = await import('mupdf');
   const tc = bindTextcore(await wasm('textcore')), ip = bindImgproc(await wasm('imgproc'));
   const drawn = [];
-  const engines = { m, tc, ip, jpeg: async (img, grey) => { let dark = 0; for (let i = 0; i < img.data.length; i += 4) if (img.data[i] + img.data[i + 1] + img.data[i + 2] < 300) dark++; drawn.push({ w: img.width, h: img.height, grey, dark }); return new Uint8Array(JPEG); } };
+  const engines = { m, tc, ip, jpeg: async (img, grey) => { let dark = 0; for (let i = 0; i < img.data.length; i += 4) if (img.data[i] + img.data[i + 1] + img.data[i + 2] < 300) dark++; drawn.push({ w: img.width, h: img.height, grey, dark, ...(img.height <= 400 ? { img } : {}) }); return new Uint8Array(JPEG); } };
   const open = (b) => m.Document.openDocument(b, 'application/pdf').asPDF();
   const base = { mode: 'reflow', width: 1236, grey: true, removeHeaders: true, labels: true };
   const tmp = mkdtempSync(join(tmpdir(), 'pdf2epub-'));
@@ -142,9 +142,10 @@ export default async (t, { load, wasm }) => {
   // a formula in a font without a Unicode map inside a sentence: a small picture in the line, sized in em, no U+FFFD
   const inl = await convert(mk([{ fonts: fffd, content: [para(72, 720, filler(2)), 'BT /F1 11 Tf 72 680 Td (The first paper on ) Tj /F3 11 Tf (ABAB) Tj /F1 11 Tf ( was published in 1905 and is still read.) Tj ET', para(72, 666, ['by many people who study the history of physics.'])].join('\n') }]));
   t.ok(/The first paper on <img src="images\/i0001\.jpg" class="m" alt="formula" style="height:[\d.]+em;width:[\d.]+em;vertical-align:-[\d.]+em"\/> was published in 1905/.test(inl.pages[0]) && !/\uFFFD/.test(inl.pages[0]), 'a formula without text inside a sentence: a picture in the line, the sentence goes on');
-  // (at three times a Paperwhite's text size, about 170 px to the em, so that it stays sharp in a large font: a line's height
-  // is 2 em at most, at least an em)
-  t.ok(inl.drawn.length === 1 && inl.drawn[0].h < 2 * 3 * 1236 / 22 && inl.drawn[0].h >= 3 * 1236 / 22 && inl.drawn[0].dark > 20, `… drawn once, at a line's height, three times as sharp (${JSON.stringify(inl.drawn)})`);
+  // (at three times a Paperwhite's text size, about 170 px to the em, so that it stays sharp in a large font; the picture is
+  // the formula's ink — capitals about 0.7 em — not the line's band, which held the lines above and below)
+  const hEm = +(/class="m" alt="formula" style="height:([\d.]+)em/.exec(inl.pages[0]) || [])[1];
+  t.ok(inl.drawn.length === 1 && hEm > 0.6 && hEm < 1 && Math.abs(inl.drawn[0].h / hEm / (3 * 1236 / 22) - 1) < 0.05 && inl.drawn[0].dark > 20, `… drawn once, as tall as its ink (${hEm} em), three times as sharp: about 170 px to the em (${JSON.stringify(inl.drawn)})`);
   // a formula in a line taller than a line and a half (a 40 pt glyph in 11 pt text): a line of its own inside the paragraph,
   // the sentence going on after it (the owner was told so, 29 Nov 2026)
   const tallF = await convert(mk([{ fonts: fffd, content: [para(72, 720, filler(2)), 'BT /F1 11 Tf 72 662 Td (The value of ) Tj /F3 40 Tf (AB) Tj /F1 11 Tf ( is large and the sentence goes on) Tj ET', para(72, 640, ['after it with more words on the next line.'])].join('\n') }]));
@@ -290,11 +291,20 @@ export default async (t, { load, wasm }) => {
     return { links: links.length, broken: links.filter(([, f, id]) => !ids.get(f)?.has(id)) };
   };
 
+  // a formula drawn as a picture is described as TeX writes it: raised and lowered runs after ^ and _, a spacing accent TeX
+  // set before its letter on it, a combining mark set before its glyph in a font of its own after it (∇⃗ came as "⃗∇")
+  t.eq(E.texish([[0, '\u20D7'], [0, '∇·A\u20D7']]), '∇\u20D7·A\u20D7', 'description: the arrow MuPDF gives before ∇ stands on ∇');
+  t.eq(E.texish([[0, '˜F'], [1, 'µν']]), 'F\u0303^{µν}', 'description: a tilde set before F is on F; a raised run after ^ in braces');
+  t.eq(E.texish([[0, 'θ'], [-1, 'A→B→A']]), 'θ_{A→B→A}', 'description: a lowered run after _');
+  t.eq(E.texish([[0, 'e'], [1, '∗'], [-1, 'h']]), 'e^∗_h', 'description: a single raised or lowered glyph without braces');
+  t.ok(['≃', '⟶', '∼', 'ϵ', '\u20D7', 'ℏ'].every((c) => !E.safeChar(c)) && ['é', 'ê', 'µ', 'ν', 'θ', '√', '−', '≤', '→', '∞', '’', '…'].every(E.safeChar), 'WGL4: what every e-reader\'s fonts carry — ≃ ⟶ ∼ ϵ ℏ and combining arrows not, Greek, √ − ≤ → ∞ and Latin-1 yes');
+
   // ---------------------------------------------------------------- the owner's integrity rule (29 Nov 2026, to-do #42)
   // "the content integrity of the entire PDF should be maintained … it should be reflowable text": every word of the PDF in
   // the EPUB's text or inside a picture the conversion reports; no word of a sentence inside a formula's picture; every two
   // touching glyphs of a formula side by side in the text and on their level, a letter never split from its raised or
-  // lowered mark by a picture (tests/lib/epubwords.mjs). The owner's arXiv paper (not committed) when ARVIX names it.
+  // lowered mark by a picture; every glyph inside a formula's picture one its description names (a "(" drawn in the
+  // picture of x⃗ ⟶ −x⃗ and written before it was shown twice) (tests/lib/epubwords.mjs). The owner's arXiv paper (not committed) when ARVIX names it.
   {
     const { integrity } = await import('../lib/epubwords.mjs');
     const files = ['maths-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map(P);
@@ -305,12 +315,24 @@ export default async (t, { load, wasm }) => {
       t.eq(c.lost, 0, `${f.split(/[\\/]/).pop()}: every word of the PDF is in the EPUB — ${c.words} words, ${c.text} as text, the rest in pictures it reports${c.lost ? ` (lost: ${where('lost')})` : ''}`);
       t.eq(c.sentenceInPicture, 0, `${f.split(/[\\/]/).pop()}: no word of a sentence inside a formula's picture${c.sentenceInPicture ? ` (${where('sentenceInPicture')})` : ''}`);
       t.eq(c.misplaced, 0, `${f.split(/[\\/]/).pop()}: every two touching glyphs of a formula (${c.pairs}) side by side in the text, on their level${c.misplaced ? ` (${where('misplaced')})` : ''}`);
+      t.eq(c.notDescribed, 0, `${f.split(/[\\/]/).pop()}: every glyph drawn in a formula's picture is one its description names — none written as text too${c.notDescribed ? ` (${c.pages.flatMap((p) => p.notDescribed.slice(0, 6).map((x) => `p${p.page} ${x.glyph} in ${x.alt}`)).join(', ')})` : ''}`);
     }
     // the maths paper (scripts/maths-paper.tex — `bash scripts/make-maths-pdf.sh`) read as it is set
     const e = await convert(open(readFileSync(P('maths-paper.pdf'))));
     const html = e.pages.join(''), flat = html.replace(/<p class="pgno">[^<]*<\/p>|<h4 class="part">[^<]*<\/h4>/g, '').replace(/<\/?(?:i|b)>/g, '');
     const has = (s, what) => t.ok(flat.includes(s), `maths paper: ${what} — ${s}`);
     has('x⃗ ⟶ −x⃗', "TeX's long arrow, a minus and an arrow drawn into each other, is one arrow; the vector's arrow on its letter");
+    // a maths glyph a reader's font may lack (WGL4 is what every e-reader's fonts carry) is a picture in the line, described;
+    // what the line writes as text is not drawn in it too: the "(" before x⃗ was in its picture and in the text (to-do #42)
+    const plainText = html.replace(/<head>[\s\S]*?<\/head>/g, '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
+    t.eq([...new Set([...plainText].filter((c) => !E.safeChar(c)))].join(' '), '', 'maths paper: every character of the text is one every e-reader\'s font carries — the rest are pictures');
+    t.ok(/transformations \(<img [^>]*class="m" alt="x⃗ ⟶ −x⃗" style="height:0\.\d+em;width:4\.[0-2]\d?em/.test(flat), 'maths paper: x⃗ ⟶ −x⃗ one picture in the line, the "(" before it text only (the picture 4.2 em wide, not 4.5 with the bracket)');
+    t.ok(/F and <img src="images\/i\d+\.jpg" class="m" alt="F̃ ⟶ −F̃"/.test(flat), 'maths paper: an accent TeX set at the end of the words before its letter (in another font) is drawn with its letter (F + U+0303 may not be placed by a reader\'s font)');
+    t.ok(/alt="≃" style="height:0\.\d+em;width:[\d.]+em;vertical-align:0\.0[1-9]em"/.test(flat), 'maths paper: ≃ a picture raised as it stands (its ink above the baseline)');
+    t.ok(/B<sub>0<\/sub> · <img src="images\/i\d+\.jpg" class="m" alt="k̂"/.test(flat), 'maths paper: k̂ (a hat a reader\'s font may not place on k) a picture');
+    // a word of the text keeps its raised mark as a picture beside it at its height ("Feri∗" of the owner's paper was drawn as
+    // "i∗" and written "Feri": the i twice)
+    t.ok(/A\. Reader<img src="images\/i\d+\.jpg" class="m" alt="\^∗" style="height:[\d.]+em;width:[\d.]+em;vertical-align:0\.[1-9]\d?em"\/> and B\. Writer/.test(flat), `maths paper: "Reader" stays a word, its raised asterisk a picture raised beside it (${(flat.match(/A\. Reader.{0,140}/) || [''])[0]})`);
     has('F<sub>µν</sub>', 'a lowered mark');
     has('(ê<sub>1</sub>', 'an accent TeX set apart from its letter is on it');
     has('/√2,', 'a radical in a line: "/√2" — its sign on its own line, not between "cir-" and "cular" of the line above');
@@ -330,6 +352,18 @@ export default async (t, { load, wasm }) => {
     t.eq((html.match(/<p class="eqno">\(\d\)<\/p>/g) || []).length, 5, 'maths paper: the five numbered displays each a picture with its number — (3) two fractions a \\qquad apart, (4) with no fraction');
     t.ok(!/\(\d\)<\/p>\s*<p>[^<]*\(\d\)/.test(html) && !/quadrature, <i>S/.test(html), 'maths paper: no display ran into a paragraph');
     check(e, 'maths paper');
+    // its appendix, a page of its own, as the owner's paper set it: a display that fills the column has its number (A1) on the
+    // line under it — the display's number, right-aligned, none of its brackets' ink in the formula's picture (they rise above
+    // the box MuPDF gives them); and "gauge, ∇⃗·A⃗": TeX gives the arrow first, a glyph of no width right after the comma
+    {
+      const a2 = await convert(open(readFileSync(P('maths-paper.pdf'))), { pages: [1] }), p2 = a2.pages[0];
+      t.ok(/density<\/p>\s*<div class="fig"><img [^>]*alt="equation"[^>]*\/><\/div>\s*<p class="eqno">\(A1\)<\/p>/.test(p2), 'maths paper, appendix: the number TeX set under a display that fills the column is the display\'s number');
+      const eq = a2.drawn.find((d) => d.img && d.w > 6 * d.h);
+      let corner = 0;
+      if (eq) for (let y = Math.floor(0.92 * eq.h); y < eq.h; y++) for (let x = Math.floor(0.88 * eq.w); x < eq.w; x++) { const i = 4 * (y * eq.w + x); if (eq.img.data[i] + eq.img.data[i + 1] + eq.img.data[i + 2] < 450) corner++; }
+      t.ok(eq && corner === 0 && eq.dark > 2000, `… and the display's picture holds none of the number's ink (dark pixels at its foot under the number: ${corner}; ${eq ? `${eq.w} × ${eq.h}` : 'no picture'})`);
+      t.ok(/the Coulomb gauge, <img src="images\/i\d+\.jpg" class="m" alt="∇⃗ · A⃗"/.test(p2), `maths paper, appendix: "gauge, ∇⃗·A⃗" keeps its space, the arrow described on ∇ (${(p2.match(/Coulomb gauge.{0,90}/) || [''])[0]})`);
+    }
 
     // references (the owner, 29 Nov 2026: "the references in square brackets for the EPUB, try and make them clickable
     // footnotes"): with the PDF's own links (LaTeX's hyperref) every cited number is a link to its entry (EPUB 3's noteref),
@@ -346,6 +380,8 @@ export default async (t, { load, wasm }) => {
     if (process.env.ARVIX) {
       const ax = await convert(open(readFileSync(process.env.ARVIX))), ta = targets(ax), all = ax.pages.join('');
       const left = ax.pages.map((pg) => pg.replace(/<p class="ref"[^>]*>[\s\S]*?<\/p>/g, '')).join('').match(/\[\s*\d{1,4}(?:\s*[–,]\s*\d{1,4})*\s*\]/g) || [];
+      const axText = all.replace(/<head>[\s\S]*?<\/head>/g, '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
+      t.eq([...new Set([...axText].filter((c) => !E.safeChar(c)))].join(' '), '', "the owner's arXiv paper: every character of the text is one every e-reader's font carries");
       t.ok((all.match(/epub:type="noteref"/g) || []).length >= 90 && !ta.broken.length && !left.length, `the owner's arXiv paper: ${(all.match(/epub:type="noteref"/g) || []).length} cited numbers linked, ${(all.match(/<p class="ref" id=/g) || []).length} entries, no bracket left unlinked (${left.slice(0, 6)}), no link broken`);
     }
   }
