@@ -4049,6 +4049,13 @@ without it.
   (2612.01876 p. 27 — the words were there, the region's count took them); an extension font's glyphs and the baseline's punctuation
   (txfonts' ". . .," of 2612.02349 p. 11) are judged by their ink's place, not their boxes. Test: a self-test of the region rule on the
   maths paper (three words under a made-up region: 0 counted, 3 when taken out of the text), and `scripts/maths-tx.tex`'s ellipsis.
+- **Found by the regression of this round — a picture taken for a radical's sign** (the owner's thesis pp. 246 – 247, glyphs not
+  described 7 → 30): once a small fraction's denominator stays on its line, the fraction du_j/dx_0 in "… = M^{µν∆σ}_j du_j/dx_0 +
+  F^{µν∆σ}, where" was made a picture by its bar, and the picture ending where the bar begins — "M^{µν∆σ}_j" — was taken for the
+  radical's sign: the two described "√(^{duj}_{dx0})", the formula's letters undescribed. Only a radical's sign is one now (a glyph
+  "√" or TeX's big radical without a meaning), and a formula's picture set right against the bar, or going on after it with an
+  operator's room, is one picture with it: "∆^{µν}_{αβ}π^{αλ}σ^β_λ = M^{µν∆σ}_j (duj)/(dx0) +F^{µν∆σ}". Test: the Times paper
+  (`scripts/maths-times.tex`, set as the thesis is), which gave the made-up radical before the fix.
 - **Accepted, with the reason:** 2612.01848 one word more out of order (a chart's axis number outside its figure's region, read where
   it stands); 2612.03644 one more (two displays side by side read left first, as they stand). Not of this round (the same in both
   trees): 2612.02647 pp. 36, 40, the authors' names with affiliation marks drawn as formulas (2612.03531, 2612.02782, 2612.01673),

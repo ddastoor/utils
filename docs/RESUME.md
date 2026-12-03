@@ -30,6 +30,10 @@ sentence words counted unless written as text; an extension font's glyphs and ba
 `scripts/maths-paper.tex` p. 7 (and the unit suite's legend with a letter drawn into its run of spaces). Suites: pdf2epub 415
 (ARVIX), xycut, audiobook, clipper, emoji, epub-corpus, finder, kindlepdf, paddle, pdftables, rare, readpage, search, text,
 worldclock, pdfcompare — green; build and typecheck green.
+**Then (its own commit):** the measurement found the owner's thesis worse (pp. 246 – 247: a formula's picture taken for a radical's
+sign, its description "√(^{duj}_{dx0})", glyphs not described 7 → 30) — fixed, with the Times paper's new sentence as its test;
+pdf2epub 416, audiobook, kindlepdf, epub-corpus green. The owner's papers otherwise: nothing worse in either setting (the maths
+paper's own count grew with its two new pages).
 **Being measured as this was pushed — read it first:** the old code (ce9f5f7) with today's check in `$S/wt-686` → `$S/reg/old-web.json`,
 `old-own-pic.json`, `old-own-text.json`; the pushed code in `$S/wt-new` → `$S/reg/fin-web.json` (started once old-web ends),
 `fin-own-pic.json`, `fin-own-text.json` (`node scripts/epub-corpus.mjs <folder> --jobs N --save …`; compare the two JSONs key by key,

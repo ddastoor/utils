@@ -659,6 +659,10 @@ export default async (t, { load, wasm }) => {
       // described π̄̂; a cedilla set before or after its letter on that letter: thesis pp. 97, 151, 164, 222)
       t.ok(th.includes('<img class="m own" alt="f̃"') && seq.includes('f̄_{0,i} = 1 ∓ f_{0,i}') && seq.includes('π̄̂ ≡ π̂/(ε̂ +P̂),'), `Times paper: f̃, f̄ and π̄̂ formulas of their own, each described with its accents (${seq.filter((x) => /[\u0302-\u0304]/u.test(x)).join(' | ')})`);
       t.eq((th.match(/Ambruş/g) || []).length, 2, 'Times paper: "Ambruş" with its cedilla on the s — set before its letter (TeX\'s \\accent) or after it (\\c)');
+      // (a formula of a sentence set right against a fraction in it, and the formula going on after it: one picture, described whole
+      // — the picture before the fraction's bar was taken for a radical's sign, "√(^{duj}_{dx0})", its letters undescribed: thesis
+      // pp. 246 – 247)
+      t.ok(seq.includes('∆^{µν}_{αβ}π^{αλ}σ^β_λ = M^{µν∆σ}_j (duj)/(dx0) +F^{µν∆σ}') && !seq.some((x) => x.includes('√(^')), `Times paper: a formula set against a fraction in its sentence one picture, described whole (${seq.filter((x) => /duj|√/.test(x)).join(' | ')})`);
       check(te, 'Times paper');
       const tt = (await convert(open(readFileSync(P('maths-times.pdf'))))).pages.join('');
       t.eq((tt.match(/<p class="eqno">\((?:3\.10|3\.64|C\.2)\)<\/p>/g) || []).length, 3, 'Times paper, formulas as text: the three numbers too');

@@ -3111,18 +3111,33 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             if (b.x0 < r.x0 - 0.6 * z || b.x1 > r.x1 + 0.6 * z) spill = true; else idx.push(k);
           });
           if (spill || !idx.length) continue;
-          let a = Math.min(...idx);
-          const e = Math.max(...idx), before = l.runs[a - 1];
-          if (before && 'pic' in before && Math.abs(before.pic.x1 - r.x0) <= 2.5) a--;     // the radical's sign
+          let a = Math.min(...idx), e = Math.max(...idx);
+          const before = l.runs[a - 1], mine = l.runs.slice(a, e + 1);
+          // the radical's sign — only a radical's: TeX's big radical of the extension font has no Unicode meaning, a small one is
+          // "√"; not any picture that ends where the rule begins ("M^{µν∆ω}_j" right before the fraction du_j/dx_0 in a sentence
+          // was taken for one, and the picture of the two described "√(^{duj}_{dx0})": the thesis, pp. 246 – 247)
+          const radSign = !!before && 'pic' in before && Math.abs(before.pic.x1 - r.x0) <= 2.5
+            && (before.glyphs?.length ? before.glyphs.every((g) => /^[\s√∛∜\uFFFD\uE000-\uF8FF]*$/u.test(g.t)) : /^\s*[√∛∜]\s*$/u.test(before.alt || ''));
+          // (and a formula's picture set right against the rule — no room between: "M^{µν∆ω}_j" and the fraction du_j/dx_0 after it,
+          // the same thesis — is one picture with what the rule makes, its description first)
+          const lead = !radSign && !!before && 'pic' in before && !!before.expr && !before.html && r.x0 - before.pic.x1 <= 0.3 * z && r.x0 - before.pic.x1 >= -0.5 * z ? before : undefined;
+          if (radSign || lead) a--;
+          // (and one right after it that goes on with an operator or a relation, only that sign's room away — "+ F^{µν∆σ}" after the
+          // fraction, the same formula)
+          const end = Math.max(r.x1, ...mine.map(bOf).filter((b): b is Box => !!b).map((b) => b.x1));
+          const n1 = l.runs[e + 1], n2 = n1 && !('pic' in n1) && !n1.t.trim() ? l.runs[e + 2] : n1;
+          const tail = !radSign && !!n2 && 'pic' in n2 && !!n2.expr && !n2.html && /^[+\-−=<>≤≥≈∼≃·×±∓]/u.test((n2.alt || '').trim()) && n2.pic.x0 - end <= 0.6 * z && n2.pic.x0 - end >= -0.2 * z ? n2 : undefined;
+          if (tail) e = l.runs.indexOf(tail);
           const pieces = l.runs.slice(a, e + 1), bs = pieces.map(bOf).filter((b): b is Box => !!b), pic = unionAll([r, ...bs]);
           const prev = l.runs[a - 1], next = l.runs[e + 1];
           // a word of its own where the PDF leaves room round it ("η = ½", "a factor 3/2 better")
           // its description: a fraction "num/den", a radical "√(…)", else what stands under the rule
           const said = (rs: Run[], marks: boolean) => texish(rs.map((q): [number, string] => ('pic' in q ? [0, q.alt || ''] : [marks && q.sup ? 1 : marks && q.sub ? -1 : 0, q.t])));
           const wrap = (t: string) => ([...t].length > 1 ? `(${t})` : t), mid = (r.y0 + r.y1) / 2;
-          const over = pieces.filter((q) => { const b = bOf(q); return !!b && (b.y0 + b.y1) / 2 < mid; }), under = pieces.filter((q) => { const b = bOf(q); return !!b && (b.y0 + b.y1) / 2 >= mid; });
-          const sign = a < Math.min(...idx);
-          const alt = over.length && under.length && !sign ? `${wrap(said(over, false))}/${wrap(said(under, false))}` : sign ? `√${wrap(said(pieces.slice(1), true))}` : said(pieces, true);
+          const over = mine.filter((q) => { const b = bOf(q); return !!b && (b.y0 + b.y1) / 2 < mid; }), under = mine.filter((q) => { const b = bOf(q); return !!b && (b.y0 + b.y1) / 2 >= mid; });
+          const sign = radSign;
+          const made = over.length && under.length && !sign ? `${wrap(said(over, false))}/${wrap(said(under, false))}` : sign ? `√${wrap(said(mine, true))}` : said(mine, true);
+          const alt = [lead?.alt || '', made, tail?.alt || ''].filter(Boolean).join(' ');
           const sp: Run[] = [{ pic, alt, ...(exprPics || pieces.some((q) => 'pic' in q && q.expr) ? { expr: true } : {}) }];
           if (prev && !('pic' in prev) && prev.box && !/[\s([{‘“'"/]$/.test(prev.t) && pic.x0 - prev.box.x1 > 0.15 * z) sp.unshift({ t: ' ' });
           if (next && !('pic' in next) && next.box && !/^[\s.,;:!?)\]}’”'"%]/.test(next.t) && next.box.x0 - pic.x1 > 0.15 * z) sp.push({ t: ' ' });

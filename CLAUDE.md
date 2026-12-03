@@ -4825,7 +4825,9 @@ picture is not read aloud).
   a sign of the sentence whose ink runs into a formula's glyph is drawn in the picture and described, not written; a closing bracket
   whose opening one is the sentence's gives back what stands before it; digits ending a word are no formula's number (a mark set
   against them is theirs); a list's item set in by its label's room, and a line reaching its column's extent, are paragraph lines; a
-  row of numbers is no prose; displays are not joined across the reading order's gutters; textcore's XY-cut cuts two blocks of
+  row of numbers is no prose; displays are not joined across the reading order's gutters; a rule in a line takes the picture before
+  it as a radical's sign only when it is one ("√", or TeX's big radical without a meaning), and a formula's picture set against the
+  rule, or going on after it with an operator's room, is one picture with it (the thesis, pp. 246 – 247); textcore's XY-cut cuts two blocks of
   balanced columns across the gap between them (`band_cut`: a body, then its bibliography) and joins a row by the smaller box's
   height. The check: a display region's sentence words are counted unless written as text; an extension font's glyphs and the
   baseline's punctuation are placed by their ink. **The maths paper's page 7** (one column) holds the cases: a display set without
