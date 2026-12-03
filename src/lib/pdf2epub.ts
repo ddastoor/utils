@@ -579,7 +579,10 @@ export function readRules(m: any, page: any, doc?: any): { h: Box[]; v: Box[]; s
     beginMask() { maskDef++; }, endMask() { maskDef = Math.max(0, maskDef - 1); clips.push(null); },
     beginGroup(_b: any, _cs: any, _iso: boolean, _ko: boolean, blend: string, alpha: number) { groups.push(alpha < 0.999 || (!!blend && blend !== 'Normal')); },
     endGroup() { groups.pop(); },
-    fillShade() { seq++; },
+    // (no fillShade: mupdf.js 1.28.6 wraps a shading for it without taking a reference — unlike its paths, texts and pictures —
+    // yet frees it when the wrapper is collected, while the document still holds it: a later page read freed memory, "Unexpected
+    // mesh type 9808383" and "table index is out of bounds" from page 70 of the owner's 262-page thesis on. Without the method
+    // the wrapper is never made; a shading drawn over a picture is seen in the page's pixels.)
     fillPath(path: any, _eo: boolean, ctm: number[]) { try { const b = path.getBounds(null, ctm); drawn(b, false); thin(b); } catch { /* a path MuPDF cannot measure */ } },
     strokePath(path: any, stroke: any, ctm: number[]) {
       try {
@@ -715,8 +718,45 @@ const urlGoesOn = (pt: string, next: string) => {
 type RefEntry = { n: number; page: number; order: number; file: string; x0: number; y0: number; list: number };
 /** What the paragraphs of a book tell the references' pass: the entries of its bibliographies, the links on each paragraph,
  *  and where a list of references goes on (to-do #42: "the references in square brackets … clickable footnotes"). */
-export type RefContext = { refs: RefEntry[]; cites: PageLink[][]; refNext: number; list: number; lastN: number; page: number; order: number; file: string; links: PageLink[] };
+export type RefContext = { refs: RefEntry[]; cites: PageLink[][]; refNext: number; list: number; lastN: number; page: number; order: number; file: string; links: PageLink[]; vocab?: Vocab };
 export const newRefContext = (): RefContext => ({ refs: [], cites: [], refNext: 0, list: 0, lastN: 0, page: 0, order: 0, file: '', links: [] });
+/** The document's own words (lower case; not the pieces of a word broken at a line's end) and the compounds it writes with a
+ *  hyphen inside a line. */
+export type Vocab = { words: Map<string, number>; hyph: Set<string> };
+export function vocabulary(doc: any): Vocab {
+  const words = new Map<string, number>(), hyph = new Set<string>();
+  const n = doc.countPages();
+  for (let i = 0; i < n; i++) {
+    const page = doc.loadPage(i);
+    try {
+      const j = JSON.parse(page.toStructuredText('preserve-whitespace').asJSON());
+      let skip = false;
+      for (const b of j.blocks || []) for (const ln of b.lines || []) {
+        const t = String(ln.text || ''), toks = [...t.matchAll(/\p{L}[\p{L}\p{M}'’]*(?:-\p{L}[\p{L}\p{M}'’]*)*/gu)].map((x) => x[0]);
+        const hy = /\p{L}[-\u00AD]\s*$/u.test(t);
+        toks.forEach((w, k) => {
+          if ((k === 0 && skip) || (k === toks.length - 1 && hy)) return;
+          const lw = w.toLowerCase();
+          if (lw.includes('-')) { hyph.add(lw); for (const q of lw.split('-')) words.set(q, (words.get(q) || 0) + 1); } else words.set(lw, (words.get(lw) || 0) + 1);
+        });
+        skip = hy;
+      }
+    } finally { page.destroy?.(); }
+  }
+  return { words, hyph };
+}
+/** A hyphen at a line's end before `b`, after `a`: the word's own, or a break TeX made? By the document's own words — written
+ *  with that hyphen inside a line: its own; written whole: a break; both halves words of the document (lattice-constrained,
+ *  root-mean-square, Soler-type): its own; else a break (experi-ment, re-gion). Measured on five of the owner's papers: 58 of
+ *  their compounds (hep-ph of an arXiv number, excited-state, space-time) were joined before; no joined form of the 13 kept by
+ *  the third rule is a word (to-do #42). Without the document's words: a break. */
+export function keepsHyphen(a: string, b: string, v?: Vocab): boolean {
+  if (!v || !a || !b) return false;
+  const A = a.toLowerCase(), B = b.toLowerCase();
+  if (v.hyph.has(`${A}-${B}`)) return true;
+  if (v.words.has(A + B)) return false;
+  return A.length >= 3 && B.length >= 3 && v.words.has(A) && v.words.has(B);
+}
 // markers in a paragraph's HTML until the references' pass replaces them: C0 controls, which XML never lets the text hold
 const ENTRY = (i: number) => `\u0003${i}\u0004`, CITES = (k: number) => `\u0001${k}\u0002`;
 /** A line that starts with a reference's label: its number. */
@@ -806,7 +846,8 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
       let join = ' ';
       if (prev!.keep || l.keep) join = '<br/>';                                                    // contents: an entry a line
       else if (urlGoesOn(pt, l.text)) join = '';                                                   // a web address broken at the line's end
-      else if (/\p{L}{2,}[-\u00AD]$/u.test(pt) && /^\p{Ll}/u.test(l.text)) { join = ''; para[para.length - 1].cut = true; } // de-hyphenate ("experi-ment")
+      else if (/\p{L}{2,}[-\u00AD]$/u.test(pt) && /^\p{Ll}/u.test(l.text)
+        && !(pt.endsWith('-') && keepsHyphen(/(\p{L}+)-$/u.exec(pt)?.[1] || '', /^\p{L}+/u.exec(l.text)?.[0] || '', ctx?.vocab))) { join = ''; para[para.length - 1].cut = true; } // de-hyphenate ("experi-ment"; not "lattice-constrained")
       else if (/[-\u00AD]$/.test(pt)) join = '';                                                   // "e-reader": a one-letter prefix keeps its hyphen
       else if (!isHead && !listed && prev!.x1 < left + width * 0.7 && !/[,;]$/.test(pt)) join = '<br/>'; // a short line: its break is the author's
       para.push({ l, join, cut: false });
@@ -1125,6 +1166,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     return addFile(bytes, 'image/jpeg', attrs);
   };
   const rctx = newRefContext(), made: Array<{ file: string; pageNo: number; html: string }> = [];
+  rctx.vocab = vocabulary(doc);
   for (const [k, pg] of pages.entries()) {
     onProgress?.(k, pages.length, 'pages');
     // what the page draws: its ruled lines, its pictures, and how much of its text is visible. A page with a radical sign is
@@ -1698,6 +1740,21 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         }
         l.text = l.runs.map((r) => ('pic' in r ? '\uFFFC' : r.t)).join('');
       };
+      // a word broken at the foot of one part and finished at the head of the next ("re-" and "gion, we …"): whole at the end of
+      // the first part, as a line's end joins it (to-do #42: "region" was "re-" in part 1 and "gion" in part 2)
+      for (let k = 0; k + 1 < segs.length; k++) {
+        const a = segs[k].items[segs[k].items.length - 1], b = segs[k + 1].items[0];
+        if (a?.kind !== 'line' || b?.kind !== 'line') continue;
+        const ra = a.l.runs[a.l.runs.length - 1], rb = b.l.runs[0];
+        if (!ra || !rb || 'pic' in ra || 'pic' in rb || ra.sup || ra.sub || rb.sup || rb.sub) continue;
+        const ma = /(\p{L}{2,})([-\u00AD])$/u.exec(ra.t), mb = /^(\p{Ll}[\p{L}\p{M}]*)([.,;:!?)\]]*)\s*/u.exec(rb.t);
+        if (!ma || !mb) continue;
+        ra.t = (ma[2] === '-' && keepsHyphen(ma[1], mb[1], rctx.vocab) ? ra.t : ra.t.slice(0, -1)) + mb[1] + mb[2];
+        rb.t = rb.t.slice(mb[0].length);
+        if (!rb.t) b.l.runs.shift();
+        for (const l of [a.l, b.l]) l.text = l.runs.map((r) => ('pic' in r ? '\uFFFC' : r.t)).join('');
+        if (!b.l.runs.length) segs[k + 1].items.shift();
+      }
       const parts: string[] = [];
       let partNo = 0;
       for (const s of segs) {
@@ -1751,6 +1808,16 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     rep.regions = regs;
     report.push(rep);
     const firstHeading = /<h[23]>([^<]{1,80})<\/h[23]>/.exec(html)?.[1];
+    // (and across a page break: the last paragraph of the page before ends "re-", this page begins "gion, …")
+    const before = made[made.length - 1];
+    if (before && before.pageNo === pageNo - 1) {
+      const ma = /(\p{L}{2,})([-\u00AD])<\/p>\s*$/u.exec(before.html), mb = /^(\s*(?:<h4 class="part">[^<]*<\/h4>\s*)?<p>)(\p{Ll}[\p{L}\p{M}]*)([.,;:!?)\]]*)\s*/u.exec(html);
+      if (ma && mb) {
+        const keep = ma[2] === '-' && keepsHyphen(ma[1], mb[2], rctx.vocab);
+        before.html = before.html.slice(0, ma.index) + ma[1] + (keep ? '-' : '') + mb[2] + mb[3] + before.html.slice(ma.index + ma[1].length + ma[2].length);
+        html = mb[1] + html.slice(mb[0].length);
+      }
+    }
     made.push({ file, pageNo, html });
     manifest.push(`<item id="pg${pageNo}" href="${file}" media-type="application/xhtml+xml"/>`); spine.push(`<itemref idref="pg${pageNo}"/>`);
     toc.push({ file, label: `Page ${pageNo}${firstHeading ? ` — ${firstHeading}` : ''}`, kids: [] });

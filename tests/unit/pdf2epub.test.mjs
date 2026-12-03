@@ -421,4 +421,34 @@ export default async (t, { load, wasm }) => {
     t.ok(tl.links === 9 + 8 && !tl.broken.length, `without links: every citation and back link leads to an element that is there (${tl.links}; broken: ${JSON.stringify(tl.broken)})`);
     check(L, 'references without links');
   }
+
+  // a page with a shading: mupdf.js 1.28.6 hands a device's fillShade a wrapper that took no reference of its own (its paths,
+  // texts and pictures take one), yet the wrapper's finalizer drops one when the collector takes it — the shading was freed while
+  // the document still held it, and the owner's 262-page thesis faulted from page 70 on ("Unexpected mesh type 9808383", "table
+  // index is out of bounds"; 3 Dec 2026). readRules makes no such wrapper, and the page draws the same after many runs and
+  // collections.
+  {
+    const band = mk([{ content: `${para(72, 700, ['A band shaded from red to blue under this line.'])}\nq 72 600 468 60 re W n /Sh0 sh Q`,
+      res: (d) => ({ Shading: { Sh0: d.addObject({ ShadingType: 2, ColorSpace: d.newName('DeviceRGB'), Coords: [72, 0, 540, 0], Extend: [true, true],
+        Function: { FunctionType: 2, Domain: [0, 1], C0: [1, 0, 0], C1: [0, 0, 1], N: 1 } }) } }) }]);
+    const FR = FinalizationRegistry.prototype, register = FR.register;
+    let shades = 0;
+    FR.register = function (target, held, token) { if (target instanceof m.Shade) shades++; return register.call(this, target, held, token); };
+    try { for (let i = 0; i < 5; i++) E.readRules(m, band.loadPage(0), band).release(); } finally { FR.register = register; }
+    t.eq(shades, 0, 'reading a page with a shading makes no Shade wrapper (mupdf.js would drop a reference it never took)');
+    const v8 = await import('node:v8'), vm = await import('node:vm');
+    v8.setFlagsFromString('--expose-gc');
+    const gc = vm.runInNewContext('gc'), settle = () => new Promise((r) => setTimeout(r, 0));
+    const pixels = () => { const pm = band.loadPage(0).toPixmap(m.Matrix.scale(0.25, 0.25), m.ColorSpace.DeviceRGB, false), px = pm.getPixels().slice(); pm.destroy(); return px; };
+    const before = pixels();
+    for (let i = 0; i < 30; i++) { E.readRules(m, band.loadPage(0), band).release(); gc(); await settle(); }
+    gc(); await settle(); await settle();
+    const after = pixels();
+    let red = 0, blue = 0;
+    for (let i = 0; i < before.length; i += 3) { if (before[i] > 200 && before[i + 2] < 60) red++; if (before[i + 2] > 200 && before[i] < 60) blue++; }
+    t.ok(red > 20 && blue > 20 && before.length === after.length && before.every((v, i) => v === after[i]),
+      `the shading draws the same after 30 readings and as many collections (${red} red and ${blue} blue pixels at its ends)`);
+    const e = await convert(band);
+    t.ok(e.plain(e.pages[0]).includes('A band shaded from red to blue under this line.'), 'the page with the shading converts');
+  }
 };

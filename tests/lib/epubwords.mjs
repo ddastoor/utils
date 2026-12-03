@@ -30,8 +30,10 @@ export function pdfPageWords(page, min = 2) {
       if (ACCENT.test(c)) return;                                    // an accent TeX set apart belongs to its letter
       if ([...ch].every(isWordChar)) {
         const b = quadBox(quad);
-        if (cur && last && (Math.abs(size - last.size) > 0.15 * Math.max(size, last.size) || Math.abs(origin[1] - last.y) > 0.15 * size)) flush();
-        if (!cur) cur = { t: '', box: b, fonts: new Set(), size, base: origin[1] };
+        // (and where the PDF leaves room without a space: "that" and the a of a⃗ after it — TeX's arrow, a glyph of no width,
+        // stands between them, and MuPDF gives no space there)
+        if (cur && last && (Math.abs(size - last.size) > 0.15 * Math.max(size, last.size) || Math.abs(origin[1] - last.y) > 0.15 * size || b[0] - last.x1 > 0.15 * size)) flush();
+        if (!cur) cur = { t: '', box: b, fonts: new Set(), size, base: origin[1], first: ch };
         cur.t += ch; cur.box = [Math.min(cur.box[0], b[0]), Math.min(cur.box[1], b[1]), Math.max(cur.box[2], b[2]), Math.max(cur.box[3], b[3])];
         cur.fonts.add(name);
         line.hy = false;
@@ -39,17 +41,18 @@ export function pdfPageWords(page, min = 2) {
         const w = cur; flush();
         if (/^[-­‐]$/.test(c) && w) line.hy = true; else if (c.trim()) line.hy = false;
       }
-      last = { size, y: origin[1] };
+      last = { size, y: origin[1], x1: quadBox(quad)[2] };
     },
     endLine: () => flush(),
   });
-  const out = [], made = lines.map((l, li) => l.words.map((w) => ({ t: skel(w.t), box: w.box, base: w.base, fonts: [...w.fonts], size: w.size, maths: [...w.fonts].every((f) => MATH_FONT.test(f)), line: li })));
+  const out = [], made = lines.map((l, li) => l.words.map((w) => ({ t: skel(w.t), first: w.first, box: w.box, base: w.base, fonts: [...w.fonts], size: w.size, maths: [...w.fonts].every((f) => MATH_FONT.test(f)), line: li })));
   for (let i = 0; i < lines.length; i++) {
     const ws = made[i];
     for (const [k, word] of ws.entries()) {
-      // "ax-" + "ion": the whole word, with the next line's first word as its second part
+      // "ax-" + "ion": the whole word, with the next line's first word as its second part (a capital there is a hyphen of the
+      // word's own: "TMD-" + "PDFs" — as printed, not as the lower-cased skeleton says)
       const next = made[i + 1]?.[0];
-      if (k === ws.length - 1 && lines[i].hy && next && /^\p{Ll}/u.test(next.t)) { word.joined = skel(word.t + next.t); word.partner = next; }
+      if (k === ws.length - 1 && lines[i].hy && next && /^\p{Ll}/u.test(next.first || next.t)) { word.joined = skel(word.t + next.t); word.partner = next; }
       out.push(word);
     }
   }
@@ -122,6 +125,10 @@ export function integrity(doc, epub, report) {
         if (!ok) res.notDescribed.push({ glyph: c, alt: r[7], box: b.map((v) => +v.toFixed(1)) });
       },
     });
+    // (a word broken by a hyphen at a line's end last: written whole or with its hyphen kept, it must not take the place of a
+    // word that is written whole elsewhere — "Space-" + "time" took "spacetime" of "spacetime wormholes")
+    const heads = new Set(outside.filter((w) => w.joined)), partners = new Set([...heads].map((w) => w.partner));
+    outside.sort((a, b) => (heads.has(a) || partners.has(a) ? 1 : 0) - (heads.has(b) || partners.has(b) ? 1 : 0));
     for (const w of outside) {
       if (w.done) { res.text++; continue; }
       if (w.joined && take(bag, w.joined)) { res.text++; w.partner.done = true; continue; }

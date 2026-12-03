@@ -3983,6 +3983,25 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## PDF → EPUB: the owner's six new papers, one regression set (3 Dec 2026; to-do #42)
+The owner sent six more PDFs with the EPUBs the live site made of them (lattice QCD 33 pages, magnetic WGC 16, Thirring model 21,
+NLS systems 57, a Portuguese PhD thesis 262, Z2 gauge theory 29) and set a rule: every fix is measured on all of them, and nothing
+may get worse (CLAUDE.md §3 PDF → EPUB, "The owner's regression rule"; `scripts/epub-corpus.mjs`). Found so far:
+- **The thesis stopped the conversion** — "table index is out of bounds", and page by page "Unexpected mesh type 9808383" at every
+  page from 70 on, inside MuPDF's own text extraction. **A use-after-free in mupdf.js 1.28.6:** a JavaScript device's `fillShade`
+  is handed a `Shade` wrapper made without a reference of its own (its `Path`, `Text`, `Image` and `ColorSpace` wrappers take one),
+  and the wrapper is registered with a finalizer that drops one when the collector takes it — the shading was freed while the
+  document's store still held it, and the next page that drew it read freed memory. Our device's `fillShade` only counted; it is
+  gone, so mupdf.js never makes the wrapper. The thesis converts in 33 s now. A unit check spies on mupdf.js's finalizer
+  registrations while a page with a shading is read (5 wrappers before the fix, 0 after); a collection loop alone did not fail
+  reliably. (Worth reporting to Artifex: `fill_shade` in mupdf.js should `_wasm_keep_shade`.)
+- **Words broken at a line's end lost their hyphen or kept a wrong one** — "TMD-" / "PDFs" was joined to "TMDPDFs" (the lattice
+  paper writes TMD-PDFs inside lines), "re-" / "gion" at a part's end and "ap-" / "proach" over a page stayed apart. The document's own
+  vocabulary decides now (CLAUDE.md, "Words broken at a line's end").
+- **The check's own mistakes**, found on the new papers: a word with a zero-width mark at its end read on into the next word
+  ("anda", "thata": the words are now cut at a visible gap), a joined pair took a word of the line ("spacetime") before its own pair
+  was tried (pairs of hyphen halves are matched last), and a capital after a hyphen was lowered before its test ("TMD-PDFs").
+
 ## PDF → EPUB: glyphs a reader's font may lack, glyphs written twice (3 Dec 2026; to-do #42)
 MuPDF's own fonts drew the owner's arvix1 EPUB with blanks where the PDF has ⟶ and the arrow of x⃗ — a Kindle's fonts may do the
 same. Maths glyphs outside WGL4 are now pictures in the line (CLAUDE.md §3 PDF → EPUB, "What every e-reader's fonts carry").

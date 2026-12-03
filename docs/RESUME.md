@@ -15,19 +15,23 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶ 3 Dec 2026 (later) — to-do #42 REOPENED: the owner's three more papers + a corpus of downloaded PDFs
-**Pushed:** maths glyphs a reader's font may lack as pictures in the line; glyphs written twice found and fixed; (A1) under a display;
-"gauge, ∇⃗ · A⃗" (CLAUDE.md §3 PDF → EPUB; docs/BUGHUNT.md "glyphs a reader's font may lack"). **In progress (#42f):** the owner's
-three new pairs, uploaded in chat (ask again in a new session; never commit them — arXiv's licence) — copies in the scratchpad:
-`latest-pdf/in.pdf` (lattice QCD, 33 pages), `more-pdf/in.pdf` (magnetic WGC, 16), `too-pdf/in.pdf` (Thirring model, 21); their
-EPUBs from the live site in `*-epub/given.epub`. Measured with `FILES=<pdf> UNIT_VERBOSE=1 node tests/unit.mjs zzint` (a scratch suite
-— not committed — that runs `integrity()` of tests/lib/epubwords.mjs; DETAIL=<page> lists a page's lost words and regions):
-lattice QCD — 5 lost (TMDPDFs ×4, region: p4–p6), a caption drawn into a display picture (p23, 28 words), s√ misplaced (p27); WGC —
-5 sentence words in a display (p4), 26 misplaced (σ₁, σ₂ …), "subscript" inside a picture (p8); Thirring — 2 lost (2κ p3, μ1 p16),
-18 sentence words in displays (p4, p19), 13 misplaced (many look like an inline fraction after ± read by the check as marks — to
-verify). **Then (#42g):** freely downloadable technical PDFs (the owner: "feel free to use any other technical PDFs which you can
-freely download from the internet to test, as this is extremely important") — arXiv across fields, other TeX classes, Word-made
-papers; kept in the scratchpad only. After that: #103, #92, groups 4 – 7.
+## ▶▶▶▶▶▶▶▶ 3 Dec 2026 (later) — to-do #42 REOPENED: the owner's six more papers, one regression set
+**The owner's regression rule (3 Dec 2026, standing — CLAUDE.md §3 PDF → EPUB):** every PDF he sends joins one regression set; every
+fix is measured on all of them; no number may get worse. **The set** (uploaded in chat; never commit them — arXiv's licence; a new
+session asks the owner to upload them again): copies in the scratchpad, linked from `$S/corpus/` (S = the session's scratchpad):
+`arvix1.pdf`, `latest-lattice.pdf` (lattice QCD, 33 pages), `more-wgc.pdf` (magnetic WGC, 16), `too-thirring.pdf` (Thirring, 21),
+`five-nls.pdf` (NLS systems, 57), `six-thesis.pdf` (a Portuguese PhD thesis, 262), `seven.pdf` (Z2 gauge theory, 29); the EPUBs the
+live site made of them in `$S/*-epub/given.epub`. **Measure:** `node scripts/epub-corpus.mjs $S/corpus --baseline $S/now2.json
+--save $S/now3.json` (≈ 1 min; the repository's PDFs are measured too). **Numbers on 3 Dec** (lost / sentence words in formula
+pictures / maths pairs out of place / glyphs not described / characters outside WGL4): repository PDFs and arvix1 all 0;
+lattice 0/28/1/0/1; WGC 0/5/26/14/0; Thirring 2/18/13/0/3; NLS 3/27/17/5/1; thesis 100/69/439/102/109; Z2 12/17/0/8/1,138.
+**Pushed with this block:** the thesis no longer stops the conversion (mupdf.js's Shade use-after-free — docs/BUGHUNT.md "the
+owner's six new papers"); words broken at a line's end decided by the document's vocabulary; the corpus test and its driver.
+**Next (#42f):** what the numbers show — Z2's 1,138 characters outside WGL4 first (which characters), then captions and sentences
+drawn into display pictures (lattice p23, Thirring p4 / p19, NLS p18, WGC p4), the WGC's maths pairs (σ₁, σ₂, r_W, κ₁ …) and
+"subscript" inside a picture (p8), Thirring's lost "2κ" (p3) and "μ1" (p16), the thesis. After each fix: the whole set against the
+last numbers. **Then (#42g):** freely downloadable technical PDFs (arXiv across fields, other TeX classes, Word-made papers) into
+the set — scratchpad only. After that: #103, #92, groups 4 – 7.
 
 ## ▶▶▶▶▶▶▶ 3 Dec 2026 — to-do #42 DONE (pushed); next: Handwriting Analysis (#103), then the Social Media Sizer (#92)
 PDF → EPUB keeps the PDF's content whole (the owner's integrity rule): formulas in lines as text where exact, else pictures in the

@@ -4530,7 +4530,19 @@ remove that." And of inline expressions: "the integrity of the inline expression
 should be normal text that can be reflowed." → a standard EPUB of reflowing text for Kindle and Kobo; an inline expression is text
 where it is exact, else a picture of exactly that expression (in the line, or on its own line when too tall); never a word of the
 sentence inside a picture; every word of the PDF accounted for (the check of to-do #42); the page splitting kept as it is.
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 180 with `ARVIX=…`, e2e `epub` 62):**
+**The owner's regression rule (3 Dec 2026; standing):** "as I give you more sets pairs of EPUB and PDFs to test, whatever fixes
+you're making, apply these new fixes in the testing of the new PDFs also. And when you test new PDFs, make sure you don't introduce
+new bugs. Also, each time you find a new bug in a new PDF and you fix it, make sure you kind of do a mini regression test on all the
+other PDFs I also gave you." → every PDF the owner sends joins **one regression set** (kept in the scratchpad, never committed —
+their licences; a new session asks for them again), with the repository's test PDFs; **every fix is measured on all of them** and
+**no number may get worse**: `node scripts/epub-corpus.mjs <folder of PDFs> --baseline before.json --save now.json` (one process a
+PDF, four at a time; the table of words lost, sentence words in formula pictures, maths pairs out of place, glyphs not described,
+characters a reader's font may lack; exit 1 when one is worse) — `tests/unit/epub-corpus.test.mjs` measures one (`EPUB_CORPUS`,
+`EPUB_ONLY`, `EPUB_SAVE`, `EPUB_BASELINE`). The set on 3 Dec 2026: arvix1, the lattice-QCD paper, the magnetic WGC paper, the
+Thirring-model paper, the NLS-systems paper (57 pages), a Portuguese PhD thesis (262 pages), the Z2-gauge paper; and freely
+downloadable technical PDFs (the owner: "feel free to use any other technical PDFs which you can freely download from the internet
+to test, as this is extremely important").
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 183 with `ARVIX=…`, e2e `epub` 62):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
@@ -4580,6 +4592,14 @@ sentence inside a picture; every word of the PDF accounted for (the check of to-
   noterefs (`<a epub:type="noteref" href="p0017.xhtml#ref-2" id="cite-2-1">2</a>`), entries endnotes whose label links back to
   the first citation (`epub:type="backlink"` — Kindle's pop-up notes want the two ways), ids by list where lists share numbers.
   A web address LaTeX broke over lines reads whole. The owner's paper: 95 cited numbers linked, 69 entries one paragraph each.
+- **Words broken at a line's end** (`vocabulary`, `keepsHyphen`): the document's own words decide — a compound it writes with a
+  hyphen inside a line keeps it ("non-perturbative"), a word it writes whole is joined ("re-" + "gion" → "region"); else both halves
+  are words of three letters and more → the hyphen stays. Also across a part's end and a page's end (the half on the next page goes
+  back to the word).
+- **Shadings** (3 Dec 2026): our MuPDF device has no `fillShade` — mupdf.js 1.28.6 wraps a shading for it without taking a
+  reference, yet its finalizer drops one when the wrapper is collected: the shading was freed while the document held it, and the
+  owner's 262-page thesis faulted from page 70 on ("Unexpected mesh type 9808383", "table index is out of bounds"). A unit check
+  spies on mupdf.js's finalizer registrations: reading a page with a shading makes no Shade wrapper.
 - **The maths test paper** `tests/fixtures/pdf/maths-paper.pdf` (ours: `scripts/maths-paper.tex`, `bash scripts/make-maths-pdf.sh`
   — pdflatex, `apt install texlive-latex-base texlive-latex-recommended texlive-fonts-recommended`) holds every case above — its
   appendix, a page of its own, the display with (A1) under it and "gauge, ∇⃗ · A⃗"; the unit suite checks its readings exactly.
