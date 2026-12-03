@@ -4007,6 +4007,27 @@ may get worse (CLAUDE.md §3 PDF → EPUB, "The owner's regression rule"; `scrip
 - **The check's own mistakes**, found on the new papers: a word with a zero-width mark at its end read on into the next word
   ("anda", "thata": the words are now cut at a visible gap), a joined pair took a word of the line ("spacetime") before its own pair
   was tried (pairs of hyphen halves are matched last), and a capital after a hyphen was lowered before its test ("TMD-PDFs").
+- **Captions drawn as display pictures on pages of plots** (the lattice paper: 288 caption words; Thirring, NLS, WGC some) — a page
+  whose plot labels, set in another face (sans serif), outnumber its words took that face for its text, and the captions, in the
+  paper's text face, for maths. The document's text face is text on every page now (CLAUDE.md, "The document's text face on every
+  page"). **The check did not see it**: it counted a word as a sentence's only in the page's own text font. It counts any text face
+  at the document's text size or a little smaller now — and with that the maths test paper's page of plots failed on the old
+  reading (38 words), as it should.
+- **TeX's wide tildes made a caption's line 10 pt and drew the next line's "subscripts" into a formula** (the WGC paper p. 8: a 9-pt
+  caption, |J_{Q̃}⟩ with LMMathExtension10's tilde at 10 pt over a 6-pt subscript). Such a glyph has no meaning (U+FFFD) and MuPDF
+  boxes it below its baseline, where its ink is not; three on one baseline won the line's vote for its size and baseline, and the
+  formula's picture was framed down to their boxes — into the next line, whose letters (Latin Modern with its FontBBox as Ascent:
+  boxes 10 pt tall) reached up over them. They vote no more, join the line of the letter they stand over, and a formula's picture
+  keeps no lower line's ink (CLAUDE.md, "Glyphs without a meaning"). Making them so: a mark that takes its letter took "det" of
+  "(det D_f)^*" across a hairline (the thesis p. 57) — only across a real overlap now.
+- **A test for each:** the maths test paper got a page of plots with a caption in small type and 10-pt tildes (CM), and a paragraph
+  in small type set in Latin Modern with the WGC paper's tildes; the unit suite also reads a copy whose Latin Modern fonts give their
+  FontBBox as Ascent (`lmodern` installed for pdflatex). Six checks fail on the old reading, all pass now. The whole set against the
+  old reading under the new check: nothing worse; lattice 288 → 0 sentence words in pictures, the thesis 69 → 33 and 102 → 7 glyphs
+  not described, WGC 6 → 0 and 14 → 0, NLS 55 → 43, Z2 17 → 16 and 6 → 0.
+- **A long PDF held the page for a second** (the browser suite's 300 pages: 754 ms, the limit 1 s; earlier rounds 0.25 s): the
+  document's vocabulary (words broken at a line's end, 71d49a5) read the whole text in one go before the pages were made. It
+  breathes between pages now, and so do the pages read again with the document's text face: 268 ms.
 
 ## PDF → EPUB: glyphs a reader's font may lack, glyphs written twice (3 Dec 2026; to-do #42)
 MuPDF's own fonts drew the owner's arvix1 EPUB with blanks where the PDF has ⟶ and the arrow of x⃗ — a Kindle's fonts may do the

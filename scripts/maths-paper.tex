@@ -5,11 +5,27 @@
 % (hyperref's links; an interval [1, 2] that is none), a bibliography whose entries LaTeX breaks over lines, a web address,
 % a fraction in display style inside a sentence (taller than a line and a half: a line of its own); an author's name with a raised
 % asterisk; and on a page of its own an appendix: a display that fills the column, so that its number (A1) goes on the line under
-% it, and \vec\nabla after a comma (TeX gives the arrow before the nabla, a glyph of no width).
+% it, and \vec\nabla after a comma (TeX gives the arrow before the nabla, a glyph of no width); a subscript under a wide accent,
+% W_{\widetilde Q} (TeX's extension font gives the tilde a box below its own baseline); and on a third page a figure whose
+% labels are set in another face, its caption in the paper's text face and in small type, with wide tildes of the extension font
+% at 10 pt over its 6-pt subscripts; and on the second page a paragraph in small type set in Latin Modern, as the owner's WGC paper
+% set its captions, with wide tildes over subscripts.
 % Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-paper.pdf
 \documentclass[10pt,twocolumn]{article}
 \usepackage[a4paper,margin=18mm,columnsep=7mm]{geometry}
 \usepackage{amsmath,amssymb}
+% a wide tilde of the extension font at 10 pt whatever the size, as LaTeX sets it without amsmath (and Latin Modern always):
+% over a 6-pt subscript in a 9-pt caption it stands on a baseline of its own, below the caption's, its box in the next line
+\DeclareFontFamily{OMX}{cmexten}{}
+\DeclareFontShape{OMX}{cmexten}{m}{n}{<-> sfixed * cmex10}{}
+\DeclareSymbolFont{tenex}{OMX}{cmexten}{m}{n}
+\DeclareMathAccent{\tentilde}{\mathord}{tenex}{"65}
+% Latin Modern, as the owner's WGC paper was set (its fonts give MuPDF tall boxes): a math version of its own for one paragraph
+\DeclareMathVersion{lm}
+\SetSymbolFont{operators}{lm}{OT1}{lmr}{m}{n}
+\SetSymbolFont{letters}{lm}{OML}{lmm}{m}{it}
+\SetSymbolFont{symbols}{lm}{OMS}{lmsy}{m}{n}
+\SetSymbolFont{largesymbols}{lm}{OMX}{lmex}{m}{n}
 \usepackage[hidelinks]{hyperref}
 \pagestyle{plain}
 \begin{document}
@@ -90,4 +106,50 @@ The axion couples to the photon through the Lagrangian density
 \end{equation}
 where $V(a)$ is the potential of the field. We work in the Coulomb gauge, $\vec\nabla \cdot \vec A = 0$, so the field has no
 longitudinal part and the two helicities decouple.
+For $\widetilde{Q}$ equal to 0 or 1, the boundary conditions on $W_{\widetilde{Q}}$ are invariant under the reflection
+$u \to \beta - u$. As a result, the norm of the state $|\Psi_{\widetilde{Q}}\rangle$ prepared by $J_{\widetilde{Q}}$ is never negative.
+
+% a figure's caption in small type, set in Latin Modern: its wide tildes (the extension font at 10 pt) stand on a baseline of their
+% own below the caption's, over 6-pt subscripts, their boxes reaching into the next line (the owner's WGC paper, p. 8)
+{\small\fontfamily{lmr}\selectfont\mathversion{lm}
+Figure 6. A schematic picture of the boundary conditions associated with the $|J_{\widetilde Q}, W_{\widetilde Q'}\rangle$ and
+$|J_{\widetilde Q}\rangle$ vectors used to derive Eq.~(6), where the subscripts denote the magnetic fluxes of the walls.\par}
+
+\clearpage
+% a page of plots: their labels in another face (sans serif), more characters than the page's own text — the caption is in the
+% paper's text face, which is text on every page (the owner's lattice paper: its captions came out as display pictures)
+\begin{figure}[t]
+\centering{\sffamily\footnotesize
+\begin{tabular}{rrrrrr}
+0.00 & 0.20 & 0.40 & 0.60 & 0.80 & 1.00 \\
+0.05 & 0.25 & 0.45 & 0.65 & 0.85 & 1.05 \\
+0.10 & 0.30 & 0.50 & 0.70 & 0.90 & 1.10 \\
+0.15 & 0.35 & 0.55 & 0.75 & 0.95 & 1.15 \\
+0.20 & 0.40 & 0.60 & 0.80 & 1.00 & 1.20 \\
+0.25 & 0.45 & 0.65 & 0.85 & 1.05 & 1.25 \\
+0.30 & 0.50 & 0.70 & 0.90 & 1.10 & 1.30 \\
+0.35 & 0.55 & 0.75 & 0.95 & 1.15 & 1.35 \\
+0.40 & 0.60 & 0.80 & 1.00 & 1.20 & 1.40 \\
+0.45 & 0.65 & 0.85 & 1.05 & 1.25 & 1.45 \\
+0.50 & 0.70 & 0.90 & 1.10 & 1.30 & 1.50 \\
+0.55 & 0.75 & 0.95 & 1.15 & 1.35 & 1.55 \\
+0.60 & 0.80 & 1.00 & 1.20 & 1.40 & 1.60 \\
+0.65 & 0.85 & 1.05 & 1.25 & 1.45 & 1.65 \\
+0.70 & 0.90 & 1.10 & 1.30 & 1.50 & 1.70 \\
+0.75 & 0.95 & 1.15 & 1.35 & 1.55 & 1.75 \\
+0.80 & 1.00 & 1.20 & 1.40 & 1.60 & 1.80 \\
+0.85 & 1.05 & 1.25 & 1.45 & 1.65 & 1.85 \\
+0.90 & 1.10 & 1.30 & 1.50 & 1.70 & 1.90 \\
+0.95 & 1.15 & 1.35 & 1.55 & 1.75 & 1.95 \\
+1.00 & 1.20 & 1.40 & 1.60 & 1.80 & 2.00 \\
+1.05 & 1.25 & 1.45 & 1.65 & 1.85 & 2.05 \\
+1.10 & 1.30 & 1.50 & 1.70 & 1.90 & 2.10 \\
+1.15 & 1.35 & 1.55 & 1.75 & 1.95 & 2.15 \\
+1.20 & 1.40 & 1.60 & 1.80 & 2.00 & 2.20 \\
+1.25 & 1.45 & 1.65 & 1.85 & 2.05 & 2.25 \\
+\end{tabular}}
+\caption{\small The states $|J_{\tentilde Q}\rangle$ and $|J_{\tentilde Q}, W_{\tentilde Q'}\rangle$ in the
+unpolarized distributions of the negative-$x$ region for the three ensembles (left to right). Colors distinguish the momenta,
+and bands indicate statistical uncertainties.}
+\end{figure}
 \end{document}

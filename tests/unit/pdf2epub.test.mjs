@@ -307,15 +307,32 @@ export default async (t, { load, wasm }) => {
   // picture of x⃗ ⟶ −x⃗ and written before it was shown twice) (tests/lib/epubwords.mjs). The owner's arXiv paper (not committed) when ARVIX names it.
   {
     const { integrity } = await import('../lib/epubwords.mjs');
-    const files = ['maths-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map(P);
-    if (process.env.ARVIX) files.push(process.env.ARVIX);
-    for (const f of files) {
-      const doc = open(readFileSync(f)), r = await E.pdfToEpub(doc, base, undefined, engines), c = integrity(doc, r.epub, r.report);
+    // the owner's WGC paper set its captions in Latin Modern with each font's FontBBox as its Ascent and Descent (some TeX
+    // installations write them so): MuPDF gives those letters boxes 10 pt tall, reaching up over the wide tildes of the line
+    // above. A copy of the maths paper whose Latin Modern paragraph (p. 2, small type) has those numbers, nothing else changed
+    // (the old reading made two of its lines a display's picture — "subscripts" of the next line in it, the WGC paper p. 8)
+    const tallBoxes = (() => {
+      const d = open(readFileSync(P('maths-paper.pdf'))), seen = new Set();
+      for (let i = 0; i < d.countPages(); i++) d.loadPage(i).getObject().getInheritable('Resources').get('Font').forEach((v) => {
+        const f = v.resolve(), n = String(f.get('BaseFont'));
+        if (!/LMRoman\d+-Regular/.test(n) || seen.has(n)) return;
+        seen.add(n);
+        const fd = f.get('FontDescriptor'), bb = fd.get('FontBBox');
+        fd.put('Ascent', bb.get(3)); fd.put('Descent', bb.get(1)); fd.put('CapHeight', bb.get(3));
+      });
+      t.ok(seen.size >= 1, `maths paper: its Latin Modern text fonts given their FontBBox as Ascent and Descent (${[...seen].join(', ')})`);
+      return new Uint8Array(d.saveToBuffer('').asUint8Array());
+    })();
+    const files = ['maths-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((n) => ({ name: n, bytes: readFileSync(P(n)) }));
+    files.push({ name: 'maths-paper.pdf with tall Latin Modern boxes', bytes: tallBoxes });
+    if (process.env.ARVIX) files.push({ name: process.env.ARVIX.split(/[\\/]/).pop(), bytes: readFileSync(process.env.ARVIX) });
+    for (const { name, bytes } of files) {
+      const doc = open(bytes), r = await E.pdfToEpub(doc, base, undefined, engines), c = integrity(doc, r.epub, r.report);
       const where = (k) => c.pages.flatMap((p) => p[k].slice(0, 6).map((x) => `p${p.page} ${x.word || x.pair}`)).join(', ');
-      t.eq(c.lost, 0, `${f.split(/[\\/]/).pop()}: every word of the PDF is in the EPUB — ${c.words} words, ${c.text} as text, the rest in pictures it reports${c.lost ? ` (lost: ${where('lost')})` : ''}`);
-      t.eq(c.sentenceInPicture, 0, `${f.split(/[\\/]/).pop()}: no word of a sentence inside a formula's picture${c.sentenceInPicture ? ` (${where('sentenceInPicture')})` : ''}`);
-      t.eq(c.misplaced, 0, `${f.split(/[\\/]/).pop()}: every two touching glyphs of a formula (${c.pairs}) side by side in the text, on their level${c.misplaced ? ` (${where('misplaced')})` : ''}`);
-      t.eq(c.notDescribed, 0, `${f.split(/[\\/]/).pop()}: every glyph drawn in a formula's picture is one its description names — none written as text too${c.notDescribed ? ` (${c.pages.flatMap((p) => p.notDescribed.slice(0, 6).map((x) => `p${p.page} ${x.glyph} in ${x.alt}`)).join(', ')})` : ''}`);
+      t.eq(c.lost, 0, `${name}: every word of the PDF is in the EPUB — ${c.words} words, ${c.text} as text, the rest in pictures it reports${c.lost ? ` (lost: ${where('lost')})` : ''}`);
+      t.eq(c.sentenceInPicture, 0, `${name}: no word of a sentence inside a formula's picture${c.sentenceInPicture ? ` (${where('sentenceInPicture')})` : ''}`);
+      t.eq(c.misplaced, 0, `${name}: every two touching glyphs of a formula (${c.pairs}) side by side in the text, on their level${c.misplaced ? ` (${where('misplaced')})` : ''}`);
+      t.eq(c.notDescribed, 0, `${name}: every glyph drawn in a formula's picture is one its description names — none written as text too${c.notDescribed ? ` (${c.pages.flatMap((p) => p.notDescribed.slice(0, 6).map((x) => `p${p.page} ${x.glyph} in ${x.alt}`)).join(', ')})` : ''}`);
     }
     // the maths paper (scripts/maths-paper.tex — `bash scripts/make-maths-pdf.sh`) read as it is set
     const e = await convert(open(readFileSync(P('maths-paper.pdf'))));
@@ -352,6 +369,21 @@ export default async (t, { load, wasm }) => {
     t.eq((html.match(/<p class="eqno">\(\d\)<\/p>/g) || []).length, 5, 'maths paper: the five numbered displays each a picture with its number — (3) two fractions a \\qquad apart, (4) with no fraction');
     t.ok(!/\(\d\)<\/p>\s*<p>[^<]*\(\d\)/.test(html) && !/quadrature, <i>S/.test(html), 'maths paper: no display ran into a paragraph');
     check(e, 'maths paper');
+    // a caption in the paper's text face on a page of plots whose labels are set in another face, more of them than of the
+    // page's text: the document's text face is text on every page (the owner's lattice paper: its captions came out as display
+    // pictures); in small type, with wide tildes of the extension font at 10 pt over its 6-pt subscripts — each formula a
+    // picture in the line, the caption's words text
+    has('<p>Figure 1: The states |<img', 'a caption on a page of plots is text, though most of the page is in another face');
+    t.ok(/The states \|<img [^>]*class="m" alt="J_Q⟩" style="height:1\.[0-3]\d*em[^>]*\/> and \|<img [^>]*class="m" alt="J_Q, W_\{Q′\}⟩"[^>]*\/> in the unpolarized distributions of the negative-x region/.test(flat), `maths paper, p. 3: the caption's formulas pictures in its line, no taller than a line (${(flat.match(/Figure 1:.{0,330}/) || [''])[0]})`);
+    // the same in Latin Modern, the paper's p. 2 — and in the copy whose Latin Modern letters have boxes 10 pt tall: the tildes
+    // (no meaning, boxes below their own baseline, larger than the caption's letters) vote neither for the line's size nor for
+    // its baseline, and a formula's picture keeps none of the next line's ink
+    const latin = /associated with the \|<img [^>]*class="m" alt="J_Q, W_\{Q′\}⟩" style="height:1\.[0-3]\d*em[^>]*\/> and \|<img [^>]*class="m" alt="J_Q⟩" style="height:1\.[0-3]\d*em[^>]*\/> vectors used to derive Eq\. \(6\), where the subscripts denote the magnetic fluxes of the walls\.<\/p>/;
+    t.ok(latin.test(flat), `maths paper, p. 2: a caption in small type set in Latin Modern, its formulas pictures in its line (${(flat.match(/Figure 6\..{0,420}/) || [''])[0]})`);
+    {
+      const tw = await convert(open(tallBoxes)), tflat = tw.pages.join('').replace(/<\/?(?:i|b)>/g, '');
+      t.ok(latin.test(tflat), `… and so with letters whose boxes reach over the tildes of the line above (${(tflat.match(/Figure 6\..{0,420}/) || [''])[0]})`);
+    }
     // its appendix, a page of its own, as the owner's paper set it: a display that fills the column has its number (A1) on the
     // line under it — the display's number, right-aligned, none of its brackets' ink in the formula's picture (they rise above
     // the box MuPDF gives them); and "gauge, ∇⃗·A⃗": TeX gives the arrow first, a glyph of no width right after the comma

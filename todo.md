@@ -13,6 +13,13 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
 
 3. _(withdrawn by the owner on 20 Nov 2026: the "Export Python utility" for the YouTube Clip tab — do not build it.)_
 
+42. **PDF → EPUB — reopened 3 Dec 2026, in progress.** The owner's seven more papers (one regression set: CLAUDE.md §3 "PDF →
+   EPUB", his regression rule), and his words the same day: **"In the pdf to epub work your doing, don't leave out any material
+   from the pdf.. I want, citations , footnotes, everything!!!"** → the papers' own footnotes as linked notes (the mark in the
+   text to its note and back), author–year citations linked to their references, and nothing the converter drops today (the
+   arXiv stamp up the margin, running heads, the printed page numbers, the PDF's web links). What was built before: #42 under
+   Done.
+
 ## Done
 - **42. PDF → EPUB: inline maths whole inside the sentence, references clickable** (owner, 29 Nov 2026 — his words and the plan he
   was told below; CLAUDE.md §3 "PDF → EPUB", "The owner's integrity rule", what was built) — done 3 Dec 2026, checked on his arvix1 and

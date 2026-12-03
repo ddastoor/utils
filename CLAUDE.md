@@ -4542,7 +4542,12 @@ characters a reader's font may lack; exit 1 when one is worse) — `tests/unit/e
 Thirring-model paper, the NLS-systems paper (57 pages), a Portuguese PhD thesis (262 pages), the Z2-gauge paper; and freely
 downloadable technical PDFs (the owner: "feel free to use any other technical PDFs which you can freely download from the internet
 to test, as this is extremely important").
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 194 with `ARVIX=…`, e2e `epub` 62):**
+**Nothing left out (owner, 3 Dec 2026, later; standing):** "In the pdf to epub work your doing, don't leave out any material from
+the pdf.. I want, citations , footnotes, everything!!!" → every part of the PDF reaches the EPUB: the papers' own footnotes as linked
+notes (the mark in the text to its note and back), every citation linked to its reference — numbered and author–year —, and what
+the converter used to drop: the arXiv stamp up the margin (a note on its page), running heads, the printed page numbers, the PDF's
+web links (to-do #42, reopened; `todo.md`). The integrity check counts a word the EPUB lacks as lost wherever it stood.
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 203 with `ARVIX=…`, e2e `epub` 62):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
@@ -4608,12 +4613,31 @@ to test, as this is extremely important").
   reference, yet its finalizer drops one when the wrapper is collected: the shading was freed while the document held it, and the
   owner's 262-page thesis faulted from page 70 on ("Unexpected mesh type 9808383", "table index is out of bounds"). A unit check
   spies on mupdf.js's finalizer registrations: reading a page with a shading makes no Shade wrapper.
+- **The document's text face on every page** (3 Dec 2026): the face most characters of the whole document are set in (the
+  families of pass 1 added up, `docBody`) is text on every page, as the page's own is — a page of plots whose labels in another
+  face outnumber its words made its captions maths (the owner's lattice paper: 288 caption words drawn into display pictures).
+- **Glyphs without a meaning** (TeX's extension fonts — the wide tildes and hats of CMEX10, LMMathExtension10 — give U+FFFD, and
+  boxes below their own baseline, where their ink is not): they do not vote for a line's size or baseline (`hangs`: a 10-pt tilde
+  over a 6-pt subscript of a 9-pt caption made the caption's line 10 pt on the tildes' baseline, the owner's WGC paper p. 8); one
+  joins the line whose letter it stands over, its origin on that letter's baseline; a formula's picture measures how far down it
+  reaches from its glyphs that mean something (`solid`), and keeps no ink of a lower line's text glyph (letters with boxes 10 pt
+  tall reached up over the tildes: the WGC paper's "subscripts" of the next line was drawn into the formula); a mark drawn takes
+  its letter only across a real overlap (a hairline did: "(det D_f)^*" of the thesis lost "det"). The check skips such glyphs
+  in its maths pairs. Their pictures are exact; their descriptions cannot name them (alt "J_Q⟩" for |J_{Q̃}⟩).
 - **The maths test paper** `tests/fixtures/pdf/maths-paper.pdf` (ours: `scripts/maths-paper.tex`, `bash scripts/make-maths-pdf.sh`
-  — pdflatex, `apt install texlive-latex-base texlive-latex-recommended texlive-fonts-recommended`) holds every case above — its
-  appendix, a page of its own, the display with (A1) under it and "gauge, ∇⃗ · A⃗"; the unit suite checks its readings exactly.
-- **Not done (offered to the owner, 3 Dec 2026):** the paper's own footnotes (a raised number and its note under the column's
-  rule) as linked notes; author–year citations linked where the PDF links them. (A font carried in the book for marks a reader's
-  font may lack was planned; the glyphs are pictures instead — exact, and no font to ship.)
+  — pdflatex, `apt install texlive-latex-base texlive-latex-recommended texlive-fonts-recommended lmodern`) holds every case above —
+  its appendix, a page of its own, the display with (A1) under it and "gauge, ∇⃗ · A⃗", and a caption in small type set in Latin
+  Modern with wide tildes over subscripts (as the WGC paper); a third page of plots (a sans-serif table) whose caption, in small
+  type with 10-pt tildes, is the paper's text face. The unit suite checks its readings exactly, and checks a copy whose Latin
+  Modern fonts give their FontBBox as Ascent and Descent (the WGC paper's: letters with boxes 10 pt tall).
+- **The check counts more** (3 Dec 2026): a word of any text face (no maths font) at the document's text size or a little smaller
+  (0.8 — a caption's, a footnote's, not a subscript's) is a sentence's word on every page, whatever the page's own text font —
+  a caption on a page of plots, in small type (CMR9 beside CMR10) or in another face drawn into a picture was not seen.
+- **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
+  the paper's own footnotes (a raised mark and its note under the column's rule) as linked notes; author–year citations linked;
+  what the converter drops today kept (the arXiv stamp up the margin, running heads, the printed page numbers, the PDF's web
+  links). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are pictures instead — exact,
+  and no font to ship.)
 **Owner's rule for the reading order (21 Nov 2026; standing):** "in the original PDF, whenever there are multiple columns
 or things which are not exactly top to bottom, then you should make it top to bottom in the EPUB and space it out
 correctly, and add your own little text and markers saying … this section of the original page is now the next section

@@ -142,10 +142,24 @@ const within = (b, r, pad = 1) => { const cx = (b[0] + b[2]) / 2, cy = (b[1] + b
  *  display equation or a formula in a line. */
 export function integrity(doc, epub, report) {
   const z = unzipSync(epub), pages = [], fix = cutRepair(doc);
+  // the document's text size (the size most words of its most used font have): a word of a text face (no maths font) at that
+  // size or a little smaller — a caption's, a footnote's, not a subscript's — is a sentence's word on every page, whatever the
+  // page's own text font: on a page of plots whose labels are set in another font a caption drawn as a picture was not seen (the
+  // owner's lattice paper), nor one in small type (TeX's \small, CMR9 beside CMR10), nor one set in another face
+  const words = new Map(), docFonts = new Map();
+  for (const rep of report) {
+    const all = pdfPageWords(doc.loadPage(rep.page - 1), 2, fix);
+    words.set(rep.page, all);
+    for (const w of all) if (!w.maths) for (const f of w.fonts) docFonts.set(f, (docFonts.get(f) || 0) + 1);
+  }
+  const docFont = [...docFonts].sort((a, b) => b[1] - a[1])[0]?.[0], docSizes = new Map();
+  for (const all of words.values()) for (const w of all) if (w.fonts.includes(docFont)) docSizes.set(+w.size.toFixed(1), (docSizes.get(+w.size.toFixed(1)) || 0) + 1);
+  const docSize = [...docSizes].sort((a, b) => b[1] - a[1])[0]?.[0] || 10;
+  const textSized = (w) => !w.maths && w.size >= 0.8 * docSize;
   for (const rep of report) {
     const file = `OEBPS/p${String(rep.page).padStart(4, '0')}.xhtml`;
     if (!z[file]) continue;
-    const page = doc.loadPage(rep.page - 1), all = pdfPageWords(page, 2, fix), pw = all.filter((w) => !w.maths), xhtml = strFromU8(z[file]), ew = epubPageWords(xhtml);
+    const page = doc.loadPage(rep.page - 1), all = words.get(rep.page), pw = all.filter((w) => !w.maths), xhtml = strFromU8(z[file]), ew = epubPageWords(xhtml);
     const bag = new Map(), alts = new Map();
     for (const w of ew.text) bag.set(w, (bag.get(w) || 0) + 1);
     for (const w of ew.alt) alts.set(w, (alts.get(w) || 0) + 1);
@@ -160,7 +174,7 @@ export function integrity(doc, epub, report) {
     const outside = pw.filter((w) => !regionOf(w)), insideR = pw.filter((w) => regionOf(w));
     // a sentence's words must never be in a formula's picture: none in a formula in a line; in a display, a word of the text
     // font may belong to the formula ("Gamma(N, 1)", "for x > 0") — two and more of one line are a sentence's
-    const textWord = (w) => w.fonts.includes(textFont) && w.t.length >= 3 && /\p{L}{3}/u.test(w.t) && !OPERATOR.test(w.t);
+    const textWord = (w) => (w.fonts.includes(textFont) || textSized(w)) && w.t.length >= 3 && /\p{L}{3}/u.test(w.t) && !OPERATOR.test(w.t);
     const perLine = new Map();
     for (const w of insideR) { const r = regionOf(w); if (r[0] === 'eq' && textWord(w)) perLine.set(w.line, (perLine.get(w.line) || 0) + 1); }
     for (const w of insideR) {
@@ -230,6 +244,9 @@ export function symbolCheck(page, xhtml, regions = [], fix = (c) => c) {
   page.toStructuredText('preserve-whitespace').walk({
     onChar: (c, origin, font, size, quad) => {
       c = fix(c, String(font?.getName?.() || ''));
+      // (a glyph without a Unicode meaning — U+FFFD, private use — is never text: it is drawn, and so are the glyphs that
+      // touch it; MuPDF's box of an extension font's accent reaches into the next line, where it "touched" the h of "the")
+      if (/[\uFFFD\uE000-\uF8FF]/u.test(c)) { prev = null; return; }
       if (!c.trim() || ACCENT.test(c) || /\p{M}/u.test(c)) { if (!c.trim()) prev = null; return; }
       const k = skel(c); if (!k) return;
       const b = quadBox(quad), name = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '');

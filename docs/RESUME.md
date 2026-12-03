@@ -15,25 +15,30 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶ 3 Dec 2026 (later) — to-do #42 REOPENED: the owner's six more papers, one regression set
-**The owner's regression rule (3 Dec 2026, standing — CLAUDE.md §3 PDF → EPUB):** every PDF he sends joins one regression set; every
-fix is measured on all of them; no number may get worse. **The set** (uploaded in chat; never commit them — arXiv's licence; a new
-session asks the owner to upload them again): copies in the scratchpad, linked from `$S/corpus/` (S = the session's scratchpad):
-`arvix1.pdf`, `latest-lattice.pdf` (lattice QCD, 33 pages), `more-wgc.pdf` (magnetic WGC, 16), `too-thirring.pdf` (Thirring, 21),
-`five-nls.pdf` (NLS systems, 57), `six-thesis.pdf` (a Portuguese PhD thesis, 262), `seven.pdf` (Z2 gauge theory, 29); the EPUBs the
-live site made of them in `$S/*-epub/given.epub`. **Measure:** `node scripts/epub-corpus.mjs $S/corpus --baseline $S/now3.json
---save $S/now4.json` (≈ 1 min; the repository's PDFs are measured too). **Numbers on 3 Dec** (lost / sentence words in formula
-pictures / maths pairs out of place / glyphs not described / characters outside WGL4): repository PDFs and arvix1 all 0;
-lattice 0/28/1/0/1; WGC 0/5/26/14/0; Thirring 2/18/13/0/3; NLS 3/27/17/5/1; thesis 100/69/439/102/109; Z2 12/17/0/8/1,138 → after
-the repair of characters beyond U+FFFF (pushed): Z2 12/17/0/6/0 (`$S/now3.json`).
-**Pushed with this block:** the thesis no longer stops the conversion (mupdf.js's Shade use-after-free — docs/BUGHUNT.md "the
-owner's six new papers"); words broken at a line's end decided by the document's vocabulary; the corpus test and its driver.
-**Done:** Z2's 1,138 characters outside WGL4 were MuPDF cutting 𝐾 (U+1D43E) to 퐾 (U+D43E) — repaired (src/lib/pdfunicode.ts).
-**Next (#42f):** what the numbers show — captions and sentences
-drawn into display pictures (lattice p23, Thirring p4 / p19, NLS p18, WGC p4), the WGC's maths pairs (σ₁, σ₂, r_W, κ₁ …) and
-"subscript" inside a picture (p8), Thirring's lost "2κ" (p3) and "μ1" (p16), the thesis. After each fix: the whole set against the
-last numbers. **Then (#42g):** freely downloadable technical PDFs (arXiv across fields, other TeX classes, Word-made papers) into
-the set — scratchpad only. After that: #103, #92, groups 4 – 7.
+## ▶▶▶▶▶▶▶▶ 3 Dec 2026 (later) — to-do #42 REOPENED: the owner's papers, one regression set, and "nothing left out"
+**The owner's two rules of 3 Dec 2026 (standing — CLAUDE.md §3 PDF → EPUB):** (1) the regression rule — every PDF he sends joins
+one regression set, every fix is measured on all of them, no number may get worse; (2) **"In the pdf to epub work your doing,
+don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"** (todo.md #42, Open). **The set**
+(uploaded in chat; never commit them — arXiv's licence; a new session asks the owner to upload them again): copies in the
+scratchpad, linked from `$S/corpus/` (S = the session's scratchpad): `arvix1.pdf`, `latest-lattice.pdf` (lattice QCD, 33 pages),
+`more-wgc.pdf` (magnetic WGC, 16), `too-thirring.pdf` (Thirring, 21), `five-nls.pdf` (NLS systems, 57), `six-thesis.pdf` (a
+Portuguese PhD thesis, 262), `seven.pdf` (Z2 gauge theory, 29); the EPUBs the live site made of them in `$S/*-epub/given.epub`.
+**Measure:** `node scripts/epub-corpus.mjs $S/corpus --baseline $S/now6.json --save $S/now7.json` (≈ 1 min; the repository's PDFs
+too). **The check counts more since this round** (any text face at the text's size: a caption in small type or another face) —
+so numbers before `base6.json` are not comparable. **Numbers now** (`$S/now6.json`; lost / sentence words in formula pictures /
+maths pairs out of place / glyphs not described / characters outside WGL4): repository PDFs and arvix1 all 0; lattice 0/0/1/0/1;
+WGC 0/0/26/0/0; Thirring 2/18/13/0/3; NLS 3/43/15/1/1; thesis 100/33/437/7/109; Z2 12/16/0/0/0. The old reading under the same
+check (`$S/base6.json`): lattice 288 sentence words in pictures, NLS 55, thesis 69, WGC 6 …
+**Pushed with this block:** captions on pages of plots are text (the document's text face on every page); TeX's wide tildes no
+longer vote for a line's size nor draw the next line into a formula; the check counts any text face; the maths test paper's new
+pages (a page of plots with a small-type caption; a Latin Modern caption — needs `apt install lmodern` to rebuild it).
+**Next, in order:** (a) **#42h** footnotes as linked notes (the mark in the text ⇄ its note under the column's rule); (b) **#42i**
+author–year citations linked; (c) **#42j** keep what the converter drops (the arXiv stamp up the margin as a note, running heads,
+the printed page numbers in the page markers, the PDF's web links) — the integrity check then counts any word not in the EPUB as
+lost; (d) **#42f** the rest of the numbers (NLS 43 and Thirring 18 sentence words in pictures, WGC 26 and Thirring 13 pairs out of
+place, Thirring's lost "2κ" (p3) and "μ1" (p16), Z2's 12 lost, the thesis); (e) **#42g** freely downloadable technical PDFs into the
+set (arXiv across fields, other TeX classes, Word-made papers) — scratchpad only. After each fix: the whole set against the last
+numbers. After #42: #103, #92, groups 4 – 7.
 
 ## ▶▶▶▶▶▶▶ 3 Dec 2026 — to-do #42 DONE (pushed); next: Handwriting Analysis (#103), then the Social Media Sizer (#92)
 PDF → EPUB keeps the PDF's content whole (the owner's integrity rule): formulas in lines as text where exact, else pictures in the
