@@ -223,8 +223,8 @@ normal text that can be reflowed"** — to-do #42 is IN PROGRESS now, case by ca
 (every glyph checked off), else a picture of it in the line (about a line high) or on a line of its own (taller), never a word of
 the sentence in a picture; checked against the PDF's words. **Paused for it: Handwriting Analysis (#103)** — the engine
 (`wasm/imgproc/hand.c`, `handMeasure` in `src/wasm/imgproc.ts`), the test pages' script (`scripts/make-hand-pages.py`, its photos
-deterministic — `python3 scripts/make-hand-pages.py` makes `tests/fixtures/hand/`, not committed yet) are pushed as work in
-progress; the debug harness `tests/unit/zzhand.test.mjs` is not (scratch). Open there: the x-height's truth for fonts whose
+deterministic — `python3 scripts/make-hand-pages.py` makes `tests/fixtures/hand/`, committed on 3 Dec 2026) are pushed as work
+in progress; the debug harness `zzhand.test.mjs` is not (scratch suites live in the session's scratchpad, never in tests/unit). Open there: the x-height's truth for fonts whose
 letters dip below the baseline (Dancing Script: the ink's 3.0 mm against the engine's 2.56 and the outline's 2.37), dancing-ruled's
 words 172 / 206 since the rules keep ink darker than themselves (joined 1.00 / 1 and its loops right now), homemade and shadows
 one or two lines too many, the stroke width 10 – 35 % high. Then the Social Media Sizer (#92).
