@@ -22,7 +22,8 @@
  * gy, the fewest boxes at its top (or its foot) that lie wholly above (below) the others are cut off when the rest splits at a
  * gutter into two real columns or more — a line of keywords under an abstract, set right above the start of the right-hand
  * column, ran across the gutter and touched that column: no gutter, no gap, and the two columns were read across, a line of
- * each in turn (arXiv 2612.04070, p. 1). At most a quarter of the region's boxes; a gap of at least −0.5. */
+ * each in turn (arXiv 2612.04070, p. 1). At most a quarter of the region's boxes; a gap of at least −0.5; columns of about one
+ * width (the narrowest at least 0.6 of the widest — a table's are not: has_columns). */
 #include <stdint.h>
 #include <stdlib.h>
 #define API __attribute__((visibility("default")))
@@ -54,24 +55,46 @@ static int real_part(const int *idx, int n) {
     if (g_heavy) for (int i = 0; i < n; i++) if (g_heavy[idx[i]]) return 1;
     return 0;
 }
-/* whether boxes split at a vertical gap of at least gx into two real columns or more (idx stays as it was) */
+/* whether boxes split at a vertical gap of at least gx into two real columns or more of about one width (idx stays as it was):
+   text columns are set to one width — the columns of a table are not (its turns, its actions and its observations side by
+   side, 69, 178 and 170 pt wide: read as three parts, a row's action and its observation stood pages apart — arXiv
+   2612.04093, p. 56) */
 static int has_columns(const int *idx, int n, float gx) {
     if (n < 6) return 0;
     int *s = malloc(sizeof(int) * n), real = 0, start = 0;
+    float wmin = 1e30f, wmax = 0, lo = 0;
     for (int i = 0; i < n; i++) s[i] = idx[i];
     qsort(s, n, sizeof(int), by_x);
-    float maxx = B[s[0]].x1;
+    float maxx = B[s[0]].x1; lo = B[s[0]].x0;
     for (int i = 1; i <= n; i++) {
-        if (i == n || B[s[i]].x0 - maxx >= gx) { if (real_column(s + start, i - start)) real++; start = i; }
+        if (i == n || B[s[i]].x0 - maxx >= gx) {
+            if (real_column(s + start, i - start)) { real++; float w = maxx - lo; if (w < wmin) wmin = w; if (w > wmax) wmax = w; }
+            start = i; if (i < n) lo = B[s[i]].x0;
+        }
         if (i < n && B[s[i]].x1 > maxx) maxx = B[s[i]].x1;
     }
     free(s);
-    return real >= 2;
+    return real >= 2 && wmin >= 0.6f * wmax;
 }
 static void put(int i, int col, int part) { g_order[g_k] = i; g_col[g_k] = col; if (g_part) g_part[g_k] = part; g_k++; }
+/* a block top to bottom (idx sorted by by_y): in rows, each read left to right — a row is the boxes whose tops lie within 0.3 of
+   the height of its first box below that box's top (at least 0.5 pt): the two halves of a sentence's line and the formula set
+   between them stand on one baseline with tops 0.5 pt apart ("we obtain" and ". Hence, …" round a fraction — the formula came
+   first, the sentence's start after it: arXiv 2612.03523, p. 8) */
+static void put_rows(int *idx, int n, int col, int part) {
+    for (int i = 0; i < n;) {
+        float y0 = B[idx[i]].y0, tol = 0.3f * (B[idx[i]].y1 - y0);
+        if (tol < 0.5f) tol = 0.5f;
+        int j = i + 1;
+        while (j < n && B[idx[j]].y0 - y0 <= tol) j++;
+        if (j - i > 1) qsort(idx + i, j - i, sizeof(int), by_x);
+        for (int k = i; k < j; k++) put(idx[k], col, part);
+        i = j;
+    }
+}
 static void cut(int *idx, int n, float gx, float gy, int col, int part, int depth) {
     if (n <= 0) return;
-    if (n == 1 || depth > 4000) { qsort(idx, n, sizeof(int), by_y); for (int i = 0; i < n; i++) put(idx[i], col, part); return; }
+    if (n == 1 || depth > 4000) { qsort(idx, n, sizeof(int), by_y); put_rows(idx, n, col, part); return; }
     /* vertical gaps: sweep in x */
     qsort(idx, n, sizeof(int), by_x);
     float maxx = B[idx[0]].x1; int nv = 0;
@@ -143,7 +166,7 @@ static void cut(int *idx, int n, float gx, float gy, int col, int part, int dept
             free(pm);
         }
     }
-    if (at < 0) { for (int i = 0; i < n; i++) put(idx[i], col, part); return; } /* one block: top-to-bottom */
+    if (at < 0) { put_rows(idx, n, col, part); return; } /* one block: top-to-bottom, row by row */
     int *rest = malloc(sizeof(int) * (n - at));
     for (int i = at; i < n; i++) rest[i - at] = idx[i];   /* the first part's recursion re-sorts idx[0..at) in place */
     cut(idx, at, gx, gy, col, part, depth + 1);

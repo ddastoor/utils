@@ -4703,7 +4703,8 @@ picture is not read aloud).
   type with 10-pt tildes, is the paper's text face. The unit suite checks its readings exactly, and checks a copy whose Latin
   Modern fonts give their FontBBox as Ascent and Descent (the WGC paper's: letters with boxes 10 pt tall). Its third page holds
   the cases of the owner's papers of 3 Dec 2026 (below); its fourth and fifth (one column) the sentence lines under displays of the
-  NLS paper, the Thirring paper and the thesis, and a "≠" after a fraction (to-do #42m).
+  NLS paper, the Thirring paper and the thesis, and a "≠" after a fraction (to-do #42m); its sixth a fraction at script size set in a
+  sentence right under a display ("we obtain u_ε(x₀) ≤ 1/(cos a(1+ε)). Hence, …") and a Reynolds number cited ("Re = 1 [2].").
 - **The Times test paper** `tests/fixtures/pdf/maths-times.pdf` (`scripts/maths-times.tex`, built by the same script) is set as the
   owner's thesis is — mathptmx: the maths letters in the text's own italic, Greek from Symbol (StandardSymL), relations from CMSY,
   \mathcal from CMSY, 12 pt — with the thesis's cases (and, since #42n, its accents over italic letters — f̃, f̄_{0,i}, π̄̂ — and
@@ -4794,6 +4795,24 @@ picture is not read aloud).
   the right-hand column, left neither a gutter nor a gap: the two columns were read across, a line of each in turn (arXiv 2612.04070,
   p. 1). textcore.wasm's XY-cut (`span`, PDF → EPUB only) cuts the fewest boxes at a region's top or foot that lie wholly above
   (below) the rest when the rest splits into two real columns or more.
+- **What the corpus showed next** (3 Dec 2026, later; to-do #42g — docs/BUGHUNT.md): **newtx's extension font** (txexs: Ascent 1444,
+  Descent −2960 — every glyph boxed 4.4 em tall, its integrals and sums named, the larger with a variation selector) — such glyphs
+  measured by their ink (`measureExtGlyphs`, MuPDF's `Text.getBounds` of the one glyph; the advance stays MuPDF's), a big operator
+  with a real character set on its line by its ink (`BIG_OP`), a variation selector of a maths font no character, what stands
+  under a radical's bar its formula's; txfonts' `rtxmi` a maths font. **Text columns are of about one width** (textcore.wasm's
+  `has_columns`: the narrowest at least 0.6 of the widest — a table of turns, actions and observations was read as three parts).
+  **The reading order's gutters** (`orderGutters`) come from the lines no wider than 0.6 of the text, grouped by where they start,
+  a column ending where most of its lines end, and only between the columns' tops and feet (a caption across the page joined two
+  columns into one, and an overfull line bridged the gutter); a display group three rows tall and more stands in the order where its
+  lines are, not on the row of the sentence line beside a piece. **A fraction at script size set in a sentence's line** is a display
+  between the sentence's halves; a piece or group in a sentence's line is never joined across a gap to one that is not; textcore's
+  XY-cut reads a block in rows (tops within 0.3 of a row's height), each left to right (`put_rows`). An operator's name is no word
+  of a denominator; Re and Im are not operator names (the Reynolds number), and a line that cites is a sentence's. LNCS's labels
+  "1." … "10." set right-aligned are found (1.2 em of slack); an ACM label has nothing just before it on its baseline (the "2."
+  that ends "x²/2." is none). The check compares a description and a glyph decomposed (𝑆 under \widehat is "Ŝ"). **The txfonts
+  test paper** `scripts/maths-tx.tex` → `tests/fixtures/pdf/maths-tx.pdf` (built by `bash scripts/make-maths-pdf.sh`; its
+  extension font then described as txexs is by `scripts/txexs-like.mjs`): integrals and sums in sentences and displays, a radical
+  over "2 log N", three numbered displays.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are

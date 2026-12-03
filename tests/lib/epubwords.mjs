@@ -76,7 +76,7 @@ export function cutRepair(doc) {
 }
 // fonts that set formulas, not sentences (TeX's maths italic, symbols and extension fonts and their kin, OpenType maths fonts;
 // newtx's, STIX's and MathType's) — the converter's list (src/lib/pdf2epub.ts), with TeX's line and circle fonts and bbm
-export const MATH_FONT = /^(?:CM(?:MI|SY|EX|BSY|MIB)\d*|MSAM|MSBM|EU[FSRB][MB]?\d*|EUEX|RSFS|LM(?:Math|MathItalic|MathSymbols|MathExtension)|LatinModernMath|STIX|XITS|Cambria ?Math|Asana|StandardSymL|TeXGyre\w*Math|NewCM\w*Math|Fira ?Math|Libertinus ?Math|Symbol|MT ?(?:SY|MI|EX|Extra)|Euclid|t[xp](?:sy|ex|mi)|ntx(?:sy|mi|ex)|NewTX(?:B?MI|SY|EX)|zxlr|esint|wasy|stmary|bbold|BBM|dsrom|LINE|LCIRCLE|MathJax|\w*Math\b)/i;
+export const MATH_FONT = /^(?:CM(?:MI|SY|EX|BSY|MIB)\d*|MSAM|MSBM|EU[FSRB][MB]?\d*|EUEX|RSFS|LM(?:Math|MathItalic|MathSymbols|MathExtension)|LatinModernMath|STIX|XITS|Cambria ?Math|Asana|StandardSymL|TeXGyre\w*Math|NewCM\w*Math|Fira ?Math|Libertinus ?Math|Symbol|MT ?(?:SY|MI|EX|Extra)|Euclid|r?t[xp](?:sy|ex|mi)|ntx(?:sy|mi|ex)|NewTX(?:B?MI|SY|EX)|zxlr|esint|wasy|stmary|bbold|BBM|dsrom|LINE|LCIRCLE|MathJax|\w*Math\b)/i;
 const famOf = (name) => name.replace(/^[A-Z]{6}\+/, '').replace(/#20/g, ' ').replace(/[-,+].*$/, '').replace(/\d+$/, '');
 /** The document's text face: the family most of its letters are set in (at most 40 pages looked at). A face of the list above
  *  that sets the text — STIX General, XITS — is the text's, as in the converter. */
@@ -210,7 +210,10 @@ const within = (b, r, pad = 1) => { const cx = (b[0] + b[2]) / 2, cy = (b[1] + b
 // as its ascent and descent, as the owner's thesis's CMSY10 (descent −960), has boxes reaching an em under the line — its ≈ lay
 // outside the picture it was drawn in)
 const inkBand = (b, o, size) => (o && size ? [b[0], Math.max(b[1], Math.min(b[3], o[1] - 1.0 * size)), b[2], Math.min(b[3], Math.max(b[1], o[1] + 0.35 * size))] : b);
-const looseBox = (c, font) => /^[√∛∜]$/u.test(c) || /CMEX|Extension/i.test(font || '');
+// TeX's extension fonts — Computer Modern's and Latin Modern's, newtx's txexs, pxfonts' pxex, esint, MathTime's — hang a glyph
+// from its origin, its ink below it and MuPDF's box (the font's) over three lines: the converter's EXT_FONT
+const EXT = /^(?:CMEX\d*|LMMathExtension|esint|t[xp]ex|ntxex|MTEX)|Extension/i;
+const looseBox = (c, font) => /^[√∛∜]$/u.test(c) || EXT.test(font || '');
 /** Where TeX's slash of \neq is: a glyph of no width set where the pen stands before the relation's room, its ink over the
  *  relation (a picture that ends at the letter before it does not hold it: "a⃗" of "a⃗ ≠ 0" did not draw it). */
 const slashInk = (c, b, size) => (c === '\u0338' && b[2] - b[0] < 0.05 * size ? [b[0] + 0.1 * size, b[1], b[0] + 0.6 * size, b[3]] : b);
@@ -341,7 +344,8 @@ export function integrity(doc, epub, report) {
     if (inl.length) page.toStructuredText('preserve-whitespace').walk({
       onChar: (c, _o, font, _s, quad) => {
         c = fix(c, String(font?.getName?.() || ''));
-        if (!c.trim() || /[\uFFFD\uE000-\uF8FF]/u.test(c)) return;
+        // (nor a variation selector — newtx's txexs writes one after its larger glyphs, "√︃": no ink, nothing to describe)
+        if (!c.trim() || /[\uFFFD\uE000-\uF8FF\uFE00-\uFE0F]/u.test(c)) return;
         // (of the pictures its middle lies in, the one of its own line — the ² of Z² under an overline reaches up into the picture
         // of the line above, whose glyphs it is not: the owner's WGC paper, p. 2)
         const b = slashInk(c, quadBox(quad), _s), rs = inl.filter((x) => within(inkBand(b, _o, _s), x, 0));
@@ -351,8 +355,9 @@ export function integrity(doc, epub, report) {
         // described by a formula its box meets: "rad/√Hz" of the line below, not "P_{rx} ≃ 0.14 W" its box's middle lies in)
         if (looseBox(c, String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '')) && inl.some((x) => meets(b, x) && x[7].includes(c))) return;
         const alt = r[7].normalize('NFD'), ch = c.normalize('NFD');
-        // (a mathematical italic or bold letter is described as its letter: 𝐾 as K — the text writes it so, in its style)
-        const ok = [...ch].every((k) => alt.includes(k)) || alt.includes(c) || [...c.normalize('NFKC')].every((k) => r[7].normalize('NFKC').includes(k)) || (SPACING[c] && alt.includes(SPACING[c])) || [...(PIECES[c] || '')].some((k) => alt.includes(k));
+        // (a mathematical italic or bold letter is described as its letter: 𝐾 as K — the text writes it so, in its style; and as
+        // the letter under an accent: the 𝑆 of \widehat{S} in "Ŝ", which the description writes composed)
+        const ok = [...ch].every((k) => alt.includes(k)) || alt.includes(c) || [...c.normalize('NFKD')].every((k) => r[7].normalize('NFKD').includes(k)) || (SPACING[c] && alt.includes(SPACING[c])) || [...(PIECES[c] || '')].some((k) => alt.includes(k));
         if (!ok) res.notDescribed.push({ glyph: c, alt: r[7], box: b.map((v) => +v.toFixed(1)) });
       },
     });
@@ -441,7 +446,7 @@ export function symbolCheck(page, xhtml, regions = [], fix = (c) => c, isMath = 
     if (r > 1.18) return cc < dc - 0.12 * d.size ? 'd' : cc > dc + 0.12 * d.size ? 'u' : '=';
     return '=';
   };
-  const hangs = (q) => /[√∛∜]/u.test(q.c) || /CMEX|Extension|esint/i.test(q.font);
+  const hangs = (q) => /[√∛∜]/u.test(q.c) || EXT.test(q.font);
   const byX = [...chs].sort((a, b) => a.x0 - b.x0);
   const firstAt = (x) => { let lo = 0, hi = byX.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (byX[mid].x0 < x) lo = mid + 1; else hi = mid; } return lo; };
   const right = new Map(), left = new Map(), misplaced = [];

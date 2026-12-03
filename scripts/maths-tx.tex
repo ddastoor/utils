@@ -1,0 +1,33 @@
+% A short paper of our own (text written for SuperUtils' tests) set in txfonts — Times with the maths fonts of txfonts, whose
+% extension font txex is newtx's txexs before it (to-do #42g). After pdflatex, scripts/txexs-like.mjs describes txex as an arXiv
+% paper set with newtx describes txexs (arXiv 2612.02936): Ascent 1444 and Descent −2960 — MuPDF gives every glyph of the font a
+% box 4.4 em tall — and a Unicode map that names its integrals, sums and radicals (the larger ones with a variation selector,
+% "∑︁") but not its wide hats. The cases: an integral in a sentence (its origin raised 0.9 em — it took the line above), a wide hat
+% over S_N in the sentence between two displays (its 48-pt box joined the displays and the sentence into one picture), a display
+% sum with limits, an inline radical.
+% Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-tx.pdf
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{txfonts}
+\usepackage{amssymb}
+\begin{document}
+\section*{Notation}
+We use spherical coordinates, writing $x = r\hat{x}$ where $r = |x|$ is the radius and $\hat{x}$ is a vector on the unit
+sphere $\mathbb{S}^2$ in three dimensions, with surface measure $d\hat{x}$ (so that $\int_{\mathbb{S}^2} d\hat{x} = 4\pi$).
+The empirical operator $\widehat{S}_N$ and the random matrix $\widehat{K}_N$ have the same nonzero eigenvalues, counted with
+their multiplicity:
+\begin{equation}
+\lambda_n(\widehat{S}_N) = \lambda_n(\widehat{K}_N), \qquad n \le N.
+\end{equation}
+Moreover, if $v_n$ is a normalised eigenvector of $\widehat{K}_N$ with eigenvalue $\widehat{\lambda} > 0$, then the
+empirical eigenfunction
+\begin{equation}
+f_n = \frac{1}{\sqrt{\widehat{\lambda}}}\, \widehat{T}_N v_n
+\end{equation}
+is a normalised eigenfunction of $\widehat{S}_N$ with the same eigenvalue, and the largest of them grows as
+$\sqrt{2\log N}$ when the number of atoms in the cloud grows. Convergence in norm controls the whole spectrum:
+\begin{equation}
+\sum_{n\ge0} |\lambda_n(S) - \lambda_n(\widehat{S}_N)|^2 \to 0,
+\end{equation}
+which proves the first part of the statement above, and the second part follows in the same way.
+\end{document}

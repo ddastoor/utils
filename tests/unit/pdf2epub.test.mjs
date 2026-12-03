@@ -341,7 +341,7 @@ export default async (t, { load, wasm }) => {
       return new Uint8Array(d.saveToBuffer('').asUint8Array());
     };
     const tallBoxes = tall(readFileSync(P('maths-paper.pdf')), /LMRoman\d+-Regular/);
-    const files = ['maths-paper.pdf', 'maths-times.pdf', 'notes-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((n) => ({ name: n, bytes: readFileSync(P(n)) }));
+    const files = ['maths-paper.pdf', 'maths-times.pdf', 'maths-tx.pdf', 'notes-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((n) => ({ name: n, bytes: readFileSync(P(n)) }));
     files.push({ name: 'maths-paper.pdf with tall Latin Modern boxes', bytes: tallBoxes });
     // (and the Times paper with its fonts' boxes as the thesis's are — NimbusRomNo9L, CMR10, CMSY10 and CMMI10 give their FontBBox as
     // Ascent and Descent there: CMSY10's descent −960, a glyph's box nearly an em under its line)
@@ -492,7 +492,14 @@ export default async (t, { load, wasm }) => {
       t.ok(new RegExp(`<p>A last display keeps its words:</p>${fig}`).test(p4) && !/sextic/.test(words(p4)), `${w}: words TeX set in a display are the display's — "sextic term" not in the text`);
       const list = p5.split('Finally')[0];
       t.ok(!list.includes('<div class="fig">') && (words(list).match(/and all the other parameters are zero\./g) || []).length === 5, `${w}: every row of the list text — no display among them, each row's "and all the other parameters are zero." its own`);
-      t.ok(new RegExp(`<p>One has</p>${fig}<p>and the other three are alike\\. The pressure relaxes as</p>${fig}<p>where `).test(p5) && words(p5).includes('The non-equilibrium part decays.'), `${w}: "One has" text over its display; the line under the second display that is mostly maths a paragraph's (${(p5.match(/One has.{0,320}/s) || [''])[0]})`);
+      t.ok(new RegExp(`<p>One has</p>${fig}<p>and the other three are alike\\. The pressure relaxes as</p>${fig}<p>where `).test(p5) && words(p5).includes('The non-equilibrium part decays.'), `${w}: "One has" text over its display; the line under the second display that is mostly maths a paragraph's (${(p5.match(/One has.{0,320}/s) || [''])[0]})`);      // page 6: a fraction set in a sentence (TeX's text style, its pieces at script size) right under a display — one display
+      // between the sentence's halves, after "we obtain" (it was read before it: the halves' tops 0.5 pt apart), apart from the
+      // display above (it joined that display, whose picture took "Hence, for sufficiently small": arXiv 2612.03523, p. 8); and a
+      // paragraph's last line that is a formula and a citation, "Re = 1 [2].", the paragraph's (it was drawn as a display with its
+      // citation: arXiv 2611.41624, p. 9)
+      const p6 = pe.pages[5].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
+      t.ok(new RegExp(`<p>Recall the definition of the value function</p>${fig}<p>we obtain</p>${fig}<p>\\. Hence, for sufficiently small `).test(p6), `${w}, p. 6: the display, then "we obtain", the fraction's own display, ". Hence, for sufficiently small …" (${(p6.match(/Recall.{0,300}/s) || [''])[0]})`);
+      t.ok(p6.includes(`for rods below<br/>${formulas === 'text' ? '<i>Re</i> = 1' : '<img class="m own" alt="Re = 1"/>'} [<a epub:type="noteref" href="p0001.xhtml#ref-2" id="cite-2-3">2</a>].</p>`), `${w}, p. 6: "Re = 1 [2]." the paragraph's last line, its citation linked (${(p6.match(/rods below.{0,200}/s) || [''])[0]})`);
     }
     // footnotes linked both ways (to-do #42h — the owner, 3 Dec 2026: "I want, citations, footnotes, everything!!!"): the notes
     // paper (scripts/notes-paper.tex) — the authors' ∗ and †, a mark after a word, after a lone letter, after "(GPI)" (the
@@ -544,6 +551,22 @@ export default async (t, { load, wasm }) => {
       t.ok(/<h3>References<\/h3>/.test(p1) && /<h3>Appendix: the measurements<\/h3>\s*<p>The measurements/.test(p1),
         'numbered paper: "References" in the text\'s size a heading; the appendix after the list a heading and a paragraph of its own');
       check(e, 'numbered paper');
+      // Springer's LNCS sets its "n." labels right-aligned in a box: "9." starts half an em right of "10." — they were outside the
+      // list's left, and the list was read as author–year entries (arXiv 2612.01861: no citation linked)
+      const rows = [], au = ['Al-Hourani, A., Kandeepan, S.', 'Bi, S., Zhang, Y.J.A.', 'Bloch, M., Barros, J.', 'Chen, X., Li, Q.', 'Ding, Z., Fan, P.',
+        'Fang, F., Xu, Y.', 'Gu, Y., Zhang, Q.', 'Guo, H., Liang, Y.C.', 'Han, R., Bai, L.', 'Islam, S.M.R., Dobre, O.A.', 'Jeong, S., Simeone, O.'];
+      au.forEach((a, k) => {
+        const y = 600 - 26 * k, lab = `${k + 1}.`;
+        rows.push(para(72 + (2 - String(k + 1).length) * 5.56, y, [lab], 'F1', 10), para(90, y, [`${a}: A study of offloading number ${k + 1}. IEEE Trans. Wirel.`], 'F1', 10),
+          para(90, y - 12, [`Commun. ${10 + k}(${k + 1}), ${100 + k}-${110 + k} (20${10 + k}).`], 'F1', 10));
+      });
+      const lncs = await convert(mk([{ content: [para(72, 740, ['Introduction'], 'F2', 14),
+        para(72, 712, ['Edge servers run the tasks of nearby devices [1, 2], and relays extend their reach [10].', 'The rest of this note compares the two designs and their costs in some detail.'], 'F1', 10),
+        para(72, 640, ['References'], 'F2', 12), ...rows].join('\n') }]), { formulas: 'pictures' });
+      const lx = lncs.pages[0];
+      t.eq([...lx.matchAll(/<a epub:type="noteref" href="p0001\.xhtml#ref-(\d+)"/g)].map((c) => +c[1]), [1, 2, 10],
+        `labels "1." … "11." set right-aligned (LNCS): the citations linked to their entries (${lx.slice(lx.indexOf('Edge'), lx.indexOf('Edge') + 300)})`);
+      t.eq((lx.match(/<p class="ref" id="ref-\d+" epub:type="endnote">/g) || []).length, 11, 'labels set right-aligned: eleven entries');
     }
     // the Federal Register's pages: no footnote rule over "SUMMARY:" (its text stays the page's), nine and six notes linked,
     // "(MCAS)⁸" text, note 12 broken into the next column one note
@@ -598,6 +621,21 @@ export default async (t, { load, wasm }) => {
       const ttext = tt.replace(/<head>[\s\S]*?<\/head>/g, '').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
       t.ok(/<img [^>]*class="m" alt="f̃"/.test(tt) && (tt.match(/Ambruş/g) || []).length === 2 && [...ttext].every((c) => E.safeChar(c)), `Times paper, formulas as text: f̃ a picture in its line, "Ambruş" twice, every character of the text one a reader's font carries (${[...new Set([...ttext].filter((c) => !E.safeChar(c)))].join(' ')})`);
     }
+    // the txfonts paper (scripts/maths-tx.tex, its extension font described as newtx's txexs is by scripts/txexs-like.mjs: every glyph
+    // a box 4.4 em tall, the integrals, sums and radicals named — arXiv 2612.02936): an integral in a sentence set on its own line
+    // (by its ink — MuPDF's box took the line above into its picture); the sentence between two displays text, each display one
+    // picture with its number (the wide hat's 48-pt box joined them all into one picture); an inline radical whole, its radicand in
+    // its picture
+    {
+      const xe = await convert(open(readFileSync(P('maths-tx.pdf'))), { formulas: 'pictures' }), xh = xe.pages[0].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
+      t.ok(/\(so that <img class="m own" alt="∫_\{S2\}"\/>/.test(xh), `txfonts paper: the integral of "(so that ∫_{𝕊²} dx̂ = 4π)" a picture in its sentence (${(xh.match(/surface measure.{0,200}/s) || [''])[0]})`);
+      t.eq((xh.match(/<div class="fig"><img alt="equation"\/><\/div>\s*<p class="eqno">\([123]\)<\/p>/g) || []).length, 3, 'txfonts paper: the three displays each one picture with its number');
+      t.ok(/<p>Moreover, if <i>v<\/i><sub><i>n<\/i><\/sub> is a normalised eigenvector of <img/.test(xh), `txfonts paper: the sentence between the displays text (${(xh.match(/\(1\).{0,200}/s) || [''])[0]})`);
+      t.ok(xh.includes('grows as <img class="m own" alt="√(2 log N)"/> when the number'), `txfonts paper: the radical whole in its picture, "N" under its bar too (${(xh.match(/grows as.{0,100}/) || [''])[0]})`);
+      check(xe, 'txfonts paper');
+      const xt = (await convert(open(readFileSync(P('maths-tx.pdf'))))).pages[0];
+      t.ok(/\(so that ∫<sub>/.test(xt) && (xt.match(/<p class="eqno">\([123]\)<\/p>/g) || []).length === 3, `txfonts paper, formulas as text: the integral in its sentence, the three numbers (${(xt.match(/so that.{0,80}/) || [''])[0]})`);
+    }
 
     // references (the owner, 29 Nov 2026: "the references in square brackets for the EPUB, try and make them clickable
     // footnotes"): with the PDF's own links (LaTeX's hyperref) every cited number is a link to its entry (EPUB 3's noteref),
@@ -610,7 +648,7 @@ export default async (t, { load, wasm }) => {
     has('[3]</a> C. Third, Balanced detection of small angles, J. Test. Phys. 3, 20 (2026).</p>', 'an entry LaTeX broke after "J." (the next line indented under the label) is one paragraph');
     has('Data of the flights, https://example.org/balloons/rotation-of-light/2026/data-release/ (2026).</p>', 'a web address LaTeX broke over three lines reads whole');
     const te = targets(e);
-    t.ok(te.links === 8 + 7 && !te.broken.length, `maths paper: every citation and back link leads to an element that is there (${te.links}; broken: ${JSON.stringify(te.broken)})`);
+    t.ok(te.links === 9 + 7 && !te.broken.length, `maths paper: every citation and back link leads to an element that is there (${te.links}; broken: ${JSON.stringify(te.broken)})`);
     if (process.env.ARVIX) {
       const ax = await convert(open(readFileSync(process.env.ARVIX))), ta = targets(ax), all = ax.pages.join('');
       const left = ax.pages.map((pg) => pg.replace(/<p class="ref"[^>]*>[\s\S]*?<\/p>/g, '')).join('').match(/\[\s*\d{1,4}(?:\s*[–,]\s*\d{1,4})*\s*\]/g) || [];
@@ -671,6 +709,35 @@ export default async (t, { load, wasm }) => {
     t.ok(x.includes('<p class="ref" id="ref-1" epub:type="endnote"><a epub:type="backlink" href="p0001.xhtml#cite-1-1">[1]</a> A. First, Rotations') && x.includes('baseline [<a epub:type="noteref" href="p0001.xhtml#ref-1" id="cite-1-1">1</a>]')
       && x.includes('cavities [<a epub:type="noteref" href="p0001.xhtml#ref-2" id="cite-2-1">2</a>]') && (x.match(/<p class="ref" id="ref-\d"/g) || []).length === 3,
     `ACM's labels drawn apart from their entries and after them: each entry with its label, the citations linked (${x.slice(x.indexOf('References'), x.indexOf('References') + 400)})`);
+  }
+  // the "2." that ends a line of a left-hand column ("x²/2." of arvix1 p. 8 — a span of its own) is no reference's label: taken to
+  // the right-hand column's line beside it, it joined the two columns, and the page was read across them, a line of each in turn
+  {
+    const words = (pre, k) => Array.from({ length: 6 }, (_, j) => `${pre}${k}x${j}`).join(' ');
+    // (each column drawn whole, the left one first, as TeX draws a page)
+    const rows = [];
+    for (let k = 0; k < 14; k++) rows.push(k === 6 ? `BT /F1 10 Tf 54 ${700 - 13 * k} Td (${words('lw', k)} is x/) Tj /F2 10 Tf (2.) Tj ET` : para(54, 700 - 13 * k, [words('lw', k)], 'F1', 10));
+    for (let k = 0; k < 14; k++) rows.push(para(268, 700 - 13 * k, [words('rw', k)], 'F1', 10));
+    const txt = (await convert(mk([{ content: rows.join('\n') }]))).pages[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const two = txt.indexOf('x/ 2.') >= 0 ? txt.indexOf('x/ 2.') : txt.indexOf('x/2.');
+    t.ok(txt.indexOf('lw13x5') > 0 && txt.indexOf('lw13x5') < txt.indexOf('rw0x0') && two > txt.indexOf('lw6x5') && two < txt.indexOf('lw7x0'),
+      `a "2." ending a line of the left-hand column stays there: the left column read whole before the right one (${txt.slice(txt.indexOf('lw5x0'), txt.indexOf('lw5x0') + 160)})`);
+  }
+  // two columns under a caption set across the page, an overfull line of the left column running into the gutter to 1.5 pt from
+  // the right column: the caption hid the gutter from the converter (it joined every running line into one column), the overfull
+  // line bridged the gap, and the two columns were read across, a line of each in turn (arXiv 2612.03851, p. 6). The gutter is
+  // found from the column lines alone, and the overfull line read in its own column
+  {
+    const hv = new m.Font('Helvetica'), wid = (str) => [...str].reduce((k, c) => k + hv.advanceGlyph(hv.encodeCharacter(c.codePointAt(0)), 0), 0) * 10;
+    // (lines of a column's length — 8 words, 47 characters: a running line)
+    const words = (pre, k, n = 8) => Array.from({ length: n }, (_, j) => `${pre}${String.fromCharCode(97 + k)}x${j}`).join(' ');
+    const over = `${words('lw', 6)} ${'lw' + String.fromCharCode(103) + 'x8'}`, gx = 54 + wid(over) + 1.5;
+    const rows = [para(54, 740, ['Figure 2. A caption set across both columns of the page, long enough to reach from the left'], 'F1', 10, 12), para(54, 728, ['column over the gutter into the right one, as a figure across the page has in a two-column paper.'], 'F1', 10, 12)];
+    for (let k = 0; k < 14; k++) rows.push(para(54, 712 - 12 * k, [k === 6 ? over : words('lw', k)], 'F1', 10));
+    for (let k = 0; k < 14; k++) rows.push(para(gx, 712 - 12 * k, [words('rw', k)], 'F1', 10));
+    const txt = (await convert(mk([{ content: rows.join('\n') }]))).pages[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    t.ok(wid(words('lw', 0)) + 54 < gx - 20 && txt.indexOf('lwnx7') > 0 && txt.indexOf('lwnx7') < txt.indexOf('rwax0') && txt.indexOf('lwgx8') < txt.indexOf('lwhx0'),
+      `an overfull line under a caption across the page: the left column read whole before the right one (${txt.slice(txt.indexOf('lwax0'), txt.indexOf('lwax0') + 120)} … ${txt.slice(txt.indexOf('rwax0') - 40, txt.indexOf('rwax0') + 40)})`);
   }
   // alphabetic labels (amsalpha's "[AS23]" — 10 of 145 arXiv papers): each entry a paragraph of its own, its label a link back;
   // "[AS23, Theorem 1.1]" and "[BN83; CW19]" linked label by label; "[0, 1]" is no citation

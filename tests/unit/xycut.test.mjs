@@ -35,6 +35,25 @@ export default async (t, { load, wasm }) => {
     const foot = [...left, ...right.map((b) => [b[0], b[1] - 5.7, b[2], b[3] - 5.7]), [50, 337.5 + 12 * 10.5, 400, 347.5 + 12 * 10.5]];
     const sf = tc.xycut(foot, 4, 2, 100, undefined, 0, true);
     t.ok(sf.order[sf.order.length - 1] === 24 && sf.col[0] === 1 && sf.col[12] === 2, `span: a line across the gutter at the columns' foot comes after them (${sf.order.slice(-3)})`);
+    // (not under a caption over a table without rules: its columns — turns, actions, observations, 69, 178 and 170 pt wide — are
+    // no text columns; split into parts, a row's action and its observation stood pages apart — arXiv 2612.04093, p. 56). Rows
+    // of cells of 1 to 3 lines, under four lines of text, the last right above the table
+    // (line bands as the converter gives them: 11.5 pt apart, 10 tall — closer than the cut's 2 pt)
+    const head = [[62, 87, 534, 97], [62, 98.5, 345, 108.5], [62, 110, 533, 120], [62, 121.5, 221, 131.5]];
+    const cells = [];
+    for (let k = 0; k < 6; k++) {
+      const y = 132 + 34.5 * k, na = 1 + (k % 3), nb = 3;
+      cells.push([74, y, 143, y + 10]);
+      for (let j = 0; j < na; j++) cells.push([173, y + 11.5 * j, 350, y + 11.5 * j + 10]);
+      for (let j = 0; j < nb; j++) cells.push([362, y + 11.5 * j, 531, y + 11.5 * j + 10]);
+    }
+    const tb = tc.xycut([...head, ...cells], 4.5, 2, 79, undefined, 8, true);
+    const ys = tb.order.map((i) => [...head, ...cells][i][1]);
+    t.ok(tb.part.every((p) => p === 0) && ys.every((y, i) => !i || y >= ys[i - 1]), `span: a table's columns of different widths under the lines above it stay one block, read row by row (parts ${[...new Set(tb.part)]})`);
+    // (two text columns of one width under such lines are still cut off and read column by column)
+    const cols2 = tc.xycut([...head, ...lines(62, 290, 132, 10, 11.5), ...lines(306, 534, 132, 10, 11.5)], 4.5, 2, 79, undefined, 8, true);
+    t.eq(cols2.order.slice(4, 6), [4, 5], 'span: two text columns of one width under the lines above them: the left column first');
+    t.eq(cols2.col.slice(4), [...Array(10).fill(1), ...Array(10).fill(2)], 'span: and the two columns numbered');
   }
   // minh: a part counts as a column only with three boxes and that height (the EPUB tab passes a quarter of the page)
   const stamp = [[18, 600, 23, 760]];                                       // a vertical stamp in the left margin

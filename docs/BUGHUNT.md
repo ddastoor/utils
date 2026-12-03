@@ -3983,6 +3983,64 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## PDF → EPUB: newtx's extension font, and what the regression of the round found (3 Dec 2026, later; to-do #42g)
+- **newtx's txexs** (arXiv 2612.02936): the font gives Ascent 1444 and Descent −2960, so MuPDF boxes every glyph of it 4.4 em tall, and
+  its Unicode map names the integrals, sums and radicals (the larger ones with a variation selector, "∑︁"). An integral in a sentence,
+  its origin raised 0.9 em, took the line above into its picture; a wide hat's 48-pt box joined two displays and the sentence between
+  them into one picture. Now the glyphs of an extension font boxed taller than 2.5 em are measured by their ink (`measureExtGlyphs`:
+  MuPDF's `Text.getBounds` for that glyph alone — its height; the advance stays MuPDF's, so a radical's bar is still found at its end),
+  a big operator with its real character is set on its line by its ink (`BIG_OP`; boxed from the maths axis where it is not
+  measured), a variation selector of a maths font is no character, and what stands under a radical's bar is its radical's formula
+  (the text font's "N" of √(2 log N) was outside the picture). The paper: sentence words in pictures 521 → 19, not described 120 → 0,
+  maths glyphs as text 15 → 0. **Test paper** `scripts/maths-tx.tex` (txfonts), described as txexs is by `scripts/txexs-like.mjs`; and
+  txfonts' maths italic `rtxmi` is a maths font now (the pattern knew `txmi`).
+- **mathptmx display rows held together by an integral's tall box** fell apart once the box was the glyph's ink (the thesis lost
+  "0i", "i0", "p" in the text setting): a row whose runs have no word — raised and lowered marks and an operator's name are none —
+  and two maths glyphs is a display's (`mathy`), at the text's size only (below).
+- **LNCS sets "1." … "10." right-aligned** (2612.01861): the labels started up to an em apart and no list was found — 0 of 40
+  citations linked (21 before the round); the labels may start 1.2 em apart: 40.
+- **The ACM label pass took the "2." that ends "x²/2."** in a left-hand column (arvix1 p. 8, the Z2 paper pp. 3 and 15) to the right
+  column's line beside it — out of order +190 and +332: a label has nothing just before it on its baseline.
+- **A table without rules under its caption read as three parts** (2612.04093 p. 56 — from the previous round's cut of a line across
+  the gutter): its columns of turns, actions and observations (69, 178 and 170 pt wide) were taken for text columns — a row's action
+  and its observation pages apart. Text columns are of about one width (textcore.wasm's `has_columns`, the narrowest at least 0.6 of
+  the widest): out of order 339 → 238.
+- **Two columns under a caption across the page, read across** (2612.03851 p. 6): the converter's gutters came from its running
+  lines clustered by extent, and the caption joined them all into one column — an overfull formula line of the left column, 1 pt from
+  the right one, then bridged the gutter. The reading order's gutters (`orderGutters`) come from the lines no wider than 0.6 of the
+  text, grouped by where they start, a column ending where most of its lines end (80th percentile) and only between the columns' tops
+  and feet. And a display group three rows tall and more stood in the reading order on the one row of the sentence line beside one of
+  its pieces — the rest of its column looked empty and the page was cut across there: it stands where its lines are. Out of order
+  83 → 12 (59 before the round, when a larger picture swallowed those lines).
+- **A fraction set in a sentence right under a display** (2612.03523 p. 8, "we obtain u_ε(x₀) ≤ 1/(cos a(1+ε)). Hence, …"): its
+  numerator and denominator are at script size and neither counted as maths, so the sentence was cut in three (the numerator before
+  it, the denominator after it); with the operator names counted as no words, the denominator became a display line and joined the
+  display 6 pt above, whose picture took "Hence, for sufficiently small"; held to the text's size, the bar was taken for a footnote's
+  rule. Now a fraction's pieces at script size count where the fraction is set in a sentence's line — one display between the
+  sentence's halves —, and a piece or group set in a sentence's line is never joined across a gap to one that is not. The halves'
+  tops stood 0.5 pt apart and the formula was read before "we obtain": textcore.wasm's XY-cut reads a block in rows (tops within
+  0.3 of the row's height), each left to right (`put_rows`). The NLS paper's p. 18 showed the pairing guard was needed: its numerator
+  π, a candidate now, joined the display above (4 sentence words in its picture).
+- **"Re" is the Reynolds number** (2611.41624 p. 9): with Re in the operator names, "Re = 1 [35]." — a paragraph's last line — was a
+  maths line and drawn as a display with its citation (one citation fewer). Re and Im are out of the list, and a line that cites is
+  a sentence's.
+- **The check:** an italic 𝑆 under \widehat is described by "Ŝ" — the description writes it composed, the check now compares the two
+  decomposed (2612.01032 showed 46 "not described" once the hat stood on its letter, where the description had read "︀̂S"); a
+  variation selector is nothing to describe.
+- **Measured against the pushed state** (ce9f5f7's runs, `$S/*-j.json`; this round's `$S/*-o.json`): the web corpus (152 papers) —
+  words lost 226 → 189, sentence words in pictures 2,203 → 1,415, maths pairs out of place 225 → 163, glyphs not described
+  498 → 294, characters a reader may lack 1,770 → 1,603, maths glyphs as text 180 → 132, out of order 7,345 → 5,160, citations
+  linked 8,764 → 8,846, notes 366 → 367. The owner's papers: nothing worse in pictures (out of order 2,562 → 2,000, maths as text
+  81 → 10, misplaced 23 → 11) or in text (the maths paper's +10 maths glyphs as text are its new page's). **Worse in one number
+  or more on 21 web papers** — to fix next, each held by a test (the regression rule): 2611.38328 (maths as text 16 → 21),
+  2611.41441 (lost 0 → 1), 2611.41829 (out of order 2 → 13), 2612.01107 (in pictures 14 → 15), 2612.01509 (out of order 87 →
+  155), 2612.01673 (misplaced 0 → 3, not described 0 → 5), 2612.01848 (not described 0 → 1, out of order 28 → 29), 2612.01876
+  (in pictures 42 → 48, maths as text 14 → 15), 2612.01941 (in pictures 23 → 30), 2612.02035 (out of order 49 → 55), 2612.02170
+  (citations 57 → 52), 2612.02246 (in pictures 0 → 3), 2612.02349 (maths as text 0 → 5), 2612.02647 (in pictures 15 → 30),
+  2612.02774 (in pictures 5 → 6, maths as text 0 → 1), 2612.02782 (in pictures 4 → 5), 2612.02820 (in pictures 1 → 9),
+  2612.02838 (in pictures 2 → 3, not described 5 → 6), 2612.03529 (in pictures 35 → 40), 2612.03531 (misplaced 2 → 3, not
+  described 0 → 1), 2612.03644 (out of order 5 → 6).
+
 ## PDF → EPUB: citations of every kind linked; what the corpus showed next (3 Dec 2026, later; to-do #42i, #42g)
 The corpus run of the code of 686b884 (152 PDFs, 3,563 pages, 1.56 million words): 208 words lost, 2,198 sentence words in formula
 pictures, 6,625 words out of the PDF's order, and 7,445 of the PDF's 11,556 cite links matched by a linked citation. Found and fixed:

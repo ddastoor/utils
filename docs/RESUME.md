@@ -15,7 +15,31 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — citations of every kind linked (#42i); the corpus's next faults (in progress)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — what the downloaded corpus showed next (#42g, in progress); then 21 papers to mend
+**Pushed with this block (PDF → EPUB; docs/BUGHUNT.md "newtx's extension font, and what the regression of the round found"):**
+newtx's extension font (txexs, every glyph boxed 4.4 em tall) measured by its ink (`measureExtGlyphs`), big operators set on their
+line by their ink (`BIG_OP`), what stands under a radical's bar its formula's, txfonts' `rtxmi` a maths font; text columns of about
+one width (textcore.wasm's `has_columns`); the reading order's gutters from the running lines grouped by where they start
+(`orderGutters`), a tall display group standing where its lines are; a fraction at script size in a sentence's line a display
+between the halves, pieces in and out of a sentence's line never joined across a gap; textcore's XY-cut reads a block in rows
+(`put_rows`); operator names no words of a denominator, Re and Im no operator names, a line that cites a sentence's; LNCS's
+right-aligned labels; an ACM label has nothing before it on its baseline; the check compares descriptions decomposed. Test papers:
+`scripts/maths-paper.tex` page 6, `scripts/maths-tx.tex` (+ `scripts/txexs-like.mjs`). Suites: pdf2epub 399 (ARVIX), xycut 40,
+epub-corpus 8, and every suite of a textcore user (audiobook, clipper, emoji, finder, kindlepdf, paddle, pdftables, rare,
+readpage, search, text, worldclock …) — green. The OCR's reading with the new XY-cut: the 18 newsletter, report and handout photos
+read exactly as before.
+**Measured** against the pushed state (`$S/*-j.json` → `$S/*-o.json`): web corpus lost 226 → 189, sentence words in pictures
+2,203 → 1,415, out of order 7,345 → 5,160, citations 8,764 → 8,846; the owner's papers nothing worse in either setting. **21 web
+papers are worse in one number or more** (the list in docs/BUGHUNT.md) — **next: mend each, with a test, and run the whole set
+again** (`$S/wt-new` snapshot; compare with `-o`).
+**Also found, OCR (task in progress, not pushed yet):** in `$S/fmtdocs`, newsletter-still was read across its two columns (57.9 %:
+the gutter test wanted lines within 1.5 x-heights of the gutter in half the bands — a ragged-right column reaches 10 of 21; within 3,
+18 — fixed in imgproc.c, fixture `tests/fixtures/ocr/ragged-columns.png`, the check in `pageclean`), and report-tiled-still was
+turned upside down by two garbage quick readings (conf 23 against 24; Tesseract cannot read its motion blur either way round — the
+plan: when both glances read below a floor, PaddleOCR reads the same windows and decides). Baselines of all eight photo sets are in
+`$S/ob-*.log` (the code before both fixes, `$S/wt-ocr`); the debug runs of the turn decisions in `$S/updbg-*.log`.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 — citations of every kind linked (#42i); the corpus's next faults (in progress)
 **Pushed with this block:** bibliographies found from their heading (`BIB_HEAD`, across parts and pages: `ctx.bib`) and read in their
 style — "[n]", "n." labels (`dotLabel`), alphabetic labels "[AS23]" (`alphaLabel`, linked label by label), author–year entries
 (hanging indent, or an entry's start after an entry's end; kept when most entries have an author and a year) — and author–year

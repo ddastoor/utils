@@ -26,7 +26,10 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
    where they stand (arvix1 8, WGC 17, the Federal Register 15, the thesis 63 — all linked; a test paper of our own holds the cases)
    — 3 Dec 2026, later still; citations of every kind linked to their entries — "[n]", "n.", alphabetic "[AS23]", author–year by
    name and year (natbib, A&A, APA, ACL, abbrvnat) — with test papers of our own, and the corpus's next faults (a keywords line
-   across the gutter, ACM's labels apart from their entries) — 3 Dec 2026, latest. Still to do: the PDF's web links, drawings under
+   across the gutter, ACM's labels apart from their entries) — 3 Dec 2026, later; what the downloaded corpus showed next — newtx's
+   extension font measured by its ink (an integral in a sentence took the line above), tables no longer read as text columns, two
+   columns under a caption across the page read in their columns, a fraction in a sentence under a display kept in its sentence,
+   LNCS's right-aligned reference labels, a txfonts test paper — 3 Dec 2026, latest. Still to do: the PDF's web links, drawings under
    36 × 36 pt, superscript citations (Nature's), and the numbers left on the set (docs/RESUME.md). What was built before: #42 under
    Done.
 
