@@ -2,7 +2,8 @@
 % paper showed PDF → EPUB must keep whole (to-do #42): raised and lowered marks, accents set apart by TeX, vectors, TeX's long
 % arrows, radicals in a line (their bar says how far the radicand goes), a tall radical in a line, operator names, fractions in
 % a line, numbered displays (fractions, two formulas on one row, a radical over a fraction, words inside), citations
-% (hyperref's links; an interval [1, 2] that is none), a bibliography whose entries LaTeX breaks over lines, a web address.
+% (hyperref's links; an interval [1, 2] that is none), a bibliography whose entries LaTeX breaks over lines, a web address,
+% a fraction in display style inside a sentence (taller than a line and a half: a line of its own).
 % Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-paper.pdf
 \documentclass[10pt,twocolumn]{article}
 \usepackage[a4paper,margin=18mm,columnsep=7mm]{geometry}
@@ -63,7 +64,8 @@ The losses are small: $\sin\theta \approx \theta$ for every angle of interest, $
 $\min(\eta_1, \eta_2) \ne 0$. The bound on the coupling follows as $g_{a\gamma} \le 10^{-12}\,\mathrm{GeV}^{-1}$, a factor
 $\frac{3}{2}$ better than the cavities \cite{b2} and close to the astrophysical limits \cite{b5,b6}. A well-known estimate of the
 background gives the same order of magnitude, and the e-reader edition of this note keeps every formula. Both flights
-keep the angle within the interval [1, 2] mrad, and the data of the flights are public \cite{b7}.
+keep the angle within the interval [1, 2] mrad, and the data of the flights are public \cite{b7}. Over a flight the angle
+relaxes as $\theta(t) = \dfrac{\theta_0}{1 + t/\tau_c}$ towards its mean, and the fit gives the time directly.
 
 \begin{thebibliography}{9}
 \bibitem{b1} A. First, Rotations of light in slowly varying fields, J. Test. Phys. 1, 1 (2026).

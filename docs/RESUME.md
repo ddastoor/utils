@@ -103,8 +103,15 @@ citation of the next list after it (a chapter's own), not after a relation (`lin
 with the label `<a epub:type="backlink" href="…#cite-2-1">[2]</a>`; ids `ref-L-n` when two lists share numbers. A web address
 LaTeX broke over lines reads whole (`urlGoesOn`). arvix1: 95 cited numbers linked, 69 entries, none left; the maths paper got
 an interval, a 7th reference with a broken address (`scripts/maths-paper.tex`); unit `pdf2epub` 150 (with ARVIX), epubcheck clean.
-**Next (to-do #42):** (2) an in-line picture taller than ~1.5 lines on a line of its own, the sentence after it; alt text for in-line pictures;
-(3) the e2e suite (`epub`) on the maths paper; (4) docs: CLAUDE.md §3 PDF → EPUB, docs/BUGHUNT.md, todo.md Done; then tell the owner
+**Then (3 Dec 2026): formulas in lines (#42b, pushed).** A formula in a line taller than a line and a half (2.2 em) or wider than 20 em
+stands on a line of its own inside its paragraph (`img.own`, display: block), the sentence going on after it; smaller ones stay in the
+line, sized in em. Each is described in characters as TeX writes it (alt="√(λL/π)", "1/2", "θ_{A→B→A}" — `texish`). **Found:** the
+½ after "η =" was 2.34 em with the word "to" of the line above in it: a radical sign hangs from its bar, its box stood in the line
+above and stretched the line's text band, so the picture took that line's ink — the band is now set by glyphs standing on the
+baseline. **The check is stricter:** the report gives each line formula's baseline and size, and a word of another line inside it
+— any length, any font — fails (the check let "to" through: it counted words of three letters and more). A fraction in display style
+inside a sentence (`\dfrac`, added to the maths paper) is a picture of its own between the sentence's halves. Unit `pdf2epub` 159.
+**Next (to-do #42):** (3) the e2e suite (`epub`) on the maths paper; (4) docs: CLAUDE.md §3 PDF → EPUB, docs/BUGHUNT.md, todo.md Done; then tell the owner
 (and ask him to send arvix1 through the tab again).
 **The owner was told** (chat, 29 Nov): small pictures stay inside the line,
 em-sized (standard in a reflowable EPUB — Kindle, Kobo, Apple Books), tall ones on their own line with the sentence after; every

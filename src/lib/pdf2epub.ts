@@ -33,7 +33,7 @@ export interface PageReport {
   /** what of the page was left out or drawn as a picture, in the PDF's points: a running header or footer and margin text
    *  left out, the page or a part drawn whole, a figure, a table, a display equation, a formula in a line (to-do #42: every
    *  word of the PDF is in the EPUB's text or inside one of these) */
-  regions?: Array<[RegionKind, number, number, number, number]>;
+  regions?: Array<[RegionKind, number, number, number, number, number?, number?]>;
 }
 export type RegionKind = 'header' | 'margin' | 'page' | 'part' | 'fig' | 'table' | 'eq' | 'inline';
 /** What the conversion runs on: the app's engines by default; the unit suite brings its own. */
@@ -54,7 +54,7 @@ type Box = { x0: number; y0: number; x1: number; y1: number };
 type Fig = Box;
 /** A piece of a line: text with its marks, or a piece the PDF gives no text for (a formula in a font without a Unicode
  *  map) — drawn as a small picture in the line. */
-type Run = { t: string; sup?: boolean; sub?: boolean; in?: 'sup' | 'sub'; b?: boolean; i?: boolean; box?: Box } | { pic: Box; html?: string };
+type Run = { t: string; sup?: boolean; sub?: boolean; in?: 'sup' | 'sub'; b?: boolean; i?: boolean; box?: Box } | { pic: Box; html?: string; alt?: string; parts?: Span[] };
 export type Line = Box & {
   size: number; bold: boolean; italic: boolean;
   /** the plain text (U+FFFC where a piece is drawn as a picture) */
@@ -88,6 +88,16 @@ const esc = (s: string) => xmlText(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;',
 const median = (a: number[]) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
 /** Characters without a Unicode meaning: what a font without a Unicode map gives (often the symbols of a formula). */
 const BAD = /[\uFFFD\uE000-\uF8FF\u0000-\u0008]/g;
+/** What a formula drawn as a picture says in characters, for its description, written as TeX writes it: its pieces' characters
+ *  that have a Unicode meaning (a wide accent of TeX's extension font has none: F̃ is "F"), a run of raised marks after ^, of
+ *  lowered ones after _ — θ_{A→B→A}. */
+const texish = (xs: Array<[number, string]>) => {
+  let out = '', lvl = 0, buf = '';
+  const put = () => { const t = buf.replace(BAD, '').replace(/\s+/g, ' '); if (t.trim()) out += lvl ? `${lvl > 0 ? '^' : '_'}${[...t.trim()].length > 1 ? `{${t.trim()}}` : t.trim()}` : t; buf = ''; };
+  for (const [l, t] of xs) { if (l !== lvl) { put(); lvl = l; } buf += t; }
+  put();
+  return out.trim();
+};
 /** Fonts of mathematics: TeX's (CMMI, CMSY, CMEX, AMS, Latin Modern Math …), Word's Cambria Math, STIX, Symbol, MathType's. */
 const MATH_FONT = /^(?:CM(?:MI|SY|EX|BSY|MIB)\d*|MSAM|MSBM|EU[FSRB][MB]?\d*|RSFS|LM(?:Math|MathItalic|MathSymbols|MathExtension)|LatinModernMath|STIX|XITS|Cambria ?Math|Asana|TeXGyre\w*Math|NewCM\w*Math|Fira ?Math|Libertinus ?Math|Symbol|MT ?(?:SY|MI|EX|Extra)|Euclid|t[xp](?:sy|ex|mi)|ntx(?:sy|mi|ex)|zxlr|esint|wasy|stmary|bbold|dsrom|MathJax|\w*Math\b)/i;
 /** An equation's number on its own: (3), (S12), (2.1a), (7'), [4], "Equation 7'.", "Eq. (5)". */
@@ -281,7 +291,11 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
     }
     const mains = ss.filter((s) => Math.abs(s.size - size) <= 0.5);
     let base = mains[0].base, bn = -1; for (const s of mains) if (s.n > bn) { bn = s.n; base = s.base; }
-    const cy0 = Math.min(...mains.map((s) => s.y0)), cy1 = Math.max(...mains.map((s) => s.y1));
+    // (the text's band: from glyphs whose boxes stand on the baseline, as a letter's does — not a radical sign, which hangs
+    // from its bar in the line above, nor one much taller than the text: a formula in the line drawn to that band took in
+    // the line above's words, "to" over a fraction ½, to-do #42)
+    const band = mains.filter((s) => s.y1 - s.y0 <= 1.4 * size && s.y0 < base && s.y1 > base - 0.05 * size), bs = band.length ? band : mains;
+    const cy0 = Math.min(...bs.map((s) => s.y0)), cy1 = Math.max(...bs.map((s) => s.y1));
     // a raised / lowered mark: smaller, and off the baseline — by its origin, or by its box (a rise MuPDF's origin does not show)
     const mid = (cy0 + cy1) / 2;
     for (const [k, s] of ss.entries()) {
@@ -319,12 +333,12 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
     for (const s of ss) {
       const r = runs[runs.length - 1];
       if (s.pic) {
-        if (r && 'pic' in r && s.x0 - r.pic.x1 < 0.6 * size) r.pic = union(r.pic, s);
+        if (r && 'pic' in r && s.x0 - r.pic.x1 < 0.6 * size) { r.pic = union(r.pic, s); r.parts?.push(s); }
         else {
           // a formula is a word of its own — where the PDF leaves room before it (F_µν F̃^µν is a product: none); the space a
           // run of its own, not inside a raised mark or the italics
           if (r && !('pic' in r) && !/[\s([{‘“'"/]$/.test(r.t) && s.x0 - prevX1 > 0.15 * size) runs.push({ t: ' ' });
-          runs.push({ pic: box(s) });
+          runs.push({ pic: box(s), parts: [s] });
         }
       } else {
         let t = s.text;
@@ -349,6 +363,7 @@ export function readPage(page: any, W: number, H: number, hr?: Box[]): { lines: 
       if (!ACCENT_ONLY.test(s.text)) prevX1 = Math.max(prevX1, s.x1);   // an accent stands over the next letter: no gap from it
       prevS = s;
     }
+    for (const r of runs) if ('pic' in r && r.parts) { r.alt = texish(r.parts.map((q) => [q.script, q.text])); delete r.parts; }
     // white space at the ends of the line and runs of it inside; a slash over a sign two spans brought together
     for (const r of runs) if (!('pic' in r)) r.t = r.t.replace(/([¨´ˆ˜¯˘˙˚ˇ˝])(\p{L})/gu, (_m, a: string, c: string) => c + ACCENT_BEFORE[a]).replace(/\s+/g, ' ').replace(/\u0338(\s*)([=<>∈∋≡∼≃≈⊂⊃⊆⊇∃])/g, '$1$2\u0338').normalize('NFC');
     const first = runs[0], last = runs[runs.length - 1];
@@ -1006,7 +1021,7 @@ const STYLE = `body { margin: 0 3%; line-height: 1.45; } p { margin: 0 0 0.6em; 
 h4.part { font-size: 0.8em; color: #555; font-weight: bold; margin: 1.8em 0 0.6em; padding-top: 0.5em; border-top: 1px dashed #999; text-transform: none; }
 .pgno + h4.part { margin-top: 0.4em; padding-top: 0; border-top: 0; } p.margin { font-size: 0.75em; color: #555; }
 .fig { text-align: center; margin: 0.6em 0; } .fig img { max-width: 100%; height: auto; } .full img { width: 100%; }
-p.eqno { text-align: right; margin: -0.2em 0 0.8em; font-size: 0.9em; } img.m { max-width: 100%; }
+p.eqno { text-align: right; margin: -0.2em 0 0.8em; font-size: 0.9em; } img.m { max-width: 100%; } img.own { display: block; margin: 0.3em auto; }
 hr.fn { width: 30%; margin: 1.2em auto 0.6em 0; border: 0; border-top: 1px solid #888; } sup, sub { font-size: 0.7em; line-height: 0; }
 `;
 
@@ -1508,8 +1523,13 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           }
           const top = R.y0 + qy0 / sc, bottom = R.y0 + qy1 / sc, left = R.x0 + qx0 / sc, right = R.x0 + qx1 / sc;
           const em = (v: number) => `${(v / z).toFixed(2)}em`;
-          run.html = await addImage({ data: out, width: ow, height: oh }, `class="m" alt="formula" style="height:${em(bottom - top)};width:${em(right - left)};vertical-align:-${em(Math.max(0, bottom - l.base))}"`);
-          reg('inline', { x0: left, y0: top, x1: right, y1: bottom });
+          // a formula as tall as a line and a half and more (a fraction in display style), or wider than 20 em, stands on a line
+          // of its own — the sentence goes on after it (the owner was told so, 29 Nov 2026); a smaller one stays in the line, its
+          // size in em so that it grows with the reader's font
+          const own = bottom - top > 2.2 * z || right - left > 20 * z, alt = esc(run.alt || '') || 'formula';
+          run.html = await addImage({ data: out, width: ow, height: oh }, own ? `class="m own" alt="${alt}" style="width:${em(right - left)};max-width:100%;height:auto"`
+            : `class="m" alt="${alt}" style="height:${em(bottom - top)};width:${em(right - left)};vertical-align:-${em(Math.max(0, bottom - l.base))}"`);
+          regs.push(['inline', left, top, right, bottom, l.base, z]);
         }
       };
       // a rule inside a line above its baseline — a radical's line over what is under it (3.03√(λL/π)), an inline fraction's bar,
@@ -1537,7 +1557,13 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           const pieces = l.runs.slice(a, e + 1), bs = pieces.map(bOf).filter((b): b is Box => !!b), pic = unionAll([r, ...bs]);
           const prev = l.runs[a - 1], next = l.runs[e + 1];
           // a word of its own where the PDF leaves room round it ("η = ½", "a factor 3/2 better")
-          const sp: Run[] = [{ pic }];
+          // its description: a fraction "num/den", a radical "√(…)", else what stands under the rule
+          const said = (rs: Run[], marks: boolean) => texish(rs.map((q): [number, string] => ('pic' in q ? [0, q.alt || ''] : [marks && q.sup ? 1 : marks && q.sub ? -1 : 0, q.t])));
+          const wrap = (t: string) => ([...t].length > 1 ? `(${t})` : t), mid = (r.y0 + r.y1) / 2;
+          const over = pieces.filter((q) => { const b = bOf(q); return !!b && (b.y0 + b.y1) / 2 < mid; }), under = pieces.filter((q) => { const b = bOf(q); return !!b && (b.y0 + b.y1) / 2 >= mid; });
+          const sign = a < Math.min(...idx);
+          const alt = over.length && under.length && !sign ? `${wrap(said(over, false))}/${wrap(said(under, false))}` : sign ? `√${wrap(said(pieces.slice(1), true))}` : said(pieces, true);
+          const sp: Run[] = [{ pic, alt }];
           if (prev && !('pic' in prev) && prev.box && !/[\s([{‘“'"/]$/.test(prev.t) && pic.x0 - prev.box.x1 > 0.15 * z) sp.unshift({ t: ' ' });
           if (next && !('pic' in next) && next.box && !/^[\s.,;:!?)\]}’”'"%]/.test(next.t) && next.box.x0 - pic.x1 > 0.15 * z) sp.push({ t: ' ' });
           l.runs.splice(a, e - a + 1, ...sp);

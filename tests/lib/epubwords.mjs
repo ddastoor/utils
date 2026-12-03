@@ -16,10 +16,10 @@ const isWordChar = (c) => /^[\p{L}\p{N}]$/u.test(c);
 export const MATH_FONT = /^(?:CMMI|CMMIB|CMSY|CMBSY|CMEX|MSAM|MSBM|EUFM|EUFB|EURM|EUSM|EUEX|RSFS|STMARY|WASY|LINE|LCIRCLE|BBM|DSROM|LMMath|LatinModernMath|STIXMath|STIXTwoMath|XITSMath|CambriaMath|.*-?Math\b)/i;
 const quadBox = (q) => [Math.min(q[0], q[2], q[4], q[6]), Math.min(q[1], q[3], q[5], q[7]), Math.max(q[0], q[2], q[4], q[6]), Math.max(q[1], q[3], q[5], q[7])];
 
-/** The words of a PDF page in MuPDF's order, each with its box and fonts; a word broken by a hyphen at a line's end carries
- *  its whole form (`joined`) with the first word of the next line. A word ends at a space, a sign, or where the size or the
- *  baseline jumps (F and its subscript µν are two). */
-export function pdfPageWords(page) {
+/** The words of a PDF page in MuPDF's order, each with its box, baseline and fonts; a word broken by a hyphen at a line's end
+ *  carries its whole form (`joined`) with the first word of the next line. A word ends at a space, a sign, or where the size or
+ *  the baseline jumps (F and its subscript µν are two). Words of one character too with `min` 1. */
+export function pdfPageWords(page, min = 2) {
   const lines = [];
   let line = null, cur = null, last = null;
   const flush = () => { if (cur && cur.t) line.words.push(cur); cur = null; };
@@ -31,7 +31,7 @@ export function pdfPageWords(page) {
       if ([...ch].every(isWordChar)) {
         const b = quadBox(quad);
         if (cur && last && (Math.abs(size - last.size) > 0.15 * Math.max(size, last.size) || Math.abs(origin[1] - last.y) > 0.15 * size)) flush();
-        if (!cur) cur = { t: '', box: b, fonts: new Set(), size };
+        if (!cur) cur = { t: '', box: b, fonts: new Set(), size, base: origin[1] };
         cur.t += ch; cur.box = [Math.min(cur.box[0], b[0]), Math.min(cur.box[1], b[1]), Math.max(cur.box[2], b[2]), Math.max(cur.box[3], b[3])];
         cur.fonts.add(name);
         line.hy = false;
@@ -43,7 +43,7 @@ export function pdfPageWords(page) {
     },
     endLine: () => flush(),
   });
-  const out = [], made = lines.map((l, li) => l.words.map((w) => ({ t: skel(w.t), box: w.box, fonts: [...w.fonts], size: w.size, maths: [...w.fonts].every((f) => MATH_FONT.test(f)), line: li })));
+  const out = [], made = lines.map((l, li) => l.words.map((w) => ({ t: skel(w.t), box: w.box, base: w.base, fonts: [...w.fonts], size: w.size, maths: [...w.fonts].every((f) => MATH_FONT.test(f)), line: li })));
   for (let i = 0; i < lines.length; i++) {
     const ws = made[i];
     for (const [k, word] of ws.entries()) {
@@ -53,7 +53,7 @@ export function pdfPageWords(page) {
       out.push(word);
     }
   }
-  return out.filter((w) => w.t.length >= 2 || w.joined);
+  return out.filter((w) => w.t.length >= min || w.joined);
 }
 
 /** The words of an EPUB page's XHTML: its text (the page's number and the parts' markers are ours, not the PDF's), a raised or
@@ -97,6 +97,13 @@ export function integrity(doc, epub, report) {
     for (const w of insideR) {
       const r = regionOf(w);
       if ((r[0] === 'inline' || (r[0] === 'eq' && perLine.get(w.line) >= 2)) && textWord(w)) res.sentenceInPicture.push({ word: w.t, kind: r[0], box: w.box.map((v) => +v.toFixed(1)) });
+    }
+    // a formula in a line is drawn from its own line: a word of another line inside its picture — of any length, in any font —
+    // was taken from that line ("to" of the line above over a fraction ½); the report gives the formula's baseline and size
+    for (const w of pdfPageWords(page, 1)) {
+      const r = regions.find((x) => x[0] === 'inline' && x.length > 6 && within(w.box, x));
+      if (r && Math.abs(w.base - r[5]) > 0.9 * r[6] && /[\p{L}\p{N}]/u.test(w.t) && !res.sentenceInPicture.some((x) => x.box.join() === w.box.map((v) => +v.toFixed(1)).join()))
+        res.sentenceInPicture.push({ word: w.t, kind: 'inline, from another line', box: w.box.map((v) => +v.toFixed(1)) });
     }
     for (const w of outside) {
       if (w.done) { res.text++; continue; }

@@ -145,6 +145,12 @@ export default async (t, { load, wasm }) => {
   // (at three times a Paperwhite's text size, about 170 px to the em, so that it stays sharp in a large font: a line's height
   // is 2 em at most, at least an em)
   t.ok(inl.drawn.length === 1 && inl.drawn[0].h < 2 * 3 * 1236 / 22 && inl.drawn[0].h >= 3 * 1236 / 22 && inl.drawn[0].dark > 20, `… drawn once, at a line's height, three times as sharp (${JSON.stringify(inl.drawn)})`);
+  // a formula in a line taller than a line and a half (a 40 pt glyph in 11 pt text): a line of its own inside the paragraph,
+  // the sentence going on after it (the owner was told so, 29 Nov 2026)
+  const tallF = await convert(mk([{ fonts: fffd, content: [para(72, 720, filler(2)), 'BT /F1 11 Tf 72 662 Td (The value of ) Tj /F3 40 Tf (AB) Tj /F1 11 Tf ( is large and the sentence goes on) Tj ET', para(72, 640, ['after it with more words on the next line.'])].join('\n') }]));
+  t.ok(/The value of <img src="images\/i0001\.jpg" class="m own" alt="formula" style="width:[\d.]+em;max-width:100%;height:auto"\/> is large and the sentence goes on after it/.test(tallF.pages[0]), 'a formula in a line taller than a line and a half: on a line of its own inside the paragraph, the sentence goes on after it');
+  t.ok(/img\.own \{ display: block;/.test(tallF.text('OEBPS/style.css')), '… a line of its own by the style sheet');
+  check(tallF, 'a tall formula in a line');
   // a display equation and its number: one picture, the number as text beside it
   const disp = await convert(mk([{ fonts: fffd, content: [para(72, 720, filler(3)), para(220, 660, ['ABBA = BAAB'], 'F3', 12), para(520, 660, ['(3)']), para(72, 620, filler(3).map((l) => l.replace(/w/g, 'v')))].join('\n') }]));
   t.ok(/w0x0[\s\S]*<div class="fig"><img src="[^"]+" alt="equation" style="width:[\d.]+em;max-width:100%;height:auto"\/><\/div>\s*<p class="eqno">\(3\)<\/p>[\s\S]*v0x0/.test(disp.pages[0]) && disp.report[0].equations === 1, 'a numbered equation: one picture sized in em, then its number, between the paragraphs');
@@ -314,6 +320,13 @@ export default async (t, { load, wasm }) => {
     has('P<sup>−</sup><sup>1</sup><sup>/</sup><sup>2</sup><sub>rx</sub>. Under', 'a lowered mark stacked under a raised one stays with its letter and the line');
     has('C<sup>2</sup><sub>n</sub>', 'raised and lowered marks of one letter');
     has('η = <img', 'a fraction in a line is a picture in the line, a word of its own');
+    // a formula in a line keeps its own line's ink only (the radical before it hangs into the line above: "to" of that line was
+    // drawn into ½), its description in characters as TeX writes it
+    t.ok(/η = <img [^>]*class="m" alt="1\/2" style="height:1\.[0-5]\d?em/.test(flat), 'maths paper: ½ in a line is a line high and described "1/2" (it was 2.34 em with the line above\'s "to" in it)');
+    has('alt="√(λL/π)"', 'a radical in a line described with its radicand');
+    has('a factor <img', 'a fraction in display style inside a sentence');
+    has('relaxes as</p>', '… stands on its own between the sentence\'s two halves');
+    has('<p>towards its mean, and the fit gives the time directly.</p>', '… and the sentence goes on after it');
     t.eq((html.match(/<p class="eqno">\(\d\)<\/p>/g) || []).length, 5, 'maths paper: the five numbered displays each a picture with its number — (3) two fractions a \\qquad apart, (4) with no fraction');
     t.ok(!/\(\d\)<\/p>\s*<p>[^<]*\(\d\)/.test(html) && !/quadrature, <i>S/.test(html), 'maths paper: no display ran into a paragraph');
     check(e, 'maths paper');
