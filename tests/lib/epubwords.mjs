@@ -156,6 +156,14 @@ export function integrity(doc, epub, report) {
   for (const all of words.values()) for (const w of all) if (w.fonts.includes(docFont)) docSizes.set(+w.size.toFixed(1), (docSizes.get(+w.size.toFixed(1)) || 0) + 1);
   const docSize = [...docSizes].sort((a, b) => b[1] - a[1])[0]?.[0] || 10;
   const textSized = (w) => !w.maths && w.size >= 0.8 * docSize;
+  // nothing of the PDF left out (the owner, 3 Dec 2026: "don't leave out any material from the pdf"): a word the conversion
+  // leaves out of a page as a running head must be in the book — the head kept on an earlier page — or, a page number, in the
+  // page's marker ("Page 3 (printed 1235)")
+  const docWords = new Set();
+  for (const rep of report) {
+    const f = z[`OEBPS/p${String(rep.page).padStart(4, '0')}.xhtml`];
+    if (f) for (const w of epubPageWords(strFromU8(f)).text) docWords.add(w);
+  }
   for (const rep of report) {
     const file = `OEBPS/p${String(rep.page).padStart(4, '0')}.xhtml`;
     if (!z[file]) continue;
@@ -170,7 +178,8 @@ export function integrity(doc, epub, report) {
     const regions = rep.regions || [];
     const res = { page: rep.page, words: pw.length, text: 0, pictured: {}, lost: [], sentenceInPicture: [], ...symbolCheck(page, xhtml, regions, fix) };
     // the words outside every region first: they must be text (a figure's label "balloon" must not use up its caption's)
-    const regionOf = (w) => regions.find((r) => within(w.box, r));
+    // (a word inside a picture the conversion made is in that picture, whatever other region it lies in)
+    const regionOf = (w) => regions.find((r) => r[0] !== 'header' && r[0] !== 'margin' && within(w.box, r)) || regions.find((r) => within(w.box, r));
     const outside = pw.filter((w) => !regionOf(w)), insideR = pw.filter((w) => regionOf(w));
     // a sentence's words must never be in a formula's picture: none in a formula in a line; in a display, a word of the text
     // font may belong to the formula ("Gamma(N, 1)", "for x > 0") — two and more of one line are a sentence's
@@ -217,9 +226,12 @@ export function integrity(doc, epub, report) {
       if (take(alts, w.t)) { res.pictured.alt = (res.pictured.alt || 0) + 1; continue; }
       res.lost.push({ word: w.t, box: w.box.map((v) => +v.toFixed(1)), fonts: w.fonts });
     }
+    const marker = new Set(epubPageWords(`<p>${(/<p class="pgno">([^<]*)<\/p>/.exec(xhtml) || ['', ''])[1]}</p>`).text);
     for (const w of insideR) {
       if (w.done || (w.joined && take(bag, w.joined)) || take(bag, w.t)) { res.text++; if (w.joined && w.partner) w.partner.done = true; continue; }
-      const k = regionOf(w)[0]; res.pictured[k] = (res.pictured[k] || 0) + 1;
+      const k = regionOf(w)[0];
+      if ((k === 'header' || k === 'margin') && !docWords.has(w.t) && !(w.joined && docWords.has(w.joined)) && !marker.has(w.t)) { res.lost.push({ word: w.t, box: w.box.map((v) => +v.toFixed(1)), fonts: w.fonts, kind: k }); continue; }
+      res.pictured[k] = (res.pictured[k] || 0) + 1;
     }
     {
       const a = ew.text, b = pw.filter((w) => w.t.length >= 2).map((w) => w.t);

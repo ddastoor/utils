@@ -17,7 +17,10 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
    EPUB", his regression rule), and his words the same day: **"In the pdf to epub work your doing, don't leave out any material
    from the pdf.. I want, citations , footnotes, everything!!!"** → the papers' own footnotes as linked notes (the mark in the
    text to its note and back), author–year citations linked to their references, and nothing the converter drops today (the
-   arXiv stamp up the margin, running heads, the printed page numbers, the PDF's web links). What was built before: #42 under
+   arXiv stamp up the margin, running heads, the printed page numbers, the PDF's web links). Later the same day: **"Just make
+   each inline expression an image and put it on the next line in it's exact form.."** ("the algorithm becomes foolproof and
+   very simple") — the default now, "text where exact" a setting; the boundaries checked on every paper. Done so far: running
+   heads kept once, printed page numbers in the markers, the margin stamp a note (3 Dec 2026). What was built before: #42 under
    Done.
 
 ## Done

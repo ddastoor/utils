@@ -4025,6 +4025,12 @@ may get worse (CLAUDE.md §3 PDF → EPUB, "The owner's regression rule"; `scrip
   FontBBox as Ascent (`lmodern` installed for pdflatex). Six checks fail on the old reading, all pass now. The whole set against the
   old reading under the new check: nothing worse; lattice 288 → 0 sentence words in pictures, the thesis 69 → 33 and 102 → 7 glyphs
   not described, WGC 6 → 0 and 14 → 0, NLS 55 → 43, Z2 17 → 16 and 6 → 0.
+- **Nothing left out** (the owner's rule of 3 Dec 2026): what the converter dropped was measured by making the check count a
+  running head's words as lost unless the book has them — the two-column paper lost 12 words, the Federal Register 63, arvix1 1.
+  Kept now (CLAUDE.md, "Nothing left out"). Found on the way: **tall brackets of TeX's extension font are "sideways text"** by
+  their boxes — written out as margin notes they were placeholders (NLS 40 characters outside WGL4); only sideways lines of text
+  are notes now. **Drawings smaller than 36 × 36 pt are found by nothing** (the ink finder's least area): a small logo of a running
+  foot was never kept, on any page — noted under "To build".
 - **A long PDF held the page for a second** (the browser suite's 300 pages: 754 ms, the limit 1 s; earlier rounds 0.25 s): the
   document's vocabulary (words broken at a line's end, 71d49a5) read the whole text in one go before the pages were made. It
   breathes between pages now, and so do the pages read again with the document's text face: 268 ms.

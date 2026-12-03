@@ -60,7 +60,8 @@ export default async ({ base, page: newPage, ok, info, download, tmp, devices, r
   ok(at('1 Introduction') < at('Figure 1') && at('Figure 1') < at('Page 1, part 3') && at('Page 1, part 3') < at('2 Method'), 'reading order: left column (with its figure) before the right column');
   ok(/<h3>1 Introduction<\/h3>/.test(x1) && /<h3>2 Method<\/h3>/.test(x1), 'section headings found');
   ok(/experiment with twelve readers/.test(p1) && /e-reader/.test(p1), 'line-end hyphen removed (experi-ment), real hyphen kept (e-reader)');
-  ok(!/Journal of Synthetic Testing/.test(p1) && !/ 1 $/.test(p1.trim()), 'running header and page number removed');
+  // nothing of the PDF left out (the owner, 3 Dec 2026): the running header kept the first time it is seen, not repeated
+  ok(/<p class="rh">[^<]*Journal of Synthetic Testing[^<]*<\/p>/.test(x1) && !/Journal of Synthetic Testing/.test(e.text(e.pages[1])) && !/ 1 $/.test(p1.trim()), `the running header kept once, on page 1 (${(x1.match(/<p class="rh">[^<]*<\/p>/) || [''])[0]})`);
   ok(/<p><i>A\. Researcher and B\. Scientist<\/i><\/p>/.test(x1) && /<p>Figure 1: A cat reading a two-column paper\.<\/p>/.test(x1), 'author line (set in italics) and caption are their own paragraphs');
   // the owner's strict rule (21 Nov 2026): a picture of the PDF is kept exactly — the figure is the paper's own 451 × 300
   // picture (lossless in the PDF: its own pixels as PNG), in colour although greyscale pictures are chosen
@@ -110,8 +111,8 @@ export default async ({ base, page: newPage, ok, info, download, tmp, devices, r
   await load(P('federal-register-3p.pdf'));
   e = await make();
   const f2 = e.text(e.pages[1]);
-  ok(/Page 2, part 1<\/h4>\s*<p>Hatta International Airport in Jakarta/.test(f2) && /Page 2, part 3<\/h4>/.test(f2) && !/jbell|<h3>Hatta/.test(f2), 'Federal Register: three columns read one after the other (parts 1 – 3), the stamp in the margin left out, the body text not taken for headings');
-  ok(!/<div class="fig">/.test(f2.split('Page 2, part 1')[0]), 'the running header that is left out does not come back as a picture of it');
+  ok(/Page 2, part 1<\/h4>\s*<p>Hatta International Airport in Jakarta/.test(f2) && /Page 2, part 3<\/h4>/.test(f2) && !/<h3>Hatta/.test(f2) && /<p class="margin">jbell on DSKJLSW7X2PROD with PROPOSALS<\/p>\s*<\/section>/.test(f2), 'Federal Register: three columns read one after the other (parts 1 – 3), the stamp in the margin a note at the end of the page, the body text not taken for headings');
+  ok(!/<div class="fig">/.test(f2.split('Page 2, part 1')[0]) && /<p class="rh">Federal Register \/ Vol\. 85/.test(f2), 'the running header kept as text, once — not a picture of it');
   // the owner's integrity rule (29 Nov 2026, to-do #42) on the maths test paper (scripts/maths-paper.tex): formulas in lines as
   // small pictures sized in em with their descriptions, a display-style fraction between its sentence's halves, and the
   // citations in square brackets clickable notes of their references, each reference linking back

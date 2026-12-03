@@ -725,6 +725,35 @@ export function headerKeys(pages: Array<{ lines: Line[]; H: number }>) {
   return (l: Line, H: number) => (l.y1 < H * 0.1 || l.y0 > H * 0.9) && (pageNumberLike.test(l.text) || (count.get(key(l)) || 0) >= min);
 }
 
+/** Running heads and page numbers, as the owner's rule wants them (3 Dec 2026: "don't leave out any material from the pdf"):
+ *  which lines are (`headerKeys`), the number a page prints — a bare page number, or a number at either end of a running head
+ *  that changes from page to page (not a volume, not a year) — and the form under which a running head repeats (its digits
+ *  left out: a head is kept the first time it is seen). */
+export function headerInfo(pages: Array<{ lines: Line[]; H: number }>) {
+  const isHeader = headerKeys(pages);
+  const key = (l: Line) => l.text.toLowerCase().replace(/[^\p{L}]+/gu, '').slice(0, 12) || l.text.replace(/\s+/g, '');
+  const edge = (t: string) => /^\s*(\d{1,5})\s+\S|\S\s+(\d{1,5})\s*$/.exec(t);
+  const nums = new Map<string, Set<string>>();
+  for (const p of pages) for (const l of p.lines) {
+    if (!isHeader(l, p.H) || pageNumberLike.test(l.text)) continue;
+    const m = edge(l.text);
+    if (m) { const k = key(l); if (!nums.has(k)) nums.set(k, new Set()); nums.get(k)!.add(m[1] || m[2]); }
+  }
+  const printed = (l: Line): string | undefined => {
+    if (pageNumberLike.test(l.text)) return l.text.replace(/^\s*[-–—]?\s*(?:page\s*)?/i, '').replace(/\s*(?:(?:of|\/)\s*\d+)?\s*[-–—]?\s*$/i, '').trim() || undefined;
+    const m = edge(l.text);
+    return m && (nums.get(key(l))?.size || 0) >= 2 ? m[1] || m[2] : undefined;
+  };
+  // (the page number aside, a running head that differs is another: the printer's slug at the foot of the Federal Register
+  // carries each page's frame number — "Frm 00002" — and is kept on every page)
+  const same = (l: Line) => {
+    const m = pageNumberLike.test(l.text) ? null : edge(l.text), n = m && (nums.get(key(l))?.size || 0) >= 2 ? m[1] || m[2] : '';
+    const t = n ? (m![1] ? l.text.replace(/^\s*\d+/, '') : l.text.replace(/\d+\s*$/, '')) : l.text;
+    return t.replace(/\s+/g, ' ').trim().toLowerCase();
+  };
+  return { isHeader, printed, same };
+}
+
 /** A line's HTML: its text escaped, raised / lowered marks as <sup> / <sub>, italic and bold (not in a heading), and its
  *  formula pictures (made before). */
 function lineHtml(l: Line, marks: boolean, dehyphen = false): string {
@@ -1183,7 +1212,7 @@ const MAX_PIXELS = 32e6;
 const STYLE = `body { margin: 0 3%; line-height: 1.45; } p { margin: 0 0 0.6em; text-indent: 0; text-align: left; } h2, h3 { margin: 1em 0 0.4em; line-height: 1.25; }
 .pgno { font-size: 0.75em; color: #666; margin: 0 0 0.8em; border-bottom: 1px solid #bbb; } .page { page-break-before: always; }
 h4.part { font-size: 0.8em; color: #555; font-weight: bold; margin: 1.8em 0 0.6em; padding-top: 0.5em; border-top: 1px dashed #999; text-transform: none; }
-.pgno + h4.part { margin-top: 0.4em; padding-top: 0; border-top: 0; } p.margin { font-size: 0.75em; color: #555; }
+.pgno + h4.part { margin-top: 0.4em; padding-top: 0; border-top: 0; } p.margin, p.rh { font-size: 0.75em; color: #555; }
 .fig { text-align: center; margin: 0.6em 0; } .fig img { max-width: 100%; height: auto; } .full img { width: 100%; }
 p.eqno { text-align: right; margin: -0.2em 0 0.8em; font-size: 0.9em; } img.m { max-width: 100%; } img.own { display: block; margin: 0.3em auto; }
 hr.fn { width: 30%; margin: 1.2em auto 0.6em 0; border: 0; border-top: 1px solid #888; } sup, sub { font-size: 0.7em; line-height: 0; }
@@ -1219,7 +1248,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     const local = [...pg.fams].sort((a, b) => b[1] - a[1])[0]?.[0];
     if (docBody && local !== docBody && pg.fams.has(docBody)) { Object.assign(pg, readPage(pg.p, pg.W, pg.H, undefined, uni.fix, docBody)); await pause(); }
   }
-  const isHeader = o.removeHeaders ? headerKeys(pages) : () => false;
+  const heads = o.removeHeaders ? headerInfo(pages) : null, isHeader = heads ? heads.isHeader : () => false, headSeen = new Set<string>(), decoSeen = new Set<string>();
   const repeatMin = Math.max(2, Math.ceil(pages.length * 0.4));
   const files: Record<string, any> = {}, report: PageReport[] = [], manifest: string[] = [], spine: string[] = [], toc: TocItem[] = [], fileOfPage = new Map<number, string>();
   let imgNo = 0;
@@ -1234,7 +1263,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     alive();
     return addFile(bytes, 'image/jpeg', attrs);
   };
-  const rctx = newRefContext(), made: Array<{ file: string; pageNo: number; html: string }> = [];
+  const rctx = newRefContext(), made: Array<{ file: string; pageNo: number; html: string; top: string; bottom: string; printed: string }> = [];
   rctx.vocab = await vocabulary(doc, pause);
   for (const [k, pg] of pages.entries()) {
     onProgress?.(k, pages.length, 'pages');
@@ -1263,8 +1292,22 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     rctx.page = pg.i; rctx.order = k; rctx.file = file; rctx.links = pageLinks(pg.p, doc);
     let html = '', rep: PageReport;
     const regs: NonNullable<PageReport['regions']> = [], reg = (k: RegionKind, b: Box) => regs.push([k, b.x0, b.y0, b.x1, b.y1]);
-    for (const l of headers) reg('header', l);
-    if (o.removeHeaders) for (const l of pg.vertical) reg('margin', l);
+    // nothing of the PDF left out (the owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations ,
+    // footnotes, everything!!!"): a running head is kept the first time it is seen — later pages repeat it —, the number a page
+    // prints goes into the page's marker, and text up or down the margin (arXiv's stamp) is a note at the end of its page
+    let printed = '';
+    const headTop: string[] = [], headBottom: string[] = [];
+    for (const l of headers) {
+      const n = heads?.printed(l);
+      if (n && !printed) printed = n;
+      const k = heads ? heads.same(l) : '';
+      if (pageNumberLike.test(l.text) || headSeen.has(k)) { reg('header', l); continue; }
+      headSeen.add(k);
+      (l.y1 < pg.H / 2 ? headTop : headBottom).push(`<p class="rh">${esc(l.text)}</p>`);
+    }
+    // (sideways text that is text: three letters or digits in a row, no piece of a formula — a tall bracket of TeX's extension
+    // font is "sideways" by its box and drawn in its formula's picture)
+    const marginNotes = pg.vertical.filter((l) => /[\p{L}\p{N}]{3}/u.test(l.text) && !l.runs.some((q) => 'pic' in q)).map((l) => `<p class="margin">${esc(l.text)}</p>`);
     const coverage = pg.images.reduce((a, b) => Math.max(a, ((b.x1 - b.x0) * (b.y1 - b.y0)) / (pg.W * pg.H)), 0);
     const vText = pg.vertical.reduce((a, l) => a + l.text.length, 0), hText = lines.reduce((a, l) => a + l.text.length, 0);
     const blank = { columns: 0, parts: 0, figures: 0, tables: 0, equations: 0 };
@@ -1398,7 +1441,13 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // (the page's text size, before the figures are known: what most characters of its lines are set in)
       const body0 = (() => { const m2 = new Map<number, number>(); for (const l of lines) { const k2 = Math.round(l.size * 2) / 2; m2.set(k2, (m2.get(k2) || 0) + l.text.length); } return [...m2].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] || 10; })();
       const ink = ip.inkRegions(small, skip, { thr: 215, dil: 7, minArea: Math.round(36 * 36 * sx * sy) }).filter((r) => r.w > 4 && r.h > 4).map((r) => ({ x0: r.x / sx, y0: r.y / sy, x1: (r.x + r.w) / sx, y1: (r.y + r.h) / sy }));
-      const decoration = (f: Fig) => o.removeHeaders && band(f) && ((imageCount.get(imageKey(f)) || 0) >= repeatMin || headers.some((l) => Math.min(l.y1, f.y1) - Math.max(l.y0, f.y0) > 0));
+      // a drawing of the running head or foot (a logo beside it) is kept the first time, as the head is (nothing of the PDF left
+      // out — the owner, 3 Dec 2026); on later pages it is a repeat
+      const decoration = (f: Fig) => {
+        if (!(o.removeHeaders && band(f) && ((imageCount.get(imageKey(f)) || 0) >= repeatMin || headers.some((l) => Math.min(l.y1, f.y1) - Math.max(l.y0, f.y0) > 0)))) return false;
+        if (!decoSeen.has(imageKey(f))) { decoSeen.add(imageKey(f)); return false; }
+        return true;
+      };
       // a picture with running text over it (a slide's background) stands before the page's text exactly as it is, and the
       // text is read as text
       const backdrops = pics.filter((p) => area(p.vis) >= 0.3 * pg.W * pg.H && lines.some((l) => running(l) && centreIn(l, p.vis, 1)));
@@ -1877,8 +1926,6 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       }
       // a picture under the page's running text (a slide's background): first, exactly as it is
       for (const b of [...backdrops].reverse()) { parts.unshift(`<div class="fig full">${await exact(b, b.vis, o.width / pg.W, 'alt="picture" style="width:100%"', true)}</div>`); reg('fig', b.vis); }
-      // text in the margin that runs up or down the page (kept only when running headers are kept)
-      if (!o.removeHeaders && pg.vertical.length) parts.push(...pg.vertical.map((l) => `<p class="margin">${esc(l.text)}</p>`));
       html = parts.join('\n');
       rep = { page: pageNo, columns: columns > 1 ? columns : 0, parts: sided ? partNo : 0, figures: figs.length + backdrops.length, tables: tables.length, equations: eqs.length, how: o.mode === 'columns' ? 'columns' : 'text' };
     }
@@ -1896,7 +1943,8 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         html = mb[1] + html.slice(mb[0].length);
       }
     }
-    made.push({ file, pageNo, html });
+    const asText = rep.how !== 'image';
+    made.push({ file, pageNo, html, top: asText ? headTop.join('\n') : '', bottom: asText ? [...headBottom, ...marginNotes].join('\n') : '', printed: asText && printed && printed !== String(pageNo) ? printed : '' });
     manifest.push(`<item id="pg${pageNo}" href="${file}" media-type="application/xhtml+xml"/>`); spine.push(`<itemref idref="pg${pageNo}"/>`);
     toc.push({ file, label: `Page ${pageNo}${firstHeading ? ` — ${firstHeading}` : ''}`, kids: [] });
     fileOfPage.set(pg.i, file);
@@ -1905,8 +1953,9 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
   onProgress?.(pages.length, pages.length, 'pages');
   // citations linked to their references; then the pages' files
   const final = linkReferences(made, rctx);
-  made.forEach(({ file, pageNo }, k) => {
-    files[`OEBPS/${file}`] = strToU8(`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${lang}" xml:lang="${lang}"><head><meta charset="utf-8"/><title>Page ${pageNo}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body><section class="page" id="page${pageNo}" epub:type="chapter"><p class="pgno">Page ${pageNo}</p>\n${final[k]}\n</section></body></html>\n`);
+  made.forEach(({ file, pageNo, top, bottom, printed }, k) => {
+    const marker = `<p class="pgno">Page ${pageNo}${printed ? ` (printed ${esc(printed)})` : ''}</p>`, body = [top, final[k], bottom].filter(Boolean).join('\n');
+    files[`OEBPS/${file}`] = strToU8(`<?xml version="1.0" encoding="utf-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${lang}" xml:lang="${lang}"><head><meta charset="utf-8"/><title>Page ${pageNo}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body><section class="page" id="page${pageNo}" epub:type="chapter">${marker}\n${body}\n</section></body></html>\n`);
   });
   // the PDF's bookmarks are the contents when they point at converted pages (a bookmark of a page left out → the next one)
   const chosen = [...fileOfPage.keys()].sort((a, b) => a - b);

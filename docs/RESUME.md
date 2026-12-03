@@ -32,10 +32,17 @@ check (`$S/base6.json`): lattice 288 sentence words in pictures, NLS 55, thesis 
 **Pushed with this block:** captions on pages of plots are text (the document's text face on every page); TeX's wide tildes no
 longer vote for a line's size nor draw the next line into a formula; the check counts any text face; the maths test paper's new
 pages (a page of plots with a small-type caption; a Latin Modern caption — needs `apt install lmodern` to rebuild it).
-**Next, in order:** (a) **#42h** footnotes as linked notes (the mark in the text ⇄ its note under the column's rule); (b) **#42i**
-author–year citations linked; (c) **#42j** keep what the converter drops (the arXiv stamp up the margin as a note, running heads,
-the printed page numbers in the page markers, the PDF's web links) — the integrity check then counts any word not in the EPUB as
-lost; (d) **#42f** the rest of the numbers (NLS 43 and Thirring 18 sentence words in pictures, WGC 26 and Thirring 13 pairs out of
+**The owner, later the same day (standing):** "Just make each inline expression an image and put it on the next line in it's
+exact form.." — **the default from now**: every inline expression a picture of exactly what the PDF prints, on a line of its own;
+"text where exact" a setting; the boundaries (every glyph of the expression in it, nothing of the words beside it or the lines above
+and below) checked on every paper. **Done (pushed with this block):** #42j part 1 — running heads kept once, printed page numbers
+in the markers, the margin stamp a note, a header logo once; the check counts a running head's words as lost unless the book has
+them (`$S/base7.json` the old reading under it, `$S/now7.json` now: two-column 12 → 0 lost, Federal Register 63 → 0, arvix1 1 → 0).
+**Next, in order:** (a) **every inline expression a picture on its own line** (the expression's extent: math-font glyphs, their
+raised and lowered marks, the text font's digits, operators, brackets and capital Greek joined to them; sentence punctuation
+after it stays text; footnote marks after a word stay with the word) + checks (no maths glyph outside a picture, no sentence word
+in one, nothing of another line); (b) **#42h** footnotes as linked notes; (c) **#42i** author–year citations linked; (d) #42j's
+rest (the PDF's web links as links; drawings under 36 × 36 pt); (e) **#42f** the rest of the numbers (NLS 43 and Thirring 18 sentence words in pictures, WGC 26 and Thirring 13 pairs out of
 place, Thirring's lost "2κ" (p3) and "μ1" (p16), Z2's 12 lost, the thesis); (e) **#42g** freely downloadable technical PDFs into the
 set (arXiv across fields, other TeX classes, Word-made papers) — scratchpad only. After each fix: the whole set against the last
 numbers. After #42: #103, #92, groups 4 – 7.

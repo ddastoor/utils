@@ -74,10 +74,16 @@ export default async (t, { load, wasm }) => {
   const of = order(fr, REF['federal-register-3p.pdf']);
   t.ok(of.inOrder > 0.9 && of.found > 0.85, `Federal Register: ${(100 * of.inOrder).toFixed(1)} % of the words in poppler's order (it was 55 % while gutters had to be 8 pt), ${(100 * of.found).toFixed(1)} % found`);
   t.eq(fr.report.slice(1).map((r) => r.columns), [3, 3], 'Federal Register pages 2 and 3: three columns — the stamp in the margin is not one');
-  t.ok(!/jbell|DSKJLSW7X2PROD/.test(fr.pages.join('')), 'the stamp running up the margin is removed with the running headers');
+  // nothing of the PDF left out (the owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations ,
+  // footnotes, everything!!!"): the stamp up the margin is a note at the end of its page, a running head is kept the first
+  // time it is seen, the number a page prints is in its marker
+  t.ok(fr.pages.slice(1).every((x) => /<p class="margin">jbell on DSKJLSW7X2PROD with PROPOSALS<\/p>\s*<\/section>/.test(x)), 'nothing left out: the stamp running up the margin is a note at the end of its page');
   t.ok(/<h4 class="part">Page 2, part 1<\/h4>\s*<p>Hatta International Airport in Jakarta, Indonesia, resulting in 189 fatalities\./.test(fr.pages[1]) && /Page 2, part 3<\/h4>/.test(fr.pages[1]), 'page 2 starts with the top of its first column, part 1 of 3');
   t.eq(fr.report.map((r) => r.tables), [0, 0, 0], 'Federal Register: the rule under the masthead with three columns of text below it is no table (rows of column lines are no table rows)');
-  t.ok(!/VerDate|Federal Register \/ Vol\. 85/.test(fr.pages.slice(1).join('')), 'the running header and the printer\'s slug at the foot are removed');
+  t.ok(/<p class="pgno">Page 2 \(printed 47699\)<\/p>\s*<p class="rh">Federal Register \/ Vol\. 85, No\. 152 \/ Thursday, August 6, 2020 \/ Proposed Rules<\/p>/.test(fr.pages[1]) && /<p class="pgno">Page 3 \(printed 47700\)<\/p>/.test(fr.pages[2]) && !/Federal Register \/ Vol\. 85/.test(fr.pages[2]), 'the running head kept once (page 2), not repeated (page 3); each page\'s printed number in its marker');
+  // (the printer's slug at the foot differs from page to page — each page's frame number, "Frm 00002" —: kept on each page)
+  const frames = fr.pages.map((x) => (/<p class="rh">VerDate[^<]*?Frm (\d+)/.exec(x) || [])[1]);
+  t.ok(frames.every(Boolean) && new Set(frames).size === frames.length, `the printer's slug at the foot kept on every page, each with its own frame number (${frames.join(', ')})`);
   check(fr, 'Federal Register');
   const frKeep = await convert(open(readFileSync(P('federal-register-3p.pdf'))), { removeHeaders: false, pages: [1] });
   t.ok(/<p class="margin">jbell on DSKJLSW7X2PROD with PROPOSALS<\/p>\s*<\/section>/.test(frKeep.pages[0]) && frKeep.report[0].columns === 3, 'with running headers kept: the stamp is a note at the end of the page, the columns are still three');
@@ -174,9 +180,10 @@ export default async (t, { load, wasm }) => {
   const under = (d) => fontWith([['5F', 'FFFD']])(d);
   const fn2 = await convert(mk([{ fonts: under, content: [para(72, 720, filler(8)), para(72, 146, ['__________________'], 'F3', 11), '0 g 72 145 110 0.6 re f', para(72, 128, ['1 A footnote that explains a word in the text above.'], 'F1', 8, 10)].join('\n') }]));
   t.ok((fn2.pages[0].match(/<hr class="fn"\/>/g) || []).length === 1 && /<p>1 A footnote that explains/.test(fn2.pages[0]), `a separator drawn as glyphs and as a rule: one rule (${(fn2.pages[0].match(/<hr[^>]*>|<img[^>]*>/g) || []).join(' ')})`);
-  // a logo in the running footer of every page (beside the footer text): left out with it
-  const logo = await convert(mk([1, 2, 3].map((k) => ({ content: [para(72, 720, filler(6)), '0 g 72 40 40 22 re f', para(120, 46, [`Volume 13 | Issue 1 | January 2016   ${k}`], 'F1', 9)].join('\n') }))));
-  t.ok(logo.drawn.length === 0 && !/Volume 13/.test(logo.pages.join('')), `a logo in the running footer is left out with the footer (${logo.drawn.length} pictures)`);
+  // a logo in the running footer of every page (beside the footer text): kept once with the footer — nothing left out, and no
+  // repeat on every page
+  const logo = await convert(mk([1, 2, 3].map((k) => ({ content: [para(72, 720, [`${['one', 'two', 'three'][k - 1]} ${filler(1)[0]}`, ...filler(5)]), '0 g 72 30 60 40 re f', para(140, 46, [`Volume 13 | Issue 1 | January 2016   ${k}`], 'F1', 9)].join('\n') }))));
+  t.ok(logo.drawn.length === 1 && /<p class="rh">Volume 13 \| Issue 1 \| January 2016\s+1<\/p>/.test(logo.pages[0]) && !/Volume 13/.test(logo.pages.slice(1).join('')), `a logo in the running footer and the footer: kept once (${logo.drawn.length} pictures; ${(logo.pages[0].match(/<p class="rh">[^<]*<\/p>/) || [''])[0]})`);
   // TeX's accents and slashed signs put together again; code keeps its backticks
   t.eq(E.fixTeX('Gr\u00A8obner'), 'Gr\u00F6bner', 'TeX: "¨" before "o" is ö (Gröbner)');
   t.eq(E.fixTeX('a\u0338 = 0, x \u0338\u2208 A'), 'a \u2260 0, x \u2209 A', 'TeX: a slash over = and ∈ is ≠ and ∉');
@@ -210,7 +217,7 @@ export default async (t, { load, wasm }) => {
   const cols = (x, tag) => para(x, 700, Array.from({ length: 30 }, (_, i) => `${tag}${i} ${filler(1, 4)[0]}`), 'F1', 10, 13);
   const stamped = mk([{ content: [cols(72, 'left'), cols(320, 'right'), 'BT /F1 14 Tf 0 1 -1 0 40 260 Tm (arXiv:2611.01234v1 [cs.CL] 20 Nov 2026) Tj ET'].join('\n') }]);
   const es = await convert(stamped);
-  t.ok(es.report[0].columns === 2 && /Page 1, part 1<\/h4>\s*<p>left0[\s\S]*left29[\s\S]*Page 1, part 2<\/h4>\s*<p>right0/.test(es.pages[0]) && !/arXiv/.test(es.pages[0]), 'a stamp up the margin: removed; the two columns are parts 1 and 2');
+  t.ok(es.report[0].columns === 2 && /Page 1, part 1<\/h4>\s*<p>left0[\s\S]*left29[\s\S]*Page 1, part 2<\/h4>\s*<p>right0/.test(es.pages[0]) && /right29[^<]*<\/p>\s*<p class="margin">arXiv:2611\.01234v1 \[cs\.CL\] 20 Nov 2026<\/p>\s*<\/section>/.test(es.pages[0]), 'a stamp up the margin: a note at the end of the page, kept; the two columns are parts 1 and 2');
 
   // a page whose text runs sideways (/Rotate 90 over upright text): the page as a picture
   const sideways = mk([{ rotate: 90, content: para(72, 700, filler(20)) }]);

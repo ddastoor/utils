@@ -28,7 +28,7 @@ export const mount: Mount = (root) => {
       field('Layout', segmented([['reflow', 'Reflow text (recommended)'], ['columns', 'Columns as pictures']], o.mode, (v) => (o.mode = v)), 'Reflow gives real text that you can resize; pictures keep maths and tables exactly as printed.'),
       field('Kindle', segmented([[String(DEVICES.paperwhite), 'Paperwhite (1236 px)'], [String(DEVICES.scribe), 'Scribe (1860 px)']], String(o.width), (v) => (o.width = +v))),
       toggle('Greyscale pictures (smaller, look the same on e-ink)', o.grey, (v) => (o.grey = v)),
-      toggle('Remove running headers, footers and page numbers', o.removeHeaders, (v) => (o.removeHeaders = v)),
+      toggle('Running heads once, printed page numbers in the page markers (off: on every page, as printed)', o.removeHeaders, (v) => (o.removeHeaders = v)),
       toggle('Mark the parts of a page laid out side by side (“Page N, part K”)', o.labels, (v) => (o.labels = v)),
       h('div', { class: 'grid2' }, field('Title', titleIn), field('Author', authorIn)),
       field('Pages', input({ placeholder: 'All pages (or e.g. 1-20)', onInput: (v) => (spec = v) })))),

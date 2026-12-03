@@ -4547,6 +4547,14 @@ the pdf.. I want, citations , footnotes, everything!!!" → every part of the PD
 notes (the mark in the text to its note and back), every citation linked to its reference — numbered and author–year —, and what
 the converter used to drop: the arXiv stamp up the margin (a note on its page), running heads, the printed page numbers, the PDF's
 web links (to-do #42, reopened; `todo.md`). The integrity check counts a word the EPUB lacks as lost wherever it stood.
+**Every inline expression a picture on a line of its own (owner, 3 Dec 2026, later; standing — it replaces "text where exact"
+as the default):** "I don't care about not being able to search inside the inline expression. Just make each inline expression
+an image and put it on the next line in it's exact form.. I don't think will be any problem with the horizontal with since you
+doing everything anyway top to bottom vertically right?" and "the algorithm becomes foolproof and very simple. You won't have to
+worry about cases which you didn't tackle here, which come later" → each inline expression is a picture of exactly what the PDF
+prints, on a line of its own, the sentence going on after it (one TeX broke over two lines: its two pieces, one under the other);
+"text where exact" stays a setting. What stays to get right is the boundary — every glyph of the expression in its picture,
+nothing of the words beside it or of the lines above and below — and the integrity check measures it on every paper.
 **As built for the integrity rule (to-do #42; unit `pdf2epub` 203 with `ARVIX=…`, e2e `epub` 62):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
@@ -4633,10 +4641,21 @@ web links (to-do #42, reopened; `todo.md`). The integrity check counts a word th
 - **The check counts more** (3 Dec 2026): a word of any text face (no maths font) at the document's text size or a little smaller
   (0.8 — a caption's, a footnote's, not a subscript's) is a sentence's word on every page, whatever the page's own text font —
   a caption on a page of plots, in small type (CMR9 beside CMR10) or in another face drawn into a picture was not seen.
+- **Nothing left out — what the converter used to drop** (3 Dec 2026): a running head or foot is kept the first time it is seen
+  (`<p class="rh">`, small and grey, at the top or foot of its page; later pages repeat it — two that differ by more than the page
+  number, as the Federal Register's printer's slug with each page's frame number, are both kept), a drawing beside it (a logo)
+  too; the number a page prints — a bare page number, or one at either end of a running head that changes from page to page —
+  goes into the page's marker, "Page 3 (printed 47700)"; sideways text that is text (three letters or digits in a row: arXiv's
+  stamp) is a note at the end of its page (`<p class="margin">` — a tall bracket of a formula is "sideways" by its box and stays in
+  its formula's picture). On a page kept as its picture (a scan) none of this is added: it is in the picture. The option "Running
+  heads once, printed page numbers in the page markers" (on) — off, every page keeps them where they stand. The check: a word
+  left out of a page as a running head must be in the book (kept on another page) or in the page's marker, else it is lost.
+  The Audiobook does not read the kept heads. Measured: the two-column paper's 12 words, the Federal Register's 63, arvix1's 1
+  are now in the book.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the paper's own footnotes (a raised mark and its note under the column's rule) as linked notes; author–year citations linked;
-  what the converter drops today kept (the arXiv stamp up the margin, running heads, the printed page numbers, the PDF's web
-  links). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are pictures instead — exact,
+  the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at
+  all. (A font carried in the book for marks a reader's font may lack was planned; the glyphs are pictures instead — exact,
   and no font to ship.)
 **Owner's rule for the reading order (21 Nov 2026; standing):** "in the original PDF, whenever there are multiple columns
 or things which are not exactly top to bottom, then you should make it top to bottom in the EPUB and space it out
@@ -4705,7 +4724,7 @@ As built after the Nov 2026 bug hunt (docs/BUGHUNT.md tab 139, docs/WASM-AUDIT.m
 - **Running headers / footers:** top / bottom 10 % lines whose first 12 letters repeat on ≥ 40 % of the chosen pages
   (OCR slips like "VICKSBUEG" still match) and page numbers on their own (`pageNumberLike`: digits, "Page n", "n of m",
   "– n –", a real Roman numeral — not "ill" or "civil"). Their ink stays text for the figure finder (it came back as
-  a picture).
+  a picture). Since 3 Dec 2026 kept once, the page numbers in the page markers (below, "Nothing left out").
 - **Figures:** every picture of the PDF (see the strict rule above) ∪ ink outside every text line and outside the
   pictures on a 1.5 px/pt drawing (imgproc `p_ink_regions`), merged until no two touch; lines inside a figure and short
   labels touching it (or beside a ruled diagram) belong to it.
