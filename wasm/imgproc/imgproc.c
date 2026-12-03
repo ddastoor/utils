@@ -2478,14 +2478,17 @@ API int p_clear_marks(uint8_t *px, int w, int h, int what, int32_t *out, int32_t
                 int e = b; while (e + 1 <= L1 - side && empty[e + 1] >= 0.7 * textb) e++;
                 if (e - b + 1 >= wmin) {
                     /* text on both sides: bands with ink within six x-heights left of it, and right of it; and the lines on
-                       its left run up to it (within 1.5 x-heights) in most of those bands — a column of text is filled
-                       to its edge, a form's labels and a table's short cells stop well short of the gap after them */
+                       its left run up to it (within three x-heights) in most of those bands — a column of text is filled
+                       to its edge, or to a word short of it when it is set ragged-right (a newsletter photographed: 10 of
+                       its 21 bands within 1.5 x-heights, 18 within 3 — read across its columns until 3 Dec 2026); a
+                       form's labels and a table's short cells stop well short of the gap after them (the forms of the
+                       measured sets are refused by the text on both sides and the columns' width before this) */
                     int lt = 0, rt = 0, full = 0;
                     for (int k = 0; k < nbands; k++) {
                         if (tot[k] < xh * xh) continue;
                         int l = 0, r2 = 0, reach = side + 1;
                         for (int q = 1; q <= side; q++) { l += prof[k * nb + b - q]; r2 += prof[k * nb + e + q]; if (reach > side && prof[k * nb + b - q]) reach = q; }
-                        if (l >= xh) { lt++; if (reach <= 1.5f * xh) full++; }
+                        if (l >= xh) { lt++; if (reach <= 3 * xh) full++; }
                         if (r2 >= xh) rt++;
                     }
 #ifdef CM_DEBUG

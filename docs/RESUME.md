@@ -32,12 +32,11 @@ read exactly as before.
 2,203 → 1,415, out of order 7,345 → 5,160, citations 8,764 → 8,846; the owner's papers nothing worse in either setting. **21 web
 papers are worse in one number or more** (the list in docs/BUGHUNT.md) — **next: mend each, with a test, and run the whole set
 again** (`$S/wt-new` snapshot; compare with `-o`).
-**Also found, OCR (task in progress, not pushed yet):** in `$S/fmtdocs`, newsletter-still was read across its two columns (57.9 %:
-the gutter test wanted lines within 1.5 x-heights of the gutter in half the bands — a ragged-right column reaches 10 of 21; within 3,
-18 — fixed in imgproc.c, fixture `tests/fixtures/ocr/ragged-columns.png`, the check in `pageclean`), and report-tiled-still was
-turned upside down by two garbage quick readings (conf 23 against 24; Tesseract cannot read its motion blur either way round — the
-plan: when both glances read below a floor, PaddleOCR reads the same windows and decides). Baselines of all eight photo sets are in
-`$S/ob-*.log` (the code before both fixes, `$S/wt-ocr`); the debug runs of the turn decisions in `$S/updbg-*.log`.
+**OCR — pushed (its own commit):** a column set ragged-right is a column (`p_clear_marks`: the lines reach the gutter within three
+x-heights, not 1.5) — newsletter-still read across its two columns, 57.9 → 99.1 %; 216 photos of seven sets measured before and
+after, none worse (`$S/ob-*.log` → `$S/oa-*.log`; `$S/mc-n3` is broken links, left out); fixture `tests/fixtures/ocr/ragged-columns.png`.
+**Still open:** report-tiled-still turned upside down by two garbage quick readings (conf 23 against 24) — the plan: when both
+glances read below a floor, PaddleOCR reads the same windows and decides; measure on every set first (`$S/updbg-*.log`).
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 — citations of every kind linked (#42i); the corpus's next faults (in progress)
 **Pushed with this block:** bibliographies found from their heading (`BIB_HEAD`, across parts and pages: `ctx.bib`) and read in their

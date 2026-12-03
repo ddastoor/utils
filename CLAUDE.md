@@ -3984,8 +3984,10 @@ ways round, four languages; the Photo Dictionary: "Photo of a screen". The engin
    "configuration" on a video frame of a form);
 5. read as one block (Tesseract's mode 6, what Tesseract.js does unless told), or **as a page** (mode 3: its layout
    analysis reads each column on its own) when the page has two columns or more — gutters on a page of at least twelve
-   bands of text, columns at least eighteen x-heights wide, the lines on the left reaching the gutter (a form's labels and
-   a table's cells are no columns). A page with rules, list marks or columns read less surely than 85 % is **read again
+   bands of text, columns at least eighteen x-heights wide, the lines on the left reaching the gutter — within three
+   x-heights in half its bands: a column set ragged-right ends a word short of it (a newsletter photographed with a phone was
+   read straight across its two columns until 3 Dec 2026, 57.9 → 99.1 % of its words; `tests/fixtures/ocr/ragged-columns.png`)
+   — (a form's labels and a table's cells are no columns). A page with rules, list marks or columns read less surely than 85 % is **read again
    the other way** and the reading with more words surely read kept (`score`, by 3 %);
 6. a page found that gave fewer than 25 words: the whole photo read too, the better kept; (OCR tab) a reading below
    60 % tried the other ways round.

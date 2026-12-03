@@ -3983,6 +3983,24 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## OCR: a column set ragged-right (3 Dec 2026)
+- **Found** measuring the OCR's photo sets again (the owner's rule: "the high quality of the ocr is paramount"): `newsletter-still`
+  (page "newsletter", a phone's still) read 57.9 % of its words in order — Tesseract read it straight across its two columns. The
+  clean-up counts columns (`p_clear_marks`): a gutter needs the lines on its left to run up to it in half the text bands, "within
+  1.5 x-heights"; a column set ragged-right reaches that close in 10 of its 21 bands (18 within three x-heights), so the page was
+  one column and read as one block.
+- **Fixed:** within three x-heights (`wasm/imgproc/imgproc.c`). The forms and tables of the measured sets were refused as columns by
+  the other tests already (text on both sides of the gutter, columns eighteen x-heights wide). Test: `pageclean`, the picture the
+  clean-up gets for that photo (`tests/fixtures/ocr/ragged-columns.png`, its greys in 32 steps) — two columns; one before the fix.
+- **Measured** (`node scripts/measure-ocr.mjs SET --prep read --paddle`, the code before and after, the same photos): 216 photos of
+  seven sets (documents, documents laid out harder, the same photographed anew, Kindle pages and newspapers twice) — none reads
+  worse, newsletter-still 57.9 → 99.1 %. Suites: pageclean, readpage, pagecrop, textturns, listtext, paddle, imgproc and the camera
+  helpers' (wifiqr, visitcard, deadlines, billsplit, camreader), idcopy, searchable, pdfcompare, pdftables, redact, clipper, bookflat,
+  finder, realcheck — 2,905 checks, green.
+- **Still open:** `report-tiled-still` (page "report", a phone's still with motion blur) is turned upside down when both quick
+  readings of its turn are garbage (confidence 23 against 24): Tesseract cannot read its blur either way round. The plan: when both
+  glances read below a floor, PaddleOCR reads the same windows and decides — to be measured on every set before it goes in.
+
 ## PDF → EPUB: newtx's extension font, and what the regression of the round found (3 Dec 2026, later; to-do #42g)
 - **newtx's txexs** (arXiv 2612.02936): the font gives Ascent 1444 and Descent −2960, so MuPDF boxes every glyph of it 4.4 em tall, and
   its Unicode map names the integrals, sums and radicals (the larger ones with a variation selector, "∑︁"). An integral in a sentence,

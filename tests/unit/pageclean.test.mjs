@@ -107,6 +107,11 @@ export default async (t, { load, wasm }) => {
   t.ok(rc.columns === 2 && ip.clearMarks(page, 7).columns === 1, `columns of text: a newsletter ${rc.columns}, the page of lists and a table ${ip.clearMarks(page, 7).columns}`);
   t.ok(rc.lines === 0 && rc.marks === 0, `small serif text in columns: nothing taken for a rule or a mark (${rc.lines} px, ${rc.marks} marks)`);
   t.ok(ip.clearMarks(page, 3).columns === 1, 'the columns are counted only when asked (bit 2)');
+  // a column set ragged-right: its lines end up to a word short of the gutter — the newsletter photographed with a phone
+  // (fmtdocs/newsletter-still; its greys in 32 steps): 10 of its 21 bands reach within 1.5 x-heights of the gutter, 18
+  // within 3. Counted as one column until 3 Dec 2026, it was read straight across both (57.9 % of its words in order)
+  const rag = readPng(readFileSync(root + 'tests/fixtures/ocr/ragged-columns.png')), rg = ip.clearMarks(rag, 7);
+  t.ok(rg.columns === 2, `a newsletter set ragged-right, photographed: two columns (${rg.columns}; x-height ${rg.xh} px)`);
 
   // running text on a soft photo (a Kindle's): lines that begin with the word "a", whose hole the blur closes — a solid
   // blob like a bullet. It is followed by a word space like the line's others (justified text stretches them alike), so
