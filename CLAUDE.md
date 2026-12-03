@@ -4522,7 +4522,7 @@ commands, not a leak; a new core loads from the browser's cache in a second or t
   also in Chrome on Windows (the Windows check, run 18: 196 / 196, read back by the native FFmpeg 9.1 there).
 
 ### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 94 + `xycut.test.mjs` 33, e2e `tests/e2e/epub.e2e.mjs` 52)
-**The owner's integrity rule (29 Nov 2026; standing — to-do #42, in progress):** "the reader reading the converted technical
+**The owner's integrity rule (29 Nov 2026; standing — to-do #42, built 29 Nov – 3 Dec 2026):** "the reader reading the converted technical
 document on his Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of
 the content matter. This is very, very important. and actually not just the inline math, but the content integrity of the entire
 PDF should be maintained. The whole point is it should be reflowable text … The page splitting is very good. Keep that. Don't
@@ -4530,6 +4530,49 @@ remove that." And of inline expressions: "the integrity of the inline expression
 should be normal text that can be reflowed." → a standard EPUB of reflowing text for Kindle and Kobo; an inline expression is text
 where it is exact, else a picture of exactly that expression (in the line, or on its own line when too tall); never a word of the
 sentence inside a picture; every word of the PDF accounted for (the check of to-do #42); the page splitting kept as it is.
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 159 with `ARVIX=…`, e2e `epub` 61):**
+- **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
+  `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
+  joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
+  it drew or left out on purpose (`PageReport.regions`: header, margin, page, part, fig, table, eq, inline), or in a picture's alt —
+  else lost; no word of the page's text font inside a formula's picture (in a display, two of one line are a sentence), and **no
+  word of another line inside a formula drawn in a line**, whatever its length or font (the report gives each line formula's
+  baseline and size); and `symbolCheck`: every two glyphs of a formula that touch stand side by side in the EPUB's text, on their
+  level (raised, lowered, nested), a letter never split from its mark by a picture. The owner's paper: **0 words lost of 10,966,
+  no sentence word in a formula picture, 0 of 804 maths pairs out of place**; every repository PDF 0 / 0 / 0.
+- **Lines** (`readPage`): spans from MuPDF's characters — a span's box and baseline its visible characters' —; one printed line
+  stays one line (a piece on its baseline joins it whatever its box: TeX's extension font); a line's size from glyphs on one
+  baseline; its text band from glyphs whose boxes stand on the baseline (a radical sign hangs from its bar in the line above);
+  a combining mark MuPDF gives before its letter after it (x⃗), an accent set apart onto its letter (ê, F̃), TeX's pieced arrows
+  one (⟶ ⟵ ⟹ ⟸ ⟷); raised and lowered marks by baseline, TeX's script size and italic correction, stacked (C²ₙ, P^{−1/2}_{rx}),
+  a mark of a mark inside it (e^{−βL_{path}}); a radical takes its radicand's baseline, its bar (the page read again with its
+  rules) says how far the radicand goes — √(P_rx), √(N)η, rad/√Hz.
+- **Formulas in lines** (`ruled`, `inline`): text where every glyph is exact; else a picture of exactly that formula — its own
+  line's ink only (its dark components, not a speck of the lines above and below), drawn at about 170 px to the em, sized in
+  em so it grows with the reader's font, on the baseline; taller than a line and a half (2.2 em) or wider than 20 em, **on a
+  line of its own inside its paragraph** (`img.own`), the sentence going on after it. Each described in characters as TeX writes
+  them (alt="√(λL/π)", "1/2", "θ_{A→B→A}", "F^{µν}"; `texish`). A fraction or a radical with its bar in a line is one picture
+  with what stands over and under the bar. A fraction in display style inside a sentence takes the display path: a picture of its
+  own between the sentence's halves.
+- **Displays**: lines mostly maths, a display fraction's numerator and denominator (by their baselines round the bar), two
+  pieces on one row (TeX's \qquad), a tall radical's ink outside MuPDF's box — one picture with its number as text; a
+  paragraph's line that is mostly maths stays text; two columns stay apart where a display juts into the gutter.
+- **References** (`toHtml`, `linkReferences`; the owner, 29 Nov 2026: "the references in square brackets … clickable footnotes"):
+  a list of references (lines that start [1], [2], [3] … whose entries read like references — a year, et al., a journal's
+  abbreviation, a DOI —, or the label that goes on with the list of the part before) is an entry a paragraph whatever its lines'
+  indents; where the PDF links its citations (hyperref's `#nameddest=cite.…`, resolved to the entry whose label stands at the
+  destination) a bracketed number is a link only when a link of the PDF on its paragraph leads to that entry — each link used
+  once, every number of a bracket needing its own (an interval [1, 2] stays text) —; without links, a bracket of numbers that
+  are all entries' cites the next list after it (a chapter's own), never after a relation (r = [1, 2]). Citations are EPUB 3
+  noterefs (`<a epub:type="noteref" href="p0017.xhtml#ref-2" id="cite-2-1">2</a>`), entries endnotes whose label links back to
+  the first citation (`epub:type="backlink"` — Kindle's pop-up notes want the two ways), ids by list where lists share numbers.
+  A web address LaTeX broke over lines reads whole. The owner's paper: 95 cited numbers linked, 69 entries one paragraph each.
+- **The maths test paper** `tests/fixtures/pdf/maths-paper.pdf` (ours: `scripts/maths-paper.tex`, `bash scripts/make-maths-pdf.sh`
+  — pdflatex, `apt install texlive-latex-base texlive-latex-recommended texlive-fonts-recommended`) holds every case above; the
+  unit suite checks its readings exactly.
+- **Not done (offered to the owner, 3 Dec 2026):** a font carried in the book for marks a reader's font may lack (the arrow of
+  x⃗, U+20D7); the paper's own footnotes (a raised number and its note under the column's rule) as linked notes; author–year
+  citations linked where the PDF links them.
 **Owner's rule for the reading order (21 Nov 2026; standing):** "in the original PDF, whenever there are multiple columns
 or things which are not exactly top to bottom, then you should make it top to bottom in the EPUB and space it out
 correctly, and add your own little text and markers saying … this section of the original page is now the next section

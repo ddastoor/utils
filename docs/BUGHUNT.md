@@ -3983,3 +3983,32 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## PDF → EPUB: the owner's integrity rule (29 Nov – 3 Dec 2026; to-do #42)
+The owner's arXiv paper (arvix1, REVTeX, 18 pages) and its EPUB: inline maths broken, sentence words drawn into formula pictures.
+Measured with the check written first (`tests/lib/epubwords.mjs`): before, 220 words lost of 11,041 and 15 sentence words inside formula
+pictures; after, 0 lost of 10,966, none inside, 0 of 804 maths pairs out of place. What was found on the way (the details are in
+`docs/RESUME.md`'s hand-off of 29 Nov):
+- **One printed line read as three** where a glyph of TeX's extension font stands below the baseline (F̃'s tilde); the pic-only middle
+  piece was taken for a display equation, which then swallowed "ion field. Since F_µν" beside it. Spans are built from MuPDF's
+  characters now; a piece on the line's baseline joins it whatever its box.
+- **Two columns glued** where a display equation juts into the gutter (TeX's overfull line): the reading order clips it to its column.
+- **A plot's tick mark joined to a √ bar 340 pt away** made a "table" over both columns (rules are joined only where they meet,
+  clipped to their clip path).
+- **A radical in a line said nothing of how far it reaches** ("√Nη"): the page is read again with its rules, the bar decides —
+  √(N)η; a radical sign takes its radicand's baseline (it hangs from its bar: "cir- √ cular").
+- **Raised and lowered marks:** TeX's script size set without a space (aγγ), a lowered mark stacked under a raised one (P^{−1/2}_{rx}
+  broke its line in two), a mark of a mark (e^{−βL_{path}}), italic correction, accents set apart (ê, x⃗), TeX's pieced arrows.
+- **Displays:** a display fraction's parts by their baselines (the closing comma moved the denominator's box), two pieces of one
+  display a \qquad apart, an equation's number making its line a display, a tall radical's ink outside MuPDF's box.
+- **3 Dec — a bibliography entry broke into two paragraphs after "J."** (LaTeX hangs the labels: the next line is indented, and an
+  indent after a full stop starts a paragraph), and REVTeX's entries ran two to a paragraph: a list of references is an entry a
+  paragraph now. **The citations linked by number as a set linked the 2 of an interval [1, 2]** in a paragraph that cites [2]: each
+  of the PDF's links is used once, and every number of a bracket needs its own. **A web address LaTeX broke over three lines**
+  read "https: //example.org/…/ 2026/…": joined.
+- **3 Dec — the ½ after "η =" was drawn 2.34 em tall with the word "to" of the line above in it.** The radical sign earlier in the
+  line hangs from its bar, its box in the line above, and stretched the line's text band; the formula's picture was drawn to that
+  band. The band comes from glyphs standing on the baseline now. **The check had let it through** (it counted words of three
+  letters and more inside a formula, to allow units like "Hz"): the report gives each line formula's baseline, and a word of another
+  line inside it fails whatever its length — shown failing on the old band before the fix.
+- **PDF for Kindle's "drawn exactly" check** compared sub-pixel glyph positions (a 1/50 px nudge: 0.4 → 8.8 of 255): it allows a
+  pixel of give now — the measure was unsound, the pieces were right.

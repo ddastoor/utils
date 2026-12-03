@@ -13,7 +13,20 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
 
 3. _(withdrawn by the owner on 20 Nov 2026: the "Export Python utility" for the YouTube Clip tab — do not build it.)_
 
-42. **PDF → EPUB: inline maths whole inside the sentence, references clickable** (owner, 29 Nov 2026, with the pair
+## Done
+- **42. PDF → EPUB: inline maths whole inside the sentence, references clickable** (owner, 29 Nov 2026 — his words and the plan he
+  was told below; CLAUDE.md §3 "PDF → EPUB", "The owner's integrity rule", what was built) — done 3 Dec 2026, checked on his arvix1 and
+  a maths paper of our own (`scripts/maths-paper.tex`): formulas in lines are text where exact (raised and lowered marks, accents on
+  their letters, vectors, TeX's long arrows, radicals with their radicands — √(P_rx), rad/√Hz), else a picture of exactly that formula
+  in the line, sized in em and described in characters (alt="√(λL/π)"); taller than a line and a half, on a line of its own with the
+  sentence going on after it; displays and the page splitting as they were. Every citation in square brackets is a link to its
+  reference (from the PDF's own links; an interval [1, 2] stays text) and each reference links back (EPUB 3 noteref / endnote — Kindle's
+  pop-up notes), the references one paragraph each. **The check** (`tests/lib/epubwords.mjs`, in the unit suite): arvix1 0 words
+  lost of 10,966, no word of a sentence or of another line inside a formula picture, 0 of 804 maths pairs out of place, 95 cited
+  numbers linked. **Not done — to offer:** a font carried in the book for marks a reader's font may lack (the arrow of x⃗), the paper's
+  own footnotes as linked notes, author–year citations linked. **To check on his Kindle:** arvix1 and the maths paper converted by
+  the tab (sent 3 Dec 2026) — that x⃗, ⟶, √ and the raised marks show.
+  - **His words** (29 Nov 2026, with the pair
     arvix1.pdf / arvix1.epub — uploaded in chat, copies in the session's scratchpad `arvix-pdf/`, `arvix-epub/`; ask again in
     a new session): "the inline equation stuff is being screwed up. So what you could do is, wherever you find inline
     equations with superscripts, subscripts, you can break the sentence and make the inline equation on the next sentence
@@ -25,44 +38,41 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
     continue the normal reflow text … the person should be able to properly read the technical document without loss of
     clarity at all. The content integrity should be 100%. Also, the references in square brackets for the EPUB, try and make
     them clickable footnotes in the EPUB."
-    - **What goes wrong** (arvix1, page 2): the PDF holds its inline maths as text in TeX's maths fonts (CMMI, CMSY, CMEX),
-      not as pictures; the display-equation grouping took a paragraph line's "ion field. Since F_μν F̃^μν" — words and
-      formula — for an equation and made it a picture between two paragraphs, so "ion field. Since" and F̃^μν left the
-      sentence ("pseudoscalar ax-F_μν is odd under parity transforma-"); accents before their letter ("⃗x", "˜ F"), TeX's
-      long arrow in two pieces ("−→"), spaces inside the italics.
-    - **The plan (proposed in chat, 29 Nov 2026):** (1) no word of running text ever inside a picture — a picture holds a
-      formula's own glyphs only; (2) inline maths written as text in the sentence, from the PDF's glyphs and their places —
-      `<sub>` / `<sup>` from baselines and sizes, an accent over a letter as the letter and its combining mark (F̃, x⃗, ẋ,
-      x̂, x̄), TeX's pieced arrows as one arrow, the maths fonts' symbols mapped (CMEX's wide tilde), italics without stray
-      spaces: it reflows, grows with the font, can be searched and selected; (3) what text cannot carry (a fraction or a
-      root inside a line, a matrix, stacked limits) a picture of that formula alone — in the line, sized in em, when it is
-      about a line high; taller, on a line of its own at a size that reads, the sentence going on after it (the owner's
-      idea, where it helps); (4) display equations and the page splitting as they are; (5) references: each [n] (and
-      [n, m], [n–m]) a link to its entry — from the PDF's own links where it has them (arvix1: 212 internal links,
-      "cite.PecceiQuinn1977" …), else by number —, the entries linking back, EPUB 3 footnotes (noteref / footnote) so a
-      Kindle or Apple Books can show the reference in a pop-up; the paper's own footnotes the same; author–year citations
-      only where the PDF links them; (6) a mark a reader's font lacks (the arrow of x⃗) from a small maths font carried in
-      the book; (7) checked: every word of a PDF's running text is in the EPUB's text or in a picture made on purpose (a
-      figure, a table, a display equation) — on arvix1 and the test PDFs.
-    - **Not taken:** a LaTeX round trip — a PDF holds no LaTeX, only glyphs at places; getting it back needs a large neural
-      model that guesses (and can make up or repeat text): content would be lost, not kept.
-    - **The owner's go and his rule (29 Nov 2026, later — standing for the tab):** "do what you have to do to fix the broken
-      inline math … it's a normal standard EPUB that has to read properly with reflow text on a Kindle device or any other Kobo
-      device … my 100% requirement is that the integrity of the inline expressions should not SUFFER, but the reflow text
-      around it should be normal text that can be reflowed"; then: "the reader reading the converted technical document on his
-      Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of the
-      content matter. This is very, very important. and actually not just the inline math, but the content integrity of the
-      entire PDF should be maintained. The whole point is it should be reflowable text … The page splitting is very good.
-      Keep that. Don't remove that." The approach told to him (he asked "case by case?"): **case by case** — (1) text in the
-      sentence where it is exact (letters, Greek, digits, operators, brackets, primes, one level of sub- / superscript,
-      standard accents; every glyph the PDF draws checked off, else (2)); (2) a sharp picture of exactly that expression inside
-      the line, sized in em, its text as the picture's alt, when text cannot carry it but it is about a line high (a glyph
-      without Unicode, a vector arrow, nested or stacked scripts); (3) a picture on a line of its own with the sentence going
-      on after it only when it is too tall (an inline fraction, a sum with limits, a matrix); display equations and the page
-      splitting as they are; never a word of the sentence inside a picture; a check of every page against the PDF's words.
-    - **Status: IN PROGRESS** (started 29 Nov 2026; `docs/RESUME.md` has the diagnosis and the next steps).
-
-## Done
+  - **What goes wrong** (arvix1, page 2): the PDF holds its inline maths as text in TeX's maths fonts (CMMI, CMSY, CMEX),
+    not as pictures; the display-equation grouping took a paragraph line's "ion field. Since F_μν F̃^μν" — words and
+    formula — for an equation and made it a picture between two paragraphs, so "ion field. Since" and F̃^μν left the
+    sentence ("pseudoscalar ax-F_μν is odd under parity transforma-"); accents before their letter ("⃗x", "˜ F"), TeX's
+    long arrow in two pieces ("−→"), spaces inside the italics.
+  - **The plan (proposed in chat, 29 Nov 2026):** (1) no word of running text ever inside a picture — a picture holds a
+    formula's own glyphs only; (2) inline maths written as text in the sentence, from the PDF's glyphs and their places —
+    `<sub>` / `<sup>` from baselines and sizes, an accent over a letter as the letter and its combining mark (F̃, x⃗, ẋ,
+    x̂, x̄), TeX's pieced arrows as one arrow, the maths fonts' symbols mapped (CMEX's wide tilde), italics without stray
+    spaces: it reflows, grows with the font, can be searched and selected; (3) what text cannot carry (a fraction or a
+    root inside a line, a matrix, stacked limits) a picture of that formula alone — in the line, sized in em, when it is
+    about a line high; taller, on a line of its own at a size that reads, the sentence going on after it (the owner's
+    idea, where it helps); (4) display equations and the page splitting as they are; (5) references: each [n] (and
+    [n, m], [n–m]) a link to its entry — from the PDF's own links where it has them (arvix1: 212 internal links,
+    "cite.PecceiQuinn1977" …), else by number —, the entries linking back, EPUB 3 footnotes (noteref / footnote) so a
+    Kindle or Apple Books can show the reference in a pop-up; the paper's own footnotes the same; author–year citations
+    only where the PDF links them; (6) a mark a reader's font lacks (the arrow of x⃗) from a small maths font carried in
+    the book; (7) checked: every word of a PDF's running text is in the EPUB's text or in a picture made on purpose (a
+    figure, a table, a display equation) — on arvix1 and the test PDFs.
+  - **Not taken:** a LaTeX round trip — a PDF holds no LaTeX, only glyphs at places; getting it back needs a large neural
+    model that guesses (and can make up or repeat text): content would be lost, not kept.
+  - **The owner's go and his rule (29 Nov 2026, later — standing for the tab):** "do what you have to do to fix the broken
+    inline math … it's a normal standard EPUB that has to read properly with reflow text on a Kindle device or any other Kobo
+    device … my 100% requirement is that the integrity of the inline expressions should not SUFFER, but the reflow text
+    around it should be normal text that can be reflowed"; then: "the reader reading the converted technical document on his
+    Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of the
+    content matter. This is very, very important. and actually not just the inline math, but the content integrity of the
+    entire PDF should be maintained. The whole point is it should be reflowable text … The page splitting is very good.
+    Keep that. Don't remove that." The approach told to him (he asked "case by case?"): **case by case** — (1) text in the
+    sentence where it is exact (letters, Greek, digits, operators, brackets, primes, one level of sub- / superscript,
+    standard accents; every glyph the PDF draws checked off, else (2)); (2) a sharp picture of exactly that expression inside
+    the line, sized in em, its text as the picture's alt, when text cannot carry it but it is about a line high (a glyph
+    without Unicode, a vector arrow, nested or stacked scripts); (3) a picture on a line of its own with the sentence going
+    on after it only when it is too tall (an inline fraction, a sum with limits, a matrix); display equations and the page
+    splitting as they are; never a word of the sentence inside a picture; a check of every page against the PDF's words.
 - **41. World Radio on a phone: the lock screen's card goes away after Next** (owner, 28 Nov 2026: "in the mobile version of the
   world radio app, i start a radio station.. it's playing... then i lock the screen.. on the locked screen i can see the card on the
   locked screen with previous/next.. when i press next , it starts playing another song but that locked screen world radio card stops

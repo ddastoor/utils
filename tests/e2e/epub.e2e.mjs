@@ -112,6 +112,28 @@ export default async ({ base, page: newPage, ok, info, download, tmp, devices, r
   const f2 = e.text(e.pages[1]);
   ok(/Page 2, part 1<\/h4>\s*<p>Hatta International Airport in Jakarta/.test(f2) && /Page 2, part 3<\/h4>/.test(f2) && !/jbell|<h3>Hatta/.test(f2), 'Federal Register: three columns read one after the other (parts 1 – 3), the stamp in the margin left out, the body text not taken for headings');
   ok(!/<div class="fig">/.test(f2.split('Page 2, part 1')[0]), 'the running header that is left out does not come back as a picture of it');
+  // the owner's integrity rule (29 Nov 2026, to-do #42) on the maths test paper (scripts/maths-paper.tex): formulas in lines as
+  // small pictures sized in em with their descriptions, a display-style fraction between its sentence's halves, and the
+  // citations in square brackets clickable notes of their references, each reference linking back
+  await load(P('maths-paper.pdf'));
+  e = await make();
+  const mx = e.text(e.pages[0]), mflat = mx.replace(/<\/?(?:i|b)>/g, '');
+  const ids = new Set([...mx.matchAll(/ id="([^"]+)"/g)].map((x) => x[1]));
+  const links = [...mx.matchAll(/<a epub:type="(noteref|backlink)" href="p0001\.xhtml#([^"]+)"/g)];
+  ok(links.filter((x) => x[1] === 'noteref').length === 8 && links.filter((x) => x[1] === 'backlink').length === 7 && links.every((x) => ids.has(x[2])), `maths paper: 8 citations linked to their references, 7 references linking back, every link leads to an element that is there (${links.length})`);
+  ok(mflat.includes('cavities [<a epub:type="noteref" href="p0001.xhtml#ref-2" id="cite-2-2">2</a>]') && mflat.includes('the interval [1, 2] mrad'), 'a citation is a link; an interval [1, 2] that the PDF does not link stays text');
+  ok(mflat.includes('<p class="ref" id="ref-3" epub:type="endnote"><a epub:type="backlink" href="p0001.xhtml#cite-3-1">[3]</a> C. Third, Balanced detection of small angles, J. Test. Phys. 3, 20 (2026).</p>'), 'a reference LaTeX broke after "J." is one paragraph, its label a link back to its citation');
+  ok(mflat.includes('https://example.org/balloons/rotation-of-light/2026/data-release/ (2026).'), 'a web address broken over three lines reads whole');
+  ok(/relaxes as<\/p>\s*<div class="fig"><img [^>]*alt="equation"[^>]*\/><\/div>\s*<p>towards its mean, and the fit gives the time directly\.<\/p>/.test(mflat), 'a fraction in display style inside a sentence: a picture of its own between the sentence\'s halves');
+  // the formulas in lines: their descriptions, and each picture's pixels in the shape its size in em gives it (the ½ was drawn
+  // with the word "to" of the line above in it: 2.34 em tall)
+  const forms = [...mx.matchAll(/<img src="(images\/[^"]+)" class="m" alt="([^"]+)" style="height:([\d.]+)em;width:([\d.]+)em/g)].map((x) => ({ alt: x[2], h: +x[3], w: +x[4], img: imgInfo(e.z[`OEBPS/${x[1]}`]) }));
+  ok(forms.map((f) => f.alt).join(' | ') === '1/2 | √(λL/π) | 3/2', `the formulas in lines are described as TeX writes them (${forms.map((f) => f.alt).join(' | ')})`);
+  ok(forms.every((f) => f.h <= 1.6 && f.img && Math.abs(f.img.h / f.img.w - f.h / f.w) <= 0.04 * (f.h / f.w)), `each a line high at most, its pixels in its shape (${JSON.stringify(forms.map((f) => [f.alt, f.h, f.w, f.img?.w, f.img?.h]))})`);
+  { const md2 = m.Document.openDocument(e.buf, 'application/epub+zip'); md2.layout(400, 600, 11);
+    let txt = ''; for (let i = 0; i < md2.countPages(); i++) txt += md2.loadPage(i).toStructuredText('').asText() + ' ';
+    txt = txt.replace(/\s+/g, ' ');
+    ok(/Over a flight the angle relaxes as towards its mean, and the fit gives the time directly\./.test(txt) && /better than the cavities \[2\] and close to the astrophysical limits \[5, 6\]/.test(txt), 'MuPDF reads the book: the sentences whole around the pictures, the citations in their places'); }
   // the PDF's bookmarks are the contents; a page list; the PDF's language
   const md = new m.PDFDocument(), F1 = md.addSimpleFont(new m.Font('Helvetica'));
   for (let k = 1; k <= 3; k++) md.insertPage(-1, md.addPage([0, 0, 612, 792], 0, md.addObject({ Font: { F1 } }), `BT /F1 12 Tf 72 700 Td (Kapitel ${k} beginnt hier mit etwas Text.) Tj 0 -16 Td (Und noch eine Zeile Text auf Seite ${k}.) Tj ET`));

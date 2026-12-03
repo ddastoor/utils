@@ -15,6 +15,13 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
+## ▶▶▶▶▶▶▶ 3 Dec 2026 — to-do #42 DONE (pushed); next: Handwriting Analysis (#103), then the Social Media Sizer (#92)
+PDF → EPUB keeps the PDF's content whole (the owner's integrity rule): formulas in lines as text where exact, else pictures in the
+line or on a line of their own, every citation in square brackets a link to its reference and back. The block below is the
+history of the work; CLAUDE.md §3 "PDF → EPUB" has what was built. **Waiting on the owner:** his Kindle's view of arvix1 and the
+maths paper (sent 3 Dec), and whether to build the three parts left (todo.md #42). **Next:** resume #103 (the paused block below,
+"Paused for it: Handwriting Analysis (#103)"), then #92, then groups 4 – 7 of the suggested order.
+
 ## ▶▶▶▶▶▶ HAND-OFF — 29 Nov 2026 (the owner's weekly limit is near; read this first)
 **In progress: to-do #42 — PDF → EPUB keeps the whole PDF's content intact** (`todo.md` #42 has the owner's words and the
 approach he was told; CLAUDE.md §3 "PDF → EPUB", "The owner's integrity rule"). The test pair is the owner's upload
@@ -111,8 +118,12 @@ above and stretched the line's text band, so the picture took that line's ink �
 baseline. **The check is stricter:** the report gives each line formula's baseline and size, and a word of another line inside it
 — any length, any font — fails (the check let "to" through: it counted words of three letters and more). A fraction in display style
 inside a sentence (`\dfrac`, added to the maths paper) is a picture of its own between the sentence's halves. Unit `pdf2epub` 159.
-**Next (to-do #42):** (3) the e2e suite (`epub`) on the maths paper; (4) docs: CLAUDE.md §3 PDF → EPUB, docs/BUGHUNT.md, todo.md Done; then tell the owner
-(and ask him to send arvix1 through the tab again).
+**Then (3 Dec 2026): DONE — to-do #42.** The e2e suite `epub` (61) converts the maths paper in the browser (links, back links, the
+interval, entries whole, the formulas' descriptions and shapes, the display-style fraction, MuPDF reading the sentences whole,
+epubcheck); docs: CLAUDE.md §3 "PDF → EPUB" ("As built for the integrity rule"), docs/BUGHUNT.md ("PDF → EPUB: the owner's integrity
+rule"), todo.md #42 in Done with what is left to offer (a font carried in the book for marks a Kindle's font may lack — x⃗'s arrow —,
+the paper's own footnotes as linked notes, author–year citations). The owner gets arvix1 and the maths paper converted by the tab, to
+try on his Kindle.
 **The owner was told** (chat, 29 Nov): small pictures stay inside the line,
 em-sized (standard in a reflowable EPUB — Kindle, Kobo, Apple Books), tall ones on their own line with the sentence after; every
 picture on its own line is one setting away if he wants it.
