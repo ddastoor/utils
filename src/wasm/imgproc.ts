@@ -59,6 +59,39 @@ export function bindImgproc(e: any) {
       const b = put(blank), o = e.p_malloc(4);
       try { const cut = e.p_next_cut(b, blank.length, Math.round(from), Math.max(1, Math.floor(maxh)), minfill, Math.max(1, Math.round(wide)), o); return { cut, over: new Int32Array(mem(), o, 1)[0] }; } finally { e.p_free(b); e.p_free(o); }
     },
+    /** PDF → EPUB, a formula's picture (wasm/imgproc/fpic.c): the dark pixels' (r + g + b < thr) 8-connected components of a
+     *  drawing — w × h pixels of `nc` components (red, green, blue first) read from `src` at `off`, rows `st` apart (a MuPDF
+     *  pixmap's samples) — each one's box [x0, y0, x1, y1] (inclusive), in the order a scan row by row meets them; then
+     *  `out(keep, …)`: the picture of the components kept (keep[k] = 1) with the 2-px soft edge round them and no pixel of a
+     *  component not kept, the rest white — RGBA of the box [qx0, qx1) × [qy0, qy1); `done()` lets the copy go. One formula
+     *  at a time: the labels stay in the module between the two calls. */
+    fpic(src: Uint8Array | Uint8ClampedArray, off: number, st: number, nc: number, w: number, h: number, thr = 600) {
+      const rs = w * nc, p = e.p_malloc(Math.max(1, rs * h));
+      let boxes: Int32Array;
+      try {
+        const H = new Uint8Array(mem(), p, rs * h);
+        for (let y = 0; y < h; y++) H.set(src.subarray(off + y * st, off + y * st + rs), y * rs);
+        let max = 4096, n = -1;
+        for (;;) {
+          const b = e.p_malloc(max * 16);
+          try { n = e.p_fpic_label(p, w, h, rs, nc, thr, b, max); if (n >= 0) { boxes = new Int32Array(mem().slice(b, b + n * 16)); break; } } finally { e.p_free(b); }
+          if (max >= 1 << 22) throw new Error('fpic: too many pieces of ink, or no memory');
+          max *= 8;
+        }
+      } catch (err) { e.p_free(p); throw err; }
+      return {
+        boxes: boxes!, n: boxes!.length / 4,
+        out: (keep: Uint8Array, qx0: number, qy0: number, qx1: number, qy1: number): Img => {
+          const ow = Math.max(0, Math.min(w, qx1) - Math.max(0, qx0)), oh = Math.max(0, Math.min(h, qy1) - Math.max(0, qy0));
+          const k = put(keep.length ? keep : [0]), o = e.p_malloc(Math.max(1, ow * oh * 4));
+          try {
+            if (e.p_fpic_out(p, rs, nc, k, qx0, qy0, qx1, qy1, o) < 0) throw new Error('fpic: no memory');
+            return { data: take(o, ow * oh * 4), width: ow, height: oh };
+          } finally { e.p_free(k); e.p_free(o); }
+        },
+        done: () => e.p_free(p),
+      };
+    },
     /** Grey / grey+alpha / RGB / RGBA samples (e.g. a MuPDF pixmap) → RGBA image. */
     expand: (samples: Uint8Array | Uint8ClampedArray, w: number, h: number, comps: number): Img => {
       const s = put(samples), d = e.p_malloc(w * h * 4);

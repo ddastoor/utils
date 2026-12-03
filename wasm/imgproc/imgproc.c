@@ -2987,3 +2987,4 @@ API void p_look(uint8_t *px, int n, int mode, int contrast_x100) {
 #include "measure.c" /* Measure from a Photo: the surface of a reference by one homography, its shape, a measurement's spread */
 #include "album.c" /* Old Photo Album Scanner: shots of a print lined up and their glare taken out, several prints in one scan (uses measure.c) */
 #include "hand.c" /* Handwriting Analysis: a handwritten page's slant, sizes, zones, loops, spacing, baselines, margins, strokes (uses cm_label) */
+#include "fpic.c" /* PDF → EPUB: a formula's picture — the dark pixels' components of its drawing, the picture of those kept */

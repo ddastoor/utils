@@ -12,7 +12,7 @@
 import { zipSync, strToU8 } from 'fflate';
 import { mupdf } from './pdf';
 import { textcore } from '../wasm/textcore';
-import { imgprocDirect, type Img } from '../wasm/imgproc';
+import { imgprocDirect, type Img, type Imgproc } from '../wasm/imgproc';
 import { unicodeRepair } from './pdfunicode';
 
 export interface EpubOptions {
@@ -47,6 +47,7 @@ export interface EpubEngines {
   ip: {
     grayscale(i: Img): Img; expand(s: Uint8Array | Uint8ClampedArray, w: number, h: number, comps: number): Img;
     inkRegions(i: Img, skip: Array<[number, number, number, number]>, o?: { thr?: number; dil?: number; minArea?: number; max?: number }): Array<{ x: number; y: number; w: number; h: number }>;
+    fpic: Imgproc['fpic'];
   };
   /** RGBA → JPEG bytes (greyscale JPEG when `grey`; quality 80 unless given). */
   jpeg(img: Img, grey: boolean, quality?: number): Promise<Uint8Array>;
@@ -2075,110 +2076,156 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       const crop = (f: Fig, attrs: string, others?: Box[]) => { const b = clampBox(f); return region(b, Math.min(scale, o.width / Math.max(1, b.x1 - b.x0)), attrs, others); };
       // a formula in a line: drawn about 56 px to the em on a Paperwhite, set in the line at the text's size
       const pxEm = o.width / 22;
-      const inline = async (l: Line) => {
+      // a page's formulas are read from bands drawn once (to-do #42l): MuPDF's draw device draws every glyph of a page's text
+      // for each drawing, however small (26 ms a drawing on the Thirring paper, a corner of 10 × 10 pt or a third of the page),
+      // and at 170 px to the em a page's glyphs do not fit its glyph cache — each formula drawn on its own drew the whole page
+      // again (30 of the Thirring paper's 54 s). A band — a formula and the next ones in reading order, at most 12 megapixels —
+      // is drawn once at the formulas' scale and each formula read from it where it stands: the band's pixel grid is the
+      // page's at that scale, so they are the pixels its own drawing had (every picture of the regression set the same, byte
+      // for byte)
+      type Band = { sc: number; x0: number; y0: number; x1: number; y1: number; pix: any };
+      let bands: Band[] = [];
+      const BAND_PX = 12e6;
+      // the pixels drawPix() gives a region at `sc` (null where it would draw it smaller: drawn on its own then)
+      const pixBox = (R: Box, sc: number) => {
+        const w = Math.max(1, R.x1 - R.x0), h = Math.max(1, R.y1 - R.y0);
+        if (sc > Math.min(16384 / w, 16384 / h, Math.sqrt(MAX_PIXELS / (w * h)))) return null;
+        const x0 = Math.floor(R.x0 * sc), y0 = Math.floor(R.y0 * sc);
+        return { x0, y0, x1: x0 + Math.max(1, Math.round(w * sc)), y1: y0 + Math.max(1, Math.round(h * sc)) };
+      };
+      // a formula's place: drawn at three times a Paperwhite's text size (about 170 px to the em: sharp when the reader makes
+      // the font large); the formula's ink beyond MuPDF's boxes — a wide accent over its letter (TeX's extension font: F̃'s
+      // tilde stands in the line above's descenders), a tall bracket — taken in: drawn with room above and below, the ink that
+      // runs out of that room (the lines above and below) whitened, what is left the formula's (to-do #42: the accent was cut
+      // off). Lines of one size have one scale
+      // (lines of one size are measured a little differently line by line — 9.96 and 10.06 pt: their formulas are drawn at
+      // one scale, the page's text size's, so that they share bands; another size to a quarter of a point)
+      const scaleOf = (z: number) => (3 * pxEm) / (Math.abs(z - body) <= 0.06 * body ? body : Math.round(z * 4) / 4 || z);
+      const roomOf = (l: Line, b: Box) => {
+        const z = l.size;
+        const core = { x0: b.x0 - 0.6, y0: Math.min(b.y0, l.cy0) - 0.4, x1: b.x1 + 0.6, y1: Math.max(b.y1, l.cy1) + 0.4 };
+        return { z, sc: scaleOf(z), core, R: { x0: Math.max(0, core.x0 - 0.3 * z), y0: Math.max(0, core.y0 - 0.6 * z), x1: Math.min(pg.W, core.x1 + 0.3 * z), y1: Math.min(pg.H, core.y1 + 0.6 * z) } };
+      };
+      // a formula's pixels: a pixmap and where they stand in it (`own`: drawn for it alone, to be let go after)
+      type Src = { pix: any; ox: number; oy: number; w: number; h: number; own: boolean };
+      const alone = (R: Box, sc: number): Src => { const pix = drawPix(R, sc); return { pix, ox: 0, oy: 0, w: pix.getWidth(), h: pix.getHeight(), own: true }; };
+      const drawFormula = (R: Box, sc: number, l: Line, ahead: Line[]): Src => {
+        const pb = pixBox(R, sc);
+        if (!pb) return alone(R, sc);
+        let bd = bands.find((x) => x.sc === sc && pb.x0 >= x.x0 && pb.y0 >= x.y0 && pb.x1 <= x.x1 && pb.y1 <= x.y1);
+        if (!bd) {
+          // the band: this formula and the next ones in reading order at this scale (the lines ahead, the page's next
+          // paragraphs), as many as the band's pixels allow — a band is drawn only where it holds two and more
+          let u = pb, n = 0;
+          grow: for (const q of ahead) {
+            if (scaleOf(q.size) !== sc) continue;
+            for (const r2 of q.runs) {
+              if (!('pic' in r2) || r2.html) continue;
+              const p2 = pixBox(roomOf(q, r2.pic).R, sc);
+              if (!p2) continue;
+              const v = { x0: Math.min(u.x0, p2.x0), y0: Math.min(u.y0, p2.y0), x1: Math.max(u.x1, p2.x1), y1: Math.max(u.y1, p2.y1) };
+              if ((v.x1 - v.x0) * (v.y1 - v.y0) > BAND_PX || v.x1 - v.x0 > 16000 || v.y1 - v.y0 > 16000) break grow;
+              u = v; n++;
+            }
+          }
+          if (n < 2) return alone(R, sc);
+          const bb = u;
+          const pix = new m.Pixmap(m.ColorSpace.DeviceRGB, [bb.x0, bb.y0, bb.x1, bb.y1], false);
+          try {
+            pix.clear(255);
+            const dev = new m.DrawDevice(m.Matrix.identity, pix);
+            try { dl.run(dev, m.Matrix.scale(sc, sc)); dev.close(); } finally { dev.destroy?.(); }
+          } catch (e) { pix.destroy?.(); throw e; }
+          bd = { sc, ...bb, pix };
+          bands.push(bd);
+          if (bands.length > 1) bands.shift()!.pix.destroy?.();
+        }
+        return { pix: bd.pix, ox: pb.x0 - bd.x0, oy: pb.y0 - bd.y0, w: pb.x1 - pb.x0, h: pb.y1 - pb.y0, own: false };
+      };
+      const inline = async (l: Line, ahead: Line[] = [l]) => {
         for (const run of l.runs) {
           if (!('pic' in run) || run.html) continue;
-          // drawn at three times a Paperwhite's text size (about 170 px to the em): sharp when the reader makes the font large
-          const b = run.pic, z = l.size, sc = (3 * pxEm) / z;
-          const core = { x0: b.x0 - 0.6, y0: Math.min(b.y0, l.cy0) - 0.4, x1: b.x1 + 0.6, y1: Math.max(b.y1, l.cy1) + 0.4 };
-          // the formula's ink beyond MuPDF's boxes — a wide accent over its letter (TeX's extension font: F̃'s tilde stands in the
-          // line above's descenders), a tall bracket — taken in: drawn with room above and below, the ink that runs out of that
-          // room (the lines above and below) whitened, what is left the formula's (to-do #42: the accent was cut off)
-          const R = { x0: Math.max(0, core.x0 - 0.3 * z), y0: Math.max(0, core.y0 - 0.6 * z), x1: Math.min(pg.W, core.x1 + 0.3 * z), y1: Math.min(pg.H, core.y1 + 0.6 * z) };
-          const img = draw(R, sc), w = img.width, h = img.height, d = img.data;
-          const bars = (l.rad || []).filter((rb) => rb.x1 > b.x0 - 1 && rb.x0 < b.x1 + 1);
-          const lab = new Int32Array(w * h).fill(-1), comps: Array<{ x0: number; y0: number; x1: number; y1: number; keep: boolean }> = [];
-          const cx0 = Math.floor((core.x0 - R.x0) * sc), cy0 = Math.floor((core.y0 - R.y0) * sc), cx1 = Math.ceil((core.x1 - R.x0) * sc), cy1 = Math.ceil((core.y1 - R.y0) * sc);
-          // (what lies below the formula is measured from its glyphs that have a meaning: MuPDF puts the box of a glyph of TeX's
-          // extension font below its baseline — the tilde of a subscript Q̃ reached into the next line, whose "result" was drawn
-          // in the picture of W_Q̃; the owner's WGC paper)
-          const sy1 = run.solid ? Math.max(l.cy1, run.solid.y1) + 0.4 : core.y1, cyS = Math.min(cy1, Math.ceil((sy1 - R.y0) * sc));
-          const isDark = (i: number) => d[4 * i] + d[4 * i + 1] + d[4 * i + 2] < 600;
-          const stack: number[] = [];
-          for (let i0 = 0; i0 < w * h; i0++) {
-            if (lab[i0] >= 0 || !isDark(i0)) continue;
-            const k = comps.length, c = { x0: w, y0: h, x1: -1, y1: -1, keep: false };
-            lab[i0] = k; stack.push(i0);
-            while (stack.length) {
-              const i = stack.pop()!, x = i % w, y = (i - x) / w;
-              if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y;
-              for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-                const xx = x + dx, yy = y + dy;
-                if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-                const j = yy * w + xx;
-                if (lab[j] < 0 && isDark(j)) { lab[j] = k; stack.push(j); }
+          const b = run.pic, { z, sc, core, R } = roomOf(l, b);
+          const src = drawFormula(R, sc, l, ahead), w = src.w, h = src.h;
+          // its ink's pieces (the dark pixels' 8-connected components, imgproc's C) — read where the pixels stand, in a band or
+          // in a pixmap of its own, let go at once
+          let fp: ReturnType<typeof ip.fpic>;
+          try { fp = ip.fpic(src.pix.getPixels(), src.oy * src.pix.getStride() + src.ox * src.pix.getNumberOfComponents(), src.pix.getStride(), src.pix.getNumberOfComponents(), w, h); }
+          finally { if (src.own) src.pix.destroy?.(); }
+          let out: Uint8ClampedArray, ow: number, oh: number, top: number, bottom: number, left: number, right: number;
+          try {
+            const bars = (l.rad || []).filter((rb) => rb.x1 > b.x0 - 1 && rb.x0 < b.x1 + 1);
+            const comps: Array<{ x0: number; y0: number; x1: number; y1: number; keep: boolean }> = [];
+            const cx0 = Math.floor((core.x0 - R.x0) * sc), cy0 = Math.floor((core.y0 - R.y0) * sc), cx1 = Math.ceil((core.x1 - R.x0) * sc), cy1 = Math.ceil((core.y1 - R.y0) * sc);
+            // (what lies below the formula is measured from its glyphs that have a meaning: MuPDF puts the box of a glyph of TeX's
+            // extension font below its baseline — the tilde of a subscript Q̃ reached into the next line, whose "result" was drawn
+            // in the picture of W_Q̃; the owner's WGC paper)
+            const sy1 = run.solid ? Math.max(l.cy1, run.solid.y1) + 0.4 : core.y1, cyS = Math.min(cy1, Math.ceil((sy1 - R.y0) * sc));
+            for (let k = 0; k < fp.n; k++) {
+              const c = { x0: fp.boxes[4 * k], y0: fp.boxes[4 * k + 1], x1: fp.boxes[4 * k + 2], y1: fp.boxes[4 * k + 3], keep: false };
+              // the formula's: inside the room on every side, and over or under its own box or meeting it (a neighbour's glyph runs
+              // out of the room at the side; the lines above and below run out of it at the top or the bottom)
+              const inside = c.x0 > 0 && c.y0 > 0 && c.x1 < w - 1 && c.y1 < h - 1;
+              c.keep = inside && c.x1 >= cx0 && c.x0 <= cx1;
+              // (a radical's sign and bar of this formula are its own, however high they reach: the top of the √ of /√Hz stood in
+              // the line above's band, and was cut off)
+              const onBar = c.keep && bars.some((rb) => c.x0 <= (rb.x1 - R.x0) * sc && c.x1 >= (rb.x0 - R.x0) * sc && c.y0 <= (rb.y1 - R.y0) * sc + 1 && c.y1 >= (rb.y0 - R.y0) * sc - 1);
+              // above or below the formula's own box, in another line's letters (an i's dot of the next line; not the line above's
+              // descenders, where TeX's wide accents stand): that line's
+              // (a line above: wherever the formula's box reaches — an accent's box stands far above its ink, x⃗'s took in "since" of
+              // the line above; a line below only past the formula's box: a fraction's denominator stands where its letters would)
+              // ink inside the box of a glyph the line writes as text is that glyph's — the "(" before x⃗ reached 0.14 pt into
+              // the formula's box and was drawn in its picture and written as text: shown twice (to-do #42)
+              if (c.keep && !onBar) {
+                const gx0 = R.x0 + c.x0 / sc, gy0 = R.y0 + c.y0 / sc, gx1 = R.x0 + (c.x1 + 1) / sc, gy1 = R.y0 + (c.y1 + 1) / sc, ga = (gx1 - gx0) * (gy1 - gy0);
+                // (and ink inside a glyph of another picture — a formula of the line below, "10^{−6}" under ω_c, whose "−6" was drawn
+                // in ω_c's picture too)
+                const area = (b: Box) => Math.max(0, Math.min(gx1, b.x1) - Math.max(gx0, b.x0)) * Math.max(0, Math.min(gy1, b.y1) - Math.max(gy0, b.y0));
+                const over = (b: Box) => area(b) >= 0.6 * ga;
+                // (a line's letters where their ink can be — from 0.8 em above its baseline to 0.3 below: a font that gives its
+                // bounding box as its height has letters with boxes 10 pt tall, which reached up over the subscript Q of J_Q̃ in the
+                // line above and whitened it out of its picture; its raised and lowered marks as MuPDF gives them — the ² of x² and
+                // an i's dot in a raised mark stand higher than 0.8 em)
+                const band = (o: Line, q: { box: Box; sup?: boolean; sub?: boolean; in?: string }): Box => (q.sup || q.sub || q.in ? q.box
+                  : { x0: q.box.x0, x1: q.box.x1, y0: Math.max(q.box.y0, o.base - 0.8 * o.size), y1: Math.min(q.box.y1, o.base + 0.3 * o.size) });
+                // (inside the line's glyphs together: a component of two glyphs that touch — the ∆ and x of the next line's "∆x" — lies
+                // in neither alone)
+                const inText = (o: Line, clip = false) => o.runs.reduce((sum, q) => sum + (q === run ? 0 : 'pic' in q ? (q.glyphs || []).reduce((t, g) => t + area(g), 0)
+                  : q.box && q.t.trim() ? area(clip ? band(o, q as { box: Box }) : q.box) : 0), 0) >= 0.6 * ga;
+                if (inText(l)) c.keep = false;
+                // — and so is ink inside a glyph a line below writes as text: MuPDF's boxes of a subscript and of an extension
+                // font's accent reach past their ink, and "subscripts" of the next line was drawn in the picture of |J_Q̃⟩ (the
+                // owner's WGC paper, p. 8); a line above is not asked (TeX's wide accents stand in its descenders)
+                else if (pg.lines.some((o) => o !== l && o.base > l.base + 0.6 * z && inText(o, true))) c.keep = false;
+                // — and ink inside a lowered mark of a line above: the comma of p_{T,J} hung down into the picture of "0.01 < y <
+                // 0.20," of the line under it (the owner's lattice paper, p. 5); a wide accent stands over a letter, not in a mark
+                else if (pg.lines.some((o) => o !== l && o.base < l.base - 0.6 * z && o.runs.some((q) => q !== run && ('pic' in q ? (q.glyphs || []).some((gb) => gb.script === -1 && over(gb))
+                  : !!q.box && !!q.t.trim() && (q.sub || q.in === 'sub') && over(q.box))))) c.keep = false;
               }
+              if (c.keep && !onBar) {
+                const px2 = R.x0 + (c.x0 + c.x1) / 2 / sc, py2 = R.y0 + (c.y0 + c.y1) / 2 / sc, below = c.y0 > cyS;
+                // (a line above reaches down over its own lowered marks: F_µν's µν)
+                const drop = (o: Line) => Math.max(o.base + 0.05 * o.size, ...o.runs.filter((q) => !('pic' in q) && (q.sub || q.in === 'sub') && q.box).map((q) => ((q as { box: Box }).box.y0 + (q as { box: Box }).box.y1) / 2 + 0.15 * o.size),
+                  ...o.runs.flatMap((q) => ('pic' in q && q !== run ? (q.glyphs || []).filter((gb) => gb.script === -1).map((gb) => (gb.y0 + gb.y1) / 2 + 0.15 * o.size) : [])));
+                // (and down to a quarter of an em under its baseline — the lower bar of its ≤ stood there, and was drawn in the picture
+                // of the formula under it, a thesis, p. 157 — while nearer to it than to this line's capitals: a wide accent over them)
+                const reach = (o: Line) => Math.max(drop(o), Math.min(o.base + 0.25 * o.size, (o.base + l.base - 0.75 * z) / 2));
+                if (pg.lines.some((o) => o !== l && px2 >= o.x0 && px2 <= o.x1 && (o.base < l.base - 0.6 * z ? py2 >= o.base - 0.8 * o.size && py2 <= reach(o)
+                  : below && py2 >= o.base - 0.8 * o.size && py2 <= o.base + 0.25 * o.size))) c.keep = false;
+              }
+              comps.push(c);
             }
-            // the formula's: inside the room on every side, and over or under its own box or meeting it (a neighbour's glyph runs
-            // out of the room at the side; the lines above and below run out of it at the top or the bottom)
-            const inside = c.x0 > 0 && c.y0 > 0 && c.x1 < w - 1 && c.y1 < h - 1;
-            c.keep = inside && c.x1 >= cx0 && c.x0 <= cx1;
-            // (a radical's sign and bar of this formula are its own, however high they reach: the top of the √ of /√Hz stood in
-            // the line above's band, and was cut off)
-            const onBar = c.keep && bars.some((rb) => c.x0 <= (rb.x1 - R.x0) * sc && c.x1 >= (rb.x0 - R.x0) * sc && c.y0 <= (rb.y1 - R.y0) * sc + 1 && c.y1 >= (rb.y0 - R.y0) * sc - 1);
-            // above or below the formula's own box, in another line's letters (an i's dot of the next line; not the line above's
-            // descenders, where TeX's wide accents stand): that line's
-            // (a line above: wherever the formula's box reaches — an accent's box stands far above its ink, x⃗'s took in "since" of
-            // the line above; a line below only past the formula's box: a fraction's denominator stands where its letters would)
-            // ink inside the box of a glyph the line writes as text is that glyph's — the "(" before x⃗ reached 0.14 pt into
-            // the formula's box and was drawn in its picture and written as text: shown twice (to-do #42)
-            if (c.keep && !onBar) {
-              const gx0 = R.x0 + c.x0 / sc, gy0 = R.y0 + c.y0 / sc, gx1 = R.x0 + (c.x1 + 1) / sc, gy1 = R.y0 + (c.y1 + 1) / sc, ga = (gx1 - gx0) * (gy1 - gy0);
-              // (and ink inside a glyph of another picture — a formula of the line below, "10^{−6}" under ω_c, whose "−6" was drawn
-              // in ω_c's picture too)
-              const area = (b: Box) => Math.max(0, Math.min(gx1, b.x1) - Math.max(gx0, b.x0)) * Math.max(0, Math.min(gy1, b.y1) - Math.max(gy0, b.y0));
-              const over = (b: Box) => area(b) >= 0.6 * ga;
-              // (a line's letters where their ink can be — from 0.8 em above its baseline to 0.3 below: a font that gives its
-              // bounding box as its height has letters with boxes 10 pt tall, which reached up over the subscript Q of J_Q̃ in the
-              // line above and whitened it out of its picture; its raised and lowered marks as MuPDF gives them — the ² of x² and
-              // an i's dot in a raised mark stand higher than 0.8 em)
-              const band = (o: Line, q: { box: Box; sup?: boolean; sub?: boolean; in?: string }): Box => (q.sup || q.sub || q.in ? q.box
-                : { x0: q.box.x0, x1: q.box.x1, y0: Math.max(q.box.y0, o.base - 0.8 * o.size), y1: Math.min(q.box.y1, o.base + 0.3 * o.size) });
-              // (inside the line's glyphs together: a component of two glyphs that touch — the ∆ and x of the next line's "∆x" — lies
-              // in neither alone)
-              const inText = (o: Line, clip = false) => o.runs.reduce((sum, q) => sum + (q === run ? 0 : 'pic' in q ? (q.glyphs || []).reduce((t, g) => t + area(g), 0)
-                : q.box && q.t.trim() ? area(clip ? band(o, q as { box: Box }) : q.box) : 0), 0) >= 0.6 * ga;
-              if (inText(l)) c.keep = false;
-              // — and so is ink inside a glyph a line below writes as text: MuPDF's boxes of a subscript and of an extension
-              // font's accent reach past their ink, and "subscripts" of the next line was drawn in the picture of |J_Q̃⟩ (the
-              // owner's WGC paper, p. 8); a line above is not asked (TeX's wide accents stand in its descenders)
-              else if (pg.lines.some((o) => o !== l && o.base > l.base + 0.6 * z && inText(o, true))) c.keep = false;
-              // — and ink inside a lowered mark of a line above: the comma of p_{T,J} hung down into the picture of "0.01 < y <
-              // 0.20," of the line under it (the owner's lattice paper, p. 5); a wide accent stands over a letter, not in a mark
-              else if (pg.lines.some((o) => o !== l && o.base < l.base - 0.6 * z && o.runs.some((q) => q !== run && ('pic' in q ? (q.glyphs || []).some((gb) => gb.script === -1 && over(gb))
-                : !!q.box && !!q.t.trim() && (q.sub || q.in === 'sub') && over(q.box))))) c.keep = false;
-            }
-            if (c.keep && !onBar) {
-              const px2 = R.x0 + (c.x0 + c.x1) / 2 / sc, py2 = R.y0 + (c.y0 + c.y1) / 2 / sc, below = c.y0 > cyS;
-              // (a line above reaches down over its own lowered marks: F_µν's µν)
-              const drop = (o: Line) => Math.max(o.base + 0.05 * o.size, ...o.runs.filter((q) => !('pic' in q) && (q.sub || q.in === 'sub') && q.box).map((q) => ((q as { box: Box }).box.y0 + (q as { box: Box }).box.y1) / 2 + 0.15 * o.size),
-                ...o.runs.flatMap((q) => ('pic' in q && q !== run ? (q.glyphs || []).filter((gb) => gb.script === -1).map((gb) => (gb.y0 + gb.y1) / 2 + 0.15 * o.size) : [])));
-              // (and down to a quarter of an em under its baseline — the lower bar of its ≤ stood there, and was drawn in the picture
-              // of the formula under it, a thesis, p. 157 — while nearer to it than to this line's capitals: a wide accent over them)
-              const reach = (o: Line) => Math.max(drop(o), Math.min(o.base + 0.25 * o.size, (o.base + l.base - 0.75 * z) / 2));
-              if (pg.lines.some((o) => o !== l && px2 >= o.x0 && px2 <= o.x1 && (o.base < l.base - 0.6 * z ? py2 >= o.base - 0.8 * o.size && py2 <= reach(o)
-                : below && py2 >= o.base - 0.8 * o.size && py2 <= o.base + 0.25 * o.size))) c.keep = false;
-            }
-            comps.push(c);
-          }
-          (globalThis as any).__inlDebug?.(run.alt, comps.filter((c) => c.keep).map((c) => [R.x0 + c.x0 / sc, R.y0 + c.y0 / sc, R.x0 + (c.x1 + 1) / sc, R.y0 + (c.y1 + 1) / sc].map((v) => +v.toFixed(1))));
-          // the picture is the formula's ink (its characters' boxes can reach far beyond it: an accent's into the line above)
-          let qx0 = Infinity, qy0 = Infinity, qx1 = -Infinity, qy1 = -Infinity;
-          for (const c of comps) if (c.keep) { qx0 = Math.min(qx0, c.x0); qy0 = Math.min(qy0, c.y0); qx1 = Math.max(qx1, c.x1 + 1); qy1 = Math.max(qy1, c.y1 + 1); }
-          if (!(qx1 > qx0)) { qx0 = cx0; qy0 = cy0; qx1 = cx1; qy1 = cy1; }
-          qx0 = Math.max(0, qx0 - 1); qy0 = Math.max(0, qy0 - 1); qx1 = Math.min(w, qx1 + 1); qy1 = Math.min(h, qy1 + 1);
-          // only the formula's ink and the soft edge round it (two pixels): the faint edges of what was whitened go too
-          const mine = new Uint8Array(w * h);
-          for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && comps[lab[i]].keep) {
-            const x = i % w, y = (i - x) / w;
-            for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && !(lab[yy * w + xx] >= 0 && !comps[lab[yy * w + xx]].keep)) mine[yy * w + xx] = 1; }
-          }
-          const ow = qx1 - qx0, oh = qy1 - qy0, out = new Uint8ClampedArray(ow * oh * 4);
-          for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
-            const i = (y + qy0) * w + x + qx0, o2 = (y * ow + x) * 4, keep = mine[i];
-            out[o2] = keep ? d[4 * i] : 255; out[o2 + 1] = keep ? d[4 * i + 1] : 255; out[o2 + 2] = keep ? d[4 * i + 2] : 255; out[o2 + 3] = 255;
-          }
-          const top = R.y0 + qy0 / sc, bottom = R.y0 + qy1 / sc, left = R.x0 + qx0 / sc, right = R.x0 + qx1 / sc;
+            (globalThis as any).__inlDebug?.(run.alt, comps.filter((c) => c.keep).map((c) => [R.x0 + c.x0 / sc, R.y0 + c.y0 / sc, R.x0 + (c.x1 + 1) / sc, R.y0 + (c.y1 + 1) / sc].map((v) => +v.toFixed(1))));
+            // the picture is the formula's ink (its characters' boxes can reach far beyond it: an accent's into the line above)
+            let qx0 = Infinity, qy0 = Infinity, qx1 = -Infinity, qy1 = -Infinity;
+            for (const c of comps) if (c.keep) { qx0 = Math.min(qx0, c.x0); qy0 = Math.min(qy0, c.y0); qx1 = Math.max(qx1, c.x1 + 1); qy1 = Math.max(qy1, c.y1 + 1); }
+            if (!(qx1 > qx0)) { qx0 = cx0; qy0 = cy0; qx1 = cx1; qy1 = cy1; }
+            qx0 = Math.max(0, qx0 - 1); qy0 = Math.max(0, qy0 - 1); qx1 = Math.min(w, qx1 + 1); qy1 = Math.min(h, qy1 + 1);
+            // only the formula's ink and the soft edge round it (two pixels): the faint edges of what was whitened go too
+            const img = fp.out(Uint8Array.from(comps, (c) => (c.keep ? 1 : 0)), qx0, qy0, qx1, qy1);
+            out = img.data; ow = img.width; oh = img.height;
+            top = R.y0 + qy0 / sc; bottom = R.y0 + qy1 / sc; left = R.x0 + qx0 / sc; right = R.x0 + qx1 / sc;
+          } finally { fp.done(); }
           const em = (v: number) => `${(v / z).toFixed(2)}em`;
           // a formula as tall as a line and a half and more (a fraction in display style), or wider than 20 em, stands on a line
           // of its own — the sentence goes on after it (the owner was told so, 29 Nov 2026); a smaller one stays in the line, its
@@ -2274,6 +2321,8 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       }
       const parts: string[] = [];
       let partNo = 0;
+      // the page's lines in reading order (a formula's band takes in the formulas that follow it)
+      const order = segs.flatMap((sg) => sg.items.flatMap((it) => (it.kind === 'line' ? [it.l] : []))), at = new Map(order.map((l, i) => [l, i]));
       for (const s of segs) {
         if (sided) { partNo++; if (o.labels) parts.push(`<h4 class="part">Page ${pageNo}, part ${partNo}</h4>`); }
         const segLines = s.items.flatMap((it) => (it.kind === 'line' ? [it.l] : it.kind === 'eq' ? it.lines : []));
@@ -2286,7 +2335,11 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         }
         // text as text (formulas in its lines as small pictures); a figure, a table, an equation as a picture
         let run: Line[] = [];
-        const emit = async () => { if (!run.length) return; for (const l of run) { ruled(l); await inline(l); } parts.push(toHtml(run, body, pagePitch, rctx)); run = []; };
+        const emit = async () => {
+          if (!run.length) return;
+          for (const l of run) { ruled(l); await inline(l, order.slice(at.get(l) ?? order.length)); }
+          parts.push(toHtml(run, body, pagePitch, rctx)); run = [];
+        };
         for (const it of s.items) {
           if (it.kind === 'line') { run.push(it.l); continue; }
           await emit();
@@ -2314,6 +2367,8 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         }
         await emit();
       }
+      for (const bd of bands) bd.pix.destroy?.();
+      bands = [];
       // a picture under the page's running text (a slide's background): first, exactly as it is
       for (const b of [...backdrops].reverse()) { parts.unshift(`<div class="fig full">${await exact(b, b.vis, o.width / pg.W, 'alt="picture" style="width:100%"', true)}</div>`); reg('fig', b.vis); }
       html = parts.join('\n');

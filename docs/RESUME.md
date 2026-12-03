@@ -15,7 +15,22 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — #42k pushed: every inline expression a picture on its own line, its edges fixed on the whole set
+## ▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — #42l pushed: picture mode three times faster, every number the same
+**Pushed with this block:** a page's formulas drawn in bands (a formula and the next ones in reading order, ≤ 12 megapixels, drawn
+once at the formulas' scale — MuPDF draws every glyph of a page's text for each drawing, however small), one scale per text size,
+and the picture's pixel work in imgproc.wasm (`wasm/imgproc/fpic.c`: `p_fpic_label`, `p_fpic_out`; binding `fpic` in
+`src/wasm/imgproc.ts`) — docs/BUGHUNT.md "picture mode three times faster", CLAUDE.md §3 PDF → EPUB "Speed (to-do #42l)".
+**Measured:** the Thirring paper 53.7 → 16.2 s in one process (text where exact 8.6 → 7.9 s); in the regression run Thirring
+67.7 → 25.7 s, NLS 52.1 → 28.1, Z2 32.6 → 19.9, the thesis 75.4 → 58.7. **The set in both settings: every number the same**
+(`$S/pic10.json`, `$S/text10.json` = the new baselines). **Next comparison:** `node scripts/epub-corpus.mjs $S/corpus --baseline
+$S/pic10.json --save $S/pic11.json`, and `EPUB_FORMULAS=text … --baseline $S/text10.json --save $S/text11.json`. Never edit
+pdf2epub.ts or imgproc while a run is going (each PDF's process loads the modules as it starts).
+**Next, in order:** (a) NLS's 42 sentence words in display pictures; (b) **#42h** footnotes as linked notes; (c) **#42i**
+author–year citations linked; (d) #42j's rest (the PDF's web links; drawings under 36 × 36 pt); (e) **#42f** the rest of the
+numbers (the thesis); (f) **#42g** freely downloadable technical PDFs into the set. After each fix: the whole set in both settings
+against the last numbers. After #42: #103 (paused below), #92, groups 4 – 7.
+
+## ▶▶▶▶▶▶▶▶▶ 3 Dec 2026 — #42k pushed: every inline expression a picture on its own line, its edges fixed on the whole set
 **Pushed with this block:** the owner's default — each inline expression a picture of exactly what the PDF prints, on a line of
 its own (the tab's setting "Each formula in a sentence a picture on a line of its own, exactly as printed"; off = text where exact;
 the Audiobook reads with text) — and the edges the owner's papers showed (docs/BUGHUNT.md, "every inline expression a picture" and

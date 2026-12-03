@@ -183,4 +183,79 @@ export default async (t, { load, wasm }) => {
     t.eq(ip.textLines(blank).turns, -1, 'a blank sheet: no lines (-1)');
     t.eq(ip.textLines({ width: 20, height: 20, data: new Uint8ClampedArray(1600).fill(0) }).turns, -1, 'a picture too small: no lines (-1)');
   }
+
+  // PDF → EPUB, a formula's picture (fpic.c, to-do #42l): held to the JavaScript it replaced — the dark pixels' 8-connected
+  // components by a fill from each one not yet labelled, in scan order; the picture of the kept ones with the 2-px edge
+  {
+    const ref = (src, off, st, nc, w, h, keepOf, q) => {
+      const lab = new Int32Array(w * h).fill(-1), dark = new Uint8Array(w * h), comps = [];
+      for (let y = 0, i = 0; y < h; y++) for (let x = 0, p = off + y * st; x < w; x++, i++, p += nc) dark[i] = src[p] + src[p + 1] + src[p + 2] < 600 ? 1 : 0;
+      for (let i0 = 0; i0 < w * h; i0++) {
+        if (!dark[i0] || lab[i0] >= 0) continue;
+        const k = comps.length, c = { x0: w, y0: h, x1: -1, y1: -1 }, stack = [i0];
+        lab[i0] = k;
+        while (stack.length) {
+          const i = stack.pop(), x = i % w, y = (i - x) / w;
+          c.x0 = Math.min(c.x0, x); c.x1 = Math.max(c.x1, x); c.y0 = Math.min(c.y0, y); c.y1 = Math.max(c.y1, y);
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+            const j = yy * w + xx;
+            if (lab[j] < 0 && dark[j]) { lab[j] = k; stack.push(j); }
+          }
+        }
+        comps.push(c);
+      }
+      if (!keepOf) return { comps };
+      const keep = comps.map((_, k) => keepOf(k));
+      const [qx0, qy0, qx1, qy1] = q, mine = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) if (lab[i] >= 0 && keep[lab[i]]) {
+        const x = i % w, y = (i - x) / w;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < w && yy < h && !(lab[yy * w + xx] >= 0 && !keep[lab[yy * w + xx]])) mine[yy * w + xx] = 1; }
+      }
+      const ow = qx1 - qx0, oh = qy1 - qy0, out = new Uint8ClampedArray(ow * oh * 4);
+      for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+        const i = (y + qy0) * w + x + qx0, o = (y * ow + x) * 4, p = off + (y + qy0) * st + (x + qx0) * nc, k = mine[i];
+        out[o] = k ? src[p] : 255; out[o + 1] = k ? src[p + 1] : 255; out[o + 2] = k ? src[p + 2] : 255; out[o + 3] = 255;
+      }
+      return { comps, keep, out };
+    };
+    // a deterministic generator: ink blobs (letters), lines across (other lines' ink), grey noise near the threshold
+    let seed = 12345;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+    const make = (W, H, nc, pad) => {
+      const st = W * nc + pad, src = new Uint8Array(st * H + 7).fill(255), off = 3;
+      const put = (x, y, v) => { const p = off + y * st + x * nc; src[p] = v; src[p + 1] = Math.min(255, v + 5); src[p + 2] = Math.max(0, v - 5); if (nc > 3) src[p + 3] = 200; };
+      for (let b = 0; b < 30; b++) { const cx = rnd() * W | 0, cy = rnd() * H | 0, r = 1 + rnd() * 6; for (let y = Math.max(0, cy - r | 0); y < Math.min(H, cy + r + 1 | 0); y++) for (let x = Math.max(0, cx - r | 0); x < Math.min(W, cx + r + 1 | 0); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) put(x, y, rnd() * 120 | 0); }
+      for (let x = 0; x < W; x++) put(x, 2, 30);                                  // a line along the top (touches the sides)
+      for (let i = 0; i < W * H / 20; i++) put(rnd() * W | 0, rnd() * H | 0, 190 + (rnd() * 30 | 0)); // r+g+b round 600
+      return { src, off: off - 0, st, W, H, nc };
+    };
+    let bad = 0, cases = 0, comps = 0;
+    for (const [W, H, nc, pad] of [[1, 1, 3, 0], [7, 3, 3, 0], [64, 40, 3, 0], [120, 50, 4, 0], [97, 61, 3, 5], [300, 90, 3, 0], [33, 200, 4, 3]]) {
+      for (let rep = 0; rep < 3; rep++) {
+        const g = make(W, H, nc, pad);
+        const r = ref(g.src, g.off, g.st, g.nc, g.W, g.H);
+        const f = ip.fpic(g.src, g.off, g.st, g.nc, g.W, g.H);
+        try {
+          const same = f.n === r.comps.length && r.comps.every((c, k) => f.boxes[4 * k] === c.x0 && f.boxes[4 * k + 1] === c.y0 && f.boxes[4 * k + 2] === c.x1 && f.boxes[4 * k + 3] === c.y1);
+          cases++; comps += r.comps.length; if (!same) { bad++; continue; }
+          const keepOf = (k) => (k * 7 + rep) % 3 !== 0;
+          // the box: the kept components' box, one pixel more each way (as the converter makes it), or a part of the picture
+          let qx0 = W, qy0 = H, qx1 = 0, qy1 = 0;
+          r.comps.forEach((c, k) => { if (keepOf(k)) { qx0 = Math.min(qx0, c.x0); qy0 = Math.min(qy0, c.y0); qx1 = Math.max(qx1, c.x1 + 1); qy1 = Math.max(qy1, c.y1 + 1); } });
+          if (!(qx1 > qx0)) { qx0 = 0; qy0 = 0; qx1 = W; qy1 = H; }
+          const q = [Math.max(0, qx0 - 1), Math.max(0, qy0 - 1), Math.min(W, qx1 + 1), Math.min(H, qy1 + 1)];
+          const rr = ref(g.src, g.off, g.st, g.nc, g.W, g.H, keepOf, q);
+          const o = f.out(Uint8Array.from(rr.keep, (k) => (k ? 1 : 0)), ...q);
+          if (o.width !== q[2] - q[0] || o.height !== q[3] - q[1] || o.data.length !== rr.out.length || o.data.some((v, i) => v !== rr.out[i])) bad++;
+        } finally { f.done(); }
+      }
+    }
+    t.ok(bad === 0, `formula pictures: ${cases} drawings with ${comps} pieces of ink — the components, their boxes in scan order and the picture of the kept ones as the JavaScript made them (${bad} differ)`);
+    // all dark, all light
+    const D = new Uint8Array(5 * 4 * 3).fill(0), L = new Uint8Array(5 * 4 * 3).fill(255);
+    const fd = ip.fpic(D, 0, 15, 3, 5, 4); t.eq([fd.n, ...fd.boxes], [1, 0, 0, 4, 3], 'all dark: one piece, the whole drawing'); fd.done();
+    const fl = ip.fpic(L, 0, 15, 3, 5, 4); t.eq(fl.n, 0, 'all light: no piece'); t.eq(Array.from(fl.out(new Uint8Array(0), 0, 0, 5, 4).data.slice(0, 8)), [255, 255, 255, 255, 255, 255, 255, 255], 'and its picture is white'); fl.done();
+  }
 };

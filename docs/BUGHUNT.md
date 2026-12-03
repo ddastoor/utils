@@ -3983,6 +3983,34 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## PDF → EPUB: picture mode three times faster (3 Dec 2026, later; to-do #42l)
+Every formula a picture made the owner's papers slow to convert: the Thirring paper 54 s against 9 s with formulas as text (Node,
+one process). Profiled:
+- **Why:** MuPDF's draw device draws every glyph of a page's text for each drawing, however small — a corner of 10 × 10 pt costs
+  what a third of the page does (26 ms on the Thirring paper) — and at 170 px to the em a page's glyphs do not fit MuPDF's glyph
+  cache, so each formula drawn on its own drew the whole page again: 30 of the 54 s. mupdf.js runs a display list without a
+  scissor, and pdfTeX writes a page's text as one text object — nothing for MuPDF to leave out.
+- **Bands:** a formula and the next ones in reading order (the page's lines ahead), at most 12 megapixels, are drawn once at the
+  formulas' scale, and each formula is read where it stands in its band. The band's pixel grid is the page's at that scale, so the
+  pixels are the ones the formula's own drawing had: every picture of the regression set hashed in both settings came out the same
+  byte for byte (10,872 pictures; measured before the scale below was shared). A first try that took in the lines ahead whatever
+  they held drew bands for single formulas and was slower; a band is now drawn only where it holds two formulas and more.
+- **One scale per text size:** lines of one size are measured a little differently line by line (9.96 and 10.06 pt on the Thirring
+  paper, 8.88 – 9.06 pt on another), and each had its own scale — no band was shared by two lines. A page's formulas at the page's
+  text size within 6 % share its scale (another size to a quarter of a point); the pictures' resolution moves by under 1 %.
+- **The picture's pixel work in WebAssembly** (the compute rule): the ink's 8-connected components and the picture of those kept
+  with their 2-px soft edge are `p_fpic_label` and `p_fpic_out` of imgproc.wasm (`wasm/imgproc/fpic.c`) — held in the unit suite to
+  the JavaScript they replaced (random drawings, every box in scan order and every pixel the same). Read straight from the band in
+  MuPDF's memory: no copy of a band, no buffers a formula (8 s of garbage collection in the profile before).
+- **Measured:** the Thirring paper in one Node process 53.7 → 16.2 s with every formula a picture (8.6 → 7.9 s with text where
+  exact). In the regression run (four PDFs at a time, the check included): Thirring 67.7 → 25.7 s, NLS 52.1 → 28.1, Z2 32.6 →
+  19.9, lattice 32.9 → 25.5, the thesis 75.4 → 58.7, arvix1 18.7 → 13.9, WGC 17.4 → 15.9; text where exact as before, within the
+  run's noise.
+- **The set** (both settings, against `pic9.json` / `text9.json` → `pic10.json` / `text10.json`): every number of every PDF the
+  same in both settings — nothing worse, nothing better (the pictures' resolution moved by under 1 %, the check's boundaries
+  did not). Unit suites pdf2epub 293, epub-corpus, imgproc 108, kindlepdf, audiobook, pdfcompare, pdftables, bookflat; e2e epub
+  70, audiobook 55, kindlepdf 36.
+
 ## PDF → EPUB: the edges of the owner's papers, and two test papers that hold them (3 Dec 2026, later; to-do #42k)
 Each fix measured on the whole regression set in both settings against the committed converter under one check (the owner's
 rule); each of them now held by a committed test paper too — `scripts/maths-paper.tex` (Computer Modern) has new cases on its last
