@@ -545,6 +545,9 @@ export default async (t, { load, wasm }) => {
       t.ok(incr.includes('the additive increment') && incr.includes('where the indicator is that of an event') && !incr.includes('<div'), `${w}, p. 7: the line with "=ᵈ" and the line under it one paragraph (${incr.slice(0, 300)})`);
       t.ok(/<p><i>ii\) For all<\/i>[\s\S]*?and the factors are independent\.<\/i><\/p>/.test(p7), `${w}, p. 7: the item "ii)" a paragraph, its next line with it (${(p7.match(/ii\).{0,200}/) || [''])[0]})`);
       t.ok(/<div class="fig tbl"><img alt="table"\/><\/div>/.test(p7) && !/0\.060|±/.test(words(p7)), `${w}, p. 7: the table of numbers one picture, none of its cells a paragraph`);
+      // one letter of a maths font alone on its line ("i", as the header "J" over a table's columns of arXiv 2612.02128, p. 19):
+      // kept — the lone-letter rule made it maths, and the rule that drops a lone speck from the displays dropped it from the page
+      t.ok(p7.includes(`<p>${formulas === 'text' ? '<i>i</i>' : '<img class="m own" alt="i"/>'}</p>\n<p>The distances shrink`), `${w}, p. 7: the lone "i" kept, on its line (${(p7.match(/.{0,80}The distances shrink/s) || [''])[0]})`);
     }
     // footnotes linked both ways (to-do #42h — the owner, 3 Dec 2026: "I want, citations, footnotes, everything!!!"): the notes
     // paper (scripts/notes-paper.tex) — the authors' ∗ and †, a mark after a word, after a lone letter, after "(GPI)" (the

@@ -4055,6 +4055,20 @@ seven: nothing worse in the text setting; in pictures the thesis's glyphs not de
   0.1 em now — a word's room is twice that and more; and the bracket's contents may be the text's italic letter where the maths
   letters are the text's italic (txfonts' "gain(Q)"). Test: a made-up line, "prod" 0.06 em and 0.25 em before "(Φ)"; the txfonts
   paper's page 2.
+
+**This round, measured** (193ad52 against 60074dc on the 152 papers, the same check; the run cut by a restart of the machine and
+finished from where it stopped): one paper worse — 2612.02128, one maths glyph more "written as text" (a letter lost, below) —, 17
+better: words lost 195 → 185, sentence words in pictures 840 → 825, maths pairs out of place 176 → 136, glyphs not described 150 →
+72, maths glyphs written as text 4,504 → 96 (the Libertine, Fourier and mathabx papers), words out of order 4,267 → 4,255. The
+owner's seven: nothing worse in either setting; in pictures glyphs not described 8 → 3, pairs out of place 11 → 10, maths as text
+10 → 9.
+- **A lone letter dropped from the page** (2612.02128, p. 19: the header "J" set alone over a table's columns, in newtx's maths
+  italic): the new rule that makes a line of one maths glyph and a lone italic letter maths made it a display of its own, and a display
+  no larger than a speck — the rule for a stroke or a dot of a font without a Unicode map, "a lone speck is no equation" — was taken
+  off the page with its lines. The check counted it as a glyph of a maths font outside the pictures. A speck that holds a letter or a
+  digit is no speck: it stays a line of the page (its glyph a formula's picture in the line, as before the new rule). Test: the maths
+  paper's page 7, a maths "i" alone on its line (Computer Modern's J takes ink beyond its box and was never a speck; newtx is not
+  installed here).
 ## PDF → EPUB: an aligned display of fractions, a large initial letter, and the regression they made (3 Dec 2026, later; to-do #42g)
 The regression of the round before left papers the round had made better and a few it had not mended; reading them page by page
 (`$S/zzpph.sh`: the numbers of every page in the pushed tree and in the working tree) found the faults below. Each fix is held by a

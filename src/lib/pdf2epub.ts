@@ -2827,6 +2827,10 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         const flush = (l: Line) => l.x1 >= f.x1 - 1 || (l.x1 >= f.x1 - 2 * l.size && rest.some((q) => q !== l && running(q) && Math.abs(q.x1 - l.x1) <= 1.5));
         if (!labels.length) labels.push(...rest.filter((l) => !g.includes(l) && !taken.has(l) && LABEL.test(l.text) && l.y0 >= f.y1 - 2 && l.y0 - f.y1 < 0.8 * l.size
           && flush(l) && l.x0 >= (f.x0 + f.x1) / 2 && ownColumn(l) && !rest.some((q) => q !== l && !g.includes(q) && Math.min(q.y1, l.y1) - Math.max(q.y0, l.y0) > 0 && q.x1 > f.x0 && q.x0 < l.x0)).slice(0, 1));
+        // a lone letter or digit no larger than a speck is no equation, and it stays a line of the page — the header "J" set over
+        // a table's columns, alone on its line in a maths font (the lone-letter rule made it maths): taken for a speck, it was
+        // dropped from the page (arXiv 2612.02128, p. 19)
+        if (!labels.length && f.x1 - f.x0 <= 0.6 * g[0].size && f.y1 - f.y0 <= 1.6 * g[0].size && g.some((l) => /[\p{L}\p{N}]/u.test(l.text))) continue;
         for (const l of g) taken.add(l);
         for (const l of labels) taken.add(l);
         // a line that only draws a rule (a footnote's separator made of glyphs) is a rule

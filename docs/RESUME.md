@@ -15,7 +15,25 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — Libertine's, Fourier's and mathabx's maths fonts; the round before measured (#42g, in progress)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — the fonts round measured; a lone letter kept; the OCR's upside-down soft photo (in progress)
+**The fonts round (193ad52), measured** (`$S/reg/{b167,n167}-*.json` — a restart of the machine cut the run; `$S/resume.sh TREE NAME` carried
+it on from the papers done): one paper worse, 2612.02128 (+1 maths glyph "as text": a lone letter lost — fixed here), 17 better; the
+owner's seven nothing worse in either setting. Numbers in docs/BUGHUNT.md ("This round, measured").
+**Pushed with this block:** a display group no larger than a speck that holds a letter or a digit stays a line of the page (the header
+"J" over a table's columns was dropped). Test: `scripts/maths-paper.tex` p. 7, a maths "i" alone on its line. Suites: pdf2epub 434
+(ARVIX), epub-corpus 8, audiobook 61, kindlepdf 68 — green.
+**Being measured as this was pushed:** the whole set again with this fix (`$S/wt-new` = main as pushed here; `$S/runone.sh $S/wt-new n168`
+→ `$S/reg/n168-*.json`, `$S/reg/n168-done`); compare with n167: `node $S/cmpjson.mjs $S/reg/n167-web.json $S/reg/n168-web.json`.
+**OCR, in progress (not pushed):** report-tiled-still (the tiled report of the document set, a soft still) is read upside down — both of
+Tesseract's quick readings are garbage (24.7 upright, 33.8 upside down). The fix being measured (`$S/wt-ocr`, with debug prints):
+when the way chosen by the quick readings reads below 50 % confidence, PaddleOCR reads the same windows (only its lines read across: a
+window lying sideways would read as well as one upright — 145 against 157) and a way it reads clearly better than every other is
+taken, else the first choice stands (`uprightByReading`'s `second`, readpage's `upSecond`, a progress phase 'upright'). Checked on the
+windows dumped from the document set and the Kindle set turned upside down (`$S/updump2/*-pexp.txt`): it fixes the report (41.7 against
+0.0) and changes no right choice; the sideways set's windows are dumped (`$S/updump3/`). Next: measure every OCR set before and after
+(`UP_NOSECOND=1` = before, in the same tree), then move it into main with tests (textturns, readpage).
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — Libertine's, Fourier's and mathabx's maths fonts; the round before measured (#42g)
 **The round before (60074dc), measured** (`$S/reg/{old,fin,new}-web3.json`, `-own3-pic.json`, `-own3-text.json`): 2 of 152 papers worse
 than 14314b8 by one each (accepted in that round), 12 better; 84 better than ce9f5f7 — numbers in docs/BUGHUNT.md, "Libertine's,
 Fourier's and mathabx's maths fonts". The thesis's glyphs not described 4 → 7: fixed here (pp. 246 – 247, below).

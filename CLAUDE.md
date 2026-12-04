@@ -4862,7 +4862,8 @@ picture is not read aloud).
   9-pt body 8.9, 9 and 9.1); words a display's row sets after its formula on its baseline, six and fewer, the display's own ("for every
   i ∈ N"); an operator's name up to 0.1 em before its bracket a function's, its contents a maths font's or the text's italic letter.
   **The txfonts paper's page 2** holds the cases (with a copy whose rtxmi declares Libertine's depth); **the Times paper** the thesis's
-  du^j/dx^0.
+  du^j/dx^0. A display group no larger than a speck that holds a letter or a digit stays a line of the page (the lone-letter rule made a
+  table's header "J" a display, and the speck rule dropped it: arXiv 2612.02128 — the maths paper's page 7, a lone maths "i").
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are
