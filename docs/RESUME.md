@@ -42,6 +42,9 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   subscript), 2612.01564's 135 drawings in no picture, 2612.02005 p. 53 "using the fact that", 2612.02936 p. 16, 2612.01848's closing note
   made an h3, 2612.03554's legend, Thirring +2 maths as text (text setting). Then Handwriting Analysis (#103, paused), the Social Media
   Sizer (#92), groups 4 – 7.
+- **CI to watch:** the deploy's `npm test` crashed with "Aborted (core dumped)" (exit 134, no message before it, about 7 minutes in) twice
+  on 4 Dec 2026 — 6872b23 and 715ae30 —; the runs after each passed (2d9633d deployed both). If it comes back, find the suite: run
+  `node tests/unit.mjs` suite by suite on the runner (or with `--report-on-fatalerror`); a re-run of the failed job deploys meanwhile.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — the six papers' sentence words in pictures; a first try's rules narrowed after the full suite (pushed with this line)
 
