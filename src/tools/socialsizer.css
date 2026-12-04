@@ -1,0 +1,62 @@
+/* Social Media Sizer (src/tools/socialsizer.ts) */
+.sm-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sm-chip {
+  min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); font: inherit; font-size: 14px; cursor: pointer;
+}
+.sm-chip:hover { background: var(--surface-2); }
+.sm-chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.sm-status { margin: 0; }
+.sm-status:empty { display: none; }
+.sm-plat + .sm-plat { margin-top: 18px; }
+.sm-group { margin: 6px 0 8px; font-size: 17px; }
+.sm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; align-items: start; }
+.sm-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.sm-title { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+/* the preview in the size's own shape, no taller than 300 px (a story, a grid) */
+.sm-prev-wrap { display: flex; justify-content: center; align-items: center; min-height: 60px; padding: 6px; border-radius: var(--radius-sm);
+  background: repeating-conic-gradient(var(--surface-2) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px; }
+.sm-prev { display: block; max-width: 100%; max-height: 300px; width: auto; height: auto; box-shadow: 0 1px 4px rgb(0 0 0 / 25%); }
+.sm-prev.round { border-radius: 4px; }
+.sm-size { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.sm-note, .sm-how { margin: 0; }
+.sm-how:empty { display: none; }
+.sm-warn { margin: 0; color: var(--warn); }
+.sm-opts { flex-wrap: wrap; gap: 8px; }
+.sm-opts .select { flex: 1 1 120px; min-width: 0; }
+.sm-btns { flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.sm-all:empty { display: none; }
+.sm-share { flex-wrap: wrap; gap: 8px; }
+.sm-share:empty { display: none; }
+/* the crop moved or zoomed by hand */
+.sm-dlg { width: min(1120px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.sm-dlg::backdrop { background: rgb(0 0 0 / 55%); }
+.sm-dlg-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.sm-dlg-title { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.sm-dlg-body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(240px, 1fr); gap: 18px; padding: 16px 18px 18px; align-items: start; }
+.sm-dlg-side { min-width: 0; }
+.sm-dlg-side p { margin: 0; }
+/* the photo's own shape (--ar), no taller than 70 % of the window: the frame's place in % of the stage is its place in the photo */
+.sm-stage { --ar: 1.5; position: relative; width: min(100%, calc(70vh * var(--ar))); aspect-ratio: var(--ar); margin-inline: auto; overflow: hidden; background: var(--surface-2); border-radius: var(--radius-sm); user-select: none; touch-action: none; }
+.sm-stage-img { display: block; width: 100%; height: 100%; }
+.sm-frame {
+  --cols: 1; --rows: 1; position: absolute; display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr);
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 52%); outline: 2px solid #fff; cursor: grab; touch-action: none;
+}
+.sm-frame.round { border-radius: 50%; }
+.sm-frame:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; }
+.sm-frame:active { cursor: grabbing; }
+.sm-cell { pointer-events: none; }
+.sm-cell.r { border-right: 1px dashed rgb(255 255 255 / 85%); }
+.sm-cell.b { border-bottom: 1px dashed rgb(255 255 255 / 85%); }
+@media (max-width: 760px) {
+  .sm-chip { min-height: 44px; flex: none; }
+  /* the platforms in one row that scrolls sideways */
+  .sm-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; margin-inline: -4px; padding-inline: 4px; }
+  .sm-grid { grid-template-columns: 1fr; }
+  .sm-btns .btn-sm { min-height: 44px; flex: 1; }
+  .sm-dlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .sm-dlg-body { grid-template-columns: 1fr; padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); }
+  .sm-stage { width: min(100%, calc(56vh * var(--ar))); }
+  .sm-dlg-side .btn { min-height: 44px; }
+}

@@ -254,8 +254,11 @@ export function frameOnFaces(w: number, h: number, W: number, H: number, faces: 
   const x0 = Math.min(...faces.map((f) => f.x)), y0 = Math.min(...faces.map((f) => f.y - f.h * 0.35));
   const x1 = Math.max(...faces.map((f) => f.x + f.w)), y1 = Math.max(...faces.map((f) => f.y + f.h * 1.15));
   const full = frameAt(w, h, W, H, 1, w / 2, h / 2);
-  // the faces somewhat above the middle, as a portrait is framed
-  return frameAt(w, h, W, H, 1, (x0 + x1) / 2, (y0 + y1) / 2 + full.h * 0.08);
+  // the faces somewhat above the middle, as a portrait is framed — but never so low that the top face's hair is cut where the frame holds
+  // them all (a wide monitor's crop of a group did: the Social Media Sizer's suite found it in a 3 : 1 header)
+  let cy = (y0 + y1) / 2;
+  if (y1 - y0 <= full.h) cy = Math.min(cy + full.h * 0.08, y0 + full.h / 2);
+  return frameAt(w, h, W, H, 1, (x0 + x1) / 2, cy);
 }
 /** the width a rendition of the picture must have so that the frame (in a picture `shownW` px wide) gives W pixels across */
 export const neededWidth = (frame: Box, shownW: number, W: number) => Math.ceil(W * shownW / Math.max(1, frame.w));

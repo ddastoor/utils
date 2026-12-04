@@ -91,6 +91,8 @@ export default async (t, { load, root }) => {
   t.ok(W.frameAt(100, 100, 16, 9, 0.01, 50, 50).w >= 20, 'zoom held at 5 ×');
   const ff = W.frameOnFaces(1600, 1000, 1170, 2532, [{ x: 1200, y: 200, w: 100, h: 120 }]);
   t.ok(ff.x <= 1200 && ff.x + ff.w >= 1300 && Math.abs(ff.h - 1000) < 1e-9, `a face: the crop holds it (${ff.x.toFixed(0)} – ${(ff.x + ff.w).toFixed(0)})`);
+  const fg = W.frameOnFaces(1600, 1000, 3440, 1440, [{ x: 300, y: 100, w: 120, h: 120 }, { x: 1100, y: 480, w: 160, h: 190 }]);
+  t.ok(fg.y <= 100 - 0.35 * 120 + 1e-9 && fg.y + fg.h >= 480 + 1.15 * 190 - 1e-9, `an ultrawide monitor's crop of two faces one above the other, just tall enough: the top face's hair not cut by the portrait's framing (${fg.y.toFixed(1)} – ${(fg.y + fg.h).toFixed(1)})`);
   t.eq(W.neededWidth({ x: 0, y: 0, w: 640, h: 360 }, 1280, 1920), 3840, 'the rendition needed: a crop of half the picture for 1,920 px → 3,840 px wide');
 
   // ================================================================== the file

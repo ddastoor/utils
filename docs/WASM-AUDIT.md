@@ -2305,3 +2305,13 @@ Looked at first (STANDING RULE #1):
   width and darkness across them (a distance transform, Felzenszwalb and Huttenlocher's); the ascenders and descenders counted (which way up).
   51 KB more of imgproc.wasm. The bands, the profile, the readings and the which-way rules are TypeScript (`src/lib/handwriting.ts`); the tab
   compares two numbers of two readings (`crossness`, `uprightness`).
+
+### 218. `socialsizer` — Social Media Sizer (4 Dec 2026; potentials #92)
+- **What it needs:** one photo cut to every size the platforms ask for, each crop on the faces (else on the busiest part), moved and zoomed by
+  hand, saved at its exact pixels — a carousel's slides and a profile grid's tiles that join — one by one, as a .zip, or to a phone's share sheet.
+- **Existing:** no WebAssembly module does the job; its parts are on the site already: **MediaPipe's BlazeFace** (Google's official build, through
+  the Blur & Redact tab's `detectFaces`), **imgproc.wasm**'s `p_busy_window` (ours, the Wallpapers' busiest part), **jSquash**'s Squoosh resize
+  (Lanczos-3 in linear light) and **MozJPEG**, **fflate** for the .zip. Smart-crop libraries (smartcrop.js — JavaScript, by edges, skin colour and
+  saturation; Thumbor's — Python) would add a second, weaker idea of "the subject" beside BlazeFace and the gradient energy.
+- **Decision:** the engines above, nothing new (24 KB of the tab). TypeScript holds the platforms' sizes, where each crop goes (a few multiplications
+  and clamps on the faces' boxes — `src/lib/socialsizes.ts`), the tiles (rounding), the names; the crop's rows are copied with `TypedArray.set`.

@@ -323,3 +323,7 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   sideways.jpg` with the phone held sideways, `cedarville-close.jpg` from close up with a 2× lens (no page edges), `homemade-scan.jpg` scanned at
   300 dpi; `truth.json` — each clean page measured (lines, words, letter height, ascenders, tails, slant and its spread, gaps, line spacing,
   baselines, margins, the pen's width and darkness, joins, loops) and the page's corners in the photo. CC0 (own work; the fonts as named).
+- `social/` — the test photos of the Social Media Sizer, made by `python3 scripts/make-social-photos.py` (Pillow): soft gradients with copies of the
+  astronaut's portrait (`images/astronaut.png`, NASA, public domain) pasted where `truth.json` says — `people.jpg` (3000 × 2000, two portraits right
+  of the middle), `tall.jpg` (1200 × 2400, one near the top), `pano.jpg` (4000 × 1000) — and checkered blocks as the busiest part (`scene.jpg`, 2400 ×
+  1600, no face; the panorama's ends). CC0 (own work; the portrait public domain).

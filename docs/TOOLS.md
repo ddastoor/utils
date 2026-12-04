@@ -2,9 +2,9 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**211 tabs** in 11 categories — 143 PC + mobile, 65 PC only, 3 mobile only.
+**212 tabs** in 11 categories — 144 PC + mobile, 65 PC only, 3 mobile only.
 
-## Images (25)
+## Images (26)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -20,7 +20,8 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `redact` | Blur & Redact | PC + mobile | Blur faces or hide parts of an image before sharing. | blur, redact, hide, censor, pixelate, face, privacy, number plate, … |
 | `watermark` | Watermark | PC + mobile | Add a text or logo watermark to photos. | add logo, logo on photo, add logo to image, logo on image, watermark image, watermark, logo, copyright, … |
 | `caption` | Text on Image | PC + mobile | Add captions or meme text to a picture. | caption, meme, text, write on image, quote, title, font |
-| `collage` | Collage Maker | PC + mobile | Combine photos into a grid. | collage, grid, combine, merge photos, layout, montage, side by side |
+| `collage` | Collage Maker | PC + mobile | Combine photos into a grid. | collage, grid, photo grid, picture grid, combine, merge photos, layout, montage, … |
+| `socialsizer` | Social Media Sizer | PC + mobile | One photo cut to every size WhatsApp, Instagram, YouTube, LinkedIn, X and Facebook ask for — on the faces; a carousel’s slides and a profile grid’s tiles that join. | social media sizer, social media image sizes, social media resizer, resize for instagram, instagram size, instagram post size, instagram 4:5, instagram portrait, … |
 | `stitch` | Long Screenshot Stitcher | PC + mobile | Screenshots of one chat or page, taken while scrolling, joined into one tall picture — the parts they share found by themselves. | long screenshot, stitch screenshots, scrolling screenshot, join screenshots, combine screenshots, merge screenshots, screenshot stitcher, tall screenshot, … |
 | `annotate` | Screenshot Annotator & How-To Guide | PC + mobile | Arrows, boxes, numbered steps, text, highlighter and blur on a screenshot or photo — several with captions make a how-to guide: one PDF or one tall picture. | annotate screenshot, screenshot annotator, mark up a screenshot, markup, draw on screenshot, draw on picture, draw on photo, arrow on screenshot, … |
 | `finder` | Screenshot Finder | PC + mobile | Hundreds of screenshots and photos, or a folder of them, read on the device — then search the words inside them: that PNR, the Wi-Fi password someone sent. | screenshot finder, search screenshots, find screenshot, search photos, find photo, search text in screenshots, search text in images, search words in pictures, … |

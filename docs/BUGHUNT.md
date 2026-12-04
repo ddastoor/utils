@@ -24,6 +24,7 @@ Areas with a shared review: the app shell (router, search, favorites, platform h
 | `watermark` | Watermark | PC + mobile | images1 | ✓ | 6 | 7 | unreadable first photo no longer blocks the preview; Clear photos; empty text refused; logo errors said; failures listed; HEIC logos; jSquash resize |
 | `caption` | Text on Image | PC + mobile | images1 | ✓ | 3 | 21 | over-long words and CJK broken between graphemes (src/lib/textwrap.ts); long text shrunk to fit |
 | `collage` | Collage Maker | PC + mobile | images1 | ✓ | 2 | 4 | A4 JPEG says 300 dpi; first photo's Move earlier off; jSquash resize on save |
+| `socialsizer` | Social Media Sizer | PC + mobile | images | ✓ | 3 | 115 | built 4 Dec 2026 (potentials #92): every size at once on the faces (BlazeFace) or the busiest part; a carousel's slides and a grid's tiles in their posting order; the faces' framing no longer cuts a top face's hair (here and in Wallpapers); no hidden file names |
 | `exif` | EXIF / Photo Info | PC + mobile | images1 | ✓ | 8 | 106 | engine replaced by ExifTool 13.42 (zeroperl wasm, worker): iPhone HEIC position was hidden; HEIC/WebP stay their format on strip; orientation + ICC kept; XMP/IPTC/maker notes/previews shown; non-photo files named; newest photo wins; HEIC preview; DMS carry |
 | `scanner` | Doc Scanner | PC + mobile | images2 | ✓ | 12 | 63 | page finder: DocCornerNet LEAN on ONNX Runtime Web (WASM-AUDIT 121); OpenCV's area resize in imgproc; memory, phone picker, B&W lossless, Fit to scan |
 | `ocr` | OCR | PC + mobile | images2 | ✓ | 6 | 11 | language data that cannot be fetched no longer hangs the tab; sideways/upside-down pictures turned; dark mode; phone picker (also passport, signature) |
@@ -3994,6 +3995,22 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## Social Media Sizer (4 Dec 2026; built — potentials #92)
+Found while building it (unit `socialsizes` 47, e2e `socialsizer` 68; screenshots on a PC and an iPhone 13):
+- **The faces' framing cut the top face's hair in a wide header:** the Wallpapers' `frameOnFaces` puts the faces' middle 8 % of the crop above the
+  crop's middle (a portrait's framing) always — in X's 3 : 1 header of a group photo with two faces one above the other, just tall enough to hold
+  them, it pushed the top face's hair out. The tab's own `onFaces` limits the push to the room left above the faces, and where even the faces with
+  their hair do not fit, keeps the faces and chins whole (test: every size of the group photo holds both faces, and a 3 : 1 header just tall
+  enough). **The same fault in the Wallpapers** (an ultrawide monitor's crop of a group): `frameOnFaces` mended the same way, with a test in
+  `wallpapers` (it fails on the old code). The Wallpapers and NASA suites run again.
+- **A photo named ".holiday.jpg" gave hidden files** (".holiday-instagram-square-1080x1080.jpg" — a dot at the start hides a file on Linux and a Mac;
+  one at the end Windows drops): the file names lose dots and dashes at their ends.
+- **"photo grid" found the Social Media Sizer before the Collage Maker** (its keywords say "profile grid", "3x3 grid", "split photo into 9"): the
+  Collage Maker's keywords got "photo grid" and "picture grid" — a photo grid is a collage.
+- **The first test of a crop's busiest part compared X's post with a centred crop** — a 16 : 9 crop of a 3 : 2 photo is the whole width, and the
+  centred one nearly the same: the test compares Instagram's story (a narrow crop) instead.
+- **A profile photo of one face held the head only** (2.6 face boxes): 3 face boxes — the head about half the square, some shoulder.
+
 ## Handwriting Analysis (4 Dec 2026; built — potentials #103)
 Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screenshots on a PC and an iPhone 13):
 - **The letter height read 2 – 20 % low** (the median of the small letters' tops; the round tops of a, e, o sit lower than the flat ones' and a

@@ -15,7 +15,24 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — Handwriting Analysis (#103) BUILT; next: the Social Media Sizer (#92)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — the Social Media Sizer (#92) BUILT: group 3 is done; next: group 4
+
+- **Pushed with this line:** the tab `socialsizer` (Images, PC + mobile; `src/tools/socialsizer.ts` + `.css`, `src/lib/socialsizes.ts`) — CLAUDE.md
+  §3 "Social Media Sizer": one photo (or the camera, or pasted) → 18 sizes of six platforms (WhatsApp, Instagram — posts, story, a carousel's 2 – 10
+  slides, a profile grid's 1 – 3 rows of tiles —, YouTube, LinkedIn, X, Facebook), each crop on the faces (BlazeFace via `detectFaces`), a profile
+  photo head and shoulders, else on the busiest part (`p_busy_window`); a card a size with the platform's circle, safe zones, joints and the grid's
+  posting order; Adjust (drag, keys, + / −, slider, Back on the faces); saved at the exact pixels (Squoosh's resize, MozJPEG; YouTube under 2 MB) — a
+  PC: one file or a .zip, Save all with a folder a platform; a phone: the share sheet ten at a time, a tap of its own where the browser asks.
+  **Found and fixed on the way:** the faces' framing cut a top face's hair in a wide header — here (`onFaces`) and in the Wallpapers' `frameOnFaces`
+  (with a test there; wallpapers and nasa suites run again); photos named ".x.jpg" gave hidden files; "photo grid" now finds the Collage Maker. Unit
+  `socialsizes` 47, `wallpapers` 49, e2e `socialsizer` 68; the camera sweep has it; the sweeps for it (lazy — the start page still under its 180 KB —,
+  camera, every-tab, no-external, a11y, touch-targets, scroll-focus, junk-files, engine-download, other-device, shell, os). Docs: CLAUDE.md §2 / §3 /
+  §3a / §6, TOOLS.md (212 tabs), WASM-AUDIT 218, BUGHUNT, potentials (#92 struck — **group 3 is done**), fixtures README.
+- **Next (the agreed order):** group 4 — Frames of a video: 99 Best Shot from a Video · 17 Video Face Blur · 85 Lecture Video → Slides · 64 Subtitle
+  Sync · 6 GIF Maker (≈ 0.7 MB — gifski; the groups' sizes were approved with the order). Then groups 5 – 7.
+  The PDF → EPUB long tail stays open at the owner's word.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — Handwriting Analysis (#103) BUILT; next: the Social Media Sizer (#92)
 
 - **Pushed with this line:** the tab `handwriting` (Text, PC + mobile; `src/tools/handwriting.ts` + `.css`) — CLAUDE.md §3 "Handwriting
   Analysis": a photo (or the camera) → the page found (an outline only with real paper edges, the writing inside and a paper's shape), its
