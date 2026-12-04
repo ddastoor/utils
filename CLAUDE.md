@@ -4532,7 +4532,7 @@ commands, not a leak; a new core loads from the browser's cache in a second or t
   scripts/make-ffmpeg-fixtures.mjs` (17 files; the HDR clips by BT.2100's formulas, not by zscale). All four FFmpeg suites
   also in Chrome on Windows (the Windows check, run 18: 196 / 196, read back by the native FFmpeg 9.1 there).
 
-### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 630 + `xycut.test.mjs` 50, e2e `tests/e2e/epub.e2e.mjs` 70)
+### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 656 + `xycut.test.mjs` 50, e2e `tests/e2e/epub.e2e.mjs` 74)
 **The owner's integrity rule (29 Nov 2026; standing — to-do #42, built 29 Nov – 3 Dec 2026):** "the reader reading the converted technical
 document on his Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of
 the content matter. This is very, very important. and actually not just the inline math, but the content integrity of the entire
@@ -4570,6 +4570,22 @@ nothing of the words beside it or of the lines above and below — and the integ
 **As built for the pictures (to-do #42k, 3 Dec 2026):** the tab's setting "Each formula in a sentence a picture on a line of its
 own, exactly as printed (off: text where it is exact)", on at first (`formulas: 'pictures'`; the Audiobook reads with `'text'` — a
 picture is not read aloud).
+- **For PC readers too (to-do #42o; the owner, 4 Dec 2026, with a screenshot of arvix1 in Okular: "Why is the 1.22 and the 90 degrees
+  and the 45 degrees and the last math expression so huge? … Can't you make them smaller?" — and, asked, the setting):** a formula's
+  picture is drawn at about 170 px to the em of its text and sized in em by its style (`width:…em`, `display: block` for one on a
+  line of its own) — Kindle, Kobo, phones, browsers and MuPDF show it at the text's size. **Okular** (Qt's rich text) takes no
+  notice of a style's em, nor of `display: block`, and showed each picture at its own pixels, ten times the text. The tab's setting
+  "For PC readers too (Okular) …" (`pcReaders`, off at first) gives every picture sized in em HTML's `width` and `height` as well,
+  in CSS px at `PX_EM` = 14 to the em (Okular's text: a 10-point font on a 96-dpi screen, 13.3 px) — `sizeAttrs` in
+  `src/lib/pdf2epub.ts`; a figure sized in % keeps none; never wider than 560 px or taller than 760 (`PC_PAGE` — Okular lays an
+  EPUB out on pages of 600 × 800 px with 20 round the text: a wider picture went off the page); the pictures keep their pixels
+  (Okular scales them down: sharp when zoomed). Okular sets them in the line (it puts no picture on a line of its own); one too
+  wide for the rest of the line moves to the next, and the text goes on after it. **Why a setting:** MuPDF (the site's EPUB
+  Reader; SumatraPDF's MuPDF path) lets the attributes win over the style, so with them the formulas no longer follow its text
+  size. SumatraPDF's own EPUB engine reads neither (`HtmlFormatter::EmitImage`: the pixel size). **Measured:** real Okular 23.08
+  (Ubuntu's, under Xvfb) shows the owner's page as in the screenshot without the setting and every formula at the text's size
+  with it; Qt 6.12's rich text (PySide6 — the Windows Okular is built on Qt 6) gives the pictures no size without it and exactly
+  the attributes with it (`tests/lib/qtlayout.py`, run by the unit suite where `QT_PYTHON` names a Python with PySide6).
 - **What an expression is** (`exprMarks` in `readPage`, a line at a time): **the core** — the glyphs of a maths font (never the
   document's own text face, whatever its name: STIX General and XITS set the text of some papers), not a bullet or a footnote's mark
   after a word, not a sign set between two words of the text with no room (the underscore of a web address in the Symbol font,
@@ -4631,7 +4647,7 @@ picture is not read aloud).
   are described hat over bar (alt "π̄̂"). The check's maths pairs stand within 0.8 em of each other's baselines (with the thesis's
   tall font boxes the "(" of a line touched a subscript's comma in the line above) — a radical's sign and an extension font's
   glyphs, hung from their origins, are exempt.
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 630, e2e `epub` 70):**
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 656, e2e `epub` 74):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports

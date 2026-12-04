@@ -23,6 +23,11 @@ export interface EpubOptions {
   /** inline formulas: each a picture of exactly what the PDF prints, on a line of its own (the owner, 3 Dec 2026 — the
    *  default), or text where text is exact and pictures in the line elsewhere ('text') */
   formulas?: 'pictures' | 'text';
+  /** the pictures sized in em (formulas, equations, tables, small drawings) also say their size in HTML's `width` and `height`,
+   *  for readers that take no notice of a style's em — Okular (owner, 4 Dec 2026: "Why is the 1.22 and the 90 degrees … so huge?
+   *  … Can't you make them smaller?", and the setting chosen that day). Off by default: MuPDF (our EPUB Reader) lets the
+   *  attributes win over the style, and the formulas would no longer follow its text size. */
+  pcReaders?: boolean;
   pages?: number[]; title?: string; author?: string;
   /** Asked between pages: false ends the conversion with `Stopped` (a newer PDF was chosen, the tab was left). */
   alive?: () => boolean;
@@ -2759,6 +2764,51 @@ async function appEngines(): Promise<EpubEngines> {
 
 /** Pictures larger than this many pixels (or 16,384 a side) are drawn smaller: they are for an e-reader's screen. */
 const MAX_PIXELS = 32e6;
+
+/** A picture's size in pixels, read from its PNG or JPEG header (0 × 0 when it cannot be read). */
+export function imageSize(b: Uint8Array): { width: number; height: number } {
+  if (b.length > 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+    const u32 = (i: number) => ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+    return { width: u32(16), height: u32(20) };
+  }
+  if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+    for (let i = 2; i + 9 < b.length;) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const mk = b[i + 1];
+      if (mk === 0xff) { i++; continue; }
+      if (mk === 0xd8 || mk === 0x01 || (mk >= 0xd0 && mk <= 0xd7)) { i += 2; continue; }
+      const len = (b[i + 2] << 8) | b[i + 3];
+      // a frame's header (SOF0 – SOF15 but DHT, JPG and DAC): its height, then its width
+      if (mk >= 0xc0 && mk <= 0xcf && mk !== 0xc4 && mk !== 0xc8 && mk !== 0xcc) return { width: (b[i + 7] << 8) | b[i + 8], height: (b[i + 5] << 8) | b[i + 6] };
+      if (mk === 0xda || len < 2) break;
+      i += 2 + len;
+    }
+  }
+  return { width: 0, height: 0 };
+}
+
+/** CSS pixels to the em in a reader that takes no notice of a style's em: Okular's text, a 10-point font on a 96-dpi screen
+ *  (13.3 px), a little over — a formula a shade larger than its words reads better than one a shade smaller */
+export const PX_EM = 14;
+/** With `pcReaders`: a picture sized in em by its style (a formula, a small drawing, an equation, a table) also says its size in
+ *  HTML's `width` and `height`, in CSS pixels at PX_EM to the em — Okular (Qt's rich text) takes neither a style's em nor
+ *  `display: block` and showed formula pictures at their own size, drawn at about 170 px to the em: ten times the text's. A reader
+ *  that takes the style keeps the em size (Kindle, Kobo, browsers: a style is stronger than these attributes; MuPDF lets the
+ *  attributes win). A picture sized otherwise (a figure in % of its column) is left as it is. */
+export function sizeAttrs(attrs: string, width: number, height: number): string {
+  if (!(width > 0 && height > 0) || /(?:^|\s)width="/.test(attrs)) return attrs;
+  const style = /\bstyle="([^"]*)"/.exec(attrs)?.[1] || '';
+  const ew = /(?:^|;)\s*width:\s*([\d.]+)em\b/.exec(style), eh = /(?:^|;)\s*height:\s*([\d.]+)em\b/.exec(style);
+  if (!ew && !eh) return attrs;
+  let w = ew ? +ew[1] * PX_EM : +eh![1] * PX_EM * width / height, h = eh ? +eh[1] * PX_EM : w * height / width;
+  // (never wider or taller than Okular's page holds — it lays an EPUB out on pages of 600 × 800 px with 20 px round the text: a
+  // picture of an equation or a table wider than 560 px went off the page; Okular shrinks only a picture without a size to fit)
+  const k = Math.min(1, PC_PAGE.w / w, PC_PAGE.h / h);
+  w *= k; h *= k;
+  return `${attrs} width="${Math.max(1, Math.round(w))}" height="${Math.max(1, Math.round(h))}"`;
+}
+/** Okular's EPUB page without its padding (EpubDocument: setPageSize(600, 800), padding 20) */
+export const PC_PAGE = { w: 560, h: 760 };
 const STYLE = `body { margin: 0 3%; line-height: 1.45; } p { margin: 0 0 0.6em; text-indent: 0; text-align: left; } h2, h3 { margin: 1em 0 0.4em; line-height: 1.25; }
 .pgno { font-size: 0.75em; color: #666; margin: 0 0 0.8em; border-bottom: 1px solid #bbb; } .page { page-break-before: always; }
 h4.part { font-size: 0.8em; color: #555; font-weight: bold; margin: 1.8em 0 0.6em; padding-top: 0.5em; border-top: 1px dashed #999; text-transform: none; }
@@ -2811,16 +2861,17 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
   const repeatMin = Math.max(2, Math.ceil(pages.length * 0.4));
   const files: Record<string, any> = {}, report: PageReport[] = [], manifest: string[] = [], spine: string[] = [], toc: TocItem[] = [], fileOfPage = new Map<number, string>();
   let imgNo = 0;
-  const addFile = (bytes: Uint8Array, mime: 'image/jpeg' | 'image/png', attrs: string) => {
+  const addFile = (bytes: Uint8Array, mime: 'image/jpeg' | 'image/png', attrs: string, size?: { width: number; height: number }) => {
     const name = `images/i${String(++imgNo).padStart(4, '0')}.${mime === 'image/png' ? 'png' : 'jpg'}`;
     files[`OEBPS/${name}`] = [bytes, { level: 0 }]; manifest.push(`<item id="img${imgNo}" href="${name}" media-type="${mime}"/>`);
+    if (o.pcReaders) { const s = size || imageSize(bytes); attrs = sizeAttrs(attrs, s.width, s.height); }
     return `<img src="${name}" ${attrs}/>`;
   };
   /** a drawing of ours (a formula, a table, a vector figure): greyscale when chosen; a picture of the PDF keeps its colours */
   const addImage = async (img: Img, attrs = 'alt=""', colour = false, quality?: number) => {
     const grey = o.grey && !colour, bytes = await jpeg(grey ? ip.grayscale(img) : img, grey, quality);
     alive();
-    return addFile(bytes, 'image/jpeg', attrs);
+    return addFile(bytes, 'image/jpeg', attrs, { width: img.width, height: img.height });
   };
   const rctx = newRefContext(), made: Array<{ file: string; pageNo: number; html: string; top: string; bottom: string; printed: string }> = [];
   rctx.vocab = await vocabulary(doc, pause);

@@ -15,7 +15,23 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — "Finish the four": drawings, web links, small drawings, raised citations (pushed with this line)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — PDF → EPUB: the formula pictures at the text's size in Okular (pushed with this line)
+
+- **The owner's report** (4 Dec 2026, a screenshot of arvix1 p. 3: "Why is the 1.22 and the 90 degrees and the 45 degrees and the last math
+  expression so huge? … Can't you make them smaller?" — "maintain that initial instruction I told you to make inline expressions into images.
+  Just make them proportionately smaller."), **his answers:** the reader is **Okular**; the fix **"a PC-reader setting"**.
+- **Pushed with this line** (CLAUDE.md §3 PDF → EPUB, "For PC readers too"; docs/BUGHUNT.md, the same item): the tab's switch "For PC readers
+  too (Okular)" (`pcReaders`, off at first) gives every picture sized in em HTML's `width` and `height` too — 14 px to the em (`PX_EM`), never
+  more than Okular's page holds, 560 × 760 (`PC_PAGE`) — `sizeAttrs`, `imageSize` in `src/lib/pdf2epub.ts`. Okular (Qt's rich text) ignores a
+  style's em and `display: block`; MuPDF (our EPUB Reader, SumatraPDF's MuPDF path) lets the attributes win over the style — hence a setting,
+  not always on. Measured in real Okular 23.08 (Ubuntu's, under Xvfb: the owner's page as in his screenshot without, every formula at the
+  text's size with) and Qt 6.12 (PySide6 — `tests/lib/qtlayout.py`; the unit suite uses it where `QT_PYTHON` names a Python with PySide6).
+  Tests: pdf2epub 656/656 (sizeAttrs / imageSize known answers, the maths paper with and without, Qt's layout), e2e epub 74/74 (the switch, the
+  sizes in the tab's EPUB); tsc; the build.
+- **Next:** the owner's word — the long tail of PDF → EPUB (2612.01564's last 6 drawings, 2612.02695's propagator arrowheads, the known
+  small cases below), or the remaining apps: Handwriting Analysis (#103, paused), the Social Media Sizer (#92), groups 4 – 7.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — "Finish the four": drawings, web links, small drawings, raised citations (pushed with this line)
 
 - **Pushed with this line** (CLAUDE.md §3 PDF → EPUB, "The four that were left — built"; docs/BUGHUNT.md, "the four"): drawings the finder
   passed over (`loose`, legend blocks, rows of like drawings, `inLine`, `marks`, `mathInk`, tables grown over drawings), the PDF's web links

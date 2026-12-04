@@ -2157,4 +2157,65 @@ export default async (t, { load, wasm }) => {
     const { integrity: integ } = await import('../lib/epubwords.mjs'), whole = await E.pdfToEpub(cut, base, undefined, engines), ci = integ(cut, whole.epub, whole.report);
     t.ok(ci.lost === 0 && ci.misplaced === 0 && ci.notDescribed === 0, `the check finds every word and maths pair in place (lost ${ci.lost}, misplaced ${ci.misplaced}, not described ${ci.notDescribed})`);
   }
+  {
+    // ---- PC readers (to-do #42o; the owner, 4 Dec 2026, with a screenshot of arvix1 in Okular: "Why is the 1.22 and the 90 degrees
+    // and the 45 degrees and the last math expression so huge? … Can't you make them smaller?" — Okular, Qt's rich text, takes no
+    // notice of a style's em nor of display: block, and showed each picture at its own size, drawn at about 170 px to the em; it takes
+    // HTML's width and height). With `pcReaders` every picture sized in em also says its size in pixels, PX_EM to the em; without it
+    // the EPUB is as it was.
+    t.eq(E.PX_EM, 14, 'PX_EM: 14 px to the em (Okular\'s text: a 10-point font on a 96-dpi screen, 13.3 px)');
+    t.eq(E.sizeAttrs('class="m" alt="x" style="height:1.10em;width:2.30em;vertical-align:-0.25em"', 391, 187),
+      'class="m" alt="x" style="height:1.10em;width:2.30em;vertical-align:-0.25em" width="32" height="15"', 'sizeAttrs: a formula in a line — both sizes from its em');
+    t.eq(E.sizeAttrs('class="m own" alt="1.22" style="width:1.65em;max-width:100%;height:auto"', 280, 120),
+      'class="m own" alt="1.22" style="width:1.65em;max-width:100%;height:auto" width="23" height="10"', 'a formula on a line of its own: the width from its em, the height from the picture\'s shape');
+    t.eq(E.sizeAttrs('alt="equation" style="width:22.40em;max-width:100%;height:auto"', 1236, 104), 'alt="equation" style="width:22.40em;max-width:100%;height:auto" width="314" height="26"', 'an equation sized in em: the same');
+    t.eq(E.sizeAttrs('alt="table" style="width:45.00em;max-width:100%;height:auto"', 2000, 200), 'alt="table" style="width:45.00em;max-width:100%;height:auto" width="560" height="56"', 'a picture wider than Okular\'s page holds (600 px, 20 round the text) is made 560 px wide, in its shape — off the page it was cut');
+    t.eq(E.sizeAttrs('alt="equation" style="width:10.00em;max-width:100%;height:auto"', 100, 1000), 'alt="equation" style="width:10.00em;max-width:100%;height:auto" width="76" height="760"', 'and no taller than 760 px');
+    t.eq(E.sizeAttrs('alt="figure" style="width:48.0%"', 1000, 800), 'alt="figure" style="width:48.0%"', 'a figure sized in % of its column is left as it is');
+    t.eq(E.sizeAttrs('alt="" width="10" style="width:2em"', 20, 10), 'alt="" width="10" style="width:2em"', 'a picture that says its width already is left as it is');
+    t.eq(E.sizeAttrs('alt="" style="width:2em"', 0, 0), 'alt="" style="width:2em"', 'a picture whose size cannot be read is left as it is');
+    const px = new m.Pixmap(m.ColorSpace.DeviceRGB, [0, 0, 37, 21], false);
+    px.clear(255);
+    const cof = new m.Image(new Uint8Array(JPEG));
+    t.eq([E.imageSize(px.asPNG()), E.imageSize(px.asJPEG(80, false)), E.imageSize(new Uint8Array(JPEG)), E.imageSize(new Uint8Array([1, 2, 3]))],
+      [{ width: 37, height: 21 }, { width: 37, height: 21 }, { width: cof.getWidth(), height: cof.getHeight() }, { width: 0, height: 0 }], 'imageSize reads a PNG\'s and a JPEG\'s header (MuPDF\'s reading of the photo agrees); anything else is 0 × 0');
+    px.destroy?.();
+    // the maths paper's first three pages in picture mode, without and with the setting
+    const mp = open(readFileSync(P('maths-paper.pdf')));
+    const off = await convert(mp, { formulas: 'pictures', pages: [0, 1, 2] }), on = await convert(mp, { formulas: 'pictures', pages: [0, 1, 2], pcReaders: true });
+    const imgs = (e) => e.pages.flatMap((x) => [...x.matchAll(/<img [^>]*\/>/g)].map((r) => r[0]));
+    t.ok(imgs(off).length > 20 && imgs(off).every((x) => !/ (width|height)="/.test(x)), `without the setting no picture says a size in pixels (${imgs(off).length} pictures — the EPUB as before)`);
+    const em = imgs(on).filter((x) => /style="[^"]*\b(?:width|height):[\d.]+em/.test(x));
+    t.ok(em.length === imgs(on).filter((x) => / width="\d+" height="\d+"/.test(x)).length && em.length > 20, `with it every picture sized in em says its size in pixels, and no other picture does (${em.length})`);
+    const wrong = [], shape = [];
+    for (const x of em) {
+      const w = +/ width="(\d+)"/.exec(x)[1], hh = +/ height="(\d+)"/.exec(x)[1], ew = /[;"]\s*width:([\d.]+)em/.exec(x), eh = /[;"]\s*height:([\d.]+)em/.exec(x);
+      const ewPx = ew ? +ew[1] * E.PX_EM : 0, ehPx = eh ? +eh[1] * E.PX_EM : 0, cap = Math.min(1, ewPx ? E.PC_PAGE.w / ewPx : 1, ehPx ? E.PC_PAGE.h / ehPx : 1);
+      if (ew && w !== Math.max(1, Math.round(ewPx * cap))) wrong.push(x);
+      if (eh && hh !== Math.max(1, Math.round(ehPx * cap))) wrong.push(x);
+      // (and the shape of the picture drawn: image n is the n-th JPEG of ours, every picture of the paper being one)
+      const k = +/src="images\/i(\d+)\.jpg"/.exec(x)?.[1], d = on.drawn[k - 1];
+      if (d && Math.abs(hh - (w * d.h) / d.w) > 1.01 + (eh ? 0.5 : 0)) shape.push(`${x} (drawn ${d.w} × ${d.h})`);
+    }
+    t.eq(wrong, [], 'the sizes are the style\'s em at 14 px to the em (made smaller only where Okular\'s page could not hold them)');
+    t.ok(on.drawn.length === imgs(on).filter((x) => /\.jpg"/.test(x)).length, 'every picture of the paper is a JPEG of ours (the shapes can be compared)');
+    t.eq(shape, [], 'each size in pixels has the shape of its picture (within the rounding)');
+    t.eq(on.pages.map((x) => x.replace(/ width="\d+" height="\d+"/g, '')), off.pages, 'the setting changes nothing else');
+    check(on, 'the EPUB for PC readers');
+    // Qt's rich text, Okular's engine (QT_PYTHON: a Python with PySide6): without the setting it gives the formula pictures no size —
+    // their own pixels, ten times the text: the owner's screenshot —; with it, the sizes in pixels
+    const qt = process.env.QT_PYTHON;
+    if (qt && existsSync(qt)) {
+      const lay = (e, pg) => JSON.parse(execFileSync(qt, ['-I', fileURLToPath(new URL('../lib/qtlayout.py', import.meta.url)), e.f, pg], { encoding: 'utf8', env: { ...process.env, QT_QPA_PLATFORM: 'offscreen' } }));
+      for (const pg of [...on.opf.matchAll(/<itemref idref="pg(\d+)"\/>/g)].slice(0, 2).map((x) => `p${x[1].padStart(4, '0')}.xhtml`)) {
+        const a = lay(off, pg), b = lay(on, pg), attrs = imgs(on).filter((x) => on.text(`OEBPS/${pg}`).includes(x)).map((x) => [+/ width="(\d+)"/.exec(x)?.[1] || 0, +/ height="(\d+)"/.exec(x)?.[1] || 0]);
+        const formulas = a.pictures.filter((q) => q.natural[1] < 400);
+        t.ok(a.pictures.length > 5 && a.pictures.every((q) => q.width === 0 && q.height === 0), `${pg} in Qt without the setting: no picture is given a size (Qt reads no em) — ${a.pictures.length} pictures`);
+        t.ok(formulas.filter((q) => q.natural[1] > 4 * a.fontPx).length >= formulas.length / 2, `${pg}: so they stand at their own pixels, most of the formulas over four times the text's ${a.fontPx} px (the owner's screenshot)`);
+        t.eq(b.pictures.map((q) => [q.width, q.height]), attrs, `${pg} in Qt with the setting: each picture takes the size the EPUB says`);
+        const tall = b.pictures.filter((q, i) => /class="m/.test(imgs(on).filter((x) => on.text(`OEBPS/${pg}`).includes(x))[i] || '') && q.height > 2.4 * b.fontPx);
+        t.eq(tall.map((q) => q.name), [], `${pg}: no formula in a sentence stands more than 2.4 times the text's height in Qt`);
+      }
+    } else t.ok(true, 'QT_PYTHON is not set: the check in Qt\'s rich text (Okular\'s engine) is skipped (a venv with pip install PySide6-Essentials)');
+  }
 };

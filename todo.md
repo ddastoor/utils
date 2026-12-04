@@ -31,10 +31,11 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
    columns under a caption across the page read in their columns, a fraction in a sentence under a display kept in its sentence,
    LNCS's right-aligned reference labels, a txfonts test paper — 3 Dec 2026, latest; the four that were left ("Finish the four") —
    drawings in no picture, the PDF's web links as links, drawings under 36 × 36 pt, raised citations the PDF does not link — 4 Dec
-   2026 (nothing worse on the 159 papers). **Still open:** the owner's report of 4 Dec 2026 — formula pictures far too large in a PC
-   reader that takes no notice of the EPUB's sizes ("Why is the 1.22 and the 90 degrees and the 45 degrees and the last math
-   expression so huge? … Can't you make them smaller?"; docs/RESUME.md, docs/BUGHUNT.md) — and the long tail of rare layouts on the
-   corpus. What was built before: #42 under Done.
+   2026 (nothing worse on the 159 papers); the formula pictures in Okular at the text's size — the owner's report of 4 Dec 2026 ("Why
+   is the 1.22 and the 90 degrees and the 45 degrees and the last math expression so huge? … Can't you make them smaller?"), his reader
+   Okular and his choice "a PC-reader setting": the tab's "For PC readers too (Okular)" gives every picture sized in em its size in
+   pixels too (14 px to the em, at most Okular's 560 × 760) — 4 Dec 2026. **Still open:** the long tail of rare layouts on the corpus.
+   What was built before: #42 under Done.
 
 ## Done
 - **42. PDF → EPUB: inline maths whole inside the sentence, references clickable** (owner, 29 Nov 2026 — his words and the plan he

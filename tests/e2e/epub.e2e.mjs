@@ -138,6 +138,23 @@ export default async ({ base, page: newPage, ok, info, download, tmp, devices, r
     txt = txt.replace(/\s+/g, ' ');
     ok(/the waist by the diffraction optimum for a baseline and gives/.test(txt) && /better than the cavities \[2\] and close to the astrophysical limits \[5, 6\]/.test(txt), `MuPDF reads the book: the sentence's words round the pictures, the citations in their places (${(txt.match(/diffraction optimum.{0,60}/) || [''])[0]})`);
   }
+  // "For PC readers too" (the owner, 4 Dec 2026: Okular showed the formula pictures far too large — it takes no notice of a
+  // style's em, only of HTML's width and height): every picture sized in em also says its size in pixels, 14 px to the em, in the
+  // shape of the picture the tab drew; a picture sized otherwise says none
+  {
+    const pcSwitch = page.locator('label.switch', { hasText: 'For PC readers too' });
+    ok(!(await pcSwitch.locator('input').isChecked()), 'the PC readers setting is off at first');
+    await pcSwitch.click();
+    const pe = await make(), all = pe.pages.flatMap((k) => [...pe.text(k).matchAll(/<img [^>]*\/>/g)].map((x) => x[0]));
+    const sized = all.filter((x) => /style="[^"]*\b(?:width|height):[\d.]+em/.test(x));
+    const bad = sized.filter((x) => {
+      const w = /\swidth="(\d+)"/.exec(x), hh = /\sheight="(\d+)"/.exec(x), ew = /[;"]\s*width:([\d.]+)em/.exec(x), img = imgInfo(pe.z[`OEBPS/${/src="([^"]+)"/.exec(x)[1]}`]);
+      return !w || !hh || (ew && +w[1] !== Math.max(1, Math.round(Math.min(+ew[1] * 14, 560)))) || +hh[1] > 760 || !img || Math.abs(+hh[1] - (+w[1] * img.h) / img.w) > 1.5;
+    });
+    ok(sized.length >= 30 && bad.length === 0, `with it every picture sized in em says its size in pixels, 14 px to the em (at most 560 wide: Okular's page), in its picture's shape (${sized.length} pictures${bad.length ? `; not: ${bad.slice(0, 3).join(' ')}` : ''})`);
+    ok(all.filter((x) => !/style="[^"]*\b(?:width|height):[\d.]+em/.test(x)).every((x) => !/\swidth="/.test(x)), 'a picture sized otherwise says no size in pixels');
+    await pcSwitch.click();
+  }
   // with the setting off: text where it is exact, a picture in the line where it is not
   const formulasSwitch = page.locator('label.switch', { hasText: 'Each formula in a sentence a picture' });
   await formulasSwitch.click();
@@ -149,7 +166,7 @@ export default async ({ base, page: newPage, ok, info, download, tmp, devices, r
   ok(links.filter((x) => x[1] === 'noteref').length === 8 && links.filter((x) => x[1] === 'backlink').length === 7 && links.every((x) => ids.has(x[2])), `maths paper: 8 citations linked to their references, 7 references linking back, every link leads to an element that is there (${links.length})`);
   ok(mflat.includes('cavities [<a epub:type="noteref" href="p0001.xhtml#ref-2" id="cite-2-2">2</a>]') && mflat.includes('the interval [1, 2] mrad'), 'a citation is a link; an interval [1, 2] that the PDF does not link stays text');
   ok(mflat.includes('<p class="ref" id="ref-3" epub:type="endnote"><a epub:type="backlink" href="p0001.xhtml#cite-3-1">[3]</a> C. Third, Balanced detection of small angles, J. Test. Phys. 3, 20 (2026).</p>'), 'a reference LaTeX broke after "J." is one paragraph, its label a link back to its citation');
-  ok(mflat.includes('https://example.org/balloons/rotation-of-light/2026/data-release/ (2026).'), 'a web address broken over three lines reads whole');
+  ok(mflat.includes('<a class="url" href="https://example.org/balloons/rotation-of-light/2026/data-release/">https://example.org/balloons/rotation-of-light/2026/data-release/</a> (2026).'), 'a web address broken over three lines reads whole — one link, as hyperref links it');
   ok(/relaxes as<\/p>\s*<div class="fig"><img [^>]*alt="equation"[^>]*\/><\/div>\s*<p>towards its mean, and the fit gives the time directly\.<\/p>/.test(mflat), 'a fraction in display style inside a sentence: a picture of its own between the sentence\'s halves');
   // the formulas in lines: their descriptions, and each picture's pixels in the shape its size in em gives it (the ½ was drawn
   // with the word "to" of the line above in it: 2.34 em tall)

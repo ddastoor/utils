@@ -4064,7 +4064,7 @@ the owner said "Finish the four". Each fix has a test in `pdf2epub.test.mjs` tha
   38, web links 3,128 written, citations linked 9,332 → 9,391, notes 378 → 395, out of order 3,518 → 3,328, lost 60 → 56, sentence
   words in pictures 202 → 197; the owner's papers in both settings: drawings 46 → 0, 463 web links, lost 0, sentence words in
   pictures 0. Suites: pdf2epub 630/630, pdftables, kindlepdf, audiobook, pdfcompare and xycut 295/295, tsc, the build.
-- **Open — formula pictures far too large in the owner's PC reader** (4 Dec 2026: "Why is the 1.22 and the 90 degrees and the 45
+- **Formula pictures far too large in the owner's PC reader — mended with a setting** (4 Dec 2026: "Why is the 1.22 and the 90 degrees and the 45
   degrees and the last math expression so huge? … Can't you make them smaller?"; arvix1, p. 3): the reader showed each formula's
   picture inline at its own pixel size, about ten times the text — drawn at 3 × 56 px to the text's em (sharp on a Kindle at large
   text sizes), sized by its style in em, which that reader takes no notice of (nor of `display: block`). Kindle, Kobo, phones, Calibre
@@ -4073,6 +4073,17 @@ the owner said "Finish the four". Each fix has a test in `pdf2epub.test.mjs` tha
   26 pt wide at every text size: formulas would no longer follow the reader's text size), and SumatraPDF's own EPUB engine
   (`HtmlFormatter::EmitImage`, read in its source) reads neither: it takes the picture's pixel size, scaled down only to fit the page.
   For such a reader only a smaller picture helps — fewer pixels, softer on a Kindle; the choice is the owner's.
+  **The owner's answers: Okular; a setting for PC readers.** Ubuntu's Okular 23.08 installed here and run under Xvfb on the page of
+  arvix1: without the attributes exactly the owner's screenshot (the pictures at their pixels, in the line); with them every formula
+  at the text's size — Okular (Qt's rich text) takes HTML's `width` and `height`. (My first look at Okular showed the formulas right:
+  that EPUB already carried the trial attributes — the comparison is of the two EPUBs, one with and one without.) Qt 6.12 (PySide6;
+  Okular on Windows is built on Qt 6) the same. Built as the tab's setting "For PC readers too (Okular)" (`pcReaders`, off at first):
+  the attributes at 14 px to the em, at most 560 × 760 px (Okular's EPUB page is 600 × 800 px with a padding of 20 — `EpubDocument`
+  in Okular's source, read through KDE's GitHub mirror; a picture with a size of its own is not shrunk to fit, and one 900 px wide
+  went off the page); off, the EPUB is byte for byte as before. Tests: pdf2epub — `sizeAttrs` and `imageSize` known
+  answers; the maths paper with and without (86 pictures; sizes from the em; each in its picture's shape; nothing else changed;
+  epubcheck); Qt's layout of both (`QT_PYTHON`); e2e epub — the switch, every em-sized picture of the tab's EPUB with its pixel size in
+  its picture's shape (MozJPEG's files), figures without.
 
 ## PDF → EPUB: what the short-box round made worse, mended (4 Dec 2026, later; to-do #42g)
 The code of c79bc96 (r176) measured on all papers against r170a and r174: nine web papers worse in a number. Each read page by page

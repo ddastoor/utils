@@ -31,6 +31,8 @@ export const mount: Mount = (root) => {
       toggle('Running heads once, printed page numbers in the page markers (off: on every page, as printed)', o.removeHeaders, (v) => (o.removeHeaders = v)),
       toggle('Mark the parts of a page laid out side by side (“Page N, part K”)', o.labels, (v) => (o.labels = v)),
       toggle('Each formula in a sentence a picture on a line of its own, exactly as printed (off: text where it is exact)', o.formulas !== 'text', (v) => (o.formulas = v ? 'pictures' : 'text')),
+      // (the owner, 4 Dec 2026: Okular showed the formula pictures ten times the text — it takes no notice of a style's em)
+      toggle('For PC readers too (Okular): formula, equation and table pictures also carry their size in pixels — off, Okular shows them far too large; Kindle, Kobo and phones size them either way', !!o.pcReaders, (v) => (o.pcReaders = v)),
       h('div', { class: 'grid2' }, field('Title', titleIn), field('Author', authorIn)),
       field('Pages', input({ placeholder: 'All pages (or e.g. 1-20)', onInput: (v) => (spec = v) })))),
     actions(button('Make EPUB', async () => {
