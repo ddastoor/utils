@@ -461,9 +461,13 @@ export function integrity(doc, epub, report) {
   }
   // a word broken at the foot of a page goes on at the top of the next, which the conversion writes whole on the first page
   // ("Trotter-" + "ized" of arXiv 2612.03554, pp. 13 – 14: "trotter" counted lost once the page lost a note that held the word)
+  // (or with the first word of a later line — the page's running text may start under a figure, its legend and its caption: "flap-"
+  // at the foot of arXiv 2611.23582's p. 12 goes on with "pers" under p. 13's figure, which the conversion joins — the check took
+  // the figure's "trefoil" for its partner and counted both halves lost)
   for (const rep of report) {
     const all = words.get(rep.page), nx = words.get(rep.page + 1), first = nx?.slice(0, 40).find((x) => !x.maths && /^\p{Ll}/u.test(x.first || x.t));
-    if (all && first) for (const w of all) if (w.hy && !w.joined && !w.joined2) { w.joined2 = skel(w.t + first.t); w.partner2 = first; }
+    const heads = (nx || []).filter((x, k) => (k === 0 || nx[k - 1].line !== x.line) && x.line < 60 && x !== first && !x.maths && !x.turned && /^\p{Ll}/u.test(x.first || x.t));
+    if (all && first) for (const w of all) if (w.hy && !w.joined && !w.joined2) { w.joined2 = skel(w.t + first.t); w.partner2 = first; w.more2 = heads.map((x) => ({ j: skel(w.t + x.t), p: x })); }
   }
   const docFont = [...docFonts].sort((a, b) => b[1] - a[1])[0]?.[0], docSizes = new Map();
   for (const all of words.values()) for (const w of all) if (w.fonts.includes(docFont)) docSizes.set(+w.size.toFixed(1), (docSizes.get(+w.size.toFixed(1)) || 0) + 1);
@@ -620,12 +624,14 @@ export function integrity(doc, epub, report) {
     });
     // (a word broken by a hyphen at a line's end last: written whole or with its hyphen kept, it must not take the place of a
     // word that is written whole elsewhere — "Space-" + "time" took "spacetime" of "spacetime wormholes")
-    const heads = new Set(outside.filter((w) => w.joined || w.joined2)), partners = new Set([...heads].flatMap((w) => [w.partner, w.partner2].filter(Boolean)));
+    const heads = new Set(outside.filter((w) => w.joined || w.joined2)), partners = new Set([...heads].flatMap((w) => [w.partner, w.partner2, ...(w.more2 || []).map((x) => x.p)].filter(Boolean)));
+    const joinedLater = (w) => { const x = (w.more2 || []).find((c) => take(bag, c.j)); if (x) x.p.done = true; return !!x; };
     outside.sort((a, b) => (heads.has(a) || partners.has(a) ? 1 : 0) - (heads.has(b) || partners.has(b) ? 1 : 0));
     for (const w of outside) {
       if (w.done) { res.text++; continue; }
       if (w.joined && take(bag, w.joined)) { res.text++; w.partner.done = true; continue; }
       if (w.joined2 && take(bag, w.joined2)) { res.text++; w.partner2.done = true; continue; }
+      if (joinedLater(w)) { res.text++; continue; }
       // the hyphen kept ("e-reader"): two words of the text, the one-letter half cannot be told apart in the bag
       if (w.joined && w.t.length < 2 && (bag.get(w.partner.t) || 0) > 0) { res.text++; continue; }
       if (w.t.length >= 2 && take(bag, w.t)) { res.text++; continue; }
@@ -644,6 +650,7 @@ export function integrity(doc, epub, report) {
     for (const w of insideR) {
       if (w.done || (w.joined && take(bag, w.joined)) || take(bag, w.t)) { res.text++; w.asText = true; if (w.joined && w.partner) w.partner.done = true; continue; }
       if (w.joined2 && take(bag, w.joined2)) { res.text++; w.asText = true; w.partner2.done = true; continue; }
+      if (joinedLater(w)) { res.text++; w.asText = true; continue; }
       const k = regionOf(w)[0];
       if ((k === 'header' || k === 'margin') && !docWords.has(w.t) && !(w.joined && docWords.has(w.joined)) && !marker.has(w.t)) { res.lost.push({ word: w.t, box: w.box.map((v) => +v.toFixed(1)), fonts: w.fonts, kind: k }); continue; }
       res.pictured[k] = (res.pictured[k] || 0) + 1;

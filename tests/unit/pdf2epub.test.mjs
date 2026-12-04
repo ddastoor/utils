@@ -342,6 +342,26 @@ export default async (t, { load, wasm }) => {
     t.ok(pc.outOfOrder === 0 && pc.lost === 0 && pc.inkLost === 0, `two plots side by side: nothing out of order, nothing lost, no drawing left out (${pc.outOfOrder} out of order)`);
   }
 
+  // a word broken at a page's foot whose next page begins with a figure — a legend in small type 8 pt over it, the markers dots —
+  // and its caption, the running text under them (arXiv 2611.23582, pp. 12 – 13): the legend is the figure's, and the word goes on
+  // with the running text — "flap-" took the legend's "linear" ("flap-linear"; the legend a paragraph of its own, its first word lost)
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const dots = [[250, 735, '0.2 0.4 0.8 rg'], [325, 735, '0.8 0.2 0.2 rg']].map(([x, y, c]) => `${c} ${x} ${y} m ${x + 3} ${y} l ${x + 3} ${y + 3} l ${x} ${y + 3} l f`).join(' ');
+    const flap = mk([
+      { content: [para(72, 720, filler(30)), para(72, 300, ['the end of the page is near and a word is broken over to the next page at its foot, as in flap-'])].join('\n') },
+      { content: [dots, '0 g', 'BT /F1 7 Tf 256 735 Td (linear string, T = Kv) Tj ET', 'BT /F1 7 Tf 331 735 Td (Hooke, T = K(v - 1)) Tj ET',
+        '0.6 w 60 600 490 120 re S', `1 w 60 610 m ${Array.from({ length: 24 }, (_, k) => `${60 + 20 * (k + 1)} ${(620 + 40 * Math.abs(Math.sin(k / 2))).toFixed(1)} l`).join(' ')} S`,
+        para(72, 570, ['FIG. 7. Return of a six-wave ripple on a sliding trefoil in three trips of the material.'], 'F1', 9),
+        para(72, 540, ['pers with two to four lobes exist at stretches from five to a hundred per cent, and with five lobes', 'at thirty per cent, as the table of the appendix shows for each of the knots that we tried.'])].join('\n') },
+    ]);
+    const fe = await convert(flap), f1 = fe.plain(fe.pages[0]), f2 = fe.plain(fe.pages[1]);
+    t.ok(/as in flappers\s*$/.test(f1.trim()) && /^\s*FIG\. 7\.[^]*material\.\s*with two to four lobes/.test(f2) && !/linear string|Hooke, T/.test(f2),
+      `a word broken at a page's foot: it goes on with the running text under the next page's figure, its legend in the figure (${f1.slice(-40)} | ${f2.slice(0, 160)})`);
+    const fc = integrity(flap, fe.epub, fe.report);
+    t.ok(fc.lost === 0 && fc.outOfOrder === 0 && fc.inkLost === 0, `… nothing lost, nothing out of order, no drawing left out — the legend's markers in its picture (lost ${fc.lost}, out of order ${fc.outOfOrder}, drawings ${fc.inkLost})`);
+  }
+
   // a plot with its labels turned 90° under it (as matplotlib draws a heatmap's), a colour bar beside it with its numbers, the axes'
   // titles — one turned up its side — and arXiv's stamp up the margin: the plot, its labels, its bar and its titles are one figure,
   // the stamp a note at the end of the page (arXiv 2612.02276, p. 17: the labels, their boxes side by side, were joined into one line

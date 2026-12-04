@@ -1631,6 +1631,10 @@ const LABEL_ONLY = /^(?:\[\d{1,4}\]|\d{1,4}\.)$/;
 /** A line that starts with a reference's label: its number. */
 const refLabel = (l: Line) => { const m = /^\[(\d{1,4})\](?=\s|$)/.exec(lineText(l)); return m ? +m[1] : 0; };
 /** A bibliography's heading: "References", "REFERENCES", "7 References", "Bibliography", "Literature Cited", "Works Cited". */
+// the head of a page's running text: past what may stand before it at the top of a page — the part's marker, figures and tables, a
+// caption ("FIG. 7.", "Figure 3:", "Table 1."), an equation's number, a line of citations under a picture — its first paragraph: where a
+// word broken at the foot of the page before goes on
+const HEAD_OF_TEXT = new RegExp(String.raw`^((?:\s*(?:<h4 class="part">[^<]*<\/h4>|<div class="fig[^"]*">(?:(?!<\/div>)[\s\S])*<\/div>|<p class="(?:eqno|cites)">(?:(?!<\/p>)[\s\S])*<\/p>|<p>(?:FIG(?:URE)?|Fig(?:ure)?|TABLE|Table|Tab)\.?\s*(?:[\dIVXL]+|[A-Z]\d*)\b(?:(?!<\/p>)[\s\S])*<\/p>))*\s*<p>)(\p{Ll}[\p{L}\p{M}]*)([.,;:!?)\]]*)\s*`, 'u');
 const BIB_HEAD = /^(?:(?:\d{1,2}|[IVXLC]{1,6}|[A-Z])\.?\s+)?(?:references?(?:\s+(?:and|&)\s+notes)?|bibliography|literature\s+cited|works\s+cited|references\s+cited|cited\s+literature)\s*:?$/i;
 /** An alphabetic label of a reference, "[AS23]", "[CdP18]", "[ABC+20]" (amsalpha's, alpha's): the label. */
 const ALPHA = /^[A-Z][A-Za-z+\-]{0,8}\d{2,4}[a-z]?$/;
@@ -2695,8 +2699,14 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // (and a short title centred over it, however wide: "T-maze, median" over a panel of a grid of heatmaps was read as text, the
       // titles column by column — arXiv 2611.29888, p. 9)
       const title = (l: Line, f: Fig) => l.text.length <= 40 && l.y1 <= f.y0 + 2 && Math.abs((l.x0 + l.x1) / 2 - (f.x0 + f.x1) / 2) <= 0.15 * (f.x1 - f.x0) && l.x1 - l.x0 <= f.x1 - f.x0 + 12;
-      const label = (l: Line, f: Fig) => inside(l, f, 1) || (touches(l, f, 6) && !/^(fig(ure)?|table|tab\.)\s*\d/i.test(l.text) && ((l.text.length <= 40 && l.x1 - l.x0 <= 0.6 * (f.x1 - f.x0))
-        || (ticks(l) && l.x0 >= f.x0 - 6 && l.x1 <= f.x1 + 6) || title(l, f)));
+      // (and a legend over it, further off than a label: a short line in smaller type than the text, no sentence, within its width,
+      // up to an em and a half of its own size above it — "• linear string, T = Kν   • Hooke, T = K(ν − 1)" 8 pt over two stacked
+      // panels was a paragraph of the page, its markers in no picture, and the page before's last word "flap-" took its "linear",
+      // arXiv 2611.23582, p. 13)
+      const legend = (l: Line, f: Fig) => l.size <= 0.85 * body0 && l.text.length <= 60 && !running(l) && !/[.!?]$/.test(l.text.trim())
+        && l.y1 <= f.y0 + 2 && f.y0 - l.y1 <= 1.5 * l.size + 2 && l.x0 >= f.x0 - 6 && l.x1 <= f.x1 + 6;
+      const label = (l: Line, f: Fig) => inside(l, f, 1) || (!/^(fig(ure)?|table|tab)\.?\s*(\d|[IVX]+\b)/i.test(l.text) && ((touches(l, f, 6) && ((l.text.length <= 40 && l.x1 - l.x0 <= 0.6 * (f.x1 - f.x0))
+        || (ticks(l) && l.x0 >= f.x0 - 6 && l.x1 <= f.x1 + 6) || title(l, f))) || legend(l, f)));
       // and text turned sideways in or beside it — an axis's title, a heatmap's labels turned 90° (one line across the plot, they were
       // drawn as a formula under it, arXiv 2612.02276, p. 17) —: not a stamp up the margin, larger than the text and longer than
       // the figure
@@ -3723,10 +3733,13 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     rep.regions = regs;
     report.push(rep);
     const firstHeading = /<h[23]>([^<]{1,80})<\/h[23]>/.exec(html)?.[1];
-    // (and across a page break: the last paragraph of the page before ends "re-", this page begins "gion, …")
+    // (and across a page break: the last paragraph of the page before ends "re-", this page begins "gion, …" — its first paragraph of
+    // running text, past the figures, tables, captions, equations' numbers and citation lines at its head: "Standing flap-" at the
+    // foot of arXiv 2611.23582's p. 12 goes on with "pers with two to four lobes" under p. 13's figure and its caption — it took the
+    // figure's legend, "flap-linear", and the legend's "linear" was lost)
     const before = made[made.length - 1];
     if (before && before.pageNo === pageNo - 1) {
-      const ma = /(\p{L}{2,})([-\u00AD])<\/p>\s*$/u.exec(before.html), mb = /^(\s*(?:<h4 class="part">[^<]*<\/h4>\s*)?<p>)(\p{Ll}[\p{L}\p{M}]*)([.,;:!?)\]]*)\s*/u.exec(html);
+      const ma = /(\p{L}{2,})([-\u00AD])<\/p>\s*$/u.exec(before.html), mb = HEAD_OF_TEXT.exec(html);
       if (ma && mb) {
         const keep = ma[2] === '-' && keepsHyphen(ma[1], mb[2], rctx.vocab, html.slice(mb[1].length + mb[2].length));
         before.html = before.html.slice(0, ma.index) + ma[1] + (keep ? '-' : '') + mb[2] + mb[3] + before.html.slice(ma.index + ma[1].length + ma[2].length);
