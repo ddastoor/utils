@@ -15,7 +15,24 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — Best Shot from a Video (#99) BUILT; next: Video Face Blur (#17)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — Video Face Blur (#17) BUILT; next: Lecture Video → Slides (#85)
+
+- **Pushed with this line:** the tab `faceblur` (Media, PC + mobile; `src/tools/faceblur.ts` + `.css`, `src/lib/facetrack.ts`, imgproc's `p_face_cover`
+  in `wasm/imgproc/video.c`) — CLAUDE.md §3 "Video Face Blur": a video → its frames at 960 px, about 15 a second (mediabunny + WebCodecs, upright) →
+  BlazeFace on each frame, its quarters, finer tiles once a second and a window round each small face → the faces followed into tracks (overlap, or
+  where a face was going); found surely → covered, else "maybe" (folded, off) → each face's oval carried between sightings and 0.3 s either side (0.6 s
+  at the frame's edge), grown while carried → **Blur / Pixelate / Black**, the faces switched on and off (a list with pictures, or a tap in the preview)
+  → the video made again by mediabunny's Conversion (H.264 by WebCodecs, upright, the sound copied or made AAC) → Download, or the phone's share
+  sheet. **Found and fixed on the way:** things that look like faces (blocks, a visor, a patch) taken for faces; a face leaving the frame uncovered for
+  0.2 s; a carried cover thrown by one jittery box; the counts and times of the list; the test videos untagged (1.5 levels of green). Fixtures
+  `tests/fixtures/faceblur/` (`python3 scripts/make-faceblur-videos.py`; frame numbers, face boxes and people's boxes in truth.json). Unit
+  `facetrack` 46, `imgproc` 126 (+10: the covers), e2e `faceblur` 63 (read back frame by frame by the native FFmpeg: every face's oval covered in every
+  frame, the still scene keeping its detail, every frame there in order, the sound kept). Docs: CLAUDE.md §2 / §3 / §3a, TOOLS.md (214 tabs),
+  WASM-AUDIT 220, BUGHUNT, potentials (#17 struck), fixtures README. The size: **671.2 MB** (20 KB more).
+- **Next (the agreed order):** group 4 goes on — 85 Lecture Video → Slides (PC) · 64 Subtitle Sync · 6 GIF Maker (≈ 0.7 MB — gifski). Then groups
+  5 – 7. The PDF → EPUB long tail stays open at the owner's word.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — Best Shot from a Video (#99) BUILT; next: Video Face Blur (#17)
 
 - **Pushed with this line:** the tab `bestshot` (Media, PC + mobile; `src/tools/bestshot.ts` + `.css`, `src/lib/bestshot.ts`, `src/lib/vframes.ts`,
   imgproc's `p_sharpness` in `wasm/imgproc/video.c`, MediaPipe's `faceExpressions()` in `src/lib/mediapipe.ts`) — CLAUDE.md §3 "Best Shot from a

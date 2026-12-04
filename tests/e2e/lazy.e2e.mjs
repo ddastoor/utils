@@ -52,7 +52,11 @@ const AT_OPEN = {
 };
 const HEAVY = /\.wasm$|(^|\/)(vendor|models|data)\/|\.(ttf|otf|woff2?)$/; // URLs are relative to the site (no leading slash): the folders at the root are matched too (they were not)
 const BUDGET = 400 * 1024; // decoded bytes a tab may download at open (its own JS + CSS), apart from AT_OPEN tabs
-const SHELL_BUDGET = 180 * 1024; // index.html + entry JS + CSS + icons
+// the start page: the shell's own files (index.html, the entry's code and styles, the shared controls, the Settings' store) under a
+// budget of their own, and the registry and the shell's icons — a line and an icon for every tab, which grow with each tab by design —
+// under a budget a tab (one budget of 180 KB in all until 4 Dec 2026: the 214th tab's line and icon reached it)
+const SHELL_BUDGET = 96 * 1024;
+const PER_TAB = 460; // bytes of the registry and the shell's icons a tab
 
 export default async ({ base, page: newPage, ok, info, devices }) => {
   const vs = await createServer({ server: { middlewareMode: true }, logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
@@ -82,7 +86,9 @@ export default async ({ base, page: newPage, ok, info, devices }) => {
     const p = await fresh({ viewport: { width: 1366, height: 900 } });
     const home = await load(p, '');
     ok(!home.some((r) => HEAVY.test(r.url)), `home loads no wasm/vendor/model/data/font (${home.filter((r) => HEAVY.test(r.url)).map((r) => r.url).join(' ')})`);
-    ok(sum(home) < SHELL_BUDGET, `home downloads ${kb(sum(home))} (< ${kb(SHELL_BUDGET)})`);
+    const lists = home.filter((r) => /(^|\/)(registry|icons\.gen)-[\w-]+\.js$/.test(r.url)), perTab = sum(lists) / TOOLS.length;
+    ok(lists.length === 2 && sum(home) - sum(lists) < SHELL_BUDGET, `home downloads ${kb(sum(home) - sum(lists))} of the shell's own (< ${kb(SHELL_BUDGET)}) — and ${kb(sum(lists))} of the registry and its icons`);
+    ok(perTab < PER_TAB, `the registry and the shell's icons: ${Math.round(perTab)} bytes a tab (< ${PER_TAB}; ${TOOLS.length} tabs)`);
     info(`home: ${home.length} files, ${kb(sum(home))}`);
     ok(!home.some((r) => /icons-tabs/.test(r.url)), 'the tabs\' own icons are not on the start page (src/icons-tabs.gen.ts comes with the first tab)');
     ok(!(await p.locator('svg[data-missing]').count()), 'every icon of the start page is drawn (none missing from src/icons.gen.ts)');

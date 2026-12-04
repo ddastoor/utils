@@ -122,6 +122,7 @@ export default [
   ['world clock', 'worldclock'], ['time in new york', 'worldclock'], ['what time is it in london', 'worldclock'], ['clocks of cities', 'worldclock'], ['sunrise sunset time', 'worldclock'], ['daylight saving change', 'worldclock'],
   ['handwriting analysis', 'handwriting'], ['graphology', 'handwriting'], ['analyse my handwriting', 'handwriting'], ['what does my handwriting say', 'handwriting'], ['handwritting', 'handwriting'],
   ['instagram size', 'socialsizer'], ['whatsapp dp', 'socialsizer'], ['youtube thumbnail', 'socialsizer'], ['linkedin banner', 'socialsizer'], ['instagram carousel', 'socialsizer'], ['3x3 grid', 'socialsizer'], ['social media sizer', 'socialsizer'], ['instgram size', 'socialsizer'],
+  ['blur faces in video', 'faceblur'], ['video face blur', 'faceblur'], ['anonymize video', 'faceblur'], ['pixelate faces', 'faceblur'], ['hide face in video', 'faceblur'], ['bluring faces', 'faceblur'],
   ['photo from video', 'bestshot'], ['best frame', 'bestshot'], ['still from video', 'bestshot'], ['eyes open', 'bestshot'], ['freeze frame', 'bestshot'], ['vidoe to photo', 'bestshot'],
   ['read aloud from camera', 'camreader'], ['read my letter aloud', 'camreader'], ['medicine leaflet reader', 'camreader'], ['small print reader', 'camreader'], ['camera reader', 'camreader'],
   ['photo dictionary', 'photodict'], ['word meaning', 'photodict'], ['difficult words', 'photodict'], ['vocabulary', 'photodict'], ['dictonary', 'photodict'], ['define words from photo', 'photodict'],

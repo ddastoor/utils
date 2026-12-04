@@ -140,6 +140,7 @@ export const TOOLS: Tool[] = [
   t('noise', 'Noise Remover', 'Remove background noise from voice recordings.', 'media', 'AudioWaveform', () => import('./tools/noise').then((m) => m.mount)),
   t('pitch', 'Pitch & Speed', 'Change tempo or pitch of audio independently.', 'media', 'Gauge', () => import('./tools/pitch').then((m) => m.mount)),
   t('slideshow', 'Slideshow Maker', 'Photos + music → MP4 video.', 'media', 'GalleryHorizontal', () => import('./tools/slideshow').then((m) => m.mount)),
+  t('faceblur', 'Video Face Blur', 'Every face in a video — or only the ones you choose — blurred, pixelated or blacked out through the whole video before you share it.', 'media', 'ScanFace', () => import('./tools/faceblur').then((m) => m.mount)),
   t('bestshot', 'Best Shot from a Video', 'A short video of kids, pets or a moment → its sharpest moments where every face has its eyes open, saved as full-size photos.', 'media', 'ImagePlay', () => import('./tools/bestshot').then((m) => m.mount)),
   t('worldradio', 'World Radio', 'Radio stations of India and the world — favourites, and it plays on in other apps.', 'media', 'Radio', () => import('./tools/worldradio').then((m) => m.mount)),
 

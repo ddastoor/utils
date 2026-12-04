@@ -2330,3 +2330,18 @@ Looked at first (STANDING RULE #1):
   **`video.c` (ours, in imgproc)**: `p_sharpness` — the variance of the 4-neighbour Laplacian of the luma over a box (Pech-Pacheco et al., 2000), 1 KB
   of imgproc.wasm; a face measured at one scale by imgproc's OpenCV-exact area resize. TypeScript orders the moments (`src/lib/bestshot.ts`: ranks,
   a 90th percentile, a few multiplications a moment, a greedy pick among at most 240) and drives the reader (`src/lib/vframes.ts`).
+
+### 220. `faceblur` — Video Face Blur (4 Dec 2026; potentials #17)
+- **What it needs:** a video's frames, upright, at a working size; the faces in them, followed through the video; each face covered in every frame of a
+  video made again — blurred, pixelated or blacked out —, its sound kept.
+- **Existing:** **mediabunny** (on the site) reads MP4 / MOV / WebM / MKV, hands frames to the browser's WebCodecs decoders and **makes a video again frame
+  by frame** (its Conversion with a `process` step) with WebCodecs' H.264 encoder — the graphics card's where there is one; ffmpeg.wasm (on the site) has
+  boxblur and delogo, but its single-threaded x264 is 10 – 50 × slower and the file would be copied into its memory. **MediaPipe's BlazeFace** (Google's
+  official build, the Blur & Redact tab's model, on the site) finds faces; on tiles and windows for small ones (it misses faces under about a tenth of
+  what it looks at). **The covers:** OpenCV.js has a Gaussian blur and masks (8 – 10 MB) for a few lines of C; imgproc.wasm has the blur and the
+  mosaic already.
+- **Decision:** mediabunny + WebCodecs, BlazeFace, the AAC encoder for a sound an MP4 does not hold (all on the site) and **`p_face_cover` (ours, in
+  imgproc's `video.c`)**: an oval blurred (`p_blur` twice), pixelated (`p_mosaic_rect`: the grid at a place of its own, colours moved — the Screenshot
+  Annotator's) or filled, with a soft edge — 1 KB of imgproc.wasm. TypeScript follows the faces (`src/lib/facetrack.ts`: a greedy match of tens of
+  boxes a frame, interpolation and carrying — glue) and drives the reader and the conversion.
+

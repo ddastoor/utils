@@ -89,6 +89,50 @@ export default async (t, { load, wasm }) => {
     const half = img(120, 80, (x, y) => (x < 60 ? (((x >> 2) + (y >> 2)) % 2 ? [20, 20, 20] : [235, 235, 235]) : [128, 128, 128]));
     t.ok(ip.sharpness(half, 0, 0, 59, 80) > 1000 && ip.sharpness(half, 62, 0, 120, 80) === 0, 'a box sees only what lies in it (the checkered half, the flat half)');
   }
+  // a face's cover (Video Face Blur, p_face_cover): an oval blurred, pixelated or filled, with a soft edge — inside it covered, outside its
+  // soft edge every pixel as it was, the soft edge between the two; the alpha kept
+  {
+    const check = () => img(160, 120, (x, y) => (((x >> 2) + (y >> 2)) % 2 ? [30, 60, 90] : [220, 200, 180]));
+    const orig = check(), cx = 70, cy = 55, rx = 30, ry = 40, soft = Math.max(2, 0.2 * Math.min(rx, ry));
+    const r = (x, y) => Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+    const zones = (out) => {
+      let inside = 0, outsideChanged = 0, between = 0, betweenBad = 0;
+      for (let y = 0; y < 120; y++) for (let x = 0; x < 160; x++) {
+        const q = r(x, y), a = px(out, x, y), o = px(orig, x, y);
+        if (q > 1 + soft / Math.min(rx, ry) + 0.02) { if (a.some((v, c) => v !== o[c])) outsideChanged++; }
+        else if (q <= 1) inside++;
+        else { between++; if (a[3] !== o[3]) betweenBad++; }
+      }
+      return { inside, outsideChanged, between, betweenBad };
+    };
+    // black: every pixel of the oval exactly the colour
+    const black = ip.faceCover(check(), cx, cy, rx, ry, 2, 0, [16, 16, 20, 255]);
+    let notBlack = 0;
+    for (let y = 0; y < 120; y++) for (let x = 0; x < 160; x++) if (r(x, y) <= 1 && px(black, x, y).slice(0, 3).join() !== '16,16,20') notBlack++;
+    const zb = zones(black);
+    t.ok(notBlack === 0 && zb.inside > 3000, `a face covered in black: every pixel of its oval the colour (${zb.inside} pixels, ${notBlack} not)`);
+    t.eq(zb.outsideChanged, 0, 'and every pixel beyond its soft edge as it was');
+    // the soft edge: a pixel halfway through it halfway between the two
+    const mid = (() => { for (let x = cx; x < 160; x++) { const q = r(x, cy); if (q > 1 + soft / Math.min(rx, ry) / 2) return x; } return -1; })();
+    const mv = px(black, mid, cy)[0], ov = px(orig, mid, cy)[0], want = ov + (16 - ov) * (1 - (r(mid, cy) - 1) * Math.min(rx, ry) / soft);
+    t.ok(Math.abs(mv - want) <= 1, `the soft edge fades from the cover to the picture (${mv} where ${want.toFixed(1)})`);
+    // blur: the checkerboard's detail gone inside, the picture's average colour kept; alpha as it was
+    const blur = ip.faceCover(check(), cx, cy, rx, ry, 0, 8);
+    const det = (im) => ip.sharpness(im, cx - 18, cy - 25, cx + 18, cy + 25);
+    t.ok(det(blur) < det(orig) / 50, `blurred: the oval's detail gone (${det(blur).toFixed(1)} against ${det(orig).toFixed(0)})`);
+    const zbl = zones(blur);
+    t.ok(zbl.outsideChanged === 0 && zbl.betweenBad === 0, `blurred: nothing beyond the soft edge changed, the alpha kept (${zbl.outsideChanged}, ${zbl.betweenBad})`);
+    const meanOf = (im) => { let s = 0, n = 0; for (let y = cy - 20; y < cy + 20; y++) for (let x = cx - 15; x < cx + 15; x++) { s += px(im, x, y)[0]; n++; } return s / n; };
+    t.ok(Math.abs(meanOf(blur) - meanOf(orig)) < 12, `blurred: its colours averaged, not darkened (${meanOf(blur).toFixed(0)} against ${meanOf(orig).toFixed(0)})`);
+    // pixelated: blocks; the same seed the same picture, another seed another grid
+    const pa = ip.faceCover(check(), cx, cy, rx, ry, 1, 12, [0, 0, 0, 255], 7), pb = ip.faceCover(check(), cx, cy, rx, ry, 1, 12, [0, 0, 0, 255], 7), pc = ip.faceCover(check(), cx, cy, rx, ry, 1, 12, [0, 0, 0, 255], 8);
+    t.ok(det(pa) < det(orig) / 3 && zones(pa).outsideChanged === 0, `pixelated: the oval's fine detail gone (${det(pa).toFixed(0)}), nothing outside changed`);
+    t.ok(maxDiff(pa, pb) === 0 && maxDiff(pa, pc) > 0, 'the same seed gives the same blocks (a face keeps its grid from frame to frame); another seed others');
+    // an oval running off the picture: the part inside covered; an oval too small: nothing
+    const offp = ip.faceCover(check(), 150, 10, 30, 30, 2, 0, [16, 16, 20, 255]);
+    t.eq(px(offp, 159, 0).slice(0, 3), [16, 16, 20], 'an oval running off the picture: the part inside covered');
+    t.eq(maxDiff(ip.faceCover(check(), 70, 55, 0.5, 20, 2, 0), orig), 0, 'an oval under a pixel wide: nothing changed');
+  }
   const sharp = ip.sharpen(img(20, 1, (x) => (x < 10 ? [100, 100, 100] : [150, 150, 150])), 1.5, 1); t.ok(px(sharp, 9, 0)[0] < 100 && px(sharp, 10, 0)[0] > 150, 'sharpen adds overshoot at an edge');
 
   const tall = img(30, 20, (x, y) => [x * 8, y * 12, 0]);

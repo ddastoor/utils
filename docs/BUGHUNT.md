@@ -4041,6 +4041,33 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Video Face Blur (4 Dec 2026; built — potentials #17)
+Found while building it (unit `facetrack` 46 + the covers in `imgproc`, e2e `faceblur` 63; screenshots on a PC and an iPhone 13):
+- **Things that look like faces:** BlazeFace found nine "faces" in the walking test video — the frame-number blocks, the dark visor and the patch on a
+  suit, one face twice (its box and a larger one round the head) — at 0.55 – 0.81 against 0.85 – 0.99 for the faces. A face found twice is kept once
+  (boxes that share 40 % of the smaller); a face is covered when it was found surely (0.75 on average, or 0.88 once); the others are listed as "maybe",
+  folded away and not covered unless switched on.
+- **A face leaving the frame went uncovered:** the model loses a face with about 65 % of it still in the frame; the cover was carried on 0.3 s after
+  its last sighting and the face was still partly there 0.2 s later. A face that comes or goes at the frame's edge is carried on 0.6 s now (test: the
+  walking video's paths through a simulated face finder — every point of every face's oval under its cover in every frame).
+- **One box a little off threw a carried cover:** the move was measured between the last two sightings (1/15 s apart) and carried on 0.3 s —
+  four times their jitter. The move is measured over a quarter of a second now, and a carried box grows by half its size a second (tests: a jitter of
+  the last box, the paths with a tenth of the sightings missed).
+- **The truth's face boxes were wrong** (the suite's, not the tab's): drawn from the portrait's forehead, they cut the fringe and took in the collar; they
+  are measured on a grid over the photo now (fringe to chin, cheek to cheek), and the suite checks the oval inscribed in them.
+- **"Nothing else changed" measured the wrong thing:** the mean colour of 16-px blocks away from the faces does not see a blur (a blur keeps means);
+  the suite measures the fine detail kept in every block of the still scene away from the people (83 % and more; a blurred block keeps under 10 %).
+- **1.5 levels of green:** the test videos were not tagged, so FFmpeg read them as BT.601 and the browser as BT.709 — the made video carried the
+  browser's reading. The test videos are made BT.709 and tagged so (the shift is a few tenths of a level now); real phone videos are tagged.
+- **An empty card** (the progress card stayed when the work was done), **"3 of 8 faces"** (the "maybe" ones counted as faces), **"0:01 – 0:06"** for a
+  face first seen at 2 s (the cover's lead before it), **"Maybe 2 · shown"** cut off at the picture's edge — mended.
+- **A new video chosen while the one before was being made:** its making went on, and its progress ("Making the video: 0:01.7 of 0:06.0")
+  stood over the new video's reading. Choosing a video ends it now (one still being set up is not started); the suite chooses a video during a
+  making on a slowed processor and watches the progress (it fails on the code before).
+- **The suite's own tap went astray:** its tap on a face was placed from the video's box while the video stood under the sticky tab rows — it opened
+  Text-to-Speech, and the next video was given to that tab (a 240-s wait). The video is brought to the middle first and the suite checks that the
+  tap reaches the picture's overlay.
+
 ## Best Shot from a Video (4 Dec 2026; built — potentials #99)
 Found while building it (unit `bestshot` 81 + the sharpness in `imgproc`, e2e `bestshot` 54; screenshots on a PC and an iPhone 13):
 - **Fewer photos than asked, with room for more:** two moments exactly 0.6 s apart (2.7 and 3.3 s) were taken for closer than the gap — 3.3 − 2.7

@@ -295,6 +295,12 @@ export function bindImgproc(e: any) {
       try { return e.p_sharpness(s, img.width, img.height, Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)); }
       finally { e.p_free(s); }
     },
+    /** A face covered for good, in place (p_face_cover): the ellipse (cx, cy, rx, ry) whole and a feathered rim outside it — mode 0 blur
+     *  (sigma `amount` px, twice), 1 pixelate (blocks of `amount` px, a safe mosaic seeded by `seed`), 2 solid (rgba: [r, g, b, a]). */
+    faceCover(img: Img, cx: number, cy: number, rx: number, ry: number, mode: 0 | 1 | 2, amount: number, rgba: [number, number, number, number] = [0, 0, 0, 255], seed = 1): Img {
+      const c = ((rgba[3] & 255) << 24 | (rgba[2] & 255) << 16 | (rgba[1] & 255) << 8 | (rgba[0] & 255)) >>> 0;
+      return inplace(img, (p) => e.p_face_cover(p, img.width, img.height, cx, cy, rx, ry, mode, amount, c, seed >>> 0));
+    },
     /** Where the text of a picture is (p_ink_window): the top-left corner of the ww × wh window holding the most ink
      *  (the middle when nothing stands out), and the share of it that is ink. */
     inkWindow(img: Img, ww: number, wh: number): { x: number; y: number; ink: number } {

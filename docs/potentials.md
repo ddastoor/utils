@@ -69,8 +69,10 @@ Kindle, PDF and ID tools for India, the owner's larger asks, camera helpers) was
    finder and the homography, MediaPipe's faces. ≈ 0 MB. **Group 3 is done.**
 4. **Frames of a video** — ~~99 Best Shot from a Video~~ (**built 4 Dec 2026** — CLAUDE.md §3 "Best Shot from a Video"; moments read by mediabunny
    and WebCodecs, faces' eyes and smiles by the Face Landmarker's blendshapes, sharpness by imgproc's p_sharpness; flawless moments first; every
-   photo the frame of its moment at the video's full size; 17 KB) · 17 Video Face Blur · 85 Lecture Video → Slides · 64 Subtitle Sync · 6 GIF
-   Maker. Shared: WebCodecs + mediabunny reading frames, the faces, the OCR. ≈ 0.7 MB (gifski).
+   photo the frame of its moment at the video's full size; 17 KB) · ~~17 Video Face Blur~~ (**built 4 Dec 2026** — CLAUDE.md §3 "Video Face Blur";
+   faces found by BlazeFace on every frame looked at and its tiles, followed into tracks, each covered in every frame by imgproc's p_face_cover —
+   blurred, pixelated or black —, the video made again by WebCodecs through mediabunny, its sound kept; 20 KB) · 85 Lecture Video → Slides · 64
+   Subtitle Sync · 6 GIF Maker. Shared: WebCodecs + mediabunny reading frames, the faces, the OCR. ≈ 0.7 MB (gifski).
 5. **Making documents** — 72 PDF / EPUB Creator · 97 Printable Paper · 18 Label & Sticker Sheet Maker · 90 Family Emergency Card ·
    91 PDF Library Search. Shared: MuPDF's layout and the Noto fonts, the EPUB writer, zxing's codes. ≈ 0 – 0.3 MB.
 6. **India first: money, IDs, places, dates** — 111 Trip Settle-Up (the Bill Splitter's engine; a UPI QR for each payment) · 30
@@ -153,7 +155,7 @@ from the sandbox (GitHub is not reachable there): measure it before building.
 ## Round 2 — reuse engines already on the site (cheapest)
 | # | New tab | Built from | What it does | Platform | Status |
 |---|---|---|---|---|---|
-| 17 | **Video Face Blur** | MediaPipe BlazeFace (already used by Blur & Redact) + WebCodecs | Blur every face (or chosen ones) through a whole video before sharing | both | waiting |
+| 17 | **Video Face Blur** | MediaPipe BlazeFace (already used by Blur & Redact) + WebCodecs | Blur every face (or chosen ones) through a whole video before sharing | both | **built 4 Dec 2026** — CLAUDE.md §3 "Video Face Blur" |
 | 18 | **Label & Sticker Sheet Maker** | zxing-cpp + MuPDF (both on the site) | QR codes, barcodes or addresses laid out on standard A4 label sheets (e.g. 24 / 48 / 65 per page) → PDF to print | both | waiting |
 
 ## Round 2 — new open-source engines
