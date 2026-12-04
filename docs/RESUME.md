@@ -15,20 +15,22 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — IN PROGRESS: Handwriting Analysis (#103) resumed (the agreed order: after #42, #103, then #92)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — Handwriting Analysis (#103) BUILT; next: the Social Media Sizer (#92)
 
-- **Pushed with this line** (in progress): the engine (`wasm/imgproc/hand.c`) — the letter height reported as the third quartile of the
-  tops' cluster (the letters' highest points: within ±7 % of the truth on every page, the median read 2 – 20 % low), the lines worked out
-  again once their baselines are known (a line found in two pieces made one, a "line" of stray strokes taken as marks: every test page
-  has its true number of lines now, and homemade's left margin and its trend came out exact), and the ascenders and descenders counted
-  for the tab (`ascTops`, `descBots`: which way up a page reads); the library `src/lib/handwriting.ts` (features by name, papers, the
-  profile in mm or relative, graphology's bands and traditional readings, the disclaimer — Dean 1992's review and the BPS's 1993
-  statement, checked); unit `handwriting` 160 (every test page against its truth; upright against turned over; the close-up's relative
-  measures; the library). **Next:** the tab (`src/tools/handwriting.ts`: photo or camera, the page found and straightened at 8 px a mm,
-  paper size, turned upright, measured in the imgproc worker, the profile, the page with what was measured drawn on it, the reading
-  with the disclaimer, Copy), registry and keywords, e2e suite, sweeps, docs (CLAUDE.md §2 / §3, WASM-AUDIT, BUGHUNT, potentials).
-  Known limit (said in the docs): words of a joined hand whose entry and exit strokes overlap have no gap to find (dancing 83 %, homemade
-  73 % of their words).
+- **Pushed with this line:** the tab `handwriting` (Text, PC + mobile; `src/tools/handwriting.ts` + `.css`) — CLAUDE.md §3 "Handwriting
+  Analysis": a photo (or the camera) → the page found (an outline only with real paper edges, the writing inside and a paper's shape), its
+  corners snapped onto the paper (0.5 px), its paper by its true shape (EXIF lens, else a phone's 26 mm), straightened at 8 px a mm; a scan
+  (no page, the picture a paper's shape) is the whole picture; a close-up is "part of a page" (relative sizes); **which way it reads** chosen by
+  reading it both ways round (`crossness` in `src/lib/handwriting.ts`), then upside down by the ascenders; "Turn a quarter" by hand stands;
+  **no writing** said (`isWriting`: 4 words, writing-like, a pen's steady stroke width — a coffee photo was "3 lines"); the profile, the page
+  with what was measured drawn on it, graphology's readings for fun under the plain disclaimer; Save the page, Copy the report. Unit
+  `handwriting` 172 (+12: which way, no writing), e2e `handwriting` 53; the camera sweep has it. The sweeps for it pass (1,282 checks): lazy, camera,
+  every-tab, no-external, a11y, touch-targets, scroll-focus, junk-files, engine-download, other-device, shell. **Watch:** the start page is
+  178 KB of the lazy suite's 180 KB budget (11 files) — the next tabs' registry lines and icons will reach it; then move something out
+  of the shell's chunk (the registry's descriptions, say, as the keywords were) rather than raise the budget. Docs: CLAUDE.md §2 / §3 / §3a, TOOLS.md
+  (211 tabs), WASM-AUDIT 217, BUGHUNT, potentials (#103 struck).
+- **Next (the agreed order):** the Social Media Sizer (#92) — the last of group 3 — after its size check (≈ 0 MB: MediaPipe's faces and the
+  page's crop on the site), then groups 4 – 7 of the suggested order. The PDF → EPUB long tail stays open at the owner's word.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — PDF → EPUB: the formula pictures at the text's size in Okular (pushed with this line)
 

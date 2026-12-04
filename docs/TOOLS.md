@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**210 tabs** in 11 categories — 142 PC + mobile, 65 PC only, 3 mobile only.
+**211 tabs** in 11 categories — 143 PC + mobile, 65 PC only, 3 mobile only.
 
 ## Images (25)
 
@@ -144,7 +144,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `primes` | Prime / LCM / GCD | PC + mobile | Prime check, prime factors, next prime, GCD (HCF) and LCM of whole numbers up to 64 bits. | prime, factorization, lcm, gcd, hcf, divisors, prime factors, is prime, … |
 | `periodic` | Periodic Table | PC + mobile | The 118 elements: search by symbol, name or number; mass, group, period, block, electron configuration. | periodic table, elements, chemistry, atomic number, atomic mass, electron configuration, periodic table of elements, chemical elements, … |
 
-## Text (12)
+## Text (13)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -159,6 +159,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `lorem` | Lorem Ipsum | PC + mobile | Placeholder text generator. | lorem ipsum, lipsum, placeholder, placeholder text, dummy text, filler, filler text, sample text, … |
 | `spell` | Spell Checker | PC + mobile | Misspelt words underlined and gone through one by one, with suggestions: American, British or Indian English. | spell checker, spell check, spellcheck, spelling, spelling checker, check spelling, check my spelling, spelling mistakes, … |
 | `camreader` | Camera Reader | PC + mobile | Point the camera at a letter, a medicine leaflet or a menu: it is read aloud, the part being read marked. | camera reader, read aloud from camera, read aloud from photo, photo read aloud, camera read aloud, read paper aloud, read the page aloud, point camera read, … |
+| `handwriting` | Handwriting Analysis | PC + mobile | Photograph a handwritten page: its slant, size, spacing, lines, margins and pen measured — and, for fun, what graphology reads into them. | handwriting analysis, handwriting analyser, handwriting analyzer, graphology, graphologist, analyse my handwriting, analyze my handwriting, what does my handwriting say, … |
 | `photodict` | Photo Dictionary | PC + mobile | Photograph a page; get the hardest words with their dictionary meanings. | photo dictionary, dictionary, meaning, meanings, define, definition, vocabulary, vocab, … |
 
 ## Software (56)

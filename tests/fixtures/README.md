@@ -313,3 +313,13 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   white borders on a black album page, the first under black photo corners, the last faded; `flatbed.jpg` — three borderless prints on a scanner's
   white lid at 150 dpi, a thin shadow below each; `truth.json` — every print's corners (TL, TR, BR, BL as it stands) in the photo's pixels, its size
   in mm, where each shot's glare lies. CC0 (own work; the pictures as named).
+
+- `hand/` — the test pages of Handwriting Analysis, made by `python3 scripts/make-hand-pages.py` (numpy, scipy, Pillow, scikit-image; the fonts by
+  `npm pack`, checked against their npm integrity, not shipped): eight pages written word by word in a handwriting font — Kalam (Indian Type
+  Foundry), Caveat, Dancing Script (Impallari Type), Homemade Apple (Font Diner, Apache-2.0), Indie Flower, Cedarville Cursive, Shadows Into Light
+  (Kimberly Geswein), Patrick Hand (Patrick Wagesreiter), all OFL-1.1 but Homemade Apple — each word with its own size, slant and spacing, by a pen of
+  the page's width, on white, cream and ruled paper of A4, A5 and US Letter; the texts public domain (Austen, Carroll, Jerome, Dickens, Grahame, Wilde, Burnett, Kipling). `kalam.jpg`,
+  `dancing-ruled.jpg`, `patrick-left.jpg`, `shadows-letter.jpg`, `caveat-a5.jpg` photographed on a desk through a pinhole camera (26 mm), `indie-
+  sideways.jpg` with the phone held sideways, `cedarville-close.jpg` from close up with a 2× lens (no page edges), `homemade-scan.jpg` scanned at
+  300 dpi; `truth.json` — each clean page measured (lines, words, letter height, ascenders, tails, slant and its spread, gaps, line spacing,
+  baselines, margins, the pen's width and darkness, joins, loops) and the page's corners in the photo. CC0 (own work; the fonts as named).

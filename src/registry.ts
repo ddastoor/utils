@@ -205,6 +205,7 @@ export const TOOLS: Tool[] = [
   t('lorem', 'Lorem Ipsum', 'Placeholder text generator.', 'text', 'Text', () => text().then((m) => m.lorem)),
   t('spell', 'Spell Checker', 'Misspelt words underlined and gone through one by one, with suggestions: American, British or Indian English.', 'text', 'SpellCheck', () => import('./tools/spell').then((m) => m.mount)),
   t('camreader', 'Camera Reader', 'Point the camera at a letter, a medicine leaflet or a menu: it is read aloud, the part being read marked.', 'text', 'Speech', () => import('./tools/camreader').then((m) => m.mount), 'both'),
+  t('handwriting', 'Handwriting Analysis', 'Photograph a handwritten page: its slant, size, spacing, lines, margins and pen measured — and, for fun, what graphology reads into them.', 'text', 'PenLine', () => import('./tools/handwriting').then((m) => m.mount)),
   t('photodict', 'Photo Dictionary', 'Photograph a page; get the hardest words with their dictionary meanings.', 'text', 'BookOpenText', () => import('./tools/photodict').then((m) => m.mount), 'both'),
 
   // ---------------------------------------------------------------- Software (all PC only)

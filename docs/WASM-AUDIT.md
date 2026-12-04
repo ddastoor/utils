@@ -2286,3 +2286,22 @@ Looked at first (STANDING RULE #1):
   with hysteresis, holes filled, the largest quadrilateral on each part's hull, its sides fitted from the directions of its outline on the hull),
   `p_auto_levels`, `p_ncc`. 33 KB more of imgproc.wasm. The sizes, the order of the shots and the words are TypeScript (`src/lib/album.ts`), in a
   worker of their own (`src/workers/album.worker.ts`).
+
+### 217. `handwriting` — Handwriting Analysis (4 Dec 2026; potentials #103)
+- **What it needs:** a page of handwriting, photographed or scanned, measured as a graphologist measures it — its lines and their baselines,
+  the letters' middle zone, ascenders and tails, the slant, the spaces between letters, words and lines, the margins, the strokes' width and
+  darkness, joins and loops — in millimetres where the page's paper is known; and which way up the page reads, which way round, and whether a
+  photo holds handwriting at all.
+- **Existing:** no WebAssembly module measures handwriting. **OpenCV.js** (8 – 10 MB) has the pieces of a pipeline (thresholds, contours, Hough
+  lines, moments) but none of the measures, and its contours lose the strokes' widths. Writer-identification research code (the slant by
+  Vinciarelli and Luettin's shear, the zones by projection profiles, the "contour-hinge" features) is Python or MATLAB, unpackaged. Commercial
+  graphology programs are closed. Tesseract's layout analysis finds text lines in print, not a hand's wavering baselines.
+- **Decision:** imgproc.wasm, on the site already (the page finder's corners snapped, the warp, the paper's shape from the corners and the lens —
+  `measure.c`'s `p_rect_shape`), and **`hand.c` (ours, in imgproc)**: `p_hand_measure` — the ink against the paper's own level with hysteresis, a
+  notebook's rules and margin line taken out; the lines by the rows' autocorrelation, the letters chained into lines, lines merged or dropped once
+  their baselines are known; each baseline by Tukey's weights through the letters' lowest points; the letter height as the third quartile of the
+  small letters' tops; the slant by the shear at which the ink stands in the most unbroken columns (Vinciarelli and Luettin, 2001); the gaps in the
+  slant's frame, split into letter and word gaps where their sizes divide; joins by the strokes through the middle zone; the loops; the strokes'
+  width and darkness across them (a distance transform, Felzenszwalb and Huttenlocher's); the ascenders and descenders counted (which way up).
+  51 KB more of imgproc.wasm. The bands, the profile, the readings and the which-way rules are TypeScript (`src/lib/handwriting.ts`); the tab
+  compares two numbers of two readings (`crossness`, `uprightness`).

@@ -61,6 +61,17 @@ export function maybeUpsideDown(f: Feats): boolean {
 /** of two readings of a page (as found and turned over), the one that reads the right way up */
 export const uprightness = (f: Feats) => ((f.ascTops || 0) + 1) / ((f.descBots || 0) + 1);
 
+/** How far a reading looks like writing read across its lines rather than down them, or like no writing at all: how much the slant
+ *  changes from word to word (degrees / 5) and the lines' direction from line to line (degrees / 0.5). Measured on the test pages: read
+ *  the right way 1.0 – 2.1, turned a quarter 3.2 – 6.7 (the "lines" cut across the letters); photos without writing 6 – 19 (a cup of
+ *  coffee, a flower, a cat, an astronaut). Of a page read both ways, the lower is the way it reads. */
+export const crossness = (f: Feats) => (f.lines >= 1 && f.words >= 1 ? (f.slantSD || 0) / 5 + (f.baseSD || 0) / 0.5 : Infinity);
+/** writing found: a few words, read the right way, as writing reads (CROSS at most), in strokes of a pen's steady width — the stroke
+ *  width changes by 7 – 24 % (its coefficient of variation) on the test pages, by 46 – 114 % in photos without writing, whose few
+ *  "words" can line up as well as writing does (a flower turned a quarter: one "line" of five) */
+export const CROSS = 4, STROKE_CV = 0.42;
+export const isWriting = (f: Feats) => f.lines >= 1 && f.words >= 4 && crossness(f) <= CROSS && (f.strokeCV || 0) <= STROKE_CV;
+
 // ---------------------------------------------------------------- bands
 
 export type Band = { key: string; label: string };

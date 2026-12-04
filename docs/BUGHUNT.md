@@ -132,6 +132,7 @@ Areas with a shared review: the app shell (router, search, favorites, platform h
 | `morse` | Morse Code | PC + mobile | text | ✓ | 13 | 90 | characters and groups no longer vanish silently; lines and word gaps read; sound: Stop, typographic signs, line gaps; held to unixcw's libcw (table and timing) |
 | `lorem` | Lorem Ipsum | PC + mobile | text | ✓ | 9 | 121 | engine → lipsum crate (textkit-lorem.wasm) + our glue for 2 crate defects; up to 20,000 words (was 50); exact counts held to the Word Counter; text held to the crate's own texts |
 | `photodict` | Photo Dictionary | PC + mobile | text | ✓ | 6 | 21 | rare.c: case table (Gdańsk was gdaŅsk), titles/initials end no sentence (names found), bounded writes; a 2nd photo while reading was dropped; Snap before the first frame. 21 Nov 2026: PC + mobile (owner), the shared live camera — a PC webcam's photo of the page gives the same 20 words |
+| `handwriting` | Handwriting Analysis | PC + mobile | text | ✓ | 10 | 225 | built 4 Dec 2026 (potentials #103): imgproc's hand.c, the page found and straightened on its paper, which way it reads, no writing said; graphology's readings for fun under a plain disclaimer |
 
 ## software
 | id | Tab | Platform | Area | R | B | T | Notes |
@@ -3993,6 +3994,36 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   handed to the worker (transferred — the page's copy emptied). The page keeps a copy of its own now.
 - **The suite's own slips** (fixed in the suite, the tab right): "Trim the edges a little" is hidden until the first result; a switch's input
   is hidden (its label is clicked); a shot's glare was measured over its weak halo too (more than 15 levels from the print there, not 25).
+## Handwriting Analysis (4 Dec 2026; built — potentials #103)
+Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screenshots on a PC and an iPhone 13):
+- **The letter height read 2 – 20 % low** (the median of the small letters' tops; the round tops of a, e, o sit lower than the flat ones' and a
+  hand's x-height is their highest points) — reported as the third quartile of the tops' cluster: within ±7 % of the truth on every page.
+- **A line found in two pieces, and a "line" of stray strokes** (a long descender, a dash) — the lines worked out again once their baselines are
+  known: merged where two baselines lie within a third of the line pitch, too-small lines taken as marks. Every test page has its true number of
+  lines.
+- **A close-up taken for a page:** the page finder outlines something in any photo — in a close-up a stretch of the page itself, cutting through the
+  words — and the close-up was measured in millimetres of a "US Letter" page. An outline is the page now only when the paper steps lighter than the
+  desk on two edges and more and nearly all the writing lies inside (the OCR's `quadSteps` and `quadText`), and is of a paper's shape (a cat photo's
+  outline 2.8 : 1 was taken for A4).
+- **A flatbed scan's page looked for inside the scan:** an outline found in the writing, the page measured sideways at 23 lines. A picture without a
+  page whose own shape is a paper's (within 1.5 %) is a scan of the page: the whole picture.
+- **One A4 photo read as US Letter:** the paper's shape was worked out with the lens found from the corners — for a page seen nearly square on the
+  lens is barely determined (one photo gave none, and the corners' own sides said 0.79). The photo's EXIF focal length, else a phone's main camera
+  (26 mm): every test photo's shape within 0.5 % of its paper's.
+- **The page's corners a few pixels in** (the finder's corners are a 224-px look's): snapped onto the paper's edges at the photo's resolution —
+  within 0.5 px of the truth (margins exact to the display's millimetre).
+- **A page written across its long side, or photographed sideways, could only be read upright as a portrait page** (the outline's longer side
+  decided the turn). Read both ways now, on a canvas of each turn's shape, and the reading whose slant and lines change least kept (`crossness`:
+  the right way 0.8 – 2.1, turned 3.1 – 8.1).
+- **A cup of coffee read as "3 lines, 5 words"** and a flower turned a quarter as one level "line" of five "words" — the measures were shown. A
+  reading is handwriting now when it has 4 words and more, reads as writing does, and its strokes keep a pen's steady width (their width varies
+  6 – 27 % on the test pages, 46 – 114 % in photos without writing).
+- **"Turn a quarter" fought by the upside-down check:** a turn by hand was turned back by the ascenders' count. The reader's turn stands now.
+- **The first e2e test's assumption was wrong:** turned upside down, writing keeps the sign of its slant (a half-turn maps a stroke leaning right
+  onto one leaning right); the test checks that the top and bottom margins swap.
+- **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
+  83 %, homemade 71 – 73 % of their words).
+
 ## OCR: a column set ragged-right (3 Dec 2026)
 - **Found** measuring the OCR's photo sets again (the owner's rule: "the high quality of the ocr is paramount"): `newsletter-still`
   (page "newsletter", a phone's still) read 57.9 % of its words in order — Tesseract read it straight across its two columns. The

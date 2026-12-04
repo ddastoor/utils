@@ -1,0 +1,33 @@
+/* Handwriting Analysis (src/tools/handwriting.ts) */
+.hw-photo-wrap { max-width: 560px; }
+.hw-photo { display: block; width: 100%; height: auto; }
+.hw-paper { align-items: flex-end; gap: .5rem; flex-wrap: wrap; }
+.hw-paper .field { min-width: 15rem; flex: 1 1 15rem; }
+.hw-custom { gap: .75rem; }
+.hw-custom .field { width: 9rem; }
+.hw-summary p { margin: 0; font-weight: 600; }
+.hw-sections { display: grid; gap: 1.1rem; }
+@media (min-width: 1000px) { .hw-sections { grid-template-columns: 1fr 1fr; } }
+.hw-section h3, .hw-reading h3 { margin: 0 0 .35rem; font-size: 15px; }
+.hw-row { display: grid; grid-template-columns: 1fr auto auto; gap: .2rem .7rem; align-items: baseline; padding: .4rem 0; border-top: 1px solid var(--border); }
+.hw-label { font-size: 14px; }
+.hw-note { display: block; color: var(--hint); font-size: 12.5px; margin-top: 1px; }
+.hw-value { font-variant-numeric: tabular-nums; font-size: 14px; text-align: right; }
+.hw-band { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--text); white-space: nowrap; }
+.hw-page-wrap { max-width: 900px; }
+.hw-page { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.hw-legend { display: flex; flex-wrap: wrap; gap: .35rem 1.1rem; color: var(--muted); }
+.hw-key::before { content: ''; display: inline-block; width: 22px; height: 0; border-top: 3px solid; margin-right: 7px; vertical-align: middle; }
+.hw-key-base::before { border-color: #d62828; }
+.hw-key-x::before { border-color: #1d6fd6; }
+.hw-key-asc::before { border-color: #2a9d3c; border-top-style: dashed; }
+.hw-key-desc::before { border-color: #e07a10; border-top-style: dashed; }
+.hw-key-word::before { border: 1.5px solid rgba(110, 110, 130, .7); height: 10px; width: 18px; border-radius: 2px; }
+.hw-readings { display: grid; gap: .9rem; }
+.hw-reading ul { margin: 0; padding-left: 1.2rem; }
+.hw-reading li { margin: .25rem 0; line-height: 1.45; }
+@media (max-width: 640px) {
+  .hw-row { grid-template-columns: 1fr auto; }
+  .hw-row .hw-band { grid-column: 2; justify-self: end; }
+  .hw-value { grid-column: 2; }
+}

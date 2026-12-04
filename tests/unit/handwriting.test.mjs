@@ -67,6 +67,28 @@ export default async (t, { load, wasm }) => {
     t.ok(H.uprightness(p.f) > H.uprightness(over), `${name}: of the two readings the upright one is chosen`);
   }
 
+  // ---------------------------------------------------------------- which way the page reads: along its lines, not across them
+  // (the tab reads a page as it lies and turned a quarter — on a canvas of the turned page's shape — and keeps the way whose slant and
+  // lines change least; a photo whose best reading is not writing-like is no handwriting)
+  for (const [name, p] of Object.entries(pages)) {
+    const corners = p.tr.take === 'scan' ? [0, 0, p.img.width, 0, p.img.width, p.img.height, 0, p.img.height] : p.tr.corners;
+    const side = H.named(ip.handMeasure(ip.warp(p.img, turn(corners, 1), p.H, p.W)).feat);
+    const a = H.crossness(p.f), b = H.crossness(side);
+    t.ok(a <= 2.5 && b >= 3 && H.isWriting(p.f), `${name}: read along its lines ${a.toFixed(2)}, turned a quarter ${b.toFixed(2)} — the right way is chosen, and it is writing (strokes vary by ${Math.round(100 * p.f.strokeCV)} %)`);
+  }
+  {
+    const img = decode(new URL('cedarville-close.jpg', dir));
+    const s = 1600 / Math.max(img.width, img.height), im = ip.resize(img, Math.round(img.width * s), Math.round(img.height * s));
+    const a = H.named(ip.handMeasure(im).feat), b = H.named(ip.handMeasure(ip.orient(im, 6)).feat);
+    t.ok(H.crossness(a) < H.crossness(b) && H.isWriting(a), `the close-up: as it lies ${H.crossness(a).toFixed(2)}, turned a quarter ${H.crossness(b).toFixed(2)}, writing (strokes vary by ${Math.round(100 * a.strokeCV)} %)`);
+  }
+  for (const n of ['coffee.jpg', 'flower.jpg', 'chelsea.png', 'astronaut.png']) {
+    const img = decode(new URL(`../fixtures/images/${n}`, import.meta.url));
+    const f0 = H.named(ip.handMeasure(img).feat), f1 = H.named(ip.handMeasure(ip.orient(img, 6)).feat);
+    const best = H.crossness(f1) < H.crossness(f0) ? f1 : f0;
+    t.ok(!H.isWriting(f0) && !H.isWriting(f1), `${n}: no handwriting either way (${best.lines} "lines", ${best.words} "words", crossness ${H.crossness(f0).toFixed(1)} / ${H.crossness(f1).toFixed(1)}, strokes vary by ${Math.round(100 * f0.strokeCV)} / ${Math.round(100 * f1.strokeCV)} %)`);
+  }
+
   // ---------------------------------------------------------------- the close-up (no page edges): relative measures only
   {
     const tr = truth['cedarville-close'], img = decode(new URL('cedarville-close.jpg', dir));
