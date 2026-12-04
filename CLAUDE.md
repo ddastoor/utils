@@ -4974,7 +4974,10 @@ picture is not read aloud).
   and nothing over it is no overline or fraction bar** (a table's bottom rule over its caption) — 2612.02128, sentence words in formula
   pictures 17 → 0; **a piece of words between formulas on the row of a sentence piece that reaches its column's edge is the sentence's**
   (`sentencePiece`: the middle of "Consequently, ρ ≤ (n−1)/(n−2f+1) if n is odd. If n is even, ρ ≤ n/(n−2f) when …", cut by fractions at
-  script size, was drawn into the third fraction's picture — 2612.02170). The check: an operator's name with a raised index set against it
+  script size, was drawn into the third fraction's picture — 2612.02170); **parts one under another are read top to bottom** (textcore's
+  XY-cut in PDF → EPUB's mode, `span`: a part of a vertical split wholly above or below all the others is no column — an "and" under a
+  display at the left margin, its display's rows starting further in, was read before the display: the NLS paper, p. 20; the OCR's,
+  the Clipper's and PDF for Kindle's cut unchanged). The check: an operator's name with a raised index set against it
   and a bracket after it ("Clust^{avg}(v)") is the formula's. Tests: two bar charts at a page's top; an author's ∗ in a text font; stacked
   marks; a paragraph's last line over a display, a □ on a sentence's row under one, a table's rule over its caption, and a sentence's line
   cut by three fractions in italics (each fails on the code before it).

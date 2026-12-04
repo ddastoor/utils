@@ -61,7 +61,9 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   2612.02199 (+1 out of order), 2611.41665 (a notice now text — to look at), five-nls (text setting, +1 out of order).
   **Then:** 2612.02199 is 20 now (r174 24); 2611.41665 kept (a journal template's footer in a frame — a picture that split a paragraph in
   r174 — is now its text at the page's foot; the PDF draws it first); five-nls's +1 (r176's): an "and" between two displays (TeX's
-  \\intertext) read one display early on p. 20 — task to look at. Docs of the round written (CLAUDE.md §3, BUGHUNT "what the short-box
+  \intertext) read one display early on p. 20 — mended (pushed with this line): textcore's XY-cut in PDF → EPUB's mode cuts a
+  region across where a part of a vertical split lies wholly above or below the others (NLS text 15 → 13, r174 14). r177 measures
+  73b5595, without it: run r178 to measure this too. Docs of the round written (CLAUDE.md §3, BUGHUNT "what the short-box
   round made worse, mended"). **r177** (73b5595, all papers) running: `bash $S/runjobs.sh $S/wt-head r177 3`; then compare with r176 /
   r174 / r170a (`node $S/cmpjson.mjs`) and mend any paper worse.
   **The check, to change in a round of its own (with the old converter measured again):** words of a sentence drawn into a display

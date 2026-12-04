@@ -118,6 +118,22 @@ export default async (t, { load, wasm }) => {
   t.eq(tc.xycut(near, 4, 2, 80, undefined, 8).order.slice(0, 2), [1, 2], 'columns that start less than hd apart: no head');
   const note = [[20, 60, 30, 70], ...lines(42, 298, 126, 8)];
   t.eq(tc.xycut(note, 4, 2, 80, undefined, 8).order.length, 9, 'a margin note beside one column is no head');
+  // parts one under another (span): an "and" under a display — TeX's \\intertext at the left margin, the display's rows starting
+  // further in, the room under its lower limits 2 pt (the NLS paper, p. 20) — comes after the display, before the next one; without
+  // span (the OCR's and the Clipper's order) the cut is as it was: down the left side first
+  {
+    const rows = [[95, 657, 238, 671], [254, 657, 437, 671], [246, 672, 252, 679], [276, 683, 476, 710.2], [119, 688, 274, 702], [71, 712.3, 88, 722], [253, 726, 507, 752], [89, 730, 251, 744]];
+    const sp = tc.xycut(rows, 4.9, 2, 79, undefined, 8.7, true), plain = tc.xycut(rows, 4.9, 2, 79, undefined, 8.7, false);
+    t.ok(sp.order.indexOf(5) > sp.order.indexOf(3) && sp.order.indexOf(5) > sp.order.indexOf(4) && sp.order.indexOf(5) < sp.order.indexOf(6) && sp.order.indexOf(5) < sp.order.indexOf(7) && sp.part.every((p) => p === 0),
+      `span: "and" under a display read after it, before the next one, no parts (${sp.order})`);
+    t.ok(plain.order.indexOf(5) < plain.order.indexOf(3), `without span: as before, the left side first (${plain.order})`);
+    // a figure over the text beside it, wholly above it (a staircase): top to bottom with span
+    const stair = [[320, 80, 550, 300], ...lines(50, 280, 320, 6)];
+    t.eq(tc.xycut(stair, 8, 3, 0, [true, ...Array(6).fill(false)], 0, true).order, [0, 1, 2, 3, 4, 5, 6], 'span: a figure wholly above the text beside it comes first');
+    // columns side by side (overlapping in height) are still columns
+    const two = [...lines(50, 280, 100, 5), ...lines(320, 550, 100, 3)];
+    t.eq(tc.xycut(two, 8, 3, 0, undefined, 0, true).col, [1, 1, 1, 1, 1, 2, 2, 2], 'span: a short right column beside the left one is still a column');
+  }
   // ink regions: a drawn box and a "text" area that is skipped
   const W = 200, H = 200, data = new Uint8ClampedArray(W * H * 4).fill(255);
   const fill = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * W + x) * 4; data[i] = data[i + 1] = data[i + 2] = 0; } };

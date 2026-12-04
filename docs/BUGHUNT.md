@@ -4050,8 +4050,13 @@ against the old code (`ordcmp`, `pgcmp`); every fix below has a test in `pdf2epu
   notice) are text now; the author blocks side by side above the columns are read column by column (as before). 2611.41665 (0 → 3) — a
   journal template's footer, "Focus on Fluids articles must not exceed this page length", in a frame, was a picture that split a
   paragraph; now its text at the page's foot (the PDF draws it first). 2612.02199 (+1) — 20 now, r174 24.
-- **Left:** the NLS paper in the text setting, +1 out of order since r176: an "and" between two displays (TeX's \intertext) placed one
-  display too early on p. 20. **The check:** sentence words drawn into a display whose picture starts with maths on that row are not
+- **"and" under a display read before it (the NLS paper, p. 20, text setting; +1 out of order since r176):** an "and" between two displays
+  (TeX's \intertext) at the left margin, the display's rows starting 31 pt further in. Since the integrals' lower limits ℝ (a font that
+  declares half-em boxes) got a text line's depth, the room between the display and the "and" was 2.1 pt; the reading-order cut found
+  the strip left of the display empty from its top to the "and"'s foot, a "gutter", and read the "and" first, as a column. textcore's
+  XY-cut, in PDF → EPUB's mode (`span`), now cuts a region across where a part of a vertical split lies wholly above or below all the
+  others (`stacked_part`); the OCR's, the Clipper's and PDF for Kindle's cut are as they were. The NLS paper 15 → 13 (r174 14); test:
+  `xycut.test.mjs` (fails on the old textcore.wasm). **The check:** sentence words drawn into a display whose picture starts with maths on that row are not
   counted when they are six or fewer (the rule for TeX's \text in a display — "π ≥ 1 for every i ∈ N"); the test page of 73b5595 showed
   it (four words). To count them where the same baseline holds the sentence's words outside the picture — in a round of its own, with the
   old converter measured again by the new check.

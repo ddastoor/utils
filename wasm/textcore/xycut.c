@@ -26,7 +26,9 @@
  * width (the narrowest at least 0.6 of the widest — a table's are not: has_columns).
  * Two blocks of columns one above the other (span ≠ 0): columns that end together over a gap across the whole region of three
  * line heights and more, and start together under it, are cut across that gap before the gutter — a body's balanced columns,
- * then the bibliography's (band_cut; arXiv 2612.01509, p. 5). A block is read in rows, each left to right (put_rows). */
+ * then the bibliography's (band_cut; arXiv 2612.01509, p. 5). A block is read in rows, each left to right (put_rows).
+ * Parts one under another (span ≠ 0): where a part of a vertical split lies wholly above or below all the others, the region
+ * is no set of columns — it is cut across, top to bottom (stacked_part: "and" under a display, at the left margin). */
 #include <stdint.h>
 #include <stdlib.h>
 #define API __attribute__((visibility("default")))
@@ -147,6 +149,20 @@ static void put_rows(int *idx, int n, int col, int part) {
         i = j;
     }
 }
+/* a part of a vertical split (idx[at[p]] … idx[at[p + 1] − 1]) whose boxes lie wholly above or wholly below every box of the
+   other parts: the parts stand one under another, not side by side */
+static int stacked_part(const int *idx, int n, const int *at, int np) {
+    for (int p = 0; p < np; p++) {
+        float py0 = 1e30f, py1 = -1e30f, oy0 = 1e30f, oy1 = -1e30f;
+        for (int i = 0; i < n; i++) {
+            const Box *b = &B[idx[i]];
+            if (i >= at[p] && i < at[p + 1]) { if (b->y0 < py0) py0 = b->y0; if (b->y1 > py1) py1 = b->y1; }
+            else { if (b->y0 < oy0) oy0 = b->y0; if (b->y1 > oy1) oy1 = b->y1; }
+        }
+        if (oy1 >= oy0 && (py0 >= oy1 - 0.5f || py1 <= oy0 + 0.5f)) return 1;
+    }
+    return 0;
+}
 static void cut(int *idx, int n, float gx, float gy, int col, int part, int depth) {
     if (n <= 0) return;
     if (n == 1 || depth > 4000) { qsort(idx, n, sizeof(int), by_y); put_rows(idx, n, col, part); return; }
@@ -172,6 +188,11 @@ static void cut(int *idx, int n, float gx, float gy, int col, int part, int dept
         int *at = malloc(sizeof(int) * (nv + 2)), np = 0; at[np++] = 0; maxx = B[idx[0]].x1;
         for (int i = 1; i < n; i++) { if (B[idx[i]].x0 - maxx >= gx) at[np++] = i; if (B[idx[i]].x1 > maxx) maxx = B[idx[i]].x1; }
         at[np] = n;
+        /* a part wholly above or below all the others is no column beside them (span ≠ 0: PDF → EPUB): an "and" under a display
+           — TeX's \\intertext at the left margin, the display's rows starting further in — was read before the display it
+           follows (the NLS paper, p. 20, once the integrals' lower limits ℝ had a text line's depth and the room under them was
+           2 pt). Such a region is cut across, top to bottom (see stacked_part) */
+        if (g_span && stacked_part(idx, n, at, np)) { free(at); goto across; }
         /* a head over the columns (see the top): only between real columns — a margin note's side is no column */
         if (g_hd > 0) {
             int nreal = 0; float top_hi = -1e30f;
@@ -215,6 +236,7 @@ static void cut(int *idx, int n, float gx, float gy, int col, int part, int dept
     }
     /* no column gutter: split once at the WIDEST horizontal gap (title | body | footnote), then recurse — splitting at
        every line gap would cut a two-column body into rows and interleave its columns */
+across:
     qsort(idx, n, sizeof(int), by_y);
     float maxy = B[idx[0]].y1, best = gy; int at = -1;
     for (int i = 1; i < n; i++) { float g = B[idx[i]].y0 - maxy; if (g >= best) { best = g; at = i; } if (B[idx[i]].y1 > maxy) maxy = B[idx[i]].y1; }
