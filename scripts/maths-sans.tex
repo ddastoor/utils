@@ -1,0 +1,60 @@
+% A page of our own set as arXiv 2612.01941 is (to-do #42g, 4 Dec 2026): the text in Computer Modern Sans, the formulas in Computer
+% Modern — so every digit and bracket of a formula is a maths font's, and a sentence full of symbols holds more of a maths font
+% than of its own. Its cases, each drawn into a formula's picture with the sentence's words before the fixes of that day:
+% a text-style integral whose limits stand apart from the sentence's line, "… the gamma function ∫₀^∞ x^{α−1}e^{−x}dx. For a > 0
+% and …" (2612.01941, p. 3); a list's item that is mostly maths over a display, "i) for all t ∈ (0, b), N₁(t) ∼ G₀(Q/(1+Q)), where
+% …" (p. 4); a paragraph's line of the same kind, "For all n₁ = 0, 1, …, and n₂ = 0, 1, …:", over a display (p. 7); and the line of
+% a sentence between two displays with a fraction set in it, "and Q_j(r) = C_{N,s}ω_N 1/(4(1−s)²r²) for r > 1. Moreover, j*(r) =
+% …" (arXiv 2612.03529, p. 14 — the half after the fraction rises with its raised marks: it was read before the half before it).
+% Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-sans.pdf
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=30mm]{geometry}
+\usepackage{amsmath,amssymb}
+\renewcommand{\familydefault}{\sfdefault}
+\pagestyle{empty}
+\begin{document}
+\section*{Counting processes with a random clock}
+We write $F$ for a distribution function on the interval $[0, b)$ and look at a counting process whose clock runs at a random
+pace. The clock is a process with independent increments. Its law is a mixture of Poisson laws, where $\Gamma(a)$ means the
+gamma function $\displaystyle\int_0^\infty x^{\alpha-1}e^{-x}dx$. For $a > 0$ and $b > 0$
+we say that the process belongs to the class of the paper when the mixing law of every increment is a gamma law with these two
+parameters, and we keep the notation of the earlier sections throughout.
+
+\medskip\noindent\textbf{Theorem 1} If $N_1 \in \mathrm{PPGI}(F)\mathrm{EP}$, then
+\begin{itemize}
+\item[i)] for all $t \in (0, b)$, $N_1(t) \sim G_0\left(\frac{Q(t)}{1+Q(t)}\right)$, where $Q(t) := -\log(F(t))$,
+\begin{align*}
+P(N_1(t) = k) &= \frac{1}{1+Q(t)} \left(\frac{Q(t)}{1+Q(t)}\right)^k, \quad k = 0, 1, \ldots, \\
+E(N_1(t)) &= \frac{1}{Q(t)}, \quad \mathrm{Var}(N_1(t)) = \frac{1}{(Q(t))^2} + \frac{1}{Q(t)};
+\end{align*}
+\item[ii)] the increments of $N_1$ over disjoint intervals are independent, and the law of each depends on the two ends of its
+interval only through the values that $F$ takes there.
+\end{itemize}
+
+The p.g.f.s of their bivariate time-intersections are:
+\[
+E\bigl(z_1^{N_1(t_1)} z_2^{N_1(t_2)}\bigr) = \frac{t_1^\alpha(1-z_2)+1}{(t_1^\alpha(1-z_1z_2)+1)(t_2^\alpha(1-z_2)+1)}, \quad |z_1| \le 1, |z_2| \le 1.
+\]
+\noindent For all $n_1 = 0, 1, \ldots$, and $n_2 = 0, 1, \ldots$:
+\[
+P(N_1(t_1) = n_1, N_1(t_2) = n_2) = \begin{cases} \frac{t_1^{\alpha n_1}}{(1+t_1^\alpha)^{n_1}(1+t_2^\alpha)}, & n_1 = n_2, \\[4pt]
+\frac{t_1^{\alpha n_1}(t_2^\alpha - t_1^\alpha)^{n_2 - n_1}}{(1+t_1^\alpha)^{n_1+1}(1+t_2^\alpha)^{n_2 - n_1 + 1}}, & n_1 < n_2. \end{cases}
+\]
+For any $n_1 = 0, 1, \ldots$, the r.v. $(N_1(t_2) \mid N_1(t_1) = n_1) \overset{d}{=} N_1(t_2) - N_1(t_1) + n_1$,
+\[
+\mathrm{cov}(N_1(t_1), N_1(t_2)) = \mathrm{Var}(N_1(t_1)) = t_1^{2\alpha} + t_1^\alpha,
+\]
+The two cases give every joint probability of the pair, and the sum over $n_2$ of either case gives back the law of $N_1(t_1)$
+that the theorem states; we use them below to find the moments of the increments and their covariance.
+
+The kernel of the second example is radial, and we write it through its profile on the half line,
+\[
+j(r) = \frac{2s(1-s)}{4s^2(1-s)^2} \, r^{-N-2s} \quad \text{for } r \le 1,
+\]
+and $Q_j(r) = C_{N,s}\omega_N \frac{1}{4(1-s)^2 r^2}$ for $r > 1$. Moreover, $j^*(r) = \frac{C_{N,s}}{N} \left(\frac{\omega_N}{N r}\right)^{1+\frac{2s}{N}} \log\frac{\omega_N}{N r} 1_{[0,J)}(r)$.
+\[
+T_j(r) = \int_r^\infty \frac{Q_j(\rho)}{\rho} \, d\rho \le \frac{C_T}{r^{2s}} \quad \text{for every } r > 0.
+\]
+The bound holds with the constant of the first example, and so the two kernels satisfy the same estimates near the origin and
+at infinity; the proofs of the next section use nothing else about them.
+\end{document}

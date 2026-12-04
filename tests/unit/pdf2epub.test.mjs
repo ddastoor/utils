@@ -1054,7 +1054,7 @@ export default async (t, { load, wasm }) => {
       return new Uint8Array(d.saveToBuffer('').asUint8Array());
     };
     const tallBoxes = tall(readFileSync(P('maths-paper.pdf')), /LMRoman\d+-Regular/);
-    const files = ['maths-paper.pdf', 'maths-times.pdf', 'maths-tx.pdf', 'notes-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((n) => ({ name: n, bytes: readFileSync(P(n)) }));
+    const files = ['maths-paper.pdf', 'maths-times.pdf', 'maths-tx.pdf', 'maths-sans.pdf', 'notes-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((n) => ({ name: n, bytes: readFileSync(P(n)) }));
     files.push({ name: 'maths-paper.pdf with tall Latin Modern boxes', bytes: tallBoxes });
     // (and the Times paper with its fonts' boxes as the thesis's are — NimbusRomNo9L, CMR10, CMSY10 and CMMI10 give their FontBBox as
     // Ascent and Descent there: CMSY10's descent −960, a glyph's box nearly an em under its line)
@@ -1501,6 +1501,26 @@ export default async (t, { load, wasm }) => {
       t.ok(ins.length === 2 && ins[1][2] > ins[0][4], `txfonts paper, a font declaring no depth: the lower formula's picture starts under the upper one's, each formula whole, its subscript "S,i" with it (${(lr.report[0].regions || []).filter((g) => g[0] === 'inline' && /,i\}$/.test(g[7] || '')).map((g) => `${g[7]} ${g.slice(1, 5).map((v) => v.toFixed(1)).join(' ')}`).join(' | ')})`);
       const { integrity: integLow } = await import('../lib/epubwords.mjs'), lowC = integLow(open(lowB), lr.epub, lr.report);
       t.eq(lowC.pages[0].sentenceInPicture.length, 0, `txfonts paper, a font declaring no depth: nothing of the upper line in the lower formula's picture (${lowC.pages[0].sentenceInPicture.map((x) => x.word).join(', ')})`);
+    }
+    // the sans paper (scripts/maths-sans.tex): the text in Computer Modern Sans, as arXiv 2612.01941 is set — every digit and bracket
+    // of a formula a maths font's, so a sentence full of symbols holds more of a maths font than of its own. Each sentence's words
+    // stay text and in their order (the integrity check above counts none in a picture): the tail of a sentence after an integral
+    // with its limits, "dx. For a > 0 and b > 0 we say", a line of its own once the limits stood apart (2612.01941, p. 3); a list's item
+    // "i) for all t ∈ (0, b), …, where …" and the lines "For all n₁ = 0, 1, …, and n₂ = …:", "For any n₁ = …, the r.v. …", mostly
+    // maths, over displays (pp. 4, 7); and "and Q_j(r) = C_{N,s}ω_N 1/(4(1−s)²r²) for r > 1. Moreover, j*(r) = …" between two displays —
+    // the line after the fraction, running text, was taken into the fraction's picture, and once it was text the half before the
+    // fraction, "and", was read after it: its box rose with its raised marks (arXiv 2612.03529, p. 14)
+    {
+      for (const formulas of ['pictures', 'text']) {
+        const se = await convert(open(readFileSync(P('maths-sans.pdf'))), { formulas }), sh = se.pages[0].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
+        const order = (what, ...re) => { let at = 0; const ok = re.every((r) => { const m = r.exec(sh.slice(at)); if (m) at += m.index + m[0].length; return !!m; }); t.ok(ok, `sans paper (formulas as ${formulas}): ${what} (${(sh.match(new RegExp(re[0].source + '.{0,240}', 's')) || [''])[0]})`); };
+        const EQ = /<div class="fig"><img alt="equation"\/><\/div>/;
+        order('the integral at the end of a line between the sentence\'s halves, the tail text', /means the\s+gamma function<\/p>/, EQ, /<p>For (?:<img[^>]*alt="a &gt; 0"\/>|<i>a &gt;<\/i> 0) and/);
+        order('the list\'s item text, its formula between its halves, then the display under it', /i\) for all/, EQ, /<p>where /, EQ, /<p>ii\) the increments/);
+        order('"For all …:" and "For any …," text, each over its display', /<p>For all /, EQ, /<p>For any /, EQ, /<p>The two cases/);
+        order('"and" before the fraction set in the sentence, the rest of the sentence after it', /<p>and<\/p>/, EQ, /<p>for (?:<img[^>]*alt="r &gt; 1\."\/>|<i>r &gt;<\/i> 1\.) Moreover, /);
+        check(se, `sans paper (formulas as ${formulas})`);
+      }
     }
 
     // references (the owner, 29 Nov 2026: "the references in square brackets for the EPUB, try and make them clickable

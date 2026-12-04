@@ -5005,6 +5005,22 @@ picture is not read aloud).
   PDF set before an accent** ("the Hamiltonian operator ˆH": mathptmx's hat after a space, both a size smaller than the words) is the
   word's room — it was dropped when the hat was cut off its span for the accent rule, and the text setting wrote "operatorĤ"; in a
   raised mark it stays between the mark's pieces ("e^{−i Ĥt}"). The thesis's text setting 3 → 0. Tests: both cases.
+- **Sentences full of symbols** (4 Dec 2026, later; to-do #42g): **a line that begins — after a list's label — with two words of the
+  text, where its column's lines start** (or a paragraph's indent in), is a sentence's line however much maths follows (`leads`): arXiv
+  2612.01941 is set in Computer Modern Sans, every digit and bracket of a formula a maths font's, and "For all n₁ = 0, 1, …, and n₂ = 0,
+  1, …:", "For any n₁ = 0, 1, …, the r.v. …," and the item "i) for all t ∈ (0, b), N₁(t) ∼ G₀(Q/(1+Q)), where …" were taken for display
+  rows and drawn into the displays under them with their words (pp. 4, 7). **A line of a formula's group that goes on with the
+  sentence's words after the formula** — the sentence's line before the formula ending within an em and a half of it on that row
+  (`goesOn`) — is cut at the formula's end and its words leave the group: "dx. For a > 0 and" after the gamma function's integral, whose
+  limits stood apart from the line (p. 3); judged again once the formula's small pieces have joined the group. **A line of running text
+  the group took in beside a formula set in it leaves the group whole** (or cut where the formula ends): "for r > 1. Moreover, j*(r) = …"
+  after the fraction 1/(4(1−s)²r²) set in a sentence's line between two displays (arXiv 2612.03529, p. 14). **The halves of a sentence
+  round such a formula stand on the formula's row for the reading order** (`rowOf`) — "and" before the fraction was read after the
+  line's second half, whose box rose with its raised marks —, **and such a formula is tall by its lines of the text's size** (an
+  integral's limits over and under it made it "three rows tall", and it was read before the sentence's first half). The six papers:
+  sentence words in formula pictures 39 → 18, nothing else changed. **The sans test paper** `tests/fixtures/pdf/maths-sans.pdf`
+  (`scripts/maths-sans.tex`, built by the same script) holds the four cases: on d4bef98 13 sentence words in its pictures, now none, in
+  both settings; its tests check each sentence's order too (each fails on d4bef98).
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are

@@ -4117,6 +4117,42 @@ against the old code (`ordcmp`, `pgcmp`); every fix below has a test in `pdf2epu
     check's "ht", mathptmx's maths letters being the text's italic). Tests: "operator ˆH" in both settings, and the exponent (each
     fails on the code before).
 
+## PDF → EPUB: r181 measured; sentences full of symbols (4 Dec 2026; to-do #42g)
+
+- **r181** (d4bef98: bbecd49's "TRENTo" + the table drawn with its lines + the accent's space; all papers, `$S/reg/r181-*`) against r180:
+  web lost 71 → 60, misplaced 102 → 96, maths as text 59 → 48, out of order 3693 → 3686; the owner's papers lost 19 → 0 (pictures) and
+  22 → 0 (text). One paper "worse": 2612.01848, out of order 21 → 22 — the check, not the converter: since bbecd49 the check reads the
+  TeX logo "T E X" (the E 0.2 em lower) as one word, "tex", and counts it; r180's converter gives the same EPUB. The word stands in the
+  paper's closing note, "This paper was built using the Open Journal of Astrophysics LaTeX template …", which is made an h3 and read out of
+  order — before, as after (to look at).
+- **Sentences full of symbols — arXiv 2612.01941, set in Computer Modern Sans** (every digit and bracket of a formula a maths font's, so a
+  sentence of symbols holds more of a maths font than of its own text):
+  - p. 7: "For all n₁ = 0, 1, …, and n₂ = 0, 1, …:" at the column's left edge, "For any n₁ = 0, 1, …, the r.v. … + n₁," at the paragraph's
+    indent, each over a display — mostly maths, they were display candidates, joined the displays above and below, and were drawn into
+    one picture from 310 to 480 pt with their words. p. 4: the item "i) for all t ∈ (0, b), N₁(t) ∼ G₀(Q/(1+Q)), where …" over its
+    display, the same. **Mended:** a line that begins — after a list's label — with two words of the text (runs of a text font, not
+    raised or lowered, not an operator's name), where its column's lines start or a paragraph's indent in, is a sentence's line
+    (`leads`: no display candidate, a piece of a sentence).
+  - p. 3: "… means the gamma function ∫₀^∞ x^{α−1}e^{−x}dx. For a > 0 and" — the display-size integral's limits stood apart from the line,
+    the line was cut in three, and its tail "x^{α−1}e^{−x}dx. For a > 0 and" (a short line, mostly maths) became a display with the
+    limits: "For", "and" in its picture. **Mended:** a line of a formula's group that goes on with the sentence's words after the formula,
+    the sentence's line before the formula ending within an em and a half of it on that row, is cut at the formula's end (`goesOn`, the
+    words left must begin with a word of the text); judged again after the formula's small pieces join the group (on the test paper the
+    tail was a group of one line, the limits joined it only then).
+  - arXiv 2612.03529, p. 14: "and Q_j(r) = C_{N,s}ω_N 1/(4(1−s)²r²) for r > 1. Moreover, j*(r) = … ." between two displays — the line
+    after the script-size fraction is running text (five words of two letters, two of the text) yet mostly maths: it joined the fraction's
+    group, and the picture took "for r > 1. Moreover, …" whole. **Mended:** a running line the group took in leaves it (cut where the
+    formula ends, or whole when its words begin at that end). Then "and" was read after the second half: the second half's box rose with
+    its raised marks (198.2 against 204.1 pt), the formula took that box as its row, and put_rows' tolerance (0.3 × 9.7 pt) left "and"
+    on a row of its own. **Mended:** the halves of a sentence on the formula's row — on its baseline, within an em and a half of it, no
+    gutter between — are laid out on that row (`rowOf`). And the integral of the test paper, its limits over and under it, measured
+    26.8 pt against 3 × 8.9: "three rows tall", laid out where its glyphs are, before the sentence's first half — **mended:** tall by its
+    lines of the text's size.
+  - Six papers: 39 → 18 (2611.37896 3 → 1, 2611.41624 5 → 2, 2612.01876 9 → 7, 2612.01941 14 → 2, 2612.03529 2 → 0; 2610.22823 6), nothing
+    else changed. Test paper `scripts/maths-sans.tex` → `tests/fixtures/pdf/maths-sans.pdf`: 13 → 0 in both settings, the order of each
+    sentence checked; the tests fail on d4bef98 (10 checks). Also mended: a type error of d4bef98 (`r.t` of a picture's run in the accent's
+    space rule — `npm run typecheck`).
+
 ## PDF → EPUB: what the right-to-left round made worse, mended; drawings in no picture counted (4 Dec 2026; to-do #42g)
 The code of cb69fd3 (r174) measured on all papers against de75035's (r170a): eight web papers worse. Each read page by page against
 the old code (`ordcmp`: out of order, lost and citations per page); every fix below has a test in `pdf2epub.test.mjs` that fails on

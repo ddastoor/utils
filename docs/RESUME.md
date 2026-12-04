@@ -15,7 +15,23 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — r180 clean; the thesis's "TRENTo" mended (pushed with this line)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — r181 clean; sentences full of symbols mended (pushed with this line)
+
+- **r181 measured** (d4bef98, all papers, `$S/reg/r181-*`) against r180: nothing worse but 2612.01848 (out of order 21 → 22: the check now
+  counts the TeX logo "TEX" as a word; the converter's EPUB is r180's); web lost 71 → 60, misplaced 102 → 96, maths as text 59 → 48;
+  **the owner's papers lose no word in either setting** (19 → 0, 22 → 0).
+- **Pushed with this line:** sentence words in display pictures, the six papers 39 → 18 (docs/BUGHUNT.md, "sentences full of symbols"):
+  `leads` (a line beginning with two words of the text at its column's edge is a sentence's — arXiv 2612.01941 pp. 4, 7, set in Computer
+  Modern Sans), `goesOn` (a group's line that goes on with the sentence's words after the formula is cut there — p. 3), a running line a
+  formula's group took in leaves it (2612.03529 p. 14), `rowOf` (the halves of such a sentence on the formula's row in the reading order),
+  a sentence formula's height by its text-size lines. New test paper `scripts/maths-sans.tex` → `tests/fixtures/pdf/maths-sans.pdf` (in the
+  pdf2epub suite's integrity list and the corpus suite's): 13 → 0. pdf2epub 553/553, audiobook 61/61.
+- **Next:** r182 on this commit (`git -C $S/wt-head checkout --detach <sha>`, `bash $S/runjobs.sh $S/wt-head r182 3`) against r181 — mend
+  anything worse; then the six papers' 18 left (2610.22823 p. 33 "that let and", p. 46 "povm wsep"; 2611.37896 p. 14 "dist"; 2611.41624
+  p. 1 "zucchelli", p. 6 "and"; 2612.01876 pp. 13, 37, 48, 81, 82; 2612.01941 p. 5 "n 2" — inline, from another line); 2612.01848's closing
+  note made an h3; 2612.03554's legend; then #42j (web links), small drawings under 36 pt, superscript citations.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — r180 clean; the thesis's "TRENTo" mended (pushed with this line)
 
 - **r180 measured** (5fc72bd, all papers, `$S/reg/r180-*`) against r179: **nothing worse** in any number; out of order 3788 → 3693 (web),
   1670 → 1654 / 1677 → 1661 (the owner's, pictures / text); unsafe 1542 → 1452; lost 73 → 71.
