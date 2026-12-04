@@ -592,6 +592,254 @@ export default async (t, { load, wasm }) => {
     t.ok(/as in flappers\s*$/.test(fe2.plain(fe2.pages[0]).trim()) && fc2.lost === 0, `… and past a figure of 80 tick numbers: the word joined, nothing lost (lost ${fc2.lost}: ${fc2.pages.flatMap((p) => p.lost.map((w) => w.word)).join(' ')})`);
   }
 
+  // the drawings the figure finder passed over (to-do #42j; the owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want …
+  // everything!!!"): it looked for ink darker than 215 in regions of 36 × 36 pt and more, and on the owner's papers and 44 of the arXiv
+  // corpus 785 drawings were in no picture — a legend's patches under its plot (arvix1, p. 7), a legend's markers over two panels (the
+  // thesis, p. 170; "seven"), a flowchart in pale colours ("seven", p. 6), list bullets drawn as squares (arXiv 2612.04070), an icon
+  // between two words (2612.04093)
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const prose = (k, o = 0) => Array.from({ length: k }, (_, i) => ['The ranking of the combined model improves on the seasonal baseline in two of', 'four homes, while the isolation forest reaches a higher recall at the cost of', 'many more false alarms, and the equal review budgets show how many readings', 'each method asks a person to look at before a fault is found in the data.'][(i + o) % 4]);
+    const curve = (x, y, w, h) => `0 G 1 w ${x} ${y + 10} m ${Array.from({ length: 20 }, (_, k) => `${(x + (w * (k + 1)) / 20).toFixed(1)} ${(y + 10 + (h - 20) * Math.abs(Math.sin(k / 3))).toFixed(1)} l`).join(' ')} S`;
+    const lostOf = (c) => c.pages.flatMap((p) => p.inkLost.map((x) => `p${p.page} [${x.box.join(', ')}]`)).join(', ');
+    // (1) a legend 12 pt under its plot: its patches and its labels in 7-pt type, two rows — the plot's picture, not loose text and
+    // drawings in no picture
+    {
+      const doc = mk([{ content: [para(72, 740, prose(3)), '0.6 w 0 G 100 500 400 200 re S', curve(100, 500, 400, 200),
+        '0.3 0.5 0.7 rg 150 478 12 6 re f', '0 g BT /F1 7 Tf 166 479 Td (Laboratory bounds) Tj ET',
+        '0.5 0.7 0.4 rg 300 478 12 6 re f', '0 g BT /F1 7 Tf 316 479 Td (Astrophysical bounds) Tj ET',
+        '0.6 0.6 0.6 rg 150 466 12 6 re f', '0 g BT /F1 7 Tf 166 467 Td (Black hole spins) Tj ET',
+        para(72, 430, ['FIG. 2. Projected sensitivity to the coupling as a function of the mass, with the bounds shaded.'], 'F1', 9), para(72, 390, prose(4, 1))].join('\n') }]);
+      const e = await convert(doc), x = e.plain(e.pages[0]), c = integrity(doc, e.epub, e.report);
+      t.ok(c.inkLost === 0 && c.lost === 0 && !/Laboratory bounds|Black hole spins/.test(x) && /FIG\. 2\. Projected/.test(x),
+        `a legend 12 pt under its plot is the plot's: its patches and labels in its picture (${c.inkLost} drawings lost: ${lostOf(c)}; ${x.slice(0, 160)})`);
+    }
+    // (2) a legend 25 pt over two panels, its lines' samples thick, its labels in 6-pt type (the thesis, p. 170)
+    {
+      const doc = mk([{ content: [para(72, 740, prose(2)), '0.6 w 0 G 80 450 200 180 re S 330 450 200 180 re S', curve(80, 450, 200, 180), curve(330, 450, 200, 180),
+        ...[[120, '0.9 0.3 0.2'], [220, '0.2 0.6 0.3'], [320, '0.2 0.3 0.8'], [420, '0.5 0.2 0.6']].map(([x, c], k) => `${c} rg ${x} 655 12 3.4 re f 0 g BT /F1 6 Tf ${x + 15} 655 Td (N = ${(k + 1) * 50}) Tj ET`),
+        para(72, 420, ['FIG. 7.1. Spectra of charged hadrons for four numbers of samples, against the analytical result.'], 'F1', 9), para(72, 380, prose(4, 2))].join('\n') }]);
+      const e = await convert(doc), x = e.plain(e.pages[0]), c = integrity(doc, e.epub, e.report);
+      t.ok(c.inkLost === 0 && c.lost === 0 && !/N = 150/.test(x), `a legend 25 pt over two panels in small type is theirs (${c.inkLost} drawings lost: ${lostOf(c)}; ${x.slice(0, 160)})`);
+    }
+    // (3) a flowchart drawn in pale grey — its boxes lighter than the finder's ink — with dark arrows between them: one figure, its
+    // labels in its picture ("seven", p. 6: the labels were loose text, the boxes and arrows in no picture)
+    {
+      const box = (x) => `0.87 G 1 w ${x} 560 80 40 re S`, arrow = (x) => `0 G 0.8 w ${x - 30} 580 m ${x - 4} 580 l S 0 g ${x - 5} 576.5 m ${x} 580 l ${x - 5} 583.5 l f`;
+      const doc = mk([{ content: [para(72, 740, prose(4)), box(100), box(220), box(340), arrow(220), arrow(340),
+        '0 g BT /F1 9 Tf 114 576 Td (Prepare) Tj ET BT /F1 9 Tf 238 576 Td (Rotate) Tj ET BT /F1 9 Tf 354 576 Td (Measure) Tj ET',
+        para(72, 520, ['FIG. 2. One step of the implemented circuit: prepare, rotate the pairs and measure the outcomes.'], 'F1', 9), para(72, 480, prose(4, 1))].join('\n') }]);
+      const e = await convert(doc), x = e.plain(e.pages[0]), c = integrity(doc, e.epub, e.report), fig = (e.report[0].regions || []).filter((g) => g[0] === 'fig');
+      t.ok(fig.some((g) => g[1] <= 101 && g[3] >= 419 && g[2] <= 193 && g[4] >= 231) && !/Prepare|Measure/.test(x) && c.inkLost === 0,
+        `a flowchart in pale colours with dark arrows is one figure, its labels in its picture (${JSON.stringify(fig.map((g) => g.slice(1, 5).map(Math.round)))}; ${x.slice(0, 200)})`);
+    }
+    // (4) a list's bullets drawn as small squares: each a small picture at the start of its item (arXiv 2612.04070)
+    {
+      const items = ['The first item says enough to be a whole line of running text here.', 'The second item says enough to be a whole line of running text too.', 'The third item says enough to be a whole line of running text again.'];
+      const doc = mk([{ content: [para(72, 740, prose(3)), ...items.map((s, k) => `0 g 80 ${701 - 18 * k - 30} 4 4 re f BT /F1 11 Tf 92 ${700 - 18 * k - 30} Td (${s}) Tj ET`), para(72, 560, prose(4, 3))].join('\n') }]);
+      const e = await convert(doc), p = e.pages[0], c = integrity(doc, e.epub, e.report), marks = (e.report[0].regions || []).filter((g) => g[0] === 'mark');
+      t.ok(marks.length === 3 && c.inkLost === 0 && /<img [^>]*class="m"[^>]*\/>\s*The first item/.test(p) && /<img [^>]*class="m"[^>]*\/>\s*The third item/.test(p),
+        `a list's bullets drawn as squares are small pictures at the start of their items (${marks.length} marks, ${c.inkLost} drawings lost: ${lostOf(c)})`);
+    }
+    // (5) an icon between two words of a sentence (inside the line's box: no glyph's): a small picture between them (2612.04093, p. 1)
+    {
+      const doc = mk([{ fonts: (d) => ({ F3: d.addSimpleFont(new m.Font('Courier')) }), content: [para(72, 740, prose(3)),
+        'BT /F3 11 Tf 72 680 Td (To test this, we introduce) Tj ET', '0.2 0.3 0.6 rg 246 678 m 252 678 l 252 688 l 246 688 l f', 'BT /F3 11 Tf 255 680 Td (Bench, a set of faulty models.) Tj ET',
+        para(72, 640, prose(4, 1))].join('\n') }]);
+      const e = await convert(doc), p = e.pages[0], c = integrity(doc, e.epub, e.report);
+      t.ok(/introduce\s*<img [^>]*class="m"[^>]*\/>\s*Bench/.test(p) && c.inkLost === 0, `an icon between two words is a small picture between them (${c.inkLost} drawings lost: ${lostOf(c)}; ${(/introduce[^]{0,160}/.exec(p) || [''])[0]})`);
+    }
+    // (6) never over running text: a figure with a list item 8 pt under it, a bullet drawn before its text — the bullet is the item's
+    // (a small picture at its start), the item stays text
+    {
+      const doc = mk([{ content: [para(72, 740, prose(2)), '0.6 w 0 G 100 520 400 180 re S', curve(100, 520, 400, 180),
+        `0 g 80 503 4 4 re f BT /F1 11 Tf 92 502 Td (${'The item under the figure says enough to be a line of running text.'}) Tj ET`, para(72, 470, prose(4, 2))].join('\n') }]);
+      const e = await convert(doc), x = e.plain(e.pages[0]), c = integrity(doc, e.epub, e.report);
+      t.ok(/The item under the figure says enough/.test(x) && c.inkLost === 0 && (e.report[0].regions || []).some((g) => g[0] === 'mark'),
+        `a bullet 8 pt under a figure is its item's, the item stays text (${c.inkLost} drawings lost: ${lostOf(c)})`);
+    }
+    // (7) a Feynman diagram drawn as the left side of an equation — its wavy line with the dots and boxes on it one piece, its momenta
+    // "q" over arrows — touching the "=" after it: a figure of its own, not "the formula's ink" (arXiv 2612.02695, (88): it was in no
+    // picture)
+    {
+      const cm = (d) => ({ F6: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'CMMI10', Encoding: 'WinAnsiEncoding', FirstChar: 32, LastChar: 126, Widths: Array(95).fill(600),
+        FontDescriptor: d.addObject({ Type: 'FontDescriptor', FontName: 'CMMI10', Flags: 4, FontBBox: [0, -250, 1000, 750], ItalicAngle: 0, Ascent: 750, Descent: -250, CapHeight: 683, StemV: 72 }) }) });
+      const wave = `0 G 0.8 w 150 600 m ${Array.from({ length: 18 }, (_, k) => `${150 + 5 * (k + 1)} ${k % 2 ? 600 : 603} l`).join(' ')} S`;
+      const dots = '0 g 148 598 4 4 re f 238 598 4 4 re f 178 599 4 4 re f 208 599 4 4 re f';
+      const arrows = [160, 190, 220].map((x) => `0 G 0.6 w ${x} 606 m ${x + 10} 606 l S 0 g ${x + 10} 604.5 m ${x + 13} 606 l ${x + 10} 607.5 l f`).join(' ');
+      const doc = mk([{ fonts: cm, content: [para(72, 740, prose(4)), wave, dots, arrows, '0 g BT /F6 10 Tf 163 611 Td (q) Tj 30 0 Td (q) Tj 30 0 Td (q) Tj ET',
+        'BT /F6 10 Tf 243 598 Td (= iA = c k q,) Tj ET', 'BT /F1 10 Tf 520 598 Td (\\(88\\)) Tj ET', para(72, 560, prose(4, 1))].join('\n') }]);
+      for (const formulas of ['pictures', 'text']) {
+        const e = await convert(doc, { formulas }), c = integrity(doc, e.epub, e.report), fig = (e.report[0].regions || []).filter((g) => g[0] === 'fig');
+        t.ok(c.inkLost === 0 && c.lost === 0 && fig.some((g) => g[1] <= 149 && g[3] >= 241 && g[3] < 260), `a Feynman diagram as the left side of an equation is a figure of its own (${formulas}: ${JSON.stringify(fig.map((g) => g.slice(1, 5).map(Math.round)))}; ${c.inkLost} drawings lost: ${lostOf(c)})`);
+      }
+    }
+    // (8) a legend over a plot, its markers centred in handles two ems long as matplotlib draws them: each square 10 pt from its 7-pt
+    // label ("seven", p. 26: the square was no legend entry, and in no picture)
+    {
+      const doc = mk([{ content: [para(72, 740, prose(2)), '0.6 w 0 G 100 450 400 180 re S', curve(100, 450, 400, 180),
+        ...[[130, 'MPS, N = 10'], [300, 'Pauli, N = 10']].map(([x, l]) => `0.2 0.5 0.4 rg ${x} 653 5.4 5.4 re f 0 g BT /F1 7 Tf ${x + 15.4} 654 Td (${l}) Tj ET`),
+        para(72, 420, ['FIG. 4. Excess flux after the ramp for the two methods, against the time of the ramp.'], 'F1', 9), para(72, 380, prose(4, 2))].join('\n') }]);
+      const e = await convert(doc), x = e.plain(e.pages[0]), c = integrity(doc, e.epub, e.report);
+      t.ok(c.inkLost === 0 && c.lost === 0 && !/Pauli, N = 10/.test(x), `a legend's markers centred in handles two ems long are the plot's (${c.inkLost} drawings lost: ${lostOf(c)}; ${x.slice(0, 160)})`);
+    }
+    // (9) a drawing just over a ruled region's top rule — a plot read as a table, the top of its axis with the first point on it over
+    // the grid ("seven", p. 18) —: the region's; (10) but a short item under a table, its bullet drawn, stays the page's
+    {
+      const rowsD = [['Phase', 'a', 'c', 'Reference'], ['TcB2', '2.917', '3.325', 'This work'], ['Tc2B', '5.451', '4.585', 'Tao et al.'], ['Tc3B', '2.737', '6.543', 'This work']], xsD = [80, 180, 260, 340];
+      const table = ['0 g 72 700 360 0.8 re f', ...rowsD.map((r, i) => r.map((c, j) => `BT /F1 10 Tf ${xsD[j]} ${686 - i * 16 - (i ? 6 : 0)} Td (${c}) Tj ET`).join('\n')), '0 g 72 676 360 0.5 re f', '0 g 72 620 360 0.8 re f'];
+      const doc = mk([{ content: [para(72, 760, prose(2)), para(72, 724, ['Table 1. Values compared with the literature.']), ...table,
+        '0.6 0.2 0.6 rg 100 703 4 4 re f 0 G 0.8 w 102 707 m 102 711 l S', '0 g 80 606 4 4 re f BT /F1 11 Tf 92 605 Td (Cats) Tj ET', para(72, 570, prose(4, 1))].join('\n') }]);
+      const e = await convert(doc), p = e.pages[0], c = integrity(doc, e.epub, e.report), reg = (e.report[0].regions || []).find((g) => g[0] === 'table');
+      t.ok(e.report[0].tables === 1 && !!reg && reg[2] <= 792 - 711 + 0.5 && c.inkLost === 0 && c.lost === 0, `a drawing just over a ruled region's top rule is the region's (from ${reg?.[2]?.toFixed?.(1)}; ${c.inkLost} drawings lost: ${lostOf(c)})`);
+      t.ok(/<img [^>]*class="m"[^>]*\/>\s*Cats/.test(p) && !!reg && reg[4] < 792 - 606, `… a short item under a table, its bullet drawn, stays the page's (${(/[^>]{0,60}Cats[^<]{0,20}/.exec(p) || [''])[0]}; region to ${reg?.[4]?.toFixed?.(1)})`);
+    }
+    // (11) a column of short labels 8 pt beside a plot — its values and their differences, one a row, and a heading over them — is the
+    // plot's: further off than a label, and not an axis's ticks (arXiv 2612.03368, p. 5 — they were read as text after the chart once a
+    // drawing over its top was found and the plot's picture grew: in the committed code they had been taken in by luck)
+    {
+      const vals = ['1.65', '1.74 +5.1%', '1.52', '1.56 +2.6%', '1.58 +3.8%', '1.75 +15%', '1.43', '1.45 +1.6%'];
+      const doc = mk([{ content: [para(72, 740, prose(3)), '0.6 w 0 G 100 500 200 190 re S', curve(100, 500, 200, 190),
+        '0 g BT /F1 7 Tf 308.5 694 Td (mean vs. base) Tj ET', ...vals.map((v, k) => `BT /F1 7 Tf 308.5 ${680 - 22 * k} Td (${v}) Tj ET`),
+        para(72, 460, ['Figure 3. Mean tokens per word by vocabulary size; the values and their differences beside the bars.'], 'F1', 9), para(72, 420, prose(4, 1))].join('\n') }]);
+      const e = await convert(doc), x = e.plain(e.pages[0]), c = integrity(doc, e.epub, e.report), fig = (e.report[0].regions || []).filter((g) => g[0] === 'fig');
+      t.ok(!/\+5\.1%|1\.45|mean vs\. base/.test(x) && fig.some((g) => g[3] >= 340) && c.lost === 0 && c.inkLost === 0,
+        `a column of short labels 8 pt beside a plot is the plot's, with the heading over it (${JSON.stringify(fig.map((g) => g.slice(1, 5).map(Math.round)))}; ${x.slice(0, 200)})`);
+    }
+    // (12) panels of one figure side by side, nothing between them but the right one's labels, which bring it to 8 pt of the left one:
+    // one picture (arXiv 2612.02128, p. 21 — a heatmap 6.3 pt from a scatter plot with its axis's labels were two pictures, and five
+    // with the drawings found that had been lost, their labels text between them; the committed code had joined them by luck, an
+    // axis's numbers taken by both)
+    {
+      const labs = ['Sorghum', 'Rice C', 'Oats', 'Millet E'], w7 = (t) => wdH(t) * 0.7;
+      const doc = mk([{ content: [para(72, 740, prose(3)), '0.6 w 0 G 100 500 160 160 re S', curve(100, 500, 160, 160), '300 500 160 160 re S', curve(300, 500, 160, 160),
+        // (right-aligned 3 pt from the right plot, the longest 8 pt from the left one; their left edges apart: no column of the left one's)
+        ...labs.map((t, k) => `0 g BT /F1 7 Tf ${(297 - w7(t)).toFixed(2)} ${640 - 36 * k} Td (${t}) Tj ET`),
+        para(72, 470, ['Figure 1. Left: the yields of four fields. Right: the observations used, the area and the aspect ratio.'], 'F1', 9), para(72, 430, prose(4, 1))].join('\n') }]);
+      const e = await convert(doc), fig = (e.report[0].regions || []).filter((g) => g[0] === 'fig'), x = e.plain(e.pages[0]);
+      t.ok(fig.length === 1 && fig[0][1] <= 101 && fig[0][3] >= 459 && !/part \d/.test(e.pages[0]) && !/Sorghum|Millet/.test(x), `panels side by side, the right one's labels bringing it to 8 pt of the left, are one picture (${JSON.stringify(fig.map((g) => g.slice(1, 5).map(Math.round)))})`);
+    }
+    // (13) small drawings of a like size in a row, 15 pt apart, nothing written between them — the spins of a magnetic structure drawn
+    // one by one, each too small for a figure and on no line (arXiv 2612.01564, pp. 21 – 28: 64 drawings in no picture) —: one
+    // picture; but a row of small drawings with words between them stays in its line
+    {
+      const spin = (x, y, up) => `0.1 0.5 0.5 rg ${x + 4.7} ${y + 7.6} m ${x + 9.4} ${y + 7.6} ${x + 9.4} ${y + 3} ${x + 4.7} ${y + 3} c ${x} ${y + 3} ${x} ${y + 7.6} ${x + 4.7} ${y + 7.6} c f 0 G 0.8 w ${x + 4.7} ${y + (up ? 0 : 15.3)} m ${x + 4.7} ${y + (up ? 15.3 : 0)} l S`;
+      const doc = mk([{ content: [para(72, 740, prose(3)), ...[0, 1, 2, 3].map((k) => spin(110 + 24 * k, 560, k % 2)), ...[0, 1, 2, 3].map((k) => spin(260 + 24 * k, 560, k < 2)),
+        para(72, 520, ['Supplementary Fig. 1. Collinear orders compared in supercells, drawn on the metal positions (spins as spin tops).'], 'F1', 9), para(72, 480, prose(4, 1))].join('\n') }]);
+      const e = await convert(doc), c = integrity(doc, e.epub, e.report), fig = (e.report[0].regions || []).filter((g) => g[0] === 'fig');
+      t.ok(c.inkLost === 0 && fig.some((g) => g[1] <= 111 && g[3] >= 177), `small drawings of a like size in a row are a picture (${JSON.stringify(fig.map((g) => g.slice(1, 5).map(Math.round)))}; ${c.inkLost} drawings lost: ${lostOf(c)})`);
+      // (the counter-case: three icons between the words of a sentence, a row of like drawings with words between them)
+      const tri = (x, y) => `0.2 0.2 0.6 rg ${x} ${y - 1} m ${x + 6} ${y + 3} l ${x} ${y + 7} l f`, w11 = (t) => wdH(t) * 1.1;
+      const parts = ['Press ', ' to start the run, ', ' to pause it and ', ' to go on with it from where it stopped, as on any player.'];
+      let xx = 72; const ops = [];
+      parts.forEach((t, k) => { ops.push(`0 g BT /F1 11 Tf ${xx.toFixed(2)} 600 Td (${t}) Tj ET`); xx += w11(t); if (k < 3) { ops.push(tri(xx + 1, 600)); xx += 8; } });
+      const doc2 = mk([{ content: [para(72, 740, prose(3)), ...ops, para(72, 560, prose(4, 1))].join('\n') }]);
+      const e2 = await convert(doc2), c2 = integrity(doc2, e2.epub, e2.report), fig2 = (e2.report[0].regions || []).filter((g) => g[0] === 'fig');
+      t.ok(c2.inkLost === 0 && !fig2.length && (e2.pages[0].match(/class="m"/g) || []).length === 3, `… but icons between the words of a sentence stay in it, each a small picture (${fig2.length} figures, ${(e2.pages[0].match(/class="m"/g) || []).length} marks, ${c2.inkLost} lost)`);
+      // (and five stars side by side in a sentence, nothing written between them)
+      const star = (x, y) => `0.8 0.6 0.1 rg ${x + 4} ${y + 8} m ${x + 5} ${y + 5} l ${x + 8} ${y + 5} l ${x + 5.5} ${y + 3} l ${x + 6.5} ${y} l ${x + 4} ${y + 2} l ${x + 1.5} ${y} l ${x + 2.5} ${y + 3} l ${x} ${y + 5} l ${x + 3} ${y + 5} l f`;
+      const lead = 'The reviewers gave the new edition ', tail = ' in the survey of the libraries that use it.';
+      const doc3 = mk([{ content: [para(72, 740, prose(3)), `0 g BT /F1 11 Tf 72 600 Td (${lead}) Tj ET`, ...[0, 1, 2, 3, 4].map((k) => star(72 + w11(lead) + 1 + 9.5 * k, 600)),
+        `0 g BT /F1 11 Tf ${(72 + w11(lead) + 49).toFixed(2)} 600 Td (${tail}) Tj ET`, para(72, 560, prose(4, 1))].join('\n') }]);
+      const e3 = await convert(doc3), c3 = integrity(doc3, e3.epub, e3.report), fig3 = (e3.report[0].regions || []).filter((g) => g[0] === 'fig');
+      t.ok(c3.inkLost === 0 && !fig3.length && (e3.pages[0].match(/class="m"/g) || []).length >= 1 && /edition <img[^>]*class="m"/.test(e3.pages[0]), `… and stars side by side in a sentence stay in it (${fig3.length} figures, ${(e3.pages[0].match(/class="m"/g) || []).length} marks, ${c3.inkLost} lost)`);
+    }
+  }
+
+  // the PDF's links to web addresses are links in the book, round the words they stand on (the owner, 3 Dec 2026: "don't leave out
+  // any material from the pdf.. I want, citations , footnotes, everything!!!" — they were dropped): an address LaTeX broke over two
+  // lines (a link on each line) is one link, a linked word links, an e-mail address links, a link to a file or a script is none
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const L1 = 'The data and the code of this paper are kept at https://example.org/', L2 = 'data/2026/run-7/ for anyone who wants them, and the scripts on GitHub too.';
+    const L3 = 'Questions go to authors@example.org, and the old notes stay in the file notes.pdf on our disk.';
+    const doc = mk([{ content: [para(72, 740, [L1, L2, L3]), para(72, 690, ['A second paragraph follows the first, with no link in it at all, as plain text.']),
+      'BT /F1 20 Tf 0 1 -1 0 30 220 Tm (arXiv:2611.00001v1 [hep-ph] 25 Nov 2026) Tj ET'].join('\n') }], (d) => {
+      const pg = d.loadPage(0), w = (t) => wdH(t) * 1.1;
+      const y = (base) => [792 - base - 9, 792 - base + 3];
+      const link = (x0, base, t, uri) => { const [a, b] = y(base); pg.createLink([x0, a, x0 + w(t), b], uri); };
+      link(72 + w('The data and the code of this paper are kept at '), 740, 'https://example.org/', 'https://example.org/data/2026/run-7/');
+      link(72, 726, 'data/2026/run-7/', 'https://example.org/data/2026/run-7/');
+      link(72 + w('data/2026/run-7/ for anyone who wants them, and the scripts on '), 726, 'GitHub', 'https://github.com/example/run-7');
+      link(72 + w('Questions go to '), 712, 'authors@example.org', 'mailto:authors@example.org');
+      link(72 + w('Questions go to authors@example.org, and the old notes stay in the file '), 712, 'notes.pdf', 'file:///home/me/notes.pdf');
+      // (arXiv's stamp up the margin: its link's rectangle beside MuPDF's boxes of the turned glyphs, as arXiv sets it)
+      const sl = wdH('arXiv:2611.00001v1 [hep-ph] 25 Nov 2026') * 2;
+      pg.createLink([8, 792 - 220 - sl - 3, 22, 792 - 220 + 3], 'https://arxiv.org/abs/2611.00001v1');
+    });
+    const e = await convert(doc), p = e.pages[0], c = integrity(doc, e.epub, e.report);
+    const as = [...p.replace(/<p class="margin">[^\n]*/, '').matchAll(/<a class="url" href="([^"]*)">([^<]*)<\/a>/g)].map((x) => [x[1], x[2]]);
+    t.eq(as, [['https://example.org/data/2026/run-7/', 'https://example.org/data/2026/run-7/'], ['https://github.com/example/run-7', 'GitHub'], ['mailto:authors@example.org', 'authors@example.org']],
+      'the PDF\'s web links are links round their words: an address broken over two lines one link, a linked word, an e-mail address — not a link to a file');
+    t.ok(c.lost === 0 && /in the file notes\.pdf on our disk/.test(e.plain(p)), `… nothing lost, the file's name stays text (lost ${c.lost})`);
+    t.ok(/<p class="margin"><a class="url" href="https:\/\/arxiv\.org\/abs\/2611\.00001v1">arXiv:2611\.00001v1 \[hep-ph\] 25 Nov 2026<\/a><\/p>/.test(p), `… and arXiv's stamp up the margin links to the paper's page (${(/<p class="margin">[^\n]*/.exec(p) || [''])[0]})`);
+    check(e, 'web links');
+  }
+
+  // web links over citations: a link to a DOI over a bracketed citation "[1]", over a whole reference entry with its label, over
+  // each raised number of a paper that cites as Nature does — never one link inside another (XHTML forbids it: epubcheck's error)
+  {
+    const nested = (h) => { const st = []; let bad = 0; for (const x of h.matchAll(/<a\b[^>]*>|<\/a>/g)) { if (x[0] === '</a>') st.pop(); else { if (st.length) bad++; st.push(1); } } return bad; };
+    const w = (t, z = 11) => wdH(t) * z / 10;
+    // (1) brackets
+    {
+      const A = 'Results of the old survey [1] agree with the new one [2] in every way that we checked.';
+      const doc = mk([{ content: [`BT /F2 13 Tf 72 760 Td (Results) Tj ET`, para(72, 740, [A, 'The rest of this paragraph goes on for a few more lines of plain text, so that', 'the page has a body of text in its own size, as every paper has, and the list', 'of references after it is set smaller than the text, as journals set them.']),
+        `BT /F2 13 Tf 72 670 Td (References) Tj ET`,
+        para(72, 650, ['[1] A. Author, B. Writer, J. Phys. 11, 100 (2011).', '[2] C. Third, D. Fourth, J. Phys. 12, 200 (2012).'], 'F1', 9, 12)].join('\n') }], (d) => {
+        const pg = d.loadPage(0), y = (base, z = 11) => [792 - base - 0.8 * z, 792 - base + 0.25 * z];
+        const link = (x0, base, t, uri, z = 11) => { const [a, b] = y(base, z); pg.createLink([x0, a, x0 + w(t, z), b], uri); };
+        link(72 + w('Results of the old survey '), 740, '[1]', 'https://doi.org/10.1000/one');
+        link(72 + w('Results of the old '), 740, 'survey', 'https://example.org/survey');
+        link(72, 650, '[1] A. Author, B. Writer, J. Phys. 11, 100 (2011).', 'https://doi.org/10.1000/one', 9);
+      });
+      for (const formulas of ['text', 'pictures']) {
+        const e = await convert(doc, { formulas }), p = e.pages[0];
+        const refs = [...p.matchAll(/<a epub:type="noteref" href="[^"]*#ref-(\d+)"/g)].map((x) => +x[1]);
+        t.ok(nested(p) === 0 && refs.join() === '1,2' && /<a class="url" href="https:\/\/example\.org\/survey">survey<\/a>/.test(p), `web links over a bracketed citation and a reference entry: no link inside another, the citations linked to their entries, "survey" a web link (${formulas}; nested ${nested(p)}, refs ${refs})`);
+        check(e, `web links over citations (${formulas})`);
+      }
+    }
+  }
+
+  // raised citations where the PDF links none of them — Nature's and the ACS's style without hyperref (arXiv 2612.02191: none of its 32
+  // was linked; the owner, 3 Dec 2026: "I want, citations , footnotes, everything!!!"): each raised number linked to its entry of the
+  // numbered list, a range's dash set in another font too ("¹⁻³" was a formula's picture), one a word processor wrapped to the next
+  // line's start (it was the line above's lowered mark); a power of a unit or a letter (m², R²) is no citation
+  {
+    const sup = (x, y, t) => `BT /F1 7 Tf ${x} ${y + 4} Td (${t}) Tj ET`;
+    const tt = (x, y, t, f = 'F1', z = 11) => `BT /${f} ${z} Tf ${x} ${y} Td (${t}) Tj ET`;
+    const w11 = (t) => wdH(t) * 1.1, w7 = (t) => wdH(t) * 0.7;
+    const parts = [];
+    // a line of text and its raised marks, left to right: [text | [raised] | [raised, font]]
+    // (an en dash of Times: WinAnsi's 0x96, as wide as Helvetica's; the paragraph's lines justified to W by their word spaces, as a
+    // journal sets them — a line that stops short of the column's edge after a full stop ends a paragraph)
+    const line = (y, bits, W = 0) => {
+      let nat = 0, sp = 0;
+      for (const b of bits) if (typeof b === 'string') { nat += w11(b); sp += (b.match(/ /g) || []).length; } else nat += w7(b[1] ? '–' : b[0]);
+      const tw = W ? (W - nat) / sp : 0;
+      let x = 72;
+      for (const b of bits) {
+        if (typeof b === 'string') { parts.push(`BT /F1 11 Tf ${tw.toFixed(3)} Tw ${x.toFixed(2)} ${y} Td (${b}) Tj ET`); x += w11(b) + tw * (b.match(/ /g) || []).length; }
+        else { parts.push(b[1] ? `BT /${b[1]} 7 Tf ${x.toFixed(2)} ${y + 4} Td (\\226) Tj ET` : sup(x.toFixed(2), y, b[0])); x += w7(b[1] ? '–' : b[0]); }
+      }
+    };
+    parts.push(tt(72, 740, 'Results', 'F2', 13));
+    line(712, ['The first effect was seen long ago in the old rooms.', ['1'], ' It was measured', ['2,3'], ' and the field grew.', ['4'], ['–', 'F3'], ['6']], 452);
+    line(698, ['Rooms of 4 m', ['2'], ' and an R', ['2'], ' of 0.9 were reported by both of the groups that tried.', ['7'], ' Again,'], 452);
+    line(684, ['the line ends here at the right edge of the column with the measurements.'], 452);
+    line(670, [['8'], ['–', 'F3'], ['9'], ' The next sentence goes on without a citation in it, and ends.']);
+    parts.push(tt(72, 630, 'References', 'F2', 13));
+    for (let k = 1; k <= 9; k++) parts.push(tt(72, 630 - 16 * k, `${k}. A. Author${k}, B. Writer, J. Phys. ${10 + k}, ${100 * k} (20${10 + k}).`, 'F1', 9));
+    const doc = mk([{ fonts: (d) => ({ F3: d.addSimpleFont(new m.Font('Times-Roman')) }), content: parts.join('\n') }]);
+    for (const formulas of ['text', 'pictures']) {
+      const e = await convert(doc, { formulas }), p = e.pages[0];
+      const refs = [...p.matchAll(/<a epub:type="noteref" href="[^"]*#ref-(\d+)"[^>]*>(\d+)<\/a>/g)].map((x) => x[1] === x[2] ? +x[1] : -1);
+      t.eq(refs, [1, 2, 3, 4, 6, 7, 8, 9], `raised citations without the PDF's links are linked to their entries — a range's dash in another font, one wrapped to the next line (${formulas})`);
+      t.ok(/4 m<sup>2<\/sup>/.test(p) && /an R<sup>2<\/sup>/.test(p) && /measurements\. <sup><a [^>]*>8<\/a>–<a [^>]*>9<\/a><\/sup> The next/.test(p), `… the powers m² and R² stay as they are, the wrapped citation raised at its place (${(/Rooms[^]{0,200}/.exec(p) || [''])[0]} | ${(/measurements\.[^]{0,160}/.exec(p) || [''])[0]})`);
+    }
+  }
+
   // a plot with its labels turned 90° under it (as matplotlib draws a heatmap's), a colour bar beside it with its numbers, the axes'
   // titles — one turned up its side — and arXiv's stamp up the margin: the plot, its labels, its bar and its titles are one figure,
   // the stamp a note at the end of the page (arXiv 2612.02276, p. 17: the labels, their boxes side by side, were joined into one line
@@ -1658,7 +1906,7 @@ export default async (t, { load, wasm }) => {
     has('the interval [1, 2] mrad', 'an interval the PDF does not link stays text (the paragraph cites [2] before it)');
     for (let k = 1; k <= 7; k++) has(`<p class="ref" id="ref-${k}" epub:type="endnote"><a epub:type="backlink" href="p0001.xhtml#cite-${k}-1">[${k}]</a> `, `entry ${k}: its label links back to its first citation`);
     has('[3]</a> C. Third, Balanced detection of small angles, J. Test. Phys. 3, 20 (2026).</p>', 'an entry LaTeX broke after "J." (the next line indented under the label) is one paragraph');
-    has('Data of the flights, https://example.org/balloons/rotation-of-light/2026/data-release/ (2026).</p>', 'a web address LaTeX broke over three lines reads whole');
+    has('Data of the flights, <a class="url" href="https://example.org/balloons/rotation-of-light/2026/data-release/">https://example.org/balloons/rotation-of-light/2026/data-release/</a> (2026).</p>', 'a web address LaTeX broke over three lines reads whole — one link, as hyperref links it');
     const te = targets(e);
     t.ok(te.links === 9 + 7 && !te.broken.length, `maths paper: every citation and back link leads to an element that is there (${te.links}; broken: ${JSON.stringify(te.broken)})`);
     if (process.env.ARVIX) {

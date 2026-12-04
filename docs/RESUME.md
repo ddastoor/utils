@@ -15,7 +15,33 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — r186 and r187 mended; citations: biblatex's alphabetic labels in a column, raised numbers (pushed with this line)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — "Finish the four": drawings, web links, small drawings, raised citations (pushed with this line)
+
+- **Pushed with this line** (CLAUDE.md §3 PDF → EPUB, "The four that were left — built"; docs/BUGHUNT.md, "the four"): drawings the finder
+  passed over (`loose`, legend blocks, rows of like drawings, `inLine`, `marks`, `mathInk`, tables grown over drawings), the PDF's web links
+  as links (`webLinks`, `hrefAt`, `joinLinks`, `unnestLinks`, the margin stamp linked whole), raised citations the PDF does not link
+  (`supOn` in `linkReferences`, `fits`, `exprMarks`), and the mends of r192 (`labelColumn`; panels side by side are one figure — never
+  across a gutter of the text columns: the suite's two-column page). Tests: pdf2epub 630/630 (31 new checks: the drawings block, the web
+  links, citations under web links, raised citations), epub-corpus counts web links (`webLinked`, a measure that must not fall);
+  pdftables, kindlepdf, audiobook, pdfcompare, xycut 295/295; tsc; the build (dist 671.1 MB).
+- **r196 measured** (the pushed code, all 159 papers) against r188, r189 and r192: **nothing worse** (BUGHUNT, "r196"): arXiv drawings in no
+  picture 739 → 38, web links 3,128, citations linked 9,332 → 9,391, notes 378 → 395, out of order 3,518 → 3,328; the owner's papers in both
+  settings drawings 46 → 0, 463 web links, nothing lost.
+- **Open — the owner's report (4 Dec 2026, after the four):** a screenshot of arvix1 p. 3 in a PC reader with the formula pictures ("1.22",
+  "90°", "45°", "σ_p") shown inline at about ten times the text: "Why is … so huge? … Can't you make them smaller?" — and: "maintain that
+  initial instruction I told you to make inline expressions into images. Just make them proportionately smaller." The pictures are drawn
+  at 3 × 56 px to the text's em and sized by their style in em: Kindle, Kobo, phones, Calibre and MuPDF (our EPUB Reader) show them at the
+  text's size; that reader ignores the style and shows the pixels. **Asked the owner which reader it was** (not answered yet). Found
+  (BUGHUNT): HTML `width`/`height` beside the style would win over the style in MuPDF (formulas no longer follow the reader's text size;
+  tried, measured, taken out — the code is in `$S/pdf2epub.with-size-attrs.ts`), and SumatraPDF's own EPUB engine reads neither (pixel
+  size only, `HtmlFormatter::EmitImage`). For a reader like that the only fix is a picture with fewer pixels (softer on a Kindle) — offer it
+  as a setting of the tab, or preview in a reader that takes the sizes. Scratch: `$S/zz/zzepubview.test.mjs` (converts pages, saves the EPUB,
+  draws MuPDF's layout of it with real JPEGs).
+- **Next:** the owner's answer on the reader → the size fix; then the owner's word: the long tail of PDF → EPUB (2612.01564's last 6
+  drawings, 2612.02695's propagator arrowheads, the known small cases below), or the remaining apps — Handwriting Analysis (#103, paused),
+  the Social Media Sizer (#92), groups 4 – 7.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — r186 and r187 mended; citations: biblatex's alphabetic labels in a column, raised numbers (pushed with this line)
 
 - **Pushed with this line** (docs/BUGHUNT.md, the same section's last items; CLAUDE.md §3 PDF → EPUB, "What r186 found worse" and "What r187
   found worse"): r186's three worse papers mended (":=" one relation; a piece's reach; marks of marks drawn in the text setting; limits under

@@ -29,9 +29,12 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
    across the gutter, ACM's labels apart from their entries) — 3 Dec 2026, later; what the downloaded corpus showed next — newtx's
    extension font measured by its ink (an integral in a sentence took the line above), tables no longer read as text columns, two
    columns under a caption across the page read in their columns, a fraction in a sentence under a display kept in its sentence,
-   LNCS's right-aligned reference labels, a txfonts test paper — 3 Dec 2026, latest. Still to do: the PDF's web links, drawings under
-   36 × 36 pt, superscript citations (Nature's), and the numbers left on the set (docs/RESUME.md). What was built before: #42 under
-   Done.
+   LNCS's right-aligned reference labels, a txfonts test paper — 3 Dec 2026, latest; the four that were left ("Finish the four") —
+   drawings in no picture, the PDF's web links as links, drawings under 36 × 36 pt, raised citations the PDF does not link — 4 Dec
+   2026 (nothing worse on the 159 papers). **Still open:** the owner's report of 4 Dec 2026 — formula pictures far too large in a PC
+   reader that takes no notice of the EPUB's sizes ("Why is the 1.22 and the 90 degrees and the 45 degrees and the last math
+   expression so huge? … Can't you make them smaller?"; docs/RESUME.md, docs/BUGHUNT.md) — and the long tail of rare layouts on the
+   corpus. What was built before: #42 under Done.
 
 ## Done
 - **42. PDF → EPUB: inline maths whole inside the sentence, references clickable** (owner, 29 Nov 2026 — his words and the plan he

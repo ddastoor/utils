@@ -4013,6 +4013,67 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   taken; a sure first choice not asked again; a reader that cannot tell them apart, or is not there, leaves the first choice),
   `readpage` (PaddleOCR's lines across and down; second: false asks nothing).
 
+## PDF → EPUB: the four — drawings, web links, small drawings, raised citations (4 Dec 2026, later; to-do #42j)
+The owner asked whether PDF → EPUB was done; four things were left of "don't leave out any material from the pdf" (3 Dec 2026), and
+the owner said "Finish the four". Each fix has a test in `pdf2epub.test.mjs` that fails on the code before it (checked with the code of
+2d9633d, and for the mends with the new code without the rule).
+- **Drawings in no picture** (the check's `inkLost`; 739 in 44 arXiv papers, 46 on the owner's papers in r188). What they were: a
+  legend's patches 12 pt under its plot (arvix1, p. 7), a legend's markers over two panels in 6-pt type (the thesis, p. 170) or in
+  handles two ems long ("seven", p. 26), a flowchart in pale grey ("seven", p. 6 — its boxes lighter than the finder's ink), list bullets
+  drawn as squares (2612.04070), an icon between two words (2612.04093), a Feynman diagram as the left side of an equation (2612.02695),
+  a plot read as a table with its first point over the grid's top rule ("seven", p. 18), the rows of spins of a magnetic structure
+  (2612.01564, pp. 21 – 28: 64 — they were 15 pt apart, too far for pieces an em apart: drawings of a like size in a row, nothing
+  written between them, are one now; stars side by side in a sentence are kept out of that, in their line — `inLine`, which also keeps a
+  wide drawing beside an equation a figure). The second look at the ink (`loose`, `marks`, legend blocks, rows of like drawings — CLAUDE.md §3,
+  "The four") keeps them: as part of their figure, as a figure of their own, or as a small picture at their place in a line. Pieces
+  that are a formula's own ink are left to the formula (a radical's tail under MuPDF's box of "√" — it had become a picture in the
+  sentence and cut the radicand's description, the maths paper; `mathInk`) — and a drawing beside an equation is no formula's ink
+  unless it stands over or under it (`over`: the Feynman diagram touched the "=").
+- **Web links:** they were dropped. Now the PDF's http, https, ftp and mailto links are links round the words they stand on; arvix1: all
+  84 of its addresses; arXiv's stamp links to the paper's page. The maths paper's address broken over three lines is one link. A
+  citation under a web link (a publisher's "[1]" to its DOI) was no longer linked to its entry, and a whole entry linked to its DOI would
+  have held the entry's link back inside the web link (invalid XHTML — epubcheck's error): `linkText` sees through a web link,
+  `unnestLinks` cuts the web link round any link inside it (its brackets no link). No paper of the corpus links a citation outside
+  (`$S/scr/extcites.mjs`: the 14 hits are page numbers and DOIs inside entries); the test page does.
+- **Raised citations the PDF does not link:** 2612.02191 (ACS style, no hyperref) had none of its 32 linked; now 31 (the 32nd is a range
+  "¹⁻³" a word processor wrapped to the next line, raised at its start: it was read as a lowered mark of the line above, and in picture
+  mode as a formula — `fits`, `exprMarks`; in the test it is linked). Not a power: m², R² (`UNITS`, a single letter); not a footnote's
+  mark; not before the first heading. **The test's first version was wrong twice** (mine): its dash written as UTF-8 in a WinAnsi string
+  ("â€“"), and its paragraph's lines not justified — a line stopping short after a full stop ends a paragraph, as it should.
+- **r192** (drawings, web links; all papers) against r188 and r189: the owner's papers — nothing worse (latest-lattice's one link fewer
+  is the author's mark mended after r188), drawings lost 46 → 0 in both settings, 456 web links. arXiv: lost 60 → 56, out of order 3518
+  → 3338, drawings lost 739 → 96, 2,989 web links; **two papers worse:**
+  - **2612.03368, p. 5 (out of order +3):** a chart's column of values ("1.65", "1.74 +5.1%" …) 6.5 pt right of its bars, "mean vs.
+    Ancoda" over them. In 2d9633d they were the chart's by luck: three bold values, level with the chart, passed for an axis's ticks
+    (`axisTicks`), which brought the chart within a label's reach (6 pt) of the rest. Found taller by its pale drawings, the chart had a
+    fourth value level with it, the "ticks" were no longer even, and the column was read as text after the chart. Mended:
+    `labelColumn` (three short lines and more beside a figure, level with it, within an em and a half, their near edges together).
+  - **2612.02128, p. 21 (out of order +1):** Figure 1's panels — four heatmaps, a scatter plot, two colour bars. In 2d9633d the axis's
+    numbers "1,000", "10,000" between the heatmap and the scatter were taken by both, and the two grew into one figure — by luck. The
+    scatter, found larger by its pale axes, took them first; the heatmap 6.3 pt off stayed apart, and the panels found that had been lost
+    (a heatmap, a colour bar) made five pictures with "F15 Smith F17 McClelland" and "10 m" as text between them. Mended: panels side by
+    side (level over half the smaller's height, within an em, nothing of the text between them, no gutter of the text columns) are one
+    figure. **Its first version was too wide** (the suite's two-column page, 2 checks): it looked for a gutter wholly inside the gap
+    between the two figures, and the page's two plots — one in each column, their frames reaching into the gutter — were joined across
+    it. Now the gutters are the page's (`columnGutters`, and the reading order's `orderGutters`), and two figures whose middles stand on
+    either side of a gutter's middle are never joined.
+  Found on the way and left (as in 2d9633d): two figures in two text columns at the same height, 11 pt apart across the gutter, are made
+  one picture (the test page; the ink finder's merging, not this round's).
+- **r196** (the final code; all papers) against r188, r189 and r192: **nothing worse** (r188's one citation link more on 2612.01491 and
+  on the owner's lattice paper was the author's mark linked to reference 1, mended after r188). arXiv: drawings in no picture 739 →
+  38, web links 3,128 written, citations linked 9,332 → 9,391, notes 378 → 395, out of order 3,518 → 3,328, lost 60 → 56, sentence
+  words in pictures 202 → 197; the owner's papers in both settings: drawings 46 → 0, 463 web links, lost 0, sentence words in
+  pictures 0. Suites: pdf2epub 630/630, pdftables, kindlepdf, audiobook, pdfcompare and xycut 295/295, tsc, the build.
+- **Open — formula pictures far too large in the owner's PC reader** (4 Dec 2026: "Why is the 1.22 and the 90 degrees and the 45
+  degrees and the last math expression so huge? … Can't you make them smaller?"; arvix1, p. 3): the reader showed each formula's
+  picture inline at its own pixel size, about ten times the text — drawn at 3 × 56 px to the text's em (sharp on a Kindle at large
+  text sizes), sized by its style in em, which that reader takes no notice of (nor of `display: block`). Kindle, Kobo, phones, Calibre
+  and MuPDF (our EPUB Reader) take the style: there the pictures are the text's size. Tried and taken out again: HTML `width` and
+  `height` beside the style (CSS px at 16 to the em) — MuPDF lets the attributes win over the style (a picture of 1.65 em came out
+  26 pt wide at every text size: formulas would no longer follow the reader's text size), and SumatraPDF's own EPUB engine
+  (`HtmlFormatter::EmitImage`, read in its source) reads neither: it takes the picture's pixel size, scaled down only to fit the page.
+  For such a reader only a smaller picture helps — fewer pixels, softer on a Kindle; the choice is the owner's.
+
 ## PDF → EPUB: what the short-box round made worse, mended (4 Dec 2026, later; to-do #42g)
 The code of c79bc96 (r176) measured on all papers against r170a and r174: nine web papers worse in a number. Each read page by page
 against the old code (`ordcmp`, `pgcmp`); every fix below has a test in `pdf2epub.test.mjs` that fails on the code before it.

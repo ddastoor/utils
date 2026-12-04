@@ -4532,7 +4532,7 @@ commands, not a leak; a new core loads from the browser's cache in a second or t
   scripts/make-ffmpeg-fixtures.mjs` (17 files; the HDR clips by BT.2100's formulas, not by zscale). All four FFmpeg suites
   also in Chrome on Windows (the Windows check, run 18: 196 / 196, read back by the native FFmpeg 9.1 there).
 
-### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 599 + `xycut.test.mjs` 50, e2e `tests/e2e/epub.e2e.mjs` 70)
+### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 630 + `xycut.test.mjs` 50, e2e `tests/e2e/epub.e2e.mjs` 70)
 **The owner's integrity rule (29 Nov 2026; standing — to-do #42, built 29 Nov – 3 Dec 2026):** "the reader reading the converted technical
 document on his Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of
 the content matter. This is very, very important. and actually not just the inline math, but the content integrity of the entire
@@ -4631,7 +4631,7 @@ picture is not read aloud).
   are described hat over bar (alt "π̄̂"). The check's maths pairs stand within 0.8 em of each other's baselines (with the thesis's
   tall font boxes the "(" of a line touched a subscript's comma in the line above) — a radical's sign and an extension font's
   glyphs, hung from their origins, are exempt.
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 599, e2e `epub` 70):**
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 630, e2e `epub` 70):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
@@ -5099,11 +5099,51 @@ picture is not read aloud).
   of place (text setting) 354 → 339, maths written as text (text setting) 15,434 → 15,392. r188 had one link more on two papers — an
   author's mark linked to reference 1 (2612.01491, the owner's lattice paper) —, mended after it (below, "by a link that stands on the
   number").
-- **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
-  the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
-  drawings in no picture (the check's "drawings lost"); superscript citations in a PDF that does not link them (Nature's without
-  hyperref — where the PDF links them they are linked since 4 Dec 2026). (A font carried in the book for marks a reader's font may lack
-  was planned; the glyphs are pictures instead — exact, and no font to ship.)
+- **The four that were left — built (4 Dec 2026; to-do #42j; the owner: "Finish the four")** (owner, 3 Dec 2026: "don't leave out any material
+  from the pdf.. I want, citations , footnotes, everything!!!"):
+  **(1) Drawings the figure finder passed over** (it looks for ink darker than 215 in regions of 36 × 36 pt and more): a second look
+  at the page's ink (`loose`: paler ink too, to 235 of 255, from 2 pt², outside the text with the room a glyph's ink may take, the
+  pictures, tables and figures; not a formula's own ink — a radical's tail, a big bracket, by the maths glyphs' boxes, `mathInk` —, not
+  the shading or frame of a paragraph, not a decoration of the running head) and, inside a line's box, the ink round no glyph (an icon
+  between two words). What it finds: near a figure (an em and a half; a thin piece only short and nearer) — the figure's; a legend's
+  block (a marker before a short line on its band, up to two ems: matplotlib's handles) up to three ems off a figure — the figure's;
+  pieces an em apart (frames round text two ems), **and small drawings of a like size in a row, up to four of their heights apart,
+  nothing written between them** (spins drawn one by one), 20 × 16 pt and more (three in a row: 20 × 5), not only frames round text,
+  no running text inside, **not small drawings standing in a line of text next to its words** (`inLine`: on its band, each no wider
+  than two of its letters — stars in a sentence stay its small pictures) — a figure of their own (a pale flowchart, a donut chart, a chart of icons, a Feynman diagram as an equation's
+  left side); a drawing just over a ruled region's edge — the region's (a plot read as a table); a "table" whose edge cuts through
+  three drawings — a drawing; **a small drawing on a line of text** — a small picture at its place in the line (`marks`: a list's
+  bullet drawn as a square, an icon before a name, a college's crest in an affiliation, a bar of a chart between its label and its
+  number). The figures also take **a column of short labels beside them** (`labelColumn`: three short lines and more, no sentence,
+  level with it, within an em and a half, their near edges together — a chart's values and differences 6.5 pt right of its bars) and
+  **panels of one figure side by side** are one picture (level with each other over half the smaller's height, within an em, nothing
+  of the text between them, no gutter of the text columns between them). The check counts what is left (`inkLost`).
+  **(2) The PDF's web links as links** (`webLinks`: http, https, ftp, mailto — a link to a file or a script is none; the address as
+  the browser's URL parser writes it): the characters under a link's rectangle carry its address (`hrefAt`, the smallest rectangle
+  holding a character's middle), written as `<a class="url" href="…">` round their words; an address LaTeX broke over lines (a link on
+  each line) or a run of each style is one link (`joinLinks`); arXiv's stamp up the margin links to the paper's page (its link's
+  rectangle beside MuPDF's turned glyph boxes: the line holds it along 80 % and across 20 %). **A citation under a web link** (a
+  publisher's "[1]" to its DOI) is still linked to its entry, and no link stands inside another (`unnestLinks`: the web link is cut
+  round the citation's or the entry's link back; its pieces without a letter or digit, the brackets, are no link — XHTML forbids a
+  link in a link). In the corpus no paper links a citation outside; the test makes one.
+  **(3) Small drawings** — under the old finder's 36 × 36 pt: found by (1), from 2 pt².
+  **(4) Raised citations the PDF does not link** (Nature's, Science's, the ACS's style without hyperref — arXiv 2612.02191: none of
+  its 32 linked): only in a document without the PDF's citation links whose raised numbers, read in order, are such citations (the
+  style numbers its references in the order they are first cited: five new numbers and more, four in five within two of their place,
+  every number an entry of the numbered list after it, at most one in twenty missing), each raised number linked to its entry; never a
+  footnote's mark (a note with that label on the page), a power of a letter or a unit (R², m², cm² — `UNITS`), nor a mark before the
+  paper's first heading (the affiliations). A range's dash set in another font ("¹⁻³": the dash a span of its own after its raised
+  "1") is no formula's power (`exprMarks`: the mark before it raised as high); **a citation a word processor wrapped to the next line's
+  start**, raised there, is no lowered mark of the line above (`fits`: a span under the line's text band two ems before its end).
+  **Measured** (r196 against r188, r189 and r192 — the owner's papers in both settings, 152 arXiv papers; nothing worse — r188's one
+  link more on the owner's lattice paper was an author's mark, mended since): see docs/BUGHUNT.md, "The four"; drawings in no picture
+  on the owner's papers 46 → 0, on the arXiv papers 739 → 38; web links written 463 and 3,128; on the arXiv papers citations linked
+  9,332 → 9,391, notes 378 → 395, words out of order 3,518 → 3,328, words lost 60 → 56; raised citations of 2612.02191 0 → 31.
+  **What it made worse on the way, mended:** a chart's column of numbers 6.5 pt beside it had been taken in by luck
+  (three bold numbers read as an axis's ticks); found larger by its pale drawings, the chart no longer passed for that, and the numbers
+  were read as text after it (2612.03368, p. 5) — `labelColumn`; the panels of Figure 1 of 2612.02128 (p. 21) had been joined by an
+  axis's labels touching two of them, and with the drawings found that had been lost they were five pictures, their labels text between
+  them — panels side by side; a citation under a web link was no longer linked (the test page) — `unnestLinks`.
 **Owner's rule for the reading order (21 Nov 2026; standing):** "in the original PDF, whenever there are multiple columns
 or things which are not exactly top to bottom, then you should make it top to bottom in the EPUB and space it out
 correctly, and add your own little text and markers saying … this section of the original page is now the next section
