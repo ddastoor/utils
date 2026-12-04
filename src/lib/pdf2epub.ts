@@ -220,6 +220,8 @@ type Span = Box & { font: boolean; size: number; base: number; bold: boolean; it
   acc?: boolean;
   /** a big operator of TeX's extension font set on its line (its origin raised): no glyph of the line's text band */
   bigop?: boolean;
+  /** an accent the PDF set after a space ("operator ˆH"): the word's room is before it */
+  spaced?: boolean;
   /** under a radical's bar: its radicand, of the radical's formula whatever its font */
   radicand?: boolean;
   /** of a line MuPDF reads turned (up or down the page, or at an angle — a plot's axis labels, arXiv's stamp): the number of
@@ -607,9 +609,14 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       let tail = rc.length;
       while (tail > 0 && /^[¨´`ˆ˜¯˘˙˚ˇ˝]$/u.test(rc[tail - 1].c)) tail--;
       const parts = tail > 0 && tail < rc.length && !/TT|Mono|Courier|Consol|Typewriter/i.test(c0.name) ? [rc.slice(0, tail), rc.slice(tail)] : [rc];
+      // (the space the PDF set before such an accent — " ˆ" of "the Hamiltonian operator ˆH", a size smaller than the words — is the
+      // word's room: dropped with its part, "operatorĤ" was one word in the text setting, the owner's thesis, p. 39)
+      let spaced = false;
       for (const part of parts) {
         const sp = makeSpan(run.meta, part);
-        if (!sp) continue;
+        if (!sp) { spaced = part.every((x) => !x.c.trim()); continue; }
+        if (spaced && ACCENT_ONLY.test(sp.text)) sp.spaced = true;
+        spaced = false;
         if (turned !== undefined) sp.turned = turned;
         spans.push(sp);
         byFam.set(sp.fam, (byFam.get(sp.fam) || 0) + sp.n);
@@ -1044,7 +1051,12 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
             // (nor after an accent standing over this span's first letter: "iê", not "iˆ e")
             else if (!/\s$/.test(r.t) && !/^\s/.test(t) && gap > 0.15 * s.size && !(s.script && gap < 0.35 * size) && !ACCENT_ONLY.test(t)
               && !(prevS && ACCENT_ONLY.test(prevS.text) && prevS.x0 < s.x1 && prevS.x1 > s.x0)) t = ' ' + t;
-            if (ACCENT_ONLY.test(t)) t = t.trim();
+            if (ACCENT_ONLY.test(t)) {
+              t = t.trim();
+              // (in a raised or lowered mark the space stays inside it, after the mark's piece before: "e^{−i Ĥt}" of the thesis, p. 51 —
+              // a mark's own text keeps no space at its ends)
+              if (s.spaced && !/\s$/.test(r.t)) { if (!s.script) t = ' ' + t; else if (!('pic' in r) && (r.sup ? 1 : r.sub ? -1 : 0) === s.script) r.t += ' '; }
+            }
           }
           const f = { sup: s.script === 1, sub: s.script === -1, in: s.nest === 1 ? 'sup' as const : s.nest === -1 ? 'sub' as const : undefined, b: s.bold, i: s.italic };
           if (s.script) t = t.trim();                                    // a mark keeps no space of its own inside <sup>
@@ -2661,6 +2673,16 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         return dark > 0.004 * (x1 - x0) * (y1 - y0) + 12;
       };
       let tables = ruledTables(hr, vr, lines, pg.W).filter((t) => !drawnIn(t) && !pics.some(({ vis: im }) => area(im) > 0 && Math.min(im.x1, t.x1) - Math.max(im.x0, t.x0) > 0 && Math.min(im.y1, t.y1) - Math.max(im.y0, t.y0) > 0.3 * (t.y1 - t.y0)));
+      // a line a table takes (its centre inside it) is drawn whole with it: the legend "√sNN = 27 GeV" under a plot read as a ruled
+      // table (its histograms' steps are rules) reached 18 pt past the plot's right frame, and its "GeV" was cut off the picture —
+      // in neither the text nor the picture (the owner's thesis, p. 181). Not a line wider than the table (a caption across it)
+      for (let again = true; again;) {
+        again = false;
+        for (const t of tables) for (const l of lines) {
+          if (!centreIn(l, t, 1) || l.x1 - l.x0 > t.x1 - t.x0 || (l.x0 >= t.x0 && l.x1 <= t.x1 && l.y0 >= t.y0 && l.y1 <= t.y1)) continue;
+          Object.assign(t, union(t, l)); again = true;
+        }
+      }
       const inTable = (b: Box) => tables.some((t) => centreIn(b, t, 1));
       // figures: every picture of the PDF — the owner's strict rule (21 Nov 2026: "Don't drop any images from the original
       // page at all … preserve all original images exactly"): whatever its size, also a logo repeated in the running header

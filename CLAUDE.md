@@ -4998,8 +4998,13 @@ picture is not read aloud).
   (`logo`; it was T<sub>R</sub>ENTo), and the check does not cut a word where a small capital meets a lower-case letter of the text's size
   in the same family, nor at a dropped letter of its neighbours' size. A smaller span on a line's own baseline joins that line whatever the room before it (a
   contents entry whose title begins in small capitals, 1.07 em after its number, was cut from it: "4.34.4TRENTo"). The thesis's words
-  lost 19 → 1 (pictures), 22 → 4 (text) — "GeV", a plot's legend line past its picture, and three of the text setting. Tests: the check's words, the
-  contents page's lines, the EPUB (each fails on 5fc72bd).
+  lost 19 → 1 (pictures), 22 → 4 (text). Tests: the check's words, the contents page's lines, the EPUB (each fails on 5fc72bd).
+  **A ruled table is drawn with every line it takes** (a line whose centre lies in it, no wider than it): the legend under a plot
+  read as a ruled table, its last entry "√sNN = 27 GeV" 18 pt past the plot's frame, was the table's yet cut off its picture (the
+  thesis, p. 181) — the thesis's words lost 1 → 0 (pictures), 4 → 3 (text). Test: a legend's rows under a ruled table. **The space the
+  PDF set before an accent** ("the Hamiltonian operator ˆH": mathptmx's hat after a space, both a size smaller than the words) is the
+  word's room — it was dropped when the hat was cut off its span for the accent rule, and the text setting wrote "operatorĤ"; in a
+  raised mark it stays between the mark's pieces ("e^{−i Ĥt}"). The thesis's text setting 3 → 0. Tests: both cases.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are

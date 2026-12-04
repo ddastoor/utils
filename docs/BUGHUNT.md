@@ -4103,6 +4103,19 @@ against the old code (`ordcmp`, `pgcmp`); every fix below has a test in `pdf2epu
     thickness functions … 93", no subscript, nothing lost (fails without the logo rule). Left: "GeV" (p. 181), a plot's legend line,
     "√sNN = 27 GeV", reaching past the plot's picture; in the text setting only, "operator" (p. 39), "ht" (p. 51), "replacing" (p. 52) —
     lost before this change too.
+  - **"GeV" (the thesis, p. 181; words lost 1 → 0 in picture mode, 4 → 3 in the text setting):** a plot read as a ruled table (its
+    histograms' steps are rules), its legend's two rows under it in its columns. A table grows over the rows under its last rule — but
+    only rows within its width; the legend's last entry, "√sNN = 27 GeV", reached 18 pt past the plot's right frame, so it did not make
+    the table grow, yet its centre lay inside the grown table, which took it — and the picture stopped at the table's end: "GeV" in
+    neither the text nor the picture. A table now grows to hold every line it takes (its centre inside; no line wider than the table).
+    Test: a legend's rows under a ruled table, one entry 18 pt past its end (lost "gev" on bbecd49).
+  - **The space before an accent (the thesis, text setting; words lost 3 → 0):** "the Hamiltonian operator ˆH" (p. 39), "replacing ˆH"
+    (p. 52) — mathptmx sets the hat of \hat{H} in the text font, after a space, both a size smaller than the words (11.96 against
+    12.07 pt), and the calligraphic H of CMSY drawn back under the hat. The space and the hat were one span; the hat cut off it for the
+    accent rule, the space was a part of its own and was dropped — "operatorĤ" one word ("operator" lost). The space is the word's
+    room before the accent (`spaced`); in a raised or lowered mark it stays between the mark's pieces — "e^{−i Ĥt}" (p. 51; the
+    check's "ht", mathptmx's maths letters being the text's italic). Tests: "operator ˆH" in both settings, and the exponent (each
+    fails on the code before).
 
 ## PDF → EPUB: what the right-to-left round made worse, mended; drawings in no picture counted (4 Dec 2026; to-do #42g)
 The code of cb69fd3 (r174) measured on all papers against de75035's (r170a): eight web papers worse. Each read page by page against

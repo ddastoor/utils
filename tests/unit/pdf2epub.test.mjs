@@ -279,6 +279,20 @@ export default async (t, { load, wasm }) => {
     const ue = await convert(underHead), uc = integrity(underHead, ue.epub, ue.report), reg = (ue.report[1].regions || []).find((r) => r[0] === 'table');
     t.ok(ue.report[1].tables === 1 && !!reg && reg[2] > 792 - 764 + 4 && reg[2] <= 792 - 745 && uc.lost === 0, `… under a running head and its rule: the table found from its top rule, the head's rule out of it (its region from ${reg?.[2]?.toFixed?.(1)}, its top rule at ${792 - 745 - 0.8}, the head's rule at ${792 - 764 - 0.5})`);
   }
+  // a legend's rows under a ruled table, in its columns, one entry reaching past its right end: the table grows over the rows under
+  // its last rule, and the entry, its centre inside, is the table's — but the picture stopped at the table's end, and the entry's
+  // "GeV" was in neither the text nor the picture (the owner's thesis, p. 181: a plot read as a ruled table, its histograms' steps
+  // rules, its legend "√sNN = 27 GeV" 18 pt past the plot's right frame)
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const wd9 = (l) => wdH(l) * 0.9, lastL = 'sNN = 27.0 GeV', lx = 432 + 18 - wd9(lastL);
+    const leg = [[[80, 'sNN = 7.7 GeV'], [180, 'sNN = 11.5 GeV'], [270, 'sNN = 19.6 GeV'], [lx, lastL]], [[80, 'sNN = 39 GeV'], [180, 'sNN = 62.4 GeV'], [270, 'sNN = 200 GeV']]];
+    const ovf = mk([{ content: [para(72, 760, filler(2)), para(72, 716, ['Table 1. Values compared with the literature.']), '0 g 72 700 360 0.8 re f', ...rowsT.map((r, i) => r.map((c, j) => `BT /F1 10 Tf ${xsT[j]} ${686 - i * 16 - (i ? 6 : 0)} Td (${c}) Tj ET`).join('\n')), '0 g 72 676 360 0.5 re f', '0 g 72 620 360 0.8 re f',
+      ...leg.map((row, k) => row.map(([x, tx]) => `BT /F1 9 Tf ${x.toFixed(2)} ${606 - 12 * k} Td (${tx}) Tj ET`).join('\n')), para(72, 560, filler(3).map((l) => l.replace(/w/g, 'v')))].join('\n') }]);
+    const oe = await convert(ovf), oc = integrity(ovf, oe.epub, oe.report), reg = (oe.report[0].regions || []).find((g) => g[0] === 'table');
+    t.ok(oe.report[0].tables === 1 && oc.lost === 0 && !!reg && reg[3] >= 449.5 && !/27\.0 GeV|Tao et al/.test(oe.plain(oe.pages[0])),
+      `a legend's rows under a ruled table, one entry reaching past its end: the picture holds the whole entry, nothing lost, nothing of it in the text (region to ${reg?.[3]?.toFixed?.(1)}; lost ${JSON.stringify(oc.pages[0].lost)})`);
+  }
   // equations side by side in two columns with their numbers: each in its own part, each with its own number
   const colT = (x, tag, y, n) => para(x, y, Array.from({ length: n }, (_, i) => `${tag}${i} word${i}a word${i}b word${i}c word${i}d`), 'F1', 10, 13);
   const two = await convert(mk([{ fonts: fffd, content: [colT(72, 'left', 720, 8), colT(320, 'right', 720, 8), para(120, 600, ['ABBA'], 'F3', 11), para(262, 600, ['(1)'], 'F1', 10), para(370, 600, ['BAAB'], 'F3', 11), para(520, 600, ['(2)'], 'F1', 10), colT(72, 'leftafter', 570, 6), colT(320, 'rightafter', 570, 6)].join('\n') }]));
@@ -760,6 +774,30 @@ export default async (t, { load, wasm }) => {
       const ce = await convert(contents), cp = ce.pages[0], cc = integrity(contents, ce.epub, ce.report);
       t.ok(/4\.3 TRENTo thickness functions[ .]+93 4\.4 ICCING output[ .]+94 4\.5 Free/.test(ce.plain(cp)) && !/<sub>R<\/sub>/.test(cp) && /The TRENTo model is used/.test(ce.plain(cp)) && cc.lost === 0,
         `… and in a contents entry after its number, the small capitals on the line's baseline: "4.3 TRENTo thickness functions", no subscript, nothing lost (${ce.plain(cp).slice(0, 160)}; lost ${cc.lost})`);
+    }
+    // an accent the PDF set after a space, before its letter of a maths font: "the Hamiltonian operator ˆH" of the owner's thesis, p. 39
+    // — " ˆ" a size smaller than the words (11.96 against 12.07 pt), the calligraphic H of CMSY10 drawn back under the hat. The space,
+    // a part of its own once the accent was cut off its span, was dropped, and the text setting wrote "operatorĤ" (the check: "operator"
+    // lost); the space is the word's room before the accent
+    {
+      const { integrity } = await import('../lib/epubwords.mjs');
+      const cmsy = (d) => ({ F3: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'CMSY10', Encoding: 'WinAnsiEncoding', FirstChar: 32, LastChar: 126, Widths: Array(95).fill(830), FontDescriptor: d.addObject({ Type: 'FontDescriptor', FontName: 'CMSY10', Flags: 4, FontBBox: [0, -194, 1000, 694], ItalicAngle: 0, Ascent: 694, Descent: -194, CapHeight: 683, StemV: 72 }) }) });
+      const w0 = 'the energy is promoted to the Hamiltonian operator', xe = 72 + wdH(w0) * 1.207, y = 600;
+      const ham = mk([{ fonts: cmsy, content: [para(72, 700, filler(3)), `BT /F1 12.07 Tf 72 ${y} Td (${w0}) Tj ET`, `BT /F1 11.96 Tf ${xe.toFixed(2)} ${y} Td ( ) Tj 8.3 2.8 Td (\\210) Tj ET`,
+        `BT /F3 11.96 Tf ${(xe + 3.8).toFixed(2)} ${y} Td (H) Tj ET`, `BT /F1 12.07 Tf ${(xe + 14).toFixed(2)} ${y} Td (, and the charge is promoted too.) Tj ET`, para(72, 560, filler(3).map((l) => l.replace(/w/g, 'v')))].join('\n') }]);
+      for (const formulas of ['text', 'pictures']) {
+        const he = await convert(ham, { formulas }), hc = integrity(ham, he.epub, he.report), hx = he.pages[0].replace(/<img [^>]*alt="([^"]*)"[^>]*>/g, '[$1]').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+        t.ok(/Hamiltonian operator (Ĥ|\[Ĥ,?\]),? and the charge/.test(hx) && hc.lost === 0, `[${formulas}] an accent set after a space before its letter of a maths font: "operator Ĥ", the word's room kept, nothing lost (${(hx.match(/Hamiltonian.{0,40}/) || [''])[0]}; lost ${JSON.stringify(hc.pages[0].lost)})`);
+      }
+      // (and in a raised mark — "e^{−i Ĥt}" of the thesis, p. 51: mathptmx sets the maths letters in the text's italic, and the
+      // PDF's space before the hat stays between the mark's two pieces — it was "−iĤt", the check's "ht" lost)
+      const e0 = 'the time evolution operator', xe2 = 72 + wdH(e0) * 1.207, y2 = 600;
+      const evo = mk([{ fonts: cmsy, content: [para(72, 700, filler(3)), `BT /F1 12.07 Tf 72 ${y2} Td (${e0} ) Tj ET`, `BT /F1 11.96 Tf ${(xe2 + 3.3).toFixed(2)} ${y2} Td (e) Tj ET`,
+        `BT /F1 8.97 Tf ${(xe2 + 8.6).toFixed(2)} ${y2 + 4.4} Td (-i) Tj ET`, `BT /F1 8.97 Tf ${(xe2 + 18.1).toFixed(2)} ${y2 + 4.4} Td ( ) Tj 3.5 2 Td (\\210) Tj ET`,
+        `BT /F3 8.97 Tf ${(xe2 + 18.1).toFixed(2)} ${y2 + 4.4} Td (H) Tj ET`, `BT /F1 8.97 Tf ${(xe2 + 25.8).toFixed(2)} ${y2 + 4.4} Td (t) Tj ET`, `BT /F1 12.07 Tf ${(xe2 + 32.5).toFixed(2)} ${y2} Td (and the Boltzmann factor.) Tj ET`,
+        para(72, 560, filler(3).map((l) => l.replace(/w/g, 'v')))].join('\n') }]);
+      const ve = await convert(evo), vc = integrity(evo, ve.epub, ve.report), vx = ve.pages[0], sup = ((/<sup>([\s\S]*?)<\/sup>/.exec(vx) || [])[1] || '').replace(/<[^>]+>/g, '');
+      t.ok(/i Ĥt$/.test(sup) && vc.lost === 0, `… in a raised mark: "e^{−i Ĥt}", the PDF's space kept inside the mark, nothing lost (<sup>${sup}</sup>; lost ${JSON.stringify(vc.pages[0].lost)})`);
     }
     // a word's room where MuPDF wrote no space: "for almost every x ∈ Ω and all" of arXiv 2612.03529, p. 8 — the Ω (U+2126, CMR10) and
     // "and" 0.33 em apart in one span, no space between them: "Ωand" was one word, the Ω not the formula's, "and" lost to the reader

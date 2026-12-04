@@ -26,9 +26,14 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   p. 39, "ht" p. 51, "replacing" p. 52 (lost before too). Tests in
   `pdf2epub.test.mjs` (after the small-capitals check test), each failing on 5fc72bd. **Correction told the owner:** in chat (4 Dec) I said
   the owner's papers lose no word — the thesis lost 19 (22 in text); now 1 (4).
-- **Next:** r181 on this commit (`git -C $S/wt-head checkout --detach <sha>`, runjobs.sh … r181 3) against r180; then the six papers' newly
-  counted sentence words in display pictures (e.g. 2612.03529 p. 14); the thesis's "GeV" and 2612.03554's legend (a plot's legend into its
-  picture); then #42j (web links), small drawings under 36 pt, superscript citations.
+- **Pushed after it:** the thesis's "GeV" (p. 181) — a ruled table (a plot whose histograms' steps are rules) is drawn with every line it
+  takes; its legend's last entry reached past it — and its three text-setting losses ("operator" p. 39, "ht" p. 51, "replacing" p. 52):
+  the space the PDF set before mathptmx's hat accent was dropped with its part of the span (`spaced`). **The thesis now loses no word in
+  either setting** (pictures 1 → 0, text 4 → 0). Tests: a legend's rows under a ruled table; "operator ˆH" and "e^{−i Ĥt}".
+- **Next:** r181 on that commit (bbecd49's TRENTo + the table + the accent's space; `git -C $S/wt-head checkout --detach <sha>`,
+  runjobs.sh … r181 3) against r180; then the six papers' newly counted sentence words in display pictures (2610.22823 p. 33, 46; 2611.37896 p. 14, 31; 2611.41624 p. 1, 5, 6; 2612.01876 p. 13, 20, 37, 48,
+  81, 82; 2612.01941 p. 3 – 7; 2612.03529 p. 14 "for r > 1. Moreover"); 2612.03554's legend (outside its plot as text); then #42j (web
+  links), small drawings under 36 pt, superscript citations.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — r176's worse papers mended (73b5595); r177 measured; its "maths as text" mended
 
