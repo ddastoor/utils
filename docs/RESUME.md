@@ -15,7 +15,25 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — the Social Media Sizer (#92) BUILT: group 3 is done; next: group 4
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — Best Shot from a Video (#99) BUILT; next: Video Face Blur (#17)
+
+- **Pushed with this line:** the tab `bestshot` (Media, PC + mobile; `src/tools/bestshot.ts` + `.css`, `src/lib/bestshot.ts`, `src/lib/vframes.ts`,
+  imgproc's `p_sharpness` in `wasm/imgproc/video.c`, MediaPipe's `faceExpressions()` in `src/lib/mediapipe.ts`) — CLAUDE.md §3 "Best Shot from a
+  Video": a video → moments of a quarter of a second (each window's sharpest frame, read by mediabunny + WebCodecs at 960 px, upright) → each
+  moment's faces (Face Landmarker on the frame and its four quarters: eyes shut, smiles, each face's sharpness at one scale) → **flawless moments
+  first** (every face there, eyes open, not soft; "Smiles too": the smiling ones first), the rest after → 3 – 12 picks 0.6 s apart → cards, a bar
+  chart and slider through every moment, Save photo / Save this moment / Save all (.zip), the phone's share sheet. Every photo is the frame of its
+  moment decoded again at the video's full size, upright, MozJPEG 92, `<video>-0m02.4s.jpg`. **Found and fixed on the way:** picks exactly the gap
+  apart (3.3 − 2.7 = 0.5999…) were refused; "0:60.0" in times and file names; a shut-eyed smiling moment above open-eyed ones; "Soft" by rank;
+  the test videos' faces blurred where painted. Fixtures `tests/fixtures/bestshot/` (`python3 scripts/make-bestshot-videos.py`; every frame
+  numbered at its bottom right — the suite reads each saved photo's number back). Unit `bestshot` 81, `imgproc` 116 (+9: the sharpness, held to
+  its definition), e2e `bestshot` 54 (the saved photos within 3 of 255 of the native FFmpeg's decoding of their frames). Docs: CLAUDE.md §2 / §3 /
+  §3a, TOOLS.md (213 tabs), WASM-AUDIT 219, BUGHUNT, potentials (#99 struck). The size: **671.2 MB** (17 KB more).
+- **Next (the agreed order):** group 4 goes on — 17 Video Face Blur · 85 Lecture Video → Slides · 64 Subtitle Sync · 6 GIF Maker (≈ 0.7 MB —
+  gifski). `src/lib/vframes.ts` (open a video, read its frames upright at a size, one frame at full size) is there for them. Then groups 5 – 7.
+  The PDF → EPUB long tail stays open at the owner's word.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — the Social Media Sizer (#92) BUILT: group 3 is done; next: group 4
 
 - **Pushed with this line:** the tab `socialsizer` (Images, PC + mobile; `src/tools/socialsizer.ts` + `.css`, `src/lib/socialsizes.ts`) — CLAUDE.md
   §3 "Social Media Sizer": one photo (or the camera, or pasted) → 18 sizes of six platforms (WhatsApp, Instagram — posts, story, a carousel's 2 – 10

@@ -4041,6 +4041,28 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Best Shot from a Video (4 Dec 2026; built — potentials #99)
+Found while building it (unit `bestshot` 81 + the sharpness in `imgproc`, e2e `bestshot` 54; screenshots on a PC and an iPhone 13):
+- **Fewer photos than asked, with room for more:** two moments exactly 0.6 s apart (2.7 and 3.3 s) were taken for closer than the gap — 3.3 − 2.7
+  is 0.5999… in a double — so twelve asked gave nine. `pick` counts moments the gap apart within a microsecond as apart (test: 2.7, 3.3, 3.9 with a
+  gap of 0.6; the e2e suite checks that no moment left out stands 0.6 s from every pick).
+- **"0:60.0":** a time was written as its minutes and its seconds rounded to the tenth — 59.97 s became "0:60.0", and a photo "…-0m60.0s.jpg". The
+  clock and the file names round the time first (`clock`, `photoName`; tests: 59.97 → "1:00.0", "1m00.0s").
+- **A shut-eyed moment above open-eyed ones with "Smiles too":** the score multiplied every fault — eyes shut × 0.3, no smile × 0.4 – 1 — so a sharp
+  frame where one pair of eyes was shut but every face smiled outranked an open-eyed, neutral one. The owner's words put eyes first ("the sharpest
+  frames where every face has its eyes open (and smiles, if asked)"): moments with every face there, every pair of eyes open and not soft come
+  first, then — smiles asked for — those of them where every face smiles before the others, then the rest (`score`'s tiers; tests in `bestshot`).
+- **"Soft" by rank:** how sharp a moment read was its place among the video's moments — in a video sharp throughout, the last quarter read "Soft".
+  It is the moment's sharpness against the video's 90th percentile now (a shaken frame keeps 1 – 10 % of a sharp one's Laplacian, a sharp one
+  60 – 100 %), and a face's sharpness is measured at one scale (the face made 160 px), so a face near the camera and one far from it compare.
+- **The test videos' faces were blurred where they were painted:** the generator softened the whole face after painting its eyes shut or its mouth
+  neutral, so those faces read soft (45 % of an open face's sharpness) and the suite measured the paint, not the faces. Only the painted parts are
+  softened now.
+- **A saved photo could not be shown to be its moment's frame:** neighbouring frames of the test videos differed only by a 2-px pan, which a JPEG's
+  noise hides. Every frame now carries its number in seven blocks at its bottom right; the suite reads the number back from each photo saved — the
+  first pick, every photo in the zip, a moment from the slider, the phone's video turned upright — and compares its pixels with the native FFmpeg's
+  decoding of that frame (2.3 – 2.9 of 255).
+
 ## OCR: a column set ragged-right (3 Dec 2026)
 - **Found** measuring the OCR's photo sets again (the owner's rule: "the high quality of the ocr is paramount"): `newsletter-still`
   (page "newsletter", a phone's still) read 57.9 % of its words in order — Tesseract read it straight across its two columns. The

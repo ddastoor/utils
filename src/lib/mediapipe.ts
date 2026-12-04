@@ -29,6 +29,14 @@ let fl: Promise<FaceLandmarker> | null = null;
 export const faceLandmarker = () => (fl ||= closeOnLeave('mp-face-landmarker', () => fl, () => (fl = null), vision().then(({ mp, fs }) => create((delegate) => mp.FaceLandmarker.createFromOptions(fs, {
   baseOptions: { modelAssetPath: at('models/mediapipe/face_landmarker.task'), delegate }, runningMode: 'IMAGE', numFaces: 4,
 })))));
+let fb: Promise<FaceLandmarker> | null = null;
+/** The face landmarker with its blendshapes (eyes closed, smiles …) for up to 8 faces — Best Shot from a Video, frame after frame: on the
+ *  CPU (XNNPACK — 26 ms a 960-px frame here; WebGL read back frame after frame was 8 × slower under a software renderer, and no faster on a
+ *  phone's GPU for one model). */
+export const faceExpressions = () => (fb ||= closeOnLeave('mp-face-expressions', () => fb, () => (fb = null), vision().then(({ mp, fs }) => create((delegate) => mp.FaceLandmarker.createFromOptions(fs, {
+  baseOptions: { modelAssetPath: at('models/mediapipe/face_landmarker.task'), delegate }, runningMode: 'IMAGE', numFaces: 8, outputFaceBlendshapes: true,
+  minFaceDetectionConfidence: 0.5, minFacePresenceConfidence: 0.5,
+}), 'CPU'))));
 let seg: Promise<ImageSegmenter> | null = null;
 export const selfieSegmenter = () => (seg ||= closeOnLeave('mp-selfie-segmenter', () => seg, () => (seg = null), vision().then(({ mp, fs }) => create((delegate) => mp.ImageSegmenter.createFromOptions(fs, {
   baseOptions: { modelAssetPath: at('models/mediapipe/selfie_multiclass_256x256.tflite'), delegate }, runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false,

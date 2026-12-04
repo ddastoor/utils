@@ -62,6 +62,33 @@ export default async (t, { load, wasm }) => {
     const e1 = ip.busyWindow(edge, 100, 200);
     t.ok(e1.x <= 200 && e1.x + 100 >= 200, `one hard edge: the window over it (${e1.x})`);
   }
+  // how sharp a picture, or a box of it, is (Best Shot from a Video): the variance of the Laplacian of the luma — held to the definition
+  // written out here (luma 0.299 R + 0.587 G + 0.114 B, the 4-neighbour Laplacian at every pixel of the box with its four neighbours inside
+  // the picture, the population variance)
+  {
+    const ref = (im, x0 = 0, y0 = 0, x1 = im.width, y1 = im.height) => {
+      const L = (x, y) => { const i = (y * im.width + x) * 4; return 0.299 * im.data[i] + 0.587 * im.data[i + 1] + 0.114 * im.data[i + 2]; };
+      let s = 0, s2 = 0, n = 0;
+      for (let y = Math.max(1, y0); y < Math.min(im.height - 1, y1); y++) for (let x = Math.max(1, x0); x < Math.min(im.width - 1, x1); x++) {
+        const v = L(x, y - 1) + L(x, y + 1) + L(x - 1, y) + L(x + 1, y) - 4 * L(x, y); s += v; s2 += v * v; n++;
+      }
+      return n ? s2 / n - (s / n) ** 2 : 0;
+    };
+    let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32);
+    const noise = img(97, 61, () => [rnd() * 255, rnd() * 255, rnd() * 255]);
+    const rel = (a, b) => Math.abs(a - b) / Math.max(1, Math.abs(b));
+    t.ok(rel(ip.sharpness(noise), ref(noise)) < 1e-5, `sharpness of a noisy picture as defined (${ip.sharpness(noise).toFixed(2)} against ${ref(noise).toFixed(2)})`);
+    t.ok(rel(ip.sharpness(noise, 10, 7, 50, 40), ref(noise, 10, 7, 50, 40)) < 1e-5, 'and of a box of it');
+    t.ok(rel(ip.sharpness(noise, -20, -20, 500, 500), ref(noise)) < 1e-5, 'a box beyond the picture: the picture');
+    t.eq(ip.sharpness(img(40, 30, () => [90, 140, 200])), 0, 'a flat picture: 0');
+    t.ok(ip.sharpness(img(40, 30, (x, y) => [x * 3, y * 4, 50])) < 1e-6, 'a linear gradient: 0 (its Laplacian is 0; the luma in single precision leaves 1e-10)');
+    t.eq(ip.sharpness(noise, 30, 30, 30, 50), 0, 'an empty box: 0');
+    const check = img(120, 80, (x, y) => (((x >> 2) + (y >> 2)) % 2 ? [20, 20, 20] : [235, 235, 235]));
+    const soft = ip.blur(check, 2), softer = ip.blur(check, 4);
+    t.ok(ip.sharpness(check) > ip.sharpness(soft) * 3 && ip.sharpness(soft) > ip.sharpness(softer), `blurred, less sharp: ${ip.sharpness(check).toFixed(0)} > ${ip.sharpness(soft).toFixed(0)} > ${ip.sharpness(softer).toFixed(0)}`);
+    const half = img(120, 80, (x, y) => (x < 60 ? (((x >> 2) + (y >> 2)) % 2 ? [20, 20, 20] : [235, 235, 235]) : [128, 128, 128]));
+    t.ok(ip.sharpness(half, 0, 0, 59, 80) > 1000 && ip.sharpness(half, 62, 0, 120, 80) === 0, 'a box sees only what lies in it (the checkered half, the flat half)');
+  }
   const sharp = ip.sharpen(img(20, 1, (x) => (x < 10 ? [100, 100, 100] : [150, 150, 150])), 1.5, 1); t.ok(px(sharp, 9, 0)[0] < 100 && px(sharp, 10, 0)[0] > 150, 'sharpen adds overshoot at an edge');
 
   const tall = img(30, 20, (x, y) => [x * 8, y * 12, 0]);

@@ -288,6 +288,13 @@ export function bindImgproc(e: any) {
       try { const v = e.p_busy_window(s, img.width, img.height, Math.round(ww), Math.round(wh), o), r = new Int32Array(mem(), o, 2); return { x: r[0], y: r[1], detail: v / 100 }; }
       finally { e.p_free(s); e.p_free(o); }
     },
+    /** How sharp a picture, or a box of it, is (p_sharpness): the variance of the Laplacian of the luma over [x0, x1) × [y0, y1) —
+     *  compare frames of one video with each other (noise adds the same to every frame of a video). */
+    sharpness(img: Img, x0 = 0, y0 = 0, x1 = img.width, y1 = img.height): number {
+      const s = put(img.data);
+      try { return e.p_sharpness(s, img.width, img.height, Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)); }
+      finally { e.p_free(s); }
+    },
     /** Where the text of a picture is (p_ink_window): the top-left corner of the ww × wh window holding the most ink
      *  (the middle when nothing stands out), and the share of it that is ink. */
     inkWindow(img: Img, ww: number, wh: number): { x: number; y: number; ink: number } {

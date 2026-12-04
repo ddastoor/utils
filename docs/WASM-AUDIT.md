@@ -2315,3 +2315,18 @@ Looked at first (STANDING RULE #1):
   saturation; Thumbor's — Python) would add a second, weaker idea of "the subject" beside BlazeFace and the gradient energy.
 - **Decision:** the engines above, nothing new (24 KB of the tab). TypeScript holds the platforms' sizes, where each crop goes (a few multiplications
   and clamps on the faces' boxes — `src/lib/socialsizes.ts`), the tiles (rounding), the names; the crop's rows are copied with `TypedArray.set`.
+
+### 219. `bestshot` — Best Shot from a Video (4 Dec 2026; potentials #99)
+- **What it needs:** a video's frames, upright (a phone's rotation), at a working size and again at the video's full size; how sharp each frame and
+  each face in it is; each face's eyes (open or shut) and smile; the moments ordered and picked; the photos as JPEGs.
+- **Existing:** **mediabunny** (on the site; the Video Compressor's and the Audio Recorder's) reads MP4 / MOV / WebM / MKV and hands frames to the
+  browser's WebCodecs decoders — compiled C++, the graphics card's where there is one — and draws them upright at any size (CanvasSink); a
+  WebAssembly decoder (ffmpeg.wasm, on the site) is 10 – 50 × slower and would need the file copied into its memory. **MediaPipe's Face Landmarker**
+  (Google's official build, the Passport tab's model, on the site) gives 52 blendshapes a face — eyeBlinkLeft / Right and mouthSmileLeft / Right among
+  them — the measure of eyes and smiles there is in a browser; its own face finder misses faces under about a tenth of the frame, so the frame's four
+  quarters are looked at too. **Sharpness:** no WebAssembly module gives a focus measure; OpenCV.js has the Laplacian (8 – 10 MB) for one
+  number.
+- **Decision:** mediabunny + WebCodecs, the Face Landmarker, MozJPEG (jSquash, the codec worker), fflate for the .zip — all on the site — and
+  **`video.c` (ours, in imgproc)**: `p_sharpness` — the variance of the 4-neighbour Laplacian of the luma over a box (Pech-Pacheco et al., 2000), 1 KB
+  of imgproc.wasm; a face measured at one scale by imgproc's OpenCV-exact area resize. TypeScript orders the moments (`src/lib/bestshot.ts`: ranks,
+  a 90th percentile, a few multiplications a moment, a greedy pick among at most 240) and drives the reader (`src/lib/vframes.ts`).

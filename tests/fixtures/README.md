@@ -326,4 +326,9 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
 - `social/` — the test photos of the Social Media Sizer, made by `python3 scripts/make-social-photos.py` (Pillow): soft gradients with copies of the
   astronaut's portrait (`images/astronaut.png`, NASA, public domain) pasted where `truth.json` says — `people.jpg` (3000 × 2000, two portraits right
   of the middle), `tall.jpg` (1200 × 2400, one near the top), `pano.jpg` (4000 × 1000) — and checkered blocks as the busiest part (`scene.jpg`, 2400 ×
-  1600, no face; the panorama's ends). CC0 (own work; the portrait public domain).
+  1600, no face; the panorama's ends). CC0 (own work; the portrait public domain).- `bestshot/` — the test videos of Best Shot from a Video, made by `python3 scripts/make-bestshot-videos.py` (Pillow, the native FFmpeg's libx264):
+  the astronaut's portrait (`images/astronaut.png`, NASA, public domain) with its eyes painted shut or its smile painted neutral in known seconds
+  (only the painted parts softened), frames blurred where the camera "shook"; every frame's number drawn at its bottom right in seven blocks.
+  `group.mp4` (960 × 540, 10 fps, 8 s, two faces: shaken · A shut · the best · B shut · neutral · soft · A gone · both shut), `portrait.mp4` (stored
+  960 × 540 with a display rotation, shown 540 × 960: shut, shut, the best, shaken), `scene.mp4` (no face, sharp only from 1.5 to 2.5 s);
+  `truth.json` — each second, the faces' places, where the frame numbers stand. CC0 (own work; the portrait public domain).
