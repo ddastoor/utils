@@ -4056,10 +4056,11 @@ against the old code (`ordcmp`, `pgcmp`); every fix below has a test in `pdf2epu
   the strip left of the display empty from its top to the "and"'s foot, a "gutter", and read the "and" first, as a column. textcore's
   XY-cut, in PDF → EPUB's mode (`span`), now cuts a region across where a part of a vertical split lies wholly above or below all the
   others (`stacked_part`); the OCR's, the Clipper's and PDF for Kindle's cut are as they were. The NLS paper 15 → 13 (r174 14); test:
-  `xycut.test.mjs` (fails on the old textcore.wasm). **The check:** sentence words drawn into a display whose picture starts with maths on that row are not
+  `xycut.test.mjs` (fails on the old textcore.wasm). **The check (mended after db886de):** sentence words drawn into a display whose picture starts with maths on that row are not
   counted when they are six or fewer (the rule for TeX's \text in a display — "π ≥ 1 for every i ∈ N"); the test page of 73b5595 showed
-  it (four words). To count them where the same baseline holds the sentence's words outside the picture — in a round of its own, with the
-  old converter measured again by the new check.
+  it (four words). Now a row whose sentence goes on outside the picture, right beside it on its baseline (within 0.6 em), has its words
+  in the picture counted whatever the row's maths (`outRow`); the test page's old picture made up over the new output: four words, none
+  with the old check. Measured on its own (r179 against r178, the same converter).
 
 ## PDF → EPUB: what the right-to-left round made worse, mended; drawings in no picture counted (4 – 5 Dec 2026; to-do #42g)
 The code of cb69fd3 (r174) measured on all papers against de75035's (r170a): eight web papers worse. Each read page by page against

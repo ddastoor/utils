@@ -4977,7 +4977,9 @@ picture is not read aloud).
   script size, was drawn into the third fraction's picture — 2612.02170); **parts one under another are read top to bottom** (textcore's
   XY-cut in PDF → EPUB's mode, `span`: a part of a vertical split wholly above or below all the others is no column — an "and" under a
   display at the left margin, its display's rows starting further in, was read before the display: the NLS paper, p. 20; the OCR's,
-  the Clipper's and PDF for Kindle's cut unchanged). The check: an operator's name with a raised index set against it
+  the Clipper's and PDF for Kindle's cut unchanged). The check: a row whose sentence goes on outside a display's picture, right beside
+  it on its baseline, has its words in the picture counted whatever the row's maths (four words between fractions passed as TeX's \text
+  in a display); an operator's name with a raised index set against it
   and a bracket after it ("Clust^{avg}(v)") is the formula's. Tests: two bar charts at a page's top; an author's ∗ in a text font; stacked
   marks; a paragraph's last line over a display, a □ on a sentence's row under one, a table's rule over its caption, and a sentence's line
   cut by three fractions in italics (each fails on the code before it).
