@@ -4548,7 +4548,8 @@ other PDFs I also gave you." → every PDF the owner sends joins **one regressio
 their licences; a new session asks for them again), with the repository's test PDFs; **every fix is measured on all of them** and
 **no number may get worse**: `node scripts/epub-corpus.mjs <folder of PDFs> --baseline before.json --save now.json` (one process a
 PDF, four at a time; the table of words lost, sentence words in formula pictures, maths pairs out of place, glyphs not described,
-characters a reader's font may lack; exit 1 when one is worse) — `tests/unit/epub-corpus.test.mjs` measures one (`EPUB_CORPUS`,
+characters a reader's font may lack, words out of order, drawings in no picture (since 5 Dec 2026); exit 1 when one is worse) —
+`tests/unit/epub-corpus.test.mjs` measures one (`EPUB_CORPUS`,
 `EPUB_ONLY`, `EPUB_SAVE`, `EPUB_BASELINE`). The set on 3 Dec 2026: arvix1, the lattice-QCD paper, the magnetic WGC paper, the
 Thirring-model paper, the NLS-systems paper (57 pages), a Portuguese PhD thesis (262 pages), the Z2-gauge paper; and freely
 downloadable technical PDFs (the owner: "feel free to use any other technical PDFs which you can freely download from the internet
@@ -4942,6 +4943,26 @@ picture is not read aloud).
   columns — a plot each above, a caption across, a ruled table and two stacked panels with turned titles under it (each fix seen to
   fail alone; 9ee35c0's code reads it 103 words out of order); a "→" turned 45° in a sentence, in both settings; `rtlOrder`; a word broken
   over two pages.
+- **What the sideways round made worse, mended; drawings in no picture counted** (4 – 5 Dec 2026; to-do #42g): **fonts that declare
+  their glyphs 0.45 em tall, standing on the baseline** (TeXGyreTermesX, LinLibertineT: MuPDF's box of every letter from the baseline up
+  0.45 em, nothing under it) get a text line's height (0.7 em up, 0.2 down) in readPage — their ascenders and descenders stood out of every
+  line, were taken for drawings, and five "figures" cut a bibliography (arXiv 2612.02170); **a bare number at a page's head or foot is the
+  page's number only where it keeps in step with the pages** as the numbers of three pages and more do (`headerKeys`: a plot's tick label
+  "60" at the top of a page was taken for one, 2611.37616); **citations inside a figure or a table drawn as a picture are listed under it**,
+  each linked to its entry — `<p class="cites">Cited in the table above: …</p>` (2612.02782: 8 citations were in the picture alone; the
+  Audiobook leaves the line out); **a figure's labels**: a row of tick numbers as wide as its plot, and a short title centred over it, are
+  the figure's, and a line touching two figures side by side joins them (2612.01491, 2611.29888); **a figure is widened for the reading
+  order only across a column gutter** — each box on its side of the gutter's middle —, never across a figure beside it in one column (a
+  Feynman diagram beside equation (66), 2612.02695: the sentence after them was read between the diagram and its equation); **the rule that
+  writes "BCH" of "BCH(63, 36)" as the sentence's word takes upright words on the baseline only**, and a raised or lowered mark may stand
+  TeX's \scriptspace (half a point) from the formula piece after it ("E_A(Θ̂, Θ)" — E and its lowered A in the text's own italic — was cut
+  in two, 2612.03851 p. 6; the txfonts paper's "_{S,i}" is one picture now). **The check counts drawings in no picture** (`inkLost` in
+  `tests/lib/epubwords.mjs`): the page drawn at 1.5 px/pt, every character, every region the conversion reports and every thin straight
+  rule masked (a short-box font's characters as a text line), what ink is left grouped — a frame (95 % of its ink on its edges) and specks
+  apart, a drawing of 3 pt² and more is lost; the unit suite asks for none on every repository PDF; the corpus table's "drawings lost".
+  **Tests** (`pdf2epub.test.mjs`, each failing on the code before the round): the citations paper with its fonts declaring 0.45-em boxes;
+  a tick label at a page's top; a ruled table whose cells cite (numbered and alphabetic labels); two plots side by side with their tick
+  rows and titles; a diagram beside a numbered equation; E_A at 10 and 9 pt.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are

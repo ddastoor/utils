@@ -15,7 +15,7 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — r174 measured; mending its 8 worse papers; a "drawings lost" measure (in progress)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 – 5 Dec 2026 (latest) — r174's 8 worse papers mended, tested; re-measuring all papers (run r176)
 
 - **5 Dec 2026 (session time):** pushed dd7416b; then **2612.03851 p. 6 mended** — its 2 words out of order went with the
   gutter fix; what was left, "E_A(Θ̂, Θ)" cut in two ("E_A" written, "(Θ, Θ)" drawn), came from 9ee35c0's BCH rule (a word of
@@ -24,8 +24,12 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   0.04998 em from its bracket — whole by a hair; a 9-pt paper would cut it). The txfonts paper's "_{S,i}" is now one picture
   (its S was written apart). **Tests written** (each fails on r174's code, passes now — 491/491): E_A at 10 and 9 pt; the tick
   label "60" (headerKeys); cites-paper.pdf with its fonts declaring 0.45-em boxes (no figure, all 37 citations linked, nothing
-  lost or out of order). **Still to write:** citations under a table drawn as a picture; tick rows and a centred title as a
-  figure's labels; a diagram beside an equation in one column. Then re-measure all 159 papers (the \scriptspace rule is general).
+  lost or out of order); then (c79bc96, 503/503) a ruled table whose cells cite (numbered and alphabetic labels), two plots
+  side by side with their tick rows and titles, a diagram beside a numbered equation in one column — every new check fails on r174.
+  Docs written (CLAUDE.md §3 PDF → EPUB "What the sideways round made worse, mended; drawings in no picture counted", BUGHUNT).
+- **Running: r176** — all papers with c79bc96 in `$S/wt-head` (`bash $S/runjobs.sh $S/wt-head r176 3`; `$S/reg/r176-*`). When done:
+  `node $S/cmpjson.mjs $S/reg/r170a-web.json $S/reg/r176-web.json` and against r174 (also the own-pic / own-text pairs); any paper
+  worse → `bash $S/ordcmp.sh NAME` (old = r170a's code) and mend; note the totals here and in BUGHUNT's section.
 **r174 (cb69fd3, the right-to-left round) against r170a** (`$S/reg/`): totals — words lost 286 → 83, sentence words in formula pictures
 683 → 487, misplaced 136 → 115, maths as text 95 → 60, out of order 4252 → 4004; the owner's seven 0 worse in picture mode (the text
 setting's maths paper +7 "maths as text" is the check's own change: the same converter gives the same numbers with the new check).
@@ -45,17 +49,17 @@ setting's maths paper +7 "maths as text" is the check's own change: the same con
   (their axes' labels) joins them into one: 2612.01491 back to r170a; 2611.29888 out of order 36 → 24; 2611.41551 15 → 6.
 - **Not widened across a figure beside it — only across a column gutter** (each box on its side of the gutter's middle: a panel may jut
   5 pt into the gutter — the synthetic two-column test): 2612.02695 back (a Feynman diagram beside equation (66)), 2612.02260 still 15.
-- **Left: 2612.03851, p. 6 — +2 out of order** ("E_A(Θ, Θ)" is cut otherwise into text and picture: find which change; the
-  subcaption line "(a) … (b) …" now has its space — better).
+- **2612.03851, p. 6 — mended** (above: the gutter fix took its 2 words; E_A whole again).
 **The check: "drawings lost"** (`inkLost` in tests/lib/epubwords.mjs; `inkLost` / `inkArea` in the corpus table, a number that must not
 grow): each page drawn, every glyph's box and every region the conversion reports masked, thin straight paths (rules) masked, the ink
 left cut into pieces — specks, rules, frames apart — and drawings of 3 pt² and more counted. Every repository test PDF: 0 (asserted in
 `pdf2epub.test.mjs`). Seen on a sample: a legend's dots above a figure (2611.23582, p. 13) — to mend.
-**Next, in order:** (1) 2612.03851 p. 6; (2) tests for each fix above (the short-box font, the page-number run with a tick label at the
-top, the citation line under a ruled table with alphabetic labels, tick rows and a centred title, the Feynman diagram beside its
-equation); (3) re-measure all 159 papers (`$S/runjobs.sh`, compare with r170a and r174) — mend any worse; (4) docs (CLAUDE.md §3 PDF →
-EPUB, docs/BUGHUNT.md) and push; (5) the drawings lost on the corpus (a legend's markers beside a figure; drawings under 36 pt); then
-the earlier list: 2612.01012, 2612.03851, 2612.04106, 2612.01032; #42j's rest; #42f.
+**Next, in order:** (1) r176's results — mend any paper worse than r170a / r174; (2) the drawings lost on the corpus (a legend's
+markers beside a figure; drawings under 36 pt); (3) 2612.03851 p. 6's sentence words in a display's picture ("constructed from setting
+the gradient", "where … computed from" — the same in every version: not a regression); then the earlier list: 2612.01012, 2612.04106,
+2612.01032; #42j's rest; #42f. **The owner asked how long is left (5 Dec):** told — this round 2 – 3 h; words lost to 0 and most
+sentence-in-picture cases 3 – 6 rounds (1 – 2 days); zero on every measure is no finish line; suggested a stop rule (a fresh batch of
+~30 arXiv papers with no words lost and no sentence words in pictures) or the owner's word.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — right to left; what the sideways round made worse, mended (measured: r174 above)
 **The sideways round (9ee35c0), measured** (r172 against r170a, `$S/reg/`): ten web papers and the thesis worse. **Pushed with this block

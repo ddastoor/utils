@@ -4013,6 +4013,39 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   taken; a sure first choice not asked again; a reader that cannot tell them apart, or is not there, leaves the first choice),
   `readpage` (PaddleOCR's lines across and down; second: false asks nothing).
 
+## PDF → EPUB: what the right-to-left round made worse, mended; drawings in no picture counted (4 – 5 Dec 2026; to-do #42g)
+The code of cb69fd3 (r174) measured on all papers against de75035's (r170a): eight web papers worse. Each read page by page against
+the old code (`ordcmp`: out of order, lost and citations per page); every fix below has a test in `pdf2epub.test.mjs` that fails on
+r174's code.
+- **Fonts that declare short boxes (2612.02170):** TeXGyreTermesX and LinLibertineT give MuPDF boxes from the baseline up 0.45 em and
+  nothing under it. Every ascender and descender stood out of its line, the ink finder took them for drawings: five "figures" cut the
+  bibliography, its citations went unlinked. readPage now gives such a box (on the baseline, under 0.6 em, more than 0.2 em up) a text
+  line's height. Out of order 18 → 8 (the old code 18), 57 citations linked. Test: the citations paper with its fonts so declared
+  (r174: 5 pictures, 33 of 37 citations).
+- **A tick label taken for a page number (2611.37616):** a plot's "60" at the top of a page was a page number, so the label left its
+  figure and the number the page does print counted lost. A bare number at a page's head or foot is now its number only where it keeps in
+  step with the pages as three pages' numbers and more do. Out of order 72 → 33, lost back to 0, 71 citations (70).
+- **Citations in a table drawn as a picture (2612.02782):** a table of methods and their sources: 8 citations in the picture alone, their
+  entries cited by nothing. Now listed under the picture, linked ("Cited in the table above: …"); the Audiobook leaves the line out.
+  Citations 53 → 61.
+- **A plot's tick row and title (2612.01491 p. 23, 2611.29888):** a row of tick numbers as wide as its plot (one line: its numbers 1.47 em
+  apart, under the 1.5 em at which a line is cut) and a title centred over a panel, wider than three fifths of it, were no labels: written as
+  text, one tick row run into the caption, the titles apart from their panels. Now the figure's, and a line touching two figures side by
+  side joins them. 2611.29888 36 → 24, 2612.01491 back to the old code's, 2611.41551 15 → 6.
+- **Widening across a figure beside (2612.02695 p. 13, 2612.03851 p. 6, 2612.02260):** r174's rule that keeps a table or an equation from
+  being widened across a figure beside it broke a page of one column: the sentence after a Feynman diagram and its equation (66) was read
+  between the two. The rule now holds across a column gutter only, each box on its side of the gutter's middle (a panel may jut 5 pt into
+  the gutter). 2612.02695 back to the old code's; 2612.03851's two words; 2612.02260 15 (the old code 22).
+- **E_A cut in two (2612.03851 p. 6):** 9ee35c0's rule for "BCH(63, 36)" (a word of the text's face set against a bracket of another face
+  is the sentence's) took "E_A(Θ̂, Θ)" — E and its lowered A in the text's own Times italic, the bracket Computer Modern's — for a word:
+  "E_A" written, "(Θ, Θ)" drawn on a line of its own. The rule now takes upright words on the baseline only. And the old code kept it whole
+  by a hair: the A stood 0.498 pt from its bracket — TeX's \scriptspace — 0.04998 em against a limit of 0.05; a mark may now stand half a
+  point more from what follows it. The txfonts paper's "_{S,i}" is one picture with it (its S was written apart).
+- **The check counts drawings in no picture** (`inkLost`): the page drawn at 1.5 px/pt with every character, every region the conversion
+  reports and every thin straight rule masked; what ink is left is grouped, frames and specks apart, and a drawing of 3 pt² and more is
+  lost. Found while building it: pieces of a thick running-head rule cut by the glyph masks (rules are now masked from the page's own
+  drawing operators), the short-box fonts above (their characters masked as a text line). Every repository PDF: none.
+
 ## PDF → EPUB: right to left; what the sideways round made worse, mended (4 Dec 2026, later; to-do #42g)
 The round of 9ee35c0 (sideways text) measured on all 152 papers against the code before it with today's check (r170a → r172): ten web
 papers and the owner's thesis worse. Each read on its page; with the fixes below the eleven papers measure equal or better (the last
