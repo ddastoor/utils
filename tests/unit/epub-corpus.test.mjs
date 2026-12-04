@@ -30,7 +30,7 @@ export default async (t, { load, wasm }) => {
   const opts = { mode: 'reflow', width: 1236, grey: true, removeHeaders: true, labels: true, formulas: process.env.EPUB_FORMULAS === 'text' ? 'text' : 'pictures' };
 
   const fixtures = new URL('../fixtures/pdf/', import.meta.url).pathname;
-  const files = ['maths-paper.pdf', 'maths-times.pdf', 'maths-sans.pdf', 'notes-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((f) => join(fixtures, f));
+  const files = ['maths-paper.pdf', 'maths-times.pdf', 'maths-sans.pdf', 'maths-lm.pdf', 'notes-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((f) => join(fixtures, f));
   for (const p of (process.env.EPUB_CORPUS || '').split(',').filter(Boolean)) {
     if (!existsSync(p)) { t.ok(false, `EPUB_CORPUS: ${p} is not there`); continue; }
     if (statSync(p).isDirectory()) files.push(...readdirSync(p).filter((f) => /\.pdf$/i.test(f)).sort().map((f) => join(p, f)));

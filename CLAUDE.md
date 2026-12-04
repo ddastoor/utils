@@ -4532,7 +4532,7 @@ commands, not a leak; a new core loads from the browser's cache in a second or t
   scripts/make-ffmpeg-fixtures.mjs` (17 files; the HDR clips by BT.2100's formulas, not by zscale). All four FFmpeg suites
   also in Chrome on Windows (the Windows check, run 18: 196 / 196, read back by the native FFmpeg 9.1 there).
 
-### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 348 (with `ARVIX=…`) + `xycut.test.mjs` 33, e2e `tests/e2e/epub.e2e.mjs` 70)
+### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 598 + `xycut.test.mjs` 50, e2e `tests/e2e/epub.e2e.mjs` 70)
 **The owner's integrity rule (29 Nov 2026; standing — to-do #42, built 29 Nov – 3 Dec 2026):** "the reader reading the converted technical
 document on his Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of
 the content matter. This is very, very important. and actually not just the inline math, but the content integrity of the entire
@@ -4631,7 +4631,7 @@ picture is not read aloud).
   are described hat over bar (alt "π̄̂"). The check's maths pairs stand within 0.8 em of each other's baselines (with the thesis's
   tall font boxes the "(" of a line touched a subscript's comma in the line above) — a radical's sign and an extension font's
   glyphs, hung from their origins, are exempt.
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 348 with `ARVIX=…`, e2e `epub` 70):**
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 598, e2e `epub` 70):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
@@ -4801,7 +4801,10 @@ picture is not read aloud).
   heading "References" is a list too. Each entry an EPUB 3 endnote whose label (or, author–year, its authors and year) links back
   to the first citation. **ACM's labels** set in a column of their own beside the entries — and given by MuPDF after the entries'
   text, in three spans "[", "1", "]" — are taken onto their entry's line (the list was read as all its entries, then all its
-  labels). Test papers of our own: `scripts/cites-paper.tex` → `tests/fixtures/pdf/cites-paper.pdf` (two columns, natbib authoryear,
+  labels); so are **biblatex's alphabetic labels** set the same way ("[Bah25]"; a label holds any capital letter and "+" — "[Hör67]",
+  "[Cha+23]", biblatex's "+" for et al.: arXiv 2612.02005 had none of its 118 citations linked, now all 118; 2612.03523 0 → 37 of 40, 2612.00857 0 → 30 of 31). **Raised numbers** — Nature's, Science's and the cite package's citations,
+  "antiferromagnets¹⁻⁵" — are linked where the PDF links each number to its entry (arXiv 2612.01564: 0 → 50 of its 56; a raised number the PDF does not link — "10⁴",
+  a footnote's mark — stays as it is). Test papers of our own: `scripts/cites-paper.tex` → `tests/fixtures/pdf/cites-paper.pdf` (two columns, natbib authoryear,
   hyperref) and `cites-paper-nolinks.pdf` (the same without links), `scripts/cites-numbered.tex` → `cites-numbered.pdf` ("1." labels,
   "References" in the text's size, an appendix after the list); the unit suite holds all 37 of the first's citations to their entries.
   The corpus measures `citesLinked` beside the PDF's own cite links (`pdfCites`) and `notesLinked` — numbers that must not fall.
@@ -5021,10 +5024,76 @@ picture is not read aloud).
   sentence words in formula pictures 39 → 18, nothing else changed. **The sans test paper** `tests/fixtures/pdf/maths-sans.pdf`
   (`scripts/maths-sans.tex`, built by the same script) holds the four cases: on d4bef98 13 sentence words in its pictures, now none, in
   both settings; its tests check each sentence's order too (each fails on d4bef98).
+- **A formula's stacked parts kept in its sentence; a small fraction's denominator apart from the sentence's line; an author's marks;
+  what the check took for another line's** (4 Dec 2026, later; to-do #42g): **a line of running text takes the small pieces MuPDF gives
+  before the rest of it** — the second row of a sum's limits (\substack), a radical's sign whose box reaches over the line's band — when
+  the line goes on on its own baseline right after them (`stacked`: script-size pieces or glyphs without a meaning, within 2 em of the
+  band, from 2 em before the line's last span, at most twelve; the band as it was — a matrix's tall brackets would take its rows; the
+  first piece under or over the line's own glyphs, or right against its end — a tall formula set after a word's room, the integral of
+  "the gamma function ∫₀^∞ x^{α−1}e^{−x}dx. For a > 0", stays a display between the sentence's halves): "(iii) For every real X ≥ 3,
+  ∑_{q∈P2, q≥X} 1/q ≤ log(√p+1)/(X log X)." was cut in seven at the sum's second row and its pieces scattered, one read before the
+  sentence (arXiv 2612.02165, p. 17); "O = Z[(1+√5)/2]" of the maths paper's p. 7 is now a picture in its sentence, not a display of
+  its own. Running text: three words of three letters and more in the text's faces on its baseline — a display's row holds none, and
+  taking its pieces cut ½ from its 2 (the owner's NLS paper, p. 38). **A line begun by the denominator of a fraction of the script size
+  whose numerator stands on a line of its own takes nothing of the sentence's size** (`Acc.den`, `fracDen`): the radical's tall box in
+  the denominator of "Let ℓ = 1/√2(‖ψ‖² + ‖φ‖²), …, Choose θ ∈ R" took the rest of the sentence into the denominator's line, and the
+  numerator "1", 0.93 em after its "=", was read after "R" (2610.22823, p. 33); the fraction is a display between the sentence's halves,
+  as every such fraction is (κ(MV) = (n−1)/(n−2f+1) of the maths paper, "G(r) = C_{N,s}ω²_N / (N(N−2s)²)" of 2612.03529, p. 17). *Tried
+  and dropped:* measuring a numerator from where its fraction begins, and taking its denominator into the line — every small fraction of
+  a sentence's line went into the line (15 checks of the suite failed: those fractions, a 40-pt glyph's next line, a large initial
+  letter's lines run together). **A line of running text is never joined to a piece that stands off its text band** (a display's group):
+  the matrix of "let W be the unitary matrix (1/√2)(…)" touched the line above, and the display took both lines with their words
+  (2610.22823, p. 33). **A line that is a candidate of its own and a member of another group is freed from the first** (", including
+  vague" after a fraction and a sum set in the sentence: 2612.01876, p. 82). **An author's marks**: "Zucchelli^{a,∗}" in a paper set in
+  STIX (its STIXGeneral a maths font by its name, and the text's face) — the marks after a word are a raised run, the name text (it was
+  drawn into a formula's picture with its marks, 2611.41624, p. 1); a mark drawn takes its letter only when that is a formula's (a maths
+  font's, or a short piece — no word of the text's upright face). **The note linker takes a note's label out of a run of labels apart by
+  commas** — "Yunes^{1,¶}" (2612.02660, p. 1) —, below a mark raised alone. **"P[" with the sentence's words after it** gives its bracket
+  back to the sentence ("P[some grid interior contains two marks]", 2612.01876, p. 48) — only with the sentence's words right after it
+  on its line. dist and diam are operator names (2611.37896, p. 14). **The check:** brackets nested (a stack), carried through MuPDF's
+  line breaks inside one printed line, a maths glyph set against a group's last word — "(y_N/√N → y in the interior)." (2612.01876,
+  p. 13); a function's name before a Greek letter or a symbol ("Law(∆)", p. 81); **a big operator's limits** — a small word under or
+  over a sum, product or integral (an extension font's glyph, or ∑ ∏ ∫ …) set on the formula's line, within an em of it by its row —
+  are the formula's, whatever line they are nearer (the rows of \substack hang 1.6 em under the sum, 1.26 em over the next line; set as
+  the sum's subscript, "k = ∑_{q∈P2, y≤q<q*} q", the second row's words stand an em and more right of the sum: 2612.02165, p. 18); a
+  fraction set right after a glyph — its numerator over a bar on the line's maths axis that begins after the glyph — is no mark of it
+  ("3 dµ_t/dy": "3" written and the fraction drawn); a running head's words are matched last (2611.41624, p. 6). **The Latin Modern
+  test paper** `tests/fixtures/pdf/maths-lm.pdf` (`scripts/maths-lm.tex`, built by the same script) holds the cases; on 351a264 (the
+  converter and the check) its sentence words in pictures are "some", "including vague", "iii for every real", "that let the"
+  (pictures) and "including vague", "iii for every real", "that let" (text), now none; its tests (and those of the notes, the STIX
+  author line and the check's order) fail on 351a264.
+  **What r186 found worse, mended the same day:** **":=" is one relation** — a colon set against the relation after it is the
+  formula's ("X_p := argmin_{X∈K_B(Θ)} ½‖X − X⁰‖²_Θ" was cut at its colon — X_p drawn, ":" written, "= argmin …" drawn: arXiv
+  2612.03851, p. 5); **a piece of a formula reaches as far right as the furthest of its glyphs so far** — MuPDF gives a mark stacked
+  under another after it, and the lowered d of "C^{θ^k_weak}_d" came after "weak", 15 pt left of the ")" that closes the subscript's
+  bracket: the formula was cut there (2612.02005, p. 9); an accent's overhang does not count (the comma after f̃ stays the sentence's).
+  In the text setting **marks the text cannot write as printed are drawn** — a run of marks holding a third level, or a mark given back
+  under or over one before it (written "C^{θk} weak d") —, **limits under a word are drawn with it** (argmin with \limits: its letters
+  were drawn in the limits' picture and written as well), and **TeX's big radical** (a glyph of the extension font without a meaning)
+  **is drawn with what stands under its bar** and described "√(…)" — the page read again with its rules where it has one
+  (`needRules`; "‖X‖_Θ := √(g_Θ(X, X))" was written "√ g_Θ(X, X)", the radical's extent lost). A line of names with their initials in
+  italics ("A. Researcher and B. Scientist", the two-column paper's authors) is no italic title. **The check:** a name that takes its
+  limits under it as a big operator does (argmin, max, lim, sup, det … — \operatorname* or \limits in a sentence) has them as the
+  formula's (2612.03851, p. 5); a mark of a mark — set right after a larger glyph of the formula, under or over it — is the formula's
+  (the t of L^∞_t and the d of C, an em under the line: 2612.02005, p. 9); a radical's sign and a glyph above its own origin are no
+  pair (the "n" of the line above touched the box of the small √ of "Z[(1+√5)/2]": 2612.02246, p. 12). The Latin Modern paper holds
+  the three cases, three sentences more (they fail on 351a264).
+  **What r187 found worse, mended the same day:** **a word after a formula is measured from the formula's last glyph, as it always
+  was** — the reach above counts for signs and brackets only: "after θ̂ has been obtained" (the box of the wide hat reaches past θ, and
+  "has" was drawn in the picture: arXiv 2612.02805, p. 28), "the step size α^{exhaust}_{opt} that the search returns" (2611.37616,
+  p. 19); **limits under a word are drawn with it only when the word takes limits** — lim, max, min, sup, inf, det, Pr, gcd, argmin,
+  argmax, ess sup … (`LIMIT_OP`): in the text setting a mark set under a word's end was taken for limits and the word drawn with it —
+  an author's affiliation mark after the name (the owner's lattice paper, p. 1; four of the owner's papers 0 → 103 sentence words in
+  pictures); **ink that begins half an em and more under all of a formula's glyphs is not the formula's** — the bar of a V̄ two lines
+  down, 12 pt under "B^{dx}_ρ := {x ∈ R^{dx}", was drawn in its picture once the page was read with its rules (2612.03851, p. 3). The
+  Latin Modern paper holds the first two (two sentences more), the unit suite the others (an affiliation's marks under a title; glyphs
+  with deep boxes over a rule 12 pt under them) — each fails on the code before it.
+  Measured on all papers (r188, against r182 = 351a264): running when this was pushed — its numbers follow in the next commit.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
-  citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are
-  pictures instead — exact, and no font to ship.)
+  drawings in no picture (the check's "drawings lost"); superscript citations in a PDF that does not link them (Nature's without
+  hyperref — where the PDF links them they are linked since 4 Dec 2026). (A font carried in the book for marks a reader's font may lack
+  was planned; the glyphs are pictures instead — exact, and no font to ship.)
 **Owner's rule for the reading order (21 Nov 2026; standing):** "in the original PDF, whenever there are multiple columns
 or things which are not exactly top to bottom, then you should make it top to bottom in the EPUB and space it out
 correctly, and add your own little text and markers saying … this section of the original page is now the next section

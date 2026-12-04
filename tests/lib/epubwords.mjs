@@ -11,7 +11,7 @@ import * as mupdf from 'mupdf';
 const ACCENTS = /[\u0300-\u036F\u20D0-\u20FF\u00A8\u00B4`\u02C6\u02DC\u00AF\u02D8\u02D9\u02DA\u02C7\u02DD\u00B8\u02DB]/g, ACCENT = new RegExp(`^${ACCENTS.source}$`);
 const skel = (s) => s.normalize('NFKD').replace(ACCENTS, '').replace(/\p{M}/gu, '').normalize('NFKC').toLowerCase();
 // the names of functions and operators LaTeX sets in the text font (\\sin, \\exp, \\min …): a formula's, not a sentence's
-const OPERATOR = /^(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|coth|sech|csch|arcsin|arccos|arctan|arsinh|arcosh|artanh|arcsinh|arccosh|arctanh|exp|log|ln|lg|min|max|sup|inf|lim|liminf|limsup|det|dim|deg|arg|ker|hom|gcd|lcm|pr|mod|tr|diag|sgn|re|im|rank|erf|erfc)$/;
+const OPERATOR = /^(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|coth|sech|csch|arcsin|arccos|arctan|arsinh|arcosh|artanh|arcsinh|arccosh|arctanh|exp|log|ln|lg|min|max|sup|inf|lim|liminf|limsup|det|dim|deg|arg|ker|hom|gcd|lcm|pr|mod|tr|diag|sgn|re|im|rank|erf|erfc|dist|diam)$/;
 const isWordChar = (c) => /^[\p{L}\p{N}]$/u.test(c);
 
 /** What MuPDF 1.28.6 cut to 16 bits, put back — the check's own reading of the fonts' maps (the converter has another, in
@@ -159,7 +159,7 @@ export function rtlOrder(pw) {
  *  the baseline jumps (F and its subscript µν are two). Words of one character too with `min` 1. */
 export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest()) {
   const lines = [];
-  let line = null, cur = null, last = null, before = null, fnName = null, grp = null;
+  let line = null, cur = null, last = null, before = null, fnName = null, grps = [], shut = null, prevLB = null, prevSz = 10, tail = null;
   // (words right after an operator or a relation of a formula — "+ (sextic term).", "= (sextic term).", "+Diffusion terms." of
   // displays in the NLS paper and a thesis, "⊂ NBP" of arXiv 2612.01012, p. 19 — are its operand: TeX's \text or \mathrm set in
   // the formula, up to three words, until another sign; not a sentence's)
@@ -172,7 +172,8 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
   page.toStructuredText('preserve-whitespace').walk({ onChar: (c, _o, _f, _s, quad) => { if (/^[√∛∜]$/u.test(c)) rads.push(quadBox(quad)); } });
   const bars = ruleBars(page), pdfSpace = ownSpaces(page);
   // (words in brackets set against the formula on both sides are the formula's — TeX's \text inside a formula: ε⁴(quartic terms)(u₀))
-  const flush = () => { if (cur && cur.t) { line.words.push(cur); if (grp) grp.words.push(cur); } cur = null; };
+  // (the bracket groups open, innermost last, and the one just closed — judged at the glyph after it)
+  const flush = () => { if (cur && cur.t) { line.words.push(cur); for (const g of grps) g.words.push(cur); if (shut) shut.words.push(cur); } cur = null; };
   page.toStructuredText('preserve-whitespace').walk({
     beginLine: (lb, _w, dir) => {
       const t2 = !!dir && !(dir[0] > 0.9 && Math.abs(dir[1]) < 0.1);
@@ -180,15 +181,30 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
       // of the word after them: "ef", "fi", "cient" of arXiv 2612.03368 were three words, none in the book's "efficient". The word
       // goes on when the line starts inside the last glyph or right after it, on its baseline)
       if (ended && cur && last && !turned && !t2 && lb && lb[0] >= last.x0 - 0.1 * last.size && lb[0] <= last.x1 + 0.15 * last.size && lb[1] < last.y && lb[3] > last.y) { ended = false; return; }
+      // (a word at the line's end set against the glyph that starts the next one — a big bracket of TeX's extension font, which MuPDF
+      // reads as a line of its own, hung from its raised origin: "Law" of \operatorname{Law}\big( is the formula's, arXiv 2612.01876,
+      // p. 37 — judged at that glyph)
+      tail = ended && cur && !turned && !t2 ? cur : null;
       if (ended) flush();
       ended = false;
-      line = { words: [], hy: false }; lines.push(line); last = null; before = null; fnName = null; grp = null; op = null; opWords = 0;
+      // (the bracket groups go on across a line MuPDF starts inside one printed line — at a radical sign, which it reads as a line of
+      // its own: "(y_N/", "√", "N → y in the interior)." of arXiv 2612.01876, p. 13)
+      const onward = !!lb && !!prevLB && !t2 && !turned && Math.min(lb[3], prevLB[3]) > Math.max(lb[1], prevLB[1]) && lb[0] >= prevLB[2] - 0.3 * prevSz && lb[0] - prevLB[2] <= 1.5 * prevSz;
+      if (!onward) { grps = []; shut = null; }
+      prevLB = lb;
+      line = { words: [], hy: false }; lines.push(line); last = null; before = null; fnName = null; op = null; opWords = 0;
       turned = t2;
     },
     onChar: (c, origin, font, size, quad) => {
       if (!pdfSpace(c, origin, font, quad)) return;                    // a space MuPDF made up (ownSpaces)
+      if (c.trim()) prevSz = size;
       c = fix(c, String(font?.getName?.() || ''));
       const ch = c.normalize('NFKC'), name = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '');
+      if (tail && c.trim()) {
+        const qb = quadBox(quad);
+        if (isMath(name) && Math.abs(qb[0] - tail.box[2]) < 0.05 * size && Math.min(qb[3], tail.box[3]) > Math.max(qb[1], tail.box[1])) tail.glued = true;
+        tail = null;
+      }
       if (ACCENT.test(c)) return;                                    // an accent TeX set apart belongs to its letter
       // (a combining mark of a text font goes on with its word — Devanagari's vowel signs and virama: "नमस्ते" was read "नमस" and "ते",
       // and neither was in the book, which has the word, arXiv 2612.03368; not a maths font's — TeX's arrow of a⃗, of no width, stands
@@ -206,15 +222,18 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
       }
       // (its contents a maths font's — or the text's italic letter, where the maths letters are the text's italic: txfonts'
       // "gain(Q)")
-      if (fnName && c.trim() && !/^[([]$/.test(c)) { if (isMath(name) || (!!font?.isItalic?.() && /\p{L}/u.test(c))) { fnName.glued = true; if (fnName.on) fnName.on.glued = true; } fnName = null; }
-      if (grp?.closed && c.trim()) {
-        if ((/^[([]$/.test(c) || isMath(name)) && quadBox(quad)[0] - grp.closed < 0.05 * size) for (const w of grp.words) w.glued = true;
-        grp = null;
+      // (or a Greek letter or a maths sign, of any face: TeX takes them from the text font — "Law(∆) = L" with the ∆ (U+2206) of the
+      // text font, arXiv 2612.01876, p. 81)
+      if (fnName && c.trim() && !/^[([]$/.test(c)) { if (isMath(name) || (!!font?.isItalic?.() && /\p{L}/u.test(c)) || /^[\p{Script=Greek}\p{Sm}]$/u.test(c)) { fnName.glued = true; if (fnName.on) fnName.on.glued = true; } fnName = null; }
+      // (or a bracket group anywhere whose closing bracket has a maths font's glyph set against it: the bracket was typed inside the
+      // formula — "(y_N/√N → y in the interior)." with the full stop in the maths italic, TeX's \text in a formula that ends the
+      // sentence, arXiv 2612.01876, p. 13)
+      if (shut && c.trim()) {
+        if ((shut.loose ? isMath(name) && !/^[([]$/.test(c) : /^[([]$/.test(c) || isMath(name)) && quadBox(quad)[0] - shut.closed < 0.05 * size) for (const w of shut.words) w.glued = true;
+        shut = null;
       }
-      if (c.trim() && /^[([]$/.test(c)) {
-        if (grp) grp.depth++;
-        else if (last && quadBox(quad)[0] - last.x1 < 0.05 * size && (last.math || last.size < 0.85 * size || /\d/.test(last.c))) grp = { depth: 1, words: [] };
-      } else if (grp && /^[)\]]$/.test(c) && --grp.depth === 0) grp.closed = quadBox(quad)[2];
+      if (c.trim() && /^[([]$/.test(c)) grps.push({ words: [], loose: !(last && quadBox(quad)[0] - last.x1 < 0.05 * size && (last.math || last.size < 0.85 * size || /\d/.test(last.c))) });
+      else if (grps.length && /^[)\]]$/.test(c)) { shut = grps.pop(); shut.closed = quadBox(quad)[2]; }
       if (inWord) {
         const b = quadBox(quad);
         // (and where the PDF leaves room without a space: "that" and the a of a⃗ after it — TeX's arrow, a glyph of no width,
@@ -576,6 +595,24 @@ export function integrity(doc, epub, report) {
     // 0.6 em. The numerator m − 3 of the exponent ⌊(m−3)/2⌋ of a fraction's numerator set in a line, q^{⌊(m−3)/2⌋+i}, stands an em
     // over the line's baseline, and is its own: arXiv 2612.01079, p. 5)
     const allWords = pdfPageWords(page, 1, fix, isMath);
+    // (the big operators of the page — a glyph of an extension font, which gives a sum no meaning, or ∑ ∏ ∫ … of a maths font —, for
+    // their limits: a small word under or over one set on the formula's line, within an em of it beside, is its limit, whatever line
+    // it is nearer — the rows of \substack hang 1.6 em under the sum, 1.26 em over the next line: "∑_{q∈P2, q≥X} 1/q", arXiv
+    // 2612.02165, p. 17, the test paper maths-lm.pdf)
+    const bigOps = [];
+    page.toStructuredText('preserve-whitespace').walk({ onChar: (c, _o, font, _s, quad) => { if (EXT.test(font.getName().replace(/^[A-Z]{6}\+/, '')) || /^[∑∏∐∫∬∭∮⋃⋂⨁⨂⨀⨄]$/u.test(c)) bigOps.push(quadBox(quad)); } });
+    // (and a name that takes its limits under it as a big operator does — TeX's \lim, \max, \min, \sup, \inf, \det, \Pr, \gcd, and
+    // \operatorname*'s argmin, argmax, ess sup set with \limits in a sentence: "X_p := argmin_{X∈K_B(Θ)} ½‖X − X⁰‖²_Θ", its limits 0.9
+    // em under the line, arXiv 2612.03851, p. 5, the test paper maths-lm.pdf)
+    for (const w of allWords) if (!w.turned && /^(?:arg ?)?(?:min|max)$|^(?:lim|lim ?inf|lim ?sup|sup|inf|det|pr|gcd|ess ?sup|ess ?inf)$/u.test(w.t)) bigOps.push(w.box);
+    const glyphs = [];
+    page.toStructuredText('preserve-whitespace').walk({ onChar: (c, o, _f, sz, quad) => { if (c.trim()) glyphs.push({ size: sz, base: o[1], b: quadBox(quad) }); } });
+    // (beside it by its row: a sum's \substack set in a sentence — its rows a subscript to the sum's right — has words an em and more
+    // from the sum, its row starting at it: "k = ∑_{q∈P2, y≤q<q*} q", arXiv 2612.02165, p. 18, the test paper maths-lm.pdf)
+    const rowX = new Map();
+    for (const o of allWords) { const b = rowX.get(o.line); rowX.set(o.line, b ? [Math.min(b[0], o.box[0]), Math.max(b[1], o.box[2])] : [o.box[0], o.box[2]]); }
+    const limitOf = (w, r) => { const [x0, x1] = rowX.get(w.line) || [w.box[0], w.box[2]]; return bigOps.some((o) => within(o, r) && o[1] <= r[5] + 0.3 * r[6] && o[3] >= r[5] - r[6] && Math.min(o[2] + r[6], x1) - Math.max(o[0] - r[6], x0) > 0
+      && Math.abs((w.box[1] + w.box[3]) / 2 - (o[1] + o[3]) / 2) >= 0.4 * r[6] && Math.abs(w.base - r[5]) <= 2.2 * r[6]); };
     for (const w of allWords) {
       // (a turned word is never a formula's in a line: it was taken from its own line, whatever its baseline)
       const r = regions.find((x) => x[0] === 'inline' && x.length > 6 && within(w.box, x) && (w.turned || Math.abs(w.base - x[5]) > 0.9 * x[6]));
@@ -583,7 +620,15 @@ export function integrity(doc, epub, report) {
       if (w.size < 0.85 * r[6] && !w.turned) {
         const host = allWords.filter((o) => o.size >= 0.85 * r[6] && ((o.base > w.base && o.base - w.base <= 1.3 * o.size) || (o.base <= w.base && w.base - o.base <= 0.6 * o.size)))
           .sort((a, b) => Math.abs(a.base - w.base) - Math.abs(b.base - w.base))[0];
-        if (host && Math.abs(host.base - r[5]) <= 0.3 * r[6]) continue;
+        // (or a glyph of the formula itself that stands in its picture near its baseline: the exponent n₂ of "p(z/p)^{n₂}" stands over
+        // the numerator z of the small fraction, arXiv 2612.01941, p. 5)
+        if (host && (Math.abs(host.base - r[5]) <= 0.3 * r[6] || (within(host.box, r) && Math.abs(host.base - r[5]) <= 0.9 * r[6]))) continue;
+        if (limitOf(w, r)) continue;
+        // (or a mark of a mark — set right after a larger mark of the formula, under it or over it: the t of L^∞_t and the d of
+        // C^{θ_k}_{weak,d} in the subscript of "‖F_k‖_{L^∞_t(C^{θ_k}_{weak,d})}" hang 2 pt under the subscript's L and C, an em under
+        // the line's baseline, arXiv 2612.02005, p. 9)
+        if (glyphs.some((g) => g.size > 1.1 * w.size && within(g.b, r) && Math.abs(g.base - r[5]) <= 0.9 * r[6] && w.box[0] >= g.b[2] - 0.1 * g.size && w.box[0] - g.b[2] <= 0.3 * g.size
+          && ((w.base > g.base && w.base - g.base <= 0.6 * g.size) || (w.base <= g.base && g.base - w.base <= 1.3 * g.size)))) continue;
       }
       res.sentenceInPicture.push({ word: w.t, kind: 'inline, from another line', box: w.box.map((v) => +v.toFixed(1)) });
     }
@@ -673,7 +718,11 @@ export function integrity(doc, epub, report) {
       res.lost.push({ word: w.t, box: w.box.map((v) => +v.toFixed(1)), fonts: w.fonts });
     }
     const marker = new Set(epubPageWords(`<p>${(/<p class="pgno">([^<]*)<\/p>/.exec(xhtml) || ['', ''])[1]}</p>`).text);
-    for (const w of insideR) {
+    // (a running head's or a margin's words last: they have a way of their own to be found — kept on another page, or in the page's
+    // marker —, and the running head "Drag, lift and torque closures …", kept on an earlier page, took the page's last "and" from
+    // a line written as text beside a display, arXiv 2611.41624, p. 6)
+    const lastly = (w) => { const k = regionOf(w)[0]; return k === 'header' || k === 'margin' ? 1 : 0; };
+    for (const w of [...insideR].sort((a, b) => lastly(a) - lastly(b))) {
       if (w.done || (w.joined && take(bag, w.joined)) || take(bag, w.t)) { res.text++; w.asText = true; if (w.joined && w.partner) w.partner.done = true; continue; }
       if (w.joined2 && take(bag, w.joined2)) { res.text++; w.asText = true; w.partner2.done = true; continue; }
       if (joinedLater(w)) { res.text++; w.asText = true; continue; }
@@ -731,6 +780,23 @@ export function symbolCheck(page, xhtml, regions = [], fix = (c) => c, isMath = 
     },
   });
   const inRegion = (q) => regions.some((r) => (q.loose ? meets([q.x0, q.y0, q.x1, q.y1], r) : within([q.x0, q.y0, q.x1, q.y1], r)));
+  // the page's horizontal rules — a fraction's bar among them —, for the pairs below
+  const bars = [];
+  {
+    const bar = (b) => { if (b[3] - b[1] <= 1.5 && b[2] - b[0] >= 2 && b[2] - b[0] >= 4 * (b[3] - b[1])) bars.push(b); };
+    const dev = new mupdf.Device({
+      fillPath(path, _eo, ctm) { try { bar(path.getBounds(null, ctm)); } catch { /* a path MuPDF cannot measure */ } },
+      strokePath(path, stroke, ctm) { try { bar(path.getBounds(stroke, ctm)); } catch { /* as above */ } },
+    });
+    try { page.run(dev, mupdf.Matrix.identity); dev.close(); } catch { /* what was read stays */ } finally { dev.destroy?.(); }
+  }
+  // (a fraction set right after a glyph — "3 dµ_t/dy": its numerator over a bar on the line's maths axis, the bar beginning after
+  // the glyph, or its denominator under such a bar — is no raised or lowered mark of that glyph: "3" written and the fraction drawn
+  // keep the formula whole, the test paper maths-lm.pdf. The numerator of a fraction in a raised mark, e^{a/b}, stands higher, and
+  // stays a mark)
+  const fracPart = (c, d, r) => bars.some((b) => b[0] >= c.x1 - 0.1 * c.size && Math.min(b[2], d.x1) - Math.max(b[0], d.x0) > 0.5 * (d.x1 - d.x0)
+    && (b[1] + b[3]) / 2 < c.base - 0.05 * c.size && (b[1] + b[3]) / 2 > c.base - 0.45 * c.size
+    && (r === 'u' ? b[1] >= d.y1 - 0.4 * d.size : b[3] <= d.y0 + 0.4 * d.size));
   // how the second glyph stands to the first: up into a raised mark (or back up from a lowered one), down, or level
   const rel = (c, d) => {
     const r = d.size / c.size, cc = (c.y0 + c.y1) / 2, dc = (d.y0 + d.y1) / 2;
@@ -753,7 +819,13 @@ export function symbolCheck(page, xhtml, regions = [], fix = (c) => c, isMath = 
       // but not a glyph that hangs from its origin: TeX's radical sign has its origin at the top of the sign, 0.84 em above the
       // line it stands on (the "/" and "√" of "rad/√Hz"), and so have the extension font's big signs)
       if (!hangs(c) && !hangs(d) && Math.abs(c.base - d.base) > 0.8 * Math.max(c.size, d.size)) continue;
+      // (a radical's sign hangs from its origin at the top of the sign: what stands with it is at or under that — the "n" of the
+      // line above touched the box of the small √ of "Z[(1+√5)/2]" set in a sentence, arXiv 2612.02246, p. 12, the test paper
+      // maths-lm.pdf)
+      const over = (a, b) => /^[√∛∜]$/u.test(a.c) && b.base < a.base - 0.2 * a.size;
+      if (over(c, d) || over(d, c)) continue;
       const rc = inRegion(c), rd = inRegion(d), r = rel(c, d);
+      if (r !== '=' && fracPart(c, d, r)) continue;
       // a glyph and its own raised or lowered mark are never split between a picture and the text (P drawn, "rx" written) —
       // but the last letter of a word of the text keeps its word, its mark drawn beside it at its height ("Feri" and ∗)
       if (rc !== rd) { if (r !== '=' && !(c.word && !rc)) misplaced.push({ pair: c.c + (r === 'u' ? '^' : '_') + d.c + ' (split by a picture)', box: [c.x0, c.y0, c.x1, c.y1].map((v) => +v.toFixed(1)) }); continue; }

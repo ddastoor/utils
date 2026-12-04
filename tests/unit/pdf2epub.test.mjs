@@ -77,6 +77,8 @@ export default async (t, { load, wasm }) => {
   t.ok(at.every((v, i) => v >= 0 && (i === 0 || v > at[i - 1])), `two-column paper: title, authors, abstract, the left column (heading, text, figure, caption), the right column, page 2 in order (${at})`);
   t.ok(/<h4 class="part">Page 1, part 1<\/h4>\s*<h2>Reading Order in Two-Column Documents<\/h2>[\s\S]*<h4 class="part">Page 1, part 2<\/h4>[\s\S]*1 Introduction[\s\S]*Figure 1: A cat reading[\s\S]*<h4 class="part">Page 1, part 3<\/h4>[\s\S]*2 Method/.test(paper.pages[0]), 'two-column paper (the owner\'s rule): the title band is part 1, the left column part 2 (with its figure), the right column part 3');
   t.ok(/<h4 class="part">Page 2, part 1<\/h4>[\s\S]*<h4 class="part">Page 2, part 2<\/h4>/.test(paper.pages[1]) && !/Page 2, part 3/.test(paper.pages[1]), 'page 2: its two columns are parts 1 and 2');
+  // (the authors' line, in italics and starting "A.", is no italic subsection title — "A. Proof of …" of IEEE's papers)
+  t.ok(/<p><i>A\. Researcher and B\. Scientist<\/i><\/p>/.test(paper.pages[0]), `two-column paper: the authors' line a paragraph in italics, not a heading (${(paper.pages[0].match(/<[^>]+>A\. Researcher[^\n]{0,40}/) || [''])[0]})`);
   t.eq(paper.report.map((r) => r.columns), [2, 2], 'two-column paper: two columns on each page');
   t.eq(paper.report.map((r) => r.parts), [3, 2], 'two-column paper: three parts on page 1, two on page 2');
   check(paper, 'two-column paper');
@@ -1054,7 +1056,7 @@ export default async (t, { load, wasm }) => {
       return new Uint8Array(d.saveToBuffer('').asUint8Array());
     };
     const tallBoxes = tall(readFileSync(P('maths-paper.pdf')), /LMRoman\d+-Regular/);
-    const files = ['maths-paper.pdf', 'maths-times.pdf', 'maths-tx.pdf', 'maths-sans.pdf', 'notes-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((n) => ({ name: n, bytes: readFileSync(P(n)) }));
+    const files = ['maths-paper.pdf', 'maths-times.pdf', 'maths-tx.pdf', 'maths-sans.pdf', 'maths-lm.pdf', 'notes-paper.pdf', 'two-column-paper.pdf', 'federal-register-3p.pdf', 'side-by-side-subfig.pdf', 'jpeg.pdf'].map((n) => ({ name: n, bytes: readFileSync(P(n)) }));
     files.push({ name: 'maths-paper.pdf with tall Latin Modern boxes', bytes: tallBoxes });
     // (and the Times paper with its fonts' boxes as the thesis's are — NimbusRomNo9L, CMR10, CMSY10 and CMMI10 give their FontBBox as
     // Ascent and Descent there: CMSY10's descent −960, a glyph's box nearly an em under its line)
@@ -1224,7 +1226,9 @@ export default async (t, { load, wasm }) => {
       // item set in by its label's room a paragraph's (p. 4 of the same paper); and a table of numbers set in small type with ± and
       // ×10⁻⁶, a table's picture, not paragraphs (arXiv 2612.02035, p. 26)
       const p7 = pe.pages[6].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
-      t.ok(new RegExp(`the genus 2 curve</p>${fig}<p>Then (?:<img class="m own" alt="End\\(A\\)"/>|End\\(<i>A</i>\\)) is the ring</p>${fig}<p>\\], and Condition 1\\.2 is satisfied`).test(p7), `${w}, p. 7: the curve's display, then "Then End(A) is the ring", the ring's fraction its own display, "], and Condition 1.2 …" (${(p7.match(/the genus 2.{0,400}/s) || [''])[0]})`);
+      // (the ring's fraction its own display, or — its radical and denominator stacked parts of the sentence's line, since 4 Dec 2026 —
+      // a picture in its sentence: "O = Z[" drawn with it, or written and the fraction drawn)
+      t.ok(new RegExp(`the genus 2 curve</p>${fig}<p>Then (?:<img class="m own" alt="End\\(A\\)"/>|End\\(<i>A</i>\\)) is the ring(?:</p>${fig}<p>\\], and| <img class="m own" alt="O = Z\\[ ?\\(1\\+√5\\)/2"/>\\], and| <i>O</i> = Z\\[<img class="m" alt="\\(1\\+√5\\)/2"/>\\], and| <img class="m own" alt="O = Z\\[ ?\\(1\\+√5\\)/2 ?\\],"/> and) Condition 1\\.2 is satisfied`).test(p7), `${w}, p. 7: the curve's display, then "Then End(A) is the ring", the ring's fraction its own display or a picture in its sentence — its closing bracket with it or after it —, "and Condition 1.2 …" (${(p7.match(/the genus 2.{0,400}/s) || [''])[0]})`);
       t.ok(new RegExp(`the coefficient of the vote is</p>${fig}<p>for odd (?:<img class="m own" alt="n"/>|<i>n</i>) and</p>${fig}<p>for even `).test(p7), `${w}, p. 7: "κ(MV) = (n−1)/(n−2f+1)" and "n/(n−2f)" each one display between the sentence's pieces (${(p7.match(/vote is.{0,300}/s) || [''])[0]})`);
       t.ok(p7.includes(formulas === 'text' ? 'an O7<sup><i>−</i></sup>-plane' : 'an <img class="m own" alt="O7^−"/>-plane'), `${w}, p. 7: "O7⁻" one formula (${(p7.match(/supports an.{0,80}/) || [''])[0]})`);
       const incr = (p7.match(/<p>For all [\s\S]*?<\/p>/) || [''])[0];
@@ -1266,6 +1270,48 @@ export default async (t, { load, wasm }) => {
         `${w}: note 4's mark after σ_gg (${formulas === 'text' ? 'text' : 'in its picture: the picture links'}); 10⁴ after it, before the note, no mark (${(p1.match(/cross section.{0,200}/) || [''])[0]})`);
       t.ok(notes[7] && notes[7][2].includes('The pointing system uses') && notes[7][2].includes('has not happened since the field of view was widened.') && !/<p class="fnote">/.test(p1),
         `${w}: note 6, broken by LaTeX into the second column, is one note — its rest joined to it`);
+    }
+    // an author's raised marks apart by commas, an affiliation and a note — "Yunes^{1,¶}" (arXiv 2612.02660, p. 1): the note is
+    // linked to its label among them (the ¶ written beside "1," was linked to nothing); a raised mark of the text, after the authors'
+    // lines, still wins over a label among an author's marks
+    {
+      const one = E.linkNotes('<p>and Nicolás Yunes<sup>1,<i>¶</i></sup></p><hr class="fn"/><p class="fnote"><sup><i>¶</i></sup> nyunes@illinois.edu</p>', 1);
+      t.ok(one.includes('Yunes<sup>1,<a epub:type="noteref" href="#fn-1-1" id="fnref-1-1"><i>¶</i></a></sup>') && one.includes('<p class="fnote" id="fn-1-1" epub:type="footnote"><sup><a epub:type="backlink" href="#fnref-1-1"><i>¶</i></a></sup>'),
+        `a note's label among an author's raised marks is linked, that label alone (${one})`);
+      const two = E.linkNotes('<p>Ann Smith<sup>1,2</sup> and Bo Li<sup>2</sup></p><p>The method<sup>1</sup> works.</p><hr class="fn"/><p class="fnote"><sup>1</sup> A note on the method.</p>', 1);
+      t.ok(two.includes('method<sup><a epub:type="noteref" href="#fn-1-1" id="fnref-1-1">1</a></sup>') && two.includes('Smith<sup>1,2</sup>'), `a raised mark of the text wins over an author's marks that hold its label (${two})`);
+    }
+    // an author line set in STIX, whose STIXGeneral is a maths font by its name and the text's face — "Francesca Zucchelli^{a,∗}, …"
+    // (arXiv 2611.41624, p. 1): the name stays text, its marks raised after it (the name was drawn into a formula's picture with its
+    // marks); the fonts here are named as the paper's and set with Helvetica's widths
+    {
+      const { integrity } = await import('../lib/epubwords.mjs');
+      const hv = new m.Font('Helvetica'), adv = (c) => hv.advanceGlyph(hv.encodeCharacter(c.codePointAt(0)), 0);
+      const widths = Array.from({ length: 95 }, (_, i) => Math.round(adv(String.fromCharCode(32 + i)) * 1000));
+      const stix = (d, name, uni) => d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: name, Encoding: 'WinAnsiEncoding', FirstChar: 32, LastChar: 126, Widths: widths, ...(uni ? { ToUnicode: d.addStream(cmap(uni), {}) } : {}) });
+      const fonts = (d) => ({ F7: stix(d, 'STIXGeneral-Regular'), F8: stix(d, 'STIXGeneral-Italic'), F9: stix(d, 'STIXMath-Regular', [['2A', '2217']]) });
+      let x = 72;
+      const put = (f, z, s, dy = 0) => { const op = `BT /${f} ${z} Tf ${x.toFixed(2)} ${(700 + dy).toFixed(2)} Td (${pdfStr(s)}) Tj ET`; x += [...s].reduce((a, c) => a + adv(c), 0) * z; return op; };
+      const line = [put('F7', 12, 'Francesca Zucchelli'), put('F8', 8, 'a', 4.2), put('F7', 8, ',', 4.2), put('F9', 8, '*', 4.2), put('F7', 12, ', Bastien Chopard'), put('F8', 8, 'a', 4.2), put('F7', 12, ' and Jonas Latt'), put('F8', 8, 'a', 4.2)];
+      const doc = mk([{ fonts, content: [...line, para(72, 660, filler(4).map((l) => l.replace(/w/g, 'u')), 'F7', 11)].join('\n') }]);
+      for (const formulas of ['pictures', 'text']) {
+        const se = await convert(doc, { formulas }), sc = integrity(doc, se.epub, se.report), sp = se.pages[0].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
+        t.ok(/Francesca Zucchelli<sup>/.test(sp) && !/alt="[^"]*Zucchelli/.test(sp) && sc.sentenceInPicture === 0 && sc.lost === 0,
+          `an author's marks after a name set in STIX (${formulas}): the name text, its marks raised after it (${(sp.match(/Francesca.{0,200}/s) || [''])[0]} | ${JSON.stringify(sc.pages[0].sentenceInPicture)})`);
+      }
+    }
+    // the check: a running head's words are matched last — they have a way of their own to be found (kept on an earlier page, or in
+    // the page's marker); the running head "Drag, lift and torque closures …", kept on page 1, took page 6's "and" from a line written
+    // as text inside a display's region, which then counted as a sentence's word in a formula's picture (arXiv 2611.41624, p. 6).
+    // Made here: the same head on two pages, page 2's line with its one "and" written as text and reported inside a display's region
+    {
+      const { integrity } = await import('../lib/epubwords.mjs');
+      const doc = mk([1, 2].map((n) => ({ content: [para(72, 760, ['Drag, lift and torque closures for particle-laden flows'], 'F1', 9), para(72, 700, filler(6)),
+        para(72, 600, ['The particles settle slowly in the channel, and the wall shear rate stays below its']), para(300, 40, [String(n)], 'F1', 9)].join('\n') })));
+      const se = await convert(doc), y = 792 - 600;
+      se.report[1].regions = [...(se.report[1].regions || []), ['eq', 60, y - 12, 560, y + 4]];
+      const sc = integrity(doc, se.epub, se.report);
+      t.ok(sc.pages[1].sentenceInPicture.length === 0 && sc.lost === 0, `the check: a running head's "and", kept on page 1, does not take the "and" of a line written as text inside a display's region on page 2 (${JSON.stringify(sc.pages[1].sentenceInPicture)}, lost ${sc.lost})`);
     }
     // author–year citations linked to their entries (to-do #42i — the owner, 3 Dec 2026: "I want, citations, footnotes,
     // everything!!!"): the citations paper (scripts/cites-paper.tex — natbib's authoryear in two columns, the list with a hanging
@@ -1522,6 +1568,86 @@ export default async (t, { load, wasm }) => {
         check(se, `sans paper (formulas as ${formulas})`);
       }
     }
+    // affiliations under a title, each line begun by its raised mark ("¹School of Physics …", "²Institut für …"), set as the owner's
+    // lattice paper sets them (p. 1: 9-pt lines 9.7 pt apart, the marks 6 pt, raised 3 pt): the mark of the second line, 6.7 pt under
+    // the first line's baseline, inside its extent, is no limit under a word of it — in the text setting the line was drawn as a
+    // formula with "School" over the "²" (48 of the paper's words in pictures)
+    {
+      const { integrity } = await import(process.env.CHECK ? `../lib/epubwords.${process.env.CHECK}.mjs` : '../lib/epubwords.mjs');
+      const raw = (x, y, s, z) => `BT /F1 ${z} Tf ${x} ${y} Td (${s}) Tj ET`;
+      const doc = mk([{ content: [para(110, 720, ['Exclusive decays on the lattice at physical masses'], 'F2', 14),
+        para(200, 690, ['A. Author, B. Author and C. Author'], 'F1', 10),
+        raw(116, 646.8, '1', 6), raw(120, 643.8, 'School of Physics and Astronomy, Shanghai Jiao Tong University, Shanghai 200240, China', 9),
+        raw(136, 637.1, '2', 6), raw(140, 634.1, 'Institut fur Theoretische Physik, Universitat Regensburg, D-93040 Regensburg, Germany', 9),
+        para(72, 600, ['The decays are computed on ensembles with physical pion masses, and the form factors are fitted with', 'the usual expansion in the momentum transfer; the systematic errors are estimated at each step.'], 'F1', 10)].join('\n') }]);
+      for (const formulas of ['text', 'pictures']) {
+        const r = await convert(doc, { formulas }), x = r.pages[0], c = integrity(doc, r.epub, r.report);
+        t.ok(!/alt="[^"]*(?:School|Institut)/.test(x) && /School of Physics and Astronomy/.test(x) && c.sentenceInPicture === 0,
+          `affiliations with their raised marks (${formulas}): the lines text, no limit under "School" (${x.slice(x.indexOf('Author'), x.indexOf('Author') + 600)} | ${JSON.stringify(c.pages[0].sentenceInPicture)})`);
+      }
+    }
+    // ink that begins half an em and more under all of a formula's glyphs, between the lines below it, is not the formula's: a font
+    // whose glyph boxes reach far under the baseline made the picture's room deep, and the bar of a V̄ two lines down, 12 pt under
+    // "B^{dx}_ρ := {x ∈ R^{dx}", was drawn in its picture (arXiv 2612.03851, p. 3, once ":=" joined the formula and the room grew
+    // wide enough to hold the bar). Made here: a formula in a maths font that declares a descent of 1.5 em, a rule 12 pt under it
+    {
+      const deep = (d) => ({ F9: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'CMMI10', Encoding: 'WinAnsiEncoding', FirstChar: 32, LastChar: 126, Widths: Array(95).fill(500),
+        FontDescriptor: d.addObject({ Type: 'FontDescriptor', FontName: 'CMMI10', Flags: 4, FontBBox: [0, -1500, 1000, 900], ItalicAngle: 0, Ascent: 900, Descent: -1500, CapHeight: 683, StemV: 72 }) }) });
+      const doc = mk([{ fonts: deep, content: ['BT /F1 10 Tf 72 700 Td (We write ) Tj /F9 10 Tf (B:={x}) Tj /F1 10 Tf ( for the set of the points of the plane, and the line goes on) Tj ET',
+        '0 g 118 687.6 22 0.4 re f',
+        para(72, 676, ['to the end of the paragraph, which is long enough to be a paragraph of the text.'], 'F1', 10)].join('\n') }]);
+      // (in picture mode: the text setting writes this formula as text)
+      const r = await convert(doc, { formulas: 'pictures' }), reg = (r.report[0].regions || []).find((g) => g[0] === 'inline' && /B/.test(g[7] || ''));
+      t.ok(!!reg && reg[4] <= 92 + 5, `a stray rule 12 pt under a formula of deep glyph boxes is not in its picture (${JSON.stringify(reg?.map((v) => (typeof v === 'number' ? +v.toFixed(1) : v)))})`);
+    }
+    // the Latin Modern paper (scripts/maths-lm.tex), set as arXiv 2612.01876, 2610.22823, 2611.37896, 2612.02165 and 2612.03529 are (the
+    // integrity check above counts no sentence word in a formula's picture and every glyph of a picture described): a sum with two
+    // rows of limits and two fractions in a sentence, "(iii) For every real X ≥ 3, ∑_{q∈P2, q≥X} 1/q ≤ log(√p+1)/(X log X)." — one
+    // line, the formula whole and in its place (its second row of limits and its radical's tall box cut the line in seven, one piece
+    // read before the sentence: 2612.02165, p. 17); "Let ℓ = 1/√2(…)" in a line TeX stretched — the fraction a display between the
+    // sentence's halves, its 1 with it, not read at the line's end (the radical's tall box in its denominator took the rest of the
+    // sentence into the denominator's line: 2610.22823, p. 33); "P" drawn and "[some grid interior contains two marks]" written;
+    // \operatorname{dist} in its formula's picture; the matrix of "let W be the unitary matrix (1/√2)(…), and let" a display between
+    // the sentence's halves; "G(r) = C_{N,s}ω²_N / (N(N−2s)²)", its denominator starting left of its numerator, a display between the
+    // sentence's halves with both (2612.03529, p. 17); "X_p := argmin_{X∈K_B(Θ)} ½‖X − X⁰‖²_Θ" one picture in its sentence, its limits
+    // under argmin and its ":=" with it (it was cut at the colon — X_p drawn, ":" written, "= argmin …" drawn —, and the check took
+    // the limits for another line's words: 2612.03851, p. 5); "∑‖F_k‖_{L^∞_t(C^{θ^k_weak}_d)} ≪ c₀ < 1" one picture, its ")" with it
+    // (cut at the bracket — the d of C, given after "weak", stood 15 pt left of it —, and the check took the marks an em under the
+    // line for another line's words: 2612.02005, p. 9); in the text setting, the marks drawn (written "C^{θk} weak d", and the check
+    // missed "weak"), the big radical with its radicand and argmin with its limits (its letters were drawn in the limits' picture
+    // and written as well)
+    {
+      for (const formulas of ['pictures', 'text']) {
+        const le = await convert(open(readFileSync(P('maths-lm.pdf'))), { formulas }), lh = le.pages[0].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
+        const name = `Latin Modern paper (formulas as ${formulas})`;
+        const iii = (lh.match(/<p><i>\(iii\) For every real[\s\S]*?<\/p>/) || [''])[0];
+        t.ok(/alt="[^"]*1\/q/.test(iii) && /log\(√p\+1\)/.test(iii) && /X ?log ?X/.test(iii) && /<i>\.<\/i><\/p>$/.test(iii) && !/log\(√p|≤\^\{log/.test(lh.slice(0, lh.indexOf('(iii)'))),
+          `${name}: the sum with its limits and both fractions in their sentence, whole and in their place (${iii || (lh.match(/[\s\S]{0,200}\(iii\)[\s\S]{0,300}/) || [''])[0]})`);
+        t.ok(/<p>Let (?:<img class="m own" alt="ℓ ="\/>|<i>ℓ<\/i> =)<\/p>\s*<div class="fig"><img alt="equation"\/><\/div>\s*<p>, and /.test(lh) && /Choose (?:<img class="m own" alt="θ ∈ R"\/>|<i>θ<\/i> <img class="m" alt="∈"\/> R)<\/p>/.test(lh),
+          `${name}: "ℓ = 1/√2" a display between the sentence's halves, its 1 with it, not read at the line's end (${(lh.match(/Let[\s\S]{0,160}|Choose[\s\S]{0,80}/g) || []).join(' … ')})`);
+        t.ok(/<img class="m(?: own)?" alt="P"\/>\[some grid interior contains two marks\]|gives P\[some grid interior contains two marks\]/.test(lh), `${name}: "P[" drawn or written, its words written (${(lh.match(/gives[\s\S]{0,120}/) || [''])[0]})`);
+        if (formulas === 'pictures') t.ok(/alt="dist θ_β"/.test(lh), `${name}: \\operatorname{dist} drawn with its formula (${(lh.match(/distance[\s\S]{0,80}/) || [''])[0]})`);
+        t.ok(/unitary matrix<\/p>\s*<div class="fig"><img alt="equation"\/><\/div>\s*<p>, and let/.test(lh), `${name}: the matrix and its 1/√2 a display between the sentence's halves (${(lh.match(/unitary matrix[\s\S]{0,160}/) || [''])[0]})`);
+        t.ok(/constant for (?:<img class="m own" alt="0 &lt; r &lt; J"\/>|0 <i>&lt; r &lt; J<\/i>) and<\/p>\s*<div class="fig"><img alt="equation"\/><\/div>\s*<p>for (?:<img class="m own" alt="r ≥ J,"\/>|<i>r ≥ J<\/i>,) and defining Φ/.test(lh),
+          `${name}: "G(r) = C_{N,s}ω²_N / (N(N−2s)²)" a display between the sentence's halves (${(lh.match(/constant for[\s\S]{0,240}/) || [''])[0]})`);
+        if (formulas === 'pictures') t.ok(/The tangent vector <img class="m own" alt="X_p := argmin_\{X∈K ?_?\{?B\}?\(Θ\)\} 1\/2 [^"]*"\/> where /.test(lh),
+          `${name}: "X_p := argmin …" one picture, its colon and its limits with it (${(lh.match(/The tangent vector[\s\S]{0,200}/) || [''])[0]})`);
+        // (pictures: the ")" that closes the subscript's bracket is the formula's, though the lowered d before it in MuPDF's order stands
+        // 15 pt left of it — 2612.02005, p. 9; text: the subscript's three levels of marks drawn, not written flat as "C^{θk} weak d", and
+        // TeX's big radical drawn with what stands under its bar — the text wrote "√" nowhere and g_Θ(X, X) after the picture)
+        if (formulas === 'pictures') t.ok(/provided that <img class="m own" alt="[^"]*\)\} ≪ c_0 &lt; 1"\/> for some/.test(lh) && !/<sub>\)<\/sub>/.test(lh),
+          `${name}: "∑‖F_k‖_{L^∞_t(C^{θ^k_weak}_d)} ≪ c₀ < 1" one picture with its ")" (${(lh.match(/provided that[\s\S]{0,200}/) || [''])[0]})`);
+        else t.ok(/<img class="m" alt="∥_\{L∞t \(Cθkweakd\)\} ≪"\/>/.test(lh) && !/weak<i>d<\/i>/.test(lh) && /where <img class="m" alt="∥X∥_Θ := √\(g_Θ\(X, X\)\)"\/>, is/.test(lh)
+          && /:= <img class="m" alt="argmin_\{X∈KB\(Θ\)\}[^"]*"\/>/.test(lh),
+          `${name}: the subscript's three levels of marks drawn, the big radical with its radicand, argmin with its limits (${(lh.match(/provided that[\s\S]{0,160}|, where[\s\S]{0,120}|The tangent vector[\s\S]{0,120}/g) || []).join(' … ')})`);
+        // (a word after a formula is measured from the formula's last glyph: the box of θ̂'s wide hat reaches past θ, and "has" was
+        // drawn in the picture — 2612.02805, p. 28; "that" after α's long stacked marks stays the sentence's — 2611.37616, p. 19)
+        t.ok(new RegExp(`after <img class="m${formulas === 'pictures' ? ' own' : ''}" alt="θ"/> has been obtained`).test(lh)
+          && (formulas === 'pictures' ? /step size <img class="m own" alt="α\^\{exhaust\}_\{opt\}"\/> that the search/ : /step size <i>α<\/i><sup>exhaust<\/sup><sub>opt<\/sub> that the search/).test(lh),
+          `${name}: "has" after θ̂ and "that" after α^{exhaust}_{opt} the sentence's (${(lh.match(/after <img[\s\S]{0,80}|step size[\s\S]{0,100}/g) || []).join(' … ')})`);
+        check(le, name);
+      }
+    }
 
     // references (the owner, 29 Nov 2026: "the references in square brackets for the EPUB, try and make them clickable
     // footnotes"): with the PDF's own links (LaTeX's hyperref) every cited number is a link to its entry (EPUB 3's noteref),
@@ -1641,6 +1767,64 @@ export default async (t, { load, wasm }) => {
       `alphabetic labels: "[AS23, Theorem 1.1]" and "[BN83; CW19]" linked label by label, "[0, 1]" text (${x.slice(x.indexOf('solved'), x.indexOf('solved') + 400)})`);
     const ents = [...x.matchAll(/<p class="ref" id="ref-(\d)" epub:type="endnote"><a epub:type="backlink" href="p0001\.xhtml#cite-\d-1">\[([A-Z]+\d+)\]<\/a> /g)].map((m) => m[2]);
     t.eq(ents, ['AS23', 'BN83', 'CW19'], 'alphabetic labels: three entries, each with its label a link back to its citation');
+  }
+  // biblatex's alphabetic style (arXiv 2612.02005, 2612.03523, 2612.00857 — none of their 118, 40 and 31 citations linked): the
+  // labels in a column of their own, 1.7 – 2.8 em before their entries, "[Cha+23]" with biblatex's "+" for more authors and
+  // "[Hör67]" with a letter outside ASCII. Each label is read with its entry (they were lines of their own: the list was read as a
+  // column of labels, then a column of entries, which label is which entry's lost), each entry linked from its citations, "[KP22;
+  // Hör67]" label by label
+  {
+    const raw = (x, y, s, f = 'F1', z = 11) => `BT /${f} ${z} Tf ${x} ${y} Td (${s}) Tj ET`;
+    const entry = (y, lab, first, rest) => [raw(72, y, lab), raw(136, y, first), raw(136, y - 14, rest)];
+    const doc = mk([{ content: [para(72, 740, ['Introduction'], 'F2', 14),
+      raw(72, 712, 'Such equations were studied in [Bah25] and in [Cha+23, Lemma 2]; the hypoelliptic case'),
+      raw(72, 698, 'goes back to [KP22; H\\366r67]. On the interval [0, 1] nothing more is cited here at all.'),
+      para(72, 660, ['References'], 'F2', 14),
+      ...entry(636, '[Bah25]', 'A. Bahrii. On well-posedness of stable-driven McKean-Vlasov stochastic', 'differential equations. 2025. arXiv: 2510.16452.'),
+      ...entry(604, '[Cha+23]', 'P.-E. Chaudru de Raynal et al. Heat kernel and gradient estimates for', 'kinetic SDEs. Bull. Sci. Math. 183 (2023), 103229.'),
+      ...entry(572, '[H\\366r67]', 'L. H\\366rmander. Hypoelliptic second order differential equations. Acta', 'Math. 119 (1967), 147-171.'),
+      ...entry(540, '[KP22]', 'H. Kremp and N. Perkowski. Multidimensional SDE with distributional drift', 'and Levy noise. Bernoulli 28 (2022).')].join('\n') }]);
+    const x = (await convert(doc)).pages[0];
+    const cite = (k, lab) => `<a epub:type="noteref" href="p0001.xhtml#ref-${k}" id="cite-${k}-1">${lab}</a>`;
+    t.ok(x.includes(`in [${cite(1, 'Bah25')}] and`) && x.includes(`[${cite(2, 'Cha+23')}, Lemma 2]`) && x.includes(`[${cite(4, 'KP22')}; ${cite(3, 'Hör67')}]`) && x.includes('interval [0, 1] nothing'),
+      `alphabetic labels in a column of their own: "[Bah25]", "[Cha+23, Lemma 2]" and "[KP22; Hör67]" linked label by label (${x.slice(x.indexOf('studied'), x.indexOf('studied') + 600)})`);
+    const ents = [...x.matchAll(/<p class="ref" id="ref-(\d)" epub:type="endnote"><a epub:type="backlink" href="p0001\.xhtml#cite-\d-1">\[([^\]<]+)\]<\/a> (\S+ \S+)/g)].map((q) => `${q[2]} ${q[3]}`);
+    t.eq(ents, ['Bah25 A. Bahrii.', 'Cha+23 P.-E. Chaudru', 'Hör67 L. Hörmander.', 'KP22 H. Kremp'], `alphabetic labels in a column of their own: each read with its entry, its label a link back (${x.slice(x.indexOf('References'), x.indexOf('References') + 900)})`);
+  }
+  // raised citations — Nature's, Science's, the cite package's "super" (arXiv 2612.01564: none of its 56 citations linked): where
+  // the PDF links each raised number to its entry, "antiferromagnets¹⁻⁵", "halides⁶,⁷" are linked number by number (a range's two
+  // ends, as the PDF links them); an exponent "10⁴" and a raised mark the PDF does not link stay as they are (a raised number is a
+  // footnote's mark or an exponent as often)
+  {
+    const hv = new m.Font('Helvetica'), w = (s, z) => [...s].reduce((a, c) => a + hv.advanceGlyph(hv.encodeCharacter(c.codePointAt(0)), 0), 0) * z;
+    // a line: [text, raised?] pieces from x 72 at the baseline y (PDF space); the raised pieces 7 pt, 4 pt up; where each raised digit
+    // stands, for the links
+    const marks = [];
+    const line = (y, pieces) => {
+      let x = 72;
+      const ops = pieces.map(([s, up, link]) => {
+        const z = up ? 7 : 11, op = `BT /F1 ${z} Tf ${x.toFixed(2)} ${y + (up ? 4 : 0)} Td (${s}) Tj ET`;
+        if (link) for (const [k, ch, n] of [...s].map((c, i) => [i, c, link[i]]).filter((q) => q[2])) marks.push({ x0: x + w(s.slice(0, k), z), x1: x + w(s.slice(0, k + 1), z), y, n });
+        x += w(s.replace(/\\\d{3}/g, '-'), z);
+        return op;
+      });
+      return ops.join('\n');
+    };
+    const entryY = (n) => 616 - 16 * (n - 1);
+    const doc = mk([{ content: [para(72, 740, ['Introduction'], 'F2', 14),
+      line(712, [['Altermagnets form a third class of collinear magnets besides antiferromagnets'], ['1\\2265', true, [1, 0, 5]], ['. Like']]),
+      line(698, [['ferromagnets they have spin-split bands, as the hybrid halides show'], ['6,7', true, [6, 0, 7]], ['. The splitting is about 10'], ['4', true]]),
+      line(684, [['times larger than in the lead halides, a remark of ours'], ['8', true], [' that the PDF does not link.']]),
+      para(72, 650, ['References'], 'F2', 14),
+      ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => para(72, entryY(n), [`${n}. ${'ABCDEFGH'[n - 1]}. Author${n}, Rotations of light ${n}, J. Test. Phys. ${n}, ${10 * n} (2026).`]))].join('\n') }],
+    (d) => { const pg = d.loadPage(0); for (const k of marks) pg.createLink([k.x0, 792 - k.y - 9, k.x1, 792 - k.y + 1], d.formatLinkURI({ type: 'XYZ', page: 0, x: 72, y: 792 - entryY(k.n) - 11, zoom: 0 })); });
+    const x = (await convert(doc)).pages[0];
+    const c = (k) => `<a epub:type="noteref" href="p0001.xhtml#ref-${k}" id="cite-${k}-1">${k}</a>`;
+    t.ok(x.includes(`antiferromagnets<sup>${c(1)}–${c(5)}</sup>. Like`) && x.includes(`halides show<sup>${c(6)},${c(7)}</sup>.`),
+      `raised citations the PDF links: linked number by number (${x.slice(x.indexOf('antiferromagnets'), x.indexOf('antiferromagnets') + 700)})`);
+    t.ok(x.includes('about 10<sup>4</sup> times') && x.includes('ours<sup>8</sup> that'), `an exponent and a raised mark the PDF does not link stay as they are (${x.slice(x.indexOf('splitting is'), x.indexOf('splitting is') + 200)})`);
+    t.ok([1, 5, 6, 7].every((k) => x.includes(`<p class="ref" id="ref-${k}" epub:type="endnote"><a epub:type="backlink" href="p0001.xhtml#cite-${k}-1">${k}.</a> `)),
+      `raised citations: each entry's label links back (${x.slice(x.indexOf('References'), x.indexOf('References') + 500)})`);
   }
 
   // a page with a shading: mupdf.js 1.28.6 hands a device's fillShade a wrapper that took no reference of its own (its paths,

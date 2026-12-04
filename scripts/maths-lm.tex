@@ -1,0 +1,81 @@
+% A page of our own set as arXiv 2612.01876, 2610.22823, 2611.37896 and 2612.02165 are (to-do #42g, 4 Dec 2026): Latin Modern, the
+% text in lmr, the formulas in lmmi / lmsy / lmex, the text 453 pt wide as 2612.01876's. Its cases, each a sentence's words in a
+% formula's picture or a formula cut apart before the fixes of that day — by the converter or by the integrity check
+% (tests/lib/epubwords.mjs): a bracket group typed inside a formula with TeX's \text, the formula ending the sentence with the maths
+% italic's full stop, "(y_N/√N → y in the interior)." (2612.01876, p. 13 — the words are the formula's); \operatorname{Law} before a
+% big bracket of lmex (p. 37), and \mathrm{Law} before the ∆ of lmr, U+2206 (p. 81); "P[\text{some grid interior …}]" (p. 48 — "P[some"
+% was drawn, the rest written); a fraction and a sum with its limits set in a sentence's line, the sentence going on after them, ",
+% including vague", with formulas in the lines above and below (p. 82 — the line of the sum was a display of its own as well, and drew
+% the words); "(iii) For every real X ≥ 3, ∑_{q∈P2, q≥X} 1/q ≤ log(√p+1)/(X log X)." (2612.02165, p. 17 — the sum's second row of limits
+% and its radical's tall box cut the line in seven, its pieces scattered, one before the sentence); "Let ℓ = 1/√2(…)" in a line
+% TeX stretched (the radical's tall box in the denominator took the rest of the sentence into the denominator's line, and the 1, 0.93
+% em after its "=", was read at the line's end); a matrix set in a sentence's line that touches the line above it (2610.22823, p. 33 —
+% the line above was drawn into the matrix's picture); "G(r) = C_{N,s}ω²_N / (N(N−2s)²) for r ≥ J", its denominator starting left of
+% its numerator (2612.03529, p. 17 — a display between the sentence's halves with both); \operatorname{dist}
+% and \operatorname{diam} (2611.37896, p. 14); a sum with a \substack set as its subscript in a sentence, "k = ∑_{q∈P2, y≤q<q*} q"
+% (2612.02165, p. 18 — the words of its second row, an em and more right of the sum, were taken for another line's by the check);
+% "X_p := argmin_{X∈K_B(Θ)} ½‖X − X⁰‖²_Θ", its limits set under argmin in a sentence (2612.03851, p. 5 — cut at its colon, and the check
+% took the limits for another line's words); "∑ ‖F_k‖_{L^∞_t(C^{θ^k_weak}_d)} ≪ c₀ < 1", the lowered d of C given after the raised
+% "θ^k_weak", left of the ")" that closes the bracket (2612.02005, p. 9 — the formula was cut at the bracket, and the check took the
+% marks of the subscript's marks, an em under the line, for another line's words); "Z[(1+√5)/2]" in a sentence under a full line (2612.02246,
+% p. 12 — the check paired the small √, whose box reaches up into the line above, with that line's letters); "after θ̂ has been
+% obtained" — the wide hat's box reaches past θ, and "has" was drawn in the picture (2612.02805, p. 28) —, and "α^{exhaust}_{opt} that",
+% a word after long stacked marks (2611.37616, p. 19).
+% Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-lm.pdf
+\documentclass[10pt]{article}
+\usepackage[a4paper,textwidth=453pt,textheight=680pt]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\pagestyle{empty}
+\begin{document}
+\section*{Scaling limits of the marked cone}
+The appended search retains the unconditional law of the tuple, hence the grid marginal and the count expectation. We obtain
+$\mu_{s+t} = \mu_s k_t$, and uniformly on compact sets of times and points the rescaled densities converge,
+$N^{7/4} b(y_N) \longrightarrow 3\frac{d\mu_t}{dy}(y) \quad (y_N/\sqrt{N} \to y \text{ in the interior}).$ The error of the
+previous section is already on the required point-mass scale, and nothing more is needed for the interior bridge.
+
+Then, conditionally on $z_0$ under the weighted joint law, $\operatorname{Law}\bigl(h(\cdot + z_0)\bigr) = \operatorname{Law}(h_Q)$
+on every ball, and the coupling is exact. If full interpolant laws converge to $L$, Skorokhod gives a coupling in which
+$\mathrm{Law}(\Delta) = L$ almost surely, and the support result makes $\Delta$ a genuine metric on the finite output.
+
+Conditional uniform sampling of the ordered distinct triple gives $\mathbb{P}[\text{some grid interior contains two marks}] \le 3q$
+for every grid of the family, and the bound does not depend on the environment of the triple.
+
+\noindent The marks of a disk are spread over $(3/2)L_f f$.\newline Since $v(f)/2 < L_f \le v(f)$, $b_f$ stay bounded and
+bounded away from zero as $f \to \infty$. In the same\linebreak inclusion realization, Theorem 10.21 gives
+$\frac{3}{L_f}\sum_{u \text{ original old-core vertex}} \delta_u \longrightarrow \mu_Y.$, including vague\linebreak
+packing-coordinate convergence. Boundary mass $3p_f/L_f \to 0$ vanishes on compact positive perimeter ranges, and each disk's own
+absolute continuity transfers these identities jointly.
+
+\textit{(iii) For every real $X \ge 3$, $\sum\limits_{\substack{q \in \mathcal{P}_2 \\ q \ge X}} \frac{1}{q} \le
+\frac{\log(\sqrt{p}+1)}{X \log X}$.}
+
+\noindent Let $\ell = \frac{1}{\sqrt{2}}\bigl(\|\psi\|^2 + \|\phi\|^2\bigr)$, $\psi' = \frac{\psi}{\ell}$, and $\phi' =
+\frac{\phi}{\ell}$, so that $\|\psi'\|^2 + \|\phi'\|^2 = 2$. Choose $\theta \in \mathbb{R}$\linebreak such that
+$e^{i\theta}\langle\psi', \phi'\rangle$ is purely imaginary, let $W$ be the unitary matrix $\frac{1}{\sqrt{2}}\begin{pmatrix} 1 &
+e^{i\theta} \\ 1 & -e^{i\theta} \end{pmatrix}$, and let\linebreak $w_{ij}$ be the coefficients of $W$; the two states have the same norm
+and the same support.
+
+Otherwise, write $q^* = \max \mathcal{P}_2$ and $k = \sum_{\substack{q \in \mathcal{P}_2 \\ y \le q < q^*}} q$, so that every prime of
+the range is counted once and the bound of the previous section applies to each of them.
+
+The tangent vector $X_p := \operatorname*{argmin}\limits_{X \in K_B(\Theta)} \tfrac{1}{2}\|X - X^0\|_\Theta^2$, where $\|X\|_\Theta :=
+\sqrt{g_\Theta(X, X)}$, is the unique global projection of $X^0$ onto the set $K_B(\Theta)$, the element of the set closest to it.
+
+The bound holds provided that $\sum_{k=1}^2 \|F_k\|_{L^\infty_t (C^{\theta^{k}_{\mathrm{weak}}}_{d})} \ll c_0 < 1$ for some $c_0 \in (0, 1)$, and the
+constant of the estimate does not depend on the time of the solution or on the number of the modes.
+
+The order of the field we use in the third example of this section is the ring of integers of a real quadratic field, which is
+$\mathbb{Z}[\tfrac{1+\sqrt{5}}{2}]$ in the case of the golden ratio, and the class number of that field is one.
+
+The kernel is constant for $0 < r < J$ and $G(r) = \frac{C_{N,s}\omega_N^2}{N(N-2s)^2}$ for $r \ge J$, and defining $\Phi$ as in the
+first section it holds for every time that the profile stays bounded.
+
+The distance $\operatorname{dist}\theta_\beta$ of the point to the boundary and the diameter $\operatorname{diam}\Omega$ of the set
+are finite, and the two bounds hold for every choice of the parameters above.
+
+Equation (10) makes clear that, after $\widehat{\theta}$ has been obtained, the estimate of the risk depends only on the vaccinated
+failures and on the vaccinated risk sets, and the step size $\alpha^{\mathrm{exhaust}}_{\mathrm{opt}}$ that the search returns is the
+same for every one of the components of the vector, which keeps the estimate stable from one step to the next.
+\end{document}

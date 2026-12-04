@@ -15,7 +15,53 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — r181 clean; sentences full of symbols mended (pushed with this line)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — r186 and r187 mended; citations: biblatex's alphabetic labels in a column, raised numbers (pushed with this line)
+
+- **Pushed with this line** (docs/BUGHUNT.md, the same section's last items; CLAUDE.md §3 PDF → EPUB, "What r186 found worse" and "What r187
+  found worse"): r186's three worse papers mended (":=" one relation; a piece's reach; marks of marks drawn in the text setting; limits under
+  argmin drawn with it; TeX's big radical drawn with its radicand — `needRules`); r187's (five arXiv papers, four of the owner's in the text
+  setting) mended: a word after a formula measured from its last glyph (the reach counts for signs and brackets — 2612.02805 p. 28 "θ̂ has",
+  2611.37616 p. 19, 2612.02128 pp. 46, 48 "[0, 1]^d for"), `LIMIT_OP` (limits drawn with a word only when it takes limits — an affiliation
+  mark after a name is none: the owner's lattice paper p. 1), ink half an em under all of a formula's glyphs not its own (2612.03851 p. 3).
+  **Citations:** biblatex's alphabetic labels set in a column of their own taken onto their entries, any capital letter and "+" in a label
+  ("[Hör67]", "[Cha+23]"); raised numbers linked where the PDF links them (Nature's style). Tests: the Latin Modern paper two sentences more
+  (`scripts/maths-lm.tex`, its PDF rebuilt), four new blocks in pdf2epub (an alphabetic list in a column, raised citations, an affiliation's
+  marks under a title, ink 12 pt under deep glyph boxes) — each fails on the code before it. Suites: pdf2epub 598/598, epub-corpus 10,
+  audiobook 61, kindlepdf 68, xycut 50, pdftables 71; tsc; build; e2e epub 70, kindlepdf 36, pdf-tables 32, audiobook 55 (193/193).
+- **In progress at this push: r188** (this commit's pdf2epub.ts in `$S/wt-head`, all papers, `$S/reg/r188-*`, started 13:18 UTC) — compare
+  with r182 (`node $S/cmpjson.mjs $S/reg/r182-web.json $S/reg/r188-web.json`, then own-pic, own-text); nothing may be worse: mend it with a
+  test if it is; then put the numbers into CLAUDE.md (§3 PDF → EPUB, "Measured on all papers (r188 …)") and docs/BUGHUNT.md ("**r188**").
+  If r188's files are gone (a new container), run it again: `bash $S/runjobs.sh <tree at this commit> r188 3`.
+- **The owner asked (4 Dec 2026) when PDF → EPUB is done.** Answered: after (1) drawings in no picture (#187 — the biggest gap against
+  "leave nothing out": arvix1 4, seven 23, the thesis 16, ~740 in 44 arXiv papers), (2) the PDF's web links as links (#42j), (3) drawings
+  under 36 pt, (4) raised citations the PDF does not link — about two or three rounds; the rare layout cases of arXiv papers after that
+  have no clear end: fix them as the owner finds them in papers they read.
+- **Next:** (1) – (4) above, in that order; known small cases: "China<sub>2</sub> Institut…" (the next line's affiliation mark read as a
+  subscript), 2612.01564's 135 drawings in no picture, 2612.02005 p. 53 "using the fact that", 2612.02936 p. 16, 2612.01848's closing note
+  made an h3, 2612.03554's legend, Thirring +2 maths as text (text setting). Then Handwriting Analysis (#103, paused), the Social Media
+  Sizer (#92), groups 4 – 7.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — the six papers' sentence words in pictures; a first try's rules narrowed after the full suite (pushed with this line)
+
+- **Pushed with this line** (docs/BUGHUNT.md, "a formula's stacked parts, a small fraction's denominator, an author's marks"): a line of
+  running text takes its stacked parts MuPDF gives first (`stacked` — 2612.02165 p. 17 "(iii) For every real X ≥ 3, ∑ … ."), a small
+  fraction's denominator line takes nothing of the sentence's size (`Acc.den` — 2610.22823 p. 33 "Let ℓ = 1/√2(…)"), a running line never
+  joined to a piece off its band (the matrix, p. 33), freed lines (2612.01876 p. 82), "P[" (p. 48), dist / diam (2611.37896 p. 14), an
+  author's marks in STIX (2611.41624 p. 1), a note's label in a run "1,¶" (2612.02660 p. 1); the check: brackets nested, Law(∆), a big
+  operator's limits by their row (2612.02165 p. 18), a fraction after a glyph is no mark of it, running heads matched last. New test
+  paper `scripts/maths-lm.tex` → `tests/fixtures/pdf/maths-lm.pdf` (the pdf2epub integrity list and the corpus suite's).
+- **The first try broke 15 of the suite's 584 checks** (measuring a numerator from its fraction's start and taking the denominator in:
+  every small fraction of a sentence's line went into the line; `stacked` took the sans paper's integral) — dropped and narrowed before
+  this push. **Lesson: run the full pdf2epub suite before measuring the corpus.** Suites: pdf2epub 584/584 (the new tests: 15 fail on
+  351a264, as they should), epub-corpus 10, audiobook 61, kindlepdf 68, xycut 50, pdftables 71; tsc; build; e2e pdf-tables 32,
+  kindlepdf 36, epub and audiobook (see the commit).
+- **Next:** r186 (`$S/reg/r186-*`, wt-head = 351a264 + this commit's pdf2epub.ts and epubwords.mjs; running when pushed) against r182 and
+  r184 (`node $S/cmpjson.mjs $S/reg/r182-web.json $S/reg/r186-web.json`, own-pic, own-text) — mend anything worse, put the numbers into
+  CLAUDE.md (§3 PDF → EPUB, the bullet "A formula's stacked parts …", MEASURED_R186) and docs/BUGHUNT.md (R186_NUMBERS); then 2612.02936
+  p. 16 (+1 out of order since 351a264), 2612.01848's closing note made an h3, 2612.03554's legend, #42j (web links), drawings under
+  36 pt, superscript citations, Thirring's +2 maths as text (text setting, r184).
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — r181 clean; sentences full of symbols mended (pushed with this line)
 
 - **r181 measured** (d4bef98, all papers, `$S/reg/r181-*`) against r180: nothing worse but 2612.01848 (out of order 21 → 22: the check now
   counts the TeX logo "TEX" as a word; the converter's EPUB is r180's); web lost 71 → 60, misplaced 102 → 96, maths as text 59 → 48;
