@@ -4992,6 +4992,14 @@ picture is not read aloud).
   check pairs a word broken at a page's foot with the first word of any line of the next page in the word's size (not the first 60
   lines only: a figure of tick labels came first, 2612.00187). Tests: the table at a page's head and under a running head's rule, the
   figure of 80 ticks before the broken word's end, `xmlText`.
+- **A name set like a logo; small capitals after a number** (4 Dec 2026, later; to-do #42f): "TRENTo" of the owner's thesis — "TRENT"
+  in small capitals just under 0.8 of the text, its R 0.23 em lower, the "o" at the text's size (in a heading, in the bold face) — is one
+  word: a letter of the size of its neighbours, set against them and less than 0.35 em off their baseline, is no raised or lowered mark
+  (`logo`; it was T<sub>R</sub>ENTo), and the check does not cut a word where a small capital meets a lower-case letter of the text's size
+  in the same family, nor at a dropped letter of its neighbours' size. A smaller span on a line's own baseline joins that line whatever the room before it (a
+  contents entry whose title begins in small capitals, 1.07 em after its number, was cut from it: "4.34.4TRENTo"). The thesis's words
+  lost 19 → 1 (pictures), 22 → 4 (text) — "GeV", a plot's legend line past its picture, and three of the text setting. Tests: the check's words, the
+  contents page's lines, the EPUB (each fails on 5fc72bd).
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are

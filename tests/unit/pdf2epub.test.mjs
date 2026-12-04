@@ -733,6 +733,34 @@ export default async (t, { load, wasm }) => {
     // 2612.03484, p. 15 — "ark" in 6 pt after a 9-pt M) is one word
     const sc = pdfPageWords(mk([{ content: [para(72, 720, filler(2)), 'BT /F1 9 Tf 72 690 Td (A. M) Tj /F1 6 Tf (ark survival ledger) Tj ET'].join('\n') }]).loadPage(0), 2).map((w) => w.t);
     t.ok(sc.includes('mark') && !sc.includes('ark'), `the check: small capitals as small letters a size smaller are one word with their capital (${sc.slice(-4).join(' ')})`);
+    // a name set like a logo — "TRENTo" of the owner's thesis: "TRENT" in small capitals just under 0.8 of the text (9.56 of 11.96
+    // pt), its R 0.23 em lower, the "o" at the text's size (in a heading, in the bold face) — is one word, written whole: the R was
+    // a subscript (T<sub>R</sub>ENTo), and the check read "ent" and "o" ("ent" lost on eight pages). In its contents, "TRENT" stood
+    // 1.07 em after its number "4.3": a smaller span is a raised or lowered mark only within 0.8 em, so it was cut from its number
+    // into a line of its own, and the numbers 4.3 and 4.4, one above the other, were read before their entries ("4.34.4TRENTo")
+    {
+      const { integrity } = await import('../lib/epubwords.mjs');
+      const helvB = new m.Font('Helvetica-Bold'), wdB = (l) => [...l].reduce((a, c) => a + helvB.advanceGlyph(helvB.encodeCharacter(c.codePointAt(0)), 0), 0) * 10;
+      const runs = (x, base, parts) => { let at = x; return parts.map(([t2, f, z, dy = 0]) => { const r = `BT /${f} ${z} Tf 0 Tw ${at.toFixed(2)} ${(base - dy).toFixed(2)} Td (${t2}) Tj ET`; at += (f === 'F2' ? wdB(t2) : wdH(t2)) * z / 10; return r; }).join('\n'); };
+      const trento = (x, base, rest, f = 'F1') => runs(x, base, [['T', 'F1', 9.56], ['R', 'F1', 9.56, 2.2], ['ENT', 'F1', 9.56], [`o${rest}`, f, 11.96]]);
+      const tw = pdfPageWords(mk([{ content: [para(72, 720, filler(2)), runs(72, 690, [['The ', 'F1', 11.96]]) + '\n' + trento(72 + wdH('The ') * 1.196, 690, ' model is used for the thickness of every nucleus.'), trento(90, 660, '', 'F2')].join('\n') }]).loadPage(0), 2).map((w) => w.t);
+      t.ok(tw.filter((w) => w === 'trento').length === 2 && !tw.includes('ent') && !tw.includes('ento'), `the check: a name set like a logo, "TRENTo", one word in a line and in a heading's bold face (${tw.filter((w) => /ent/.test(w)).join(' ')})`);
+      // (a contents page as LaTeX sets it: the numbers at 74.6, the titles at 102.4, the leaders' dots to a page number flush right)
+      const entry = (base, num, parts, pg) => {
+        const end = parts.reduce((a, [t2, , z]) => a + wdH(t2) * z / 10, 102.4), pgx = 510.2 - wdH(pg) * 1.196, dot = wdH(' .') * 1.196;
+        return [runs(74.6, base, [[num, 'F1', 11.96]]), runs(102.4, base, [...parts, [' .'.repeat(Math.floor((pgx - 6 - end) / dot)), 'F1', 11.96]]), runs(pgx, base, [[pg, 'F1', 11.96]])].join('\n');
+      };
+      const contents = mk([{ content: [para(72, 720, filler(3)), entry(660, '4.1', [['Nuclear Lorentz contraction', 'F1', 11.96]], '88'), entry(641.7, '4.2', [['Glauber model', 'F1', 11.96]], '91'),
+        entry(623.4, '4.3', [['T', 'F1', 9.56], ['R', 'F1', 9.56, 2.2], ['ENT', 'F1', 9.56], ['o thickness functions', 'F1', 11.96]], '93'), entry(605.1, '4.4', [['ICCING', 'F1', 9.56], [' output', 'F1', 11.96]], '94'),
+        entry(586.8, '4.5', [['Free-streaming output', 'F1', 11.96]], '96'),
+        para(72, 540, filler(6)), runs(72, 440, [['The ', 'F1', 11.96]]), trento(72 + wdH('The ') * 1.196, 440, ' model is used for the thickness of every nucleus.')].join('\n') }]);
+      const cl = E.readPage(contents.loadPage(0), 612, 792).lines.map((l) => l.text).filter((x) => /^4\.|TRENT|ICCING/.test(x));
+      t.ok(cl.some((x) => /^4\.3 TRENTo thickness functions[ .]+93$/.test(x)) && cl.some((x) => /^4\.4 ICCING output[ .]+94$/.test(x)) && !cl.includes('4.3') && !cl.includes('4.4'),
+        `… a contents entry whose title begins in small capitals one line with its number: "4.3 TRENTo thickness functions … 93" (${cl.map((x) => x.replace(/( \.)+/, ' …')).join(' | ')})`);
+      const ce = await convert(contents), cp = ce.pages[0], cc = integrity(contents, ce.epub, ce.report);
+      t.ok(/4\.3 TRENTo thickness functions[ .]+93 4\.4 ICCING output[ .]+94 4\.5 Free/.test(ce.plain(cp)) && !/<sub>R<\/sub>/.test(cp) && /The TRENTo model is used/.test(ce.plain(cp)) && cc.lost === 0,
+        `… and in a contents entry after its number, the small capitals on the line's baseline: "4.3 TRENTo thickness functions", no subscript, nothing lost (${ce.plain(cp).slice(0, 160)}; lost ${cc.lost})`);
+    }
     // a word's room where MuPDF wrote no space: "for almost every x ∈ Ω and all" of arXiv 2612.03529, p. 8 — the Ω (U+2126, CMR10) and
     // "and" 0.33 em apart in one span, no space between them: "Ωand" was one word, the Ω not the formula's, "and" lost to the reader
     const fontOf = (name, italic = false) => ({ getName: () => name, isBold: () => false, isItalic: () => italic });

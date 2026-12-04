@@ -4087,6 +4087,22 @@ against the old code (`ordcmp`, `pgcmp`); every fix below has a test in `pdf2epu
     alone is left out (`xmlText`); inside a word it stays.
   - **Kept:** 2612.03554, p. 10 (out of order 51 → 54, from db886de's cut) — a plot read as a "table" (its grid's rules), its legend outside
     it as text in both versions; only the order of the three legend lines changed. To mend with the plot: its legend into its picture.
+- **r180 (5fc72bd, all papers) against r179:** nothing worse; out of order 3788 → 3693 (the web papers), 1670 → 1654 and 1677 → 1661 (the
+  owner's, pictures and text); characters a reader's font may lack 1542 → 1452; words lost 73 → 71. **The owner's papers lose no word but
+  the thesis** — 19 in picture mode and 22 in the text setting, not none as said in chat on 4 Dec (corrected). **Then:**
+  - **"TRENTo" (the thesis; words lost 19 → 1 in picture mode, 22 → 4 in the text setting):** the name of a model, set like a logo — "TRENT"
+    in small capitals at 9.56 pt (just under 0.8 of the text's 11.96), its R 2.2 pt lower, the "o" at the text's size (in a heading at
+    17.2 pt, in the bold face, NimbusRomNo9L-Medi after -Regu). (1) The R was a lowered mark: T<sub>R</sub>ENTo. A letter of the size of
+    the letters either side of it, set against them and less than 0.35 em off their baseline, is no raised or lowered mark (`logo`).
+    (2) In the contents, "TRENT" — and "ICCING", "AMPT", "CCAKE" — stood 1.07 em after its entry's number: a smaller span joins a line as a
+    raised or lowered mark only within 0.8 em, so each entry was cut from its number, and the numbers 4.3 and 4.4, one above the other,
+    were read before their entries ("4.34.4TRENTo"). A smaller span on a line's own baseline (within 0.05 em) joins it. (3) The check
+    read "ent" and "o": a word is not cut where a small capital meets a lower-case letter of the text's size in the same family (`famOf`),
+    nor at a letter of its neighbours' size standing lower within 0.35 em. Tests: the check's words of "TRENTo" in a line and in a
+    heading's bold face (fails with 5fc72bd's check), the contents page's lines (fails without the baseline rule), the EPUB — "4.3 TRENTo
+    thickness functions … 93", no subscript, nothing lost (fails without the logo rule). Left: "GeV" (p. 181), a plot's legend line,
+    "√sNN = 27 GeV", reaching past the plot's picture; in the text setting only, "operator" (p. 39), "ht" (p. 51), "replacing" (p. 52) —
+    lost before this change too.
 
 ## PDF → EPUB: what the right-to-left round made worse, mended; drawings in no picture counted (4 Dec 2026; to-do #42g)
 The code of cb69fd3 (r174) measured on all papers against de75035's (r170a): eight web papers worse. Each read page by page against

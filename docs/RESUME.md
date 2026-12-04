@@ -15,7 +15,22 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — r176's worse papers mended (73b5595); r177 measured; its "maths as text" mended (pushed with this line)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — r180 clean; the thesis's "TRENTo" mended (pushed with this line)
+
+- **r180 measured** (5fc72bd, all papers, `$S/reg/r180-*`) against r179: **nothing worse** in any number; out of order 3788 → 3693 (web),
+  1670 → 1654 / 1677 → 1661 (the owner's, pictures / text); unsafe 1542 → 1452; lost 73 → 71.
+- **The thesis's lost words mended (pushed with this line):** "TRENTo" (a model's name in small capitals, its R 0.23 em lower, the "o" at
+  the text's size) — the R a subscript, the check reading "ent", and contents entries beginning in small capitals cut from their numbers
+  ("4.34.4TRENTo"). Three rules: `logo` and the baseline join in readPage, small capitals across sizes in the check (docs/BUGHUNT.md, "r180
+  … Then"). Thesis lost 19 → 1 (pictures), 22 → 4 (text): "GeV" p. 181, a plot's legend line past its picture; text only: "operator"
+  p. 39, "ht" p. 51, "replacing" p. 52 (lost before too). Tests in
+  `pdf2epub.test.mjs` (after the small-capitals check test), each failing on 5fc72bd. **Correction told the owner:** in chat (4 Dec) I said
+  the owner's papers lose no word — the thesis lost 19 (22 in text); now 1 (4).
+- **Next:** r181 on this commit (`git -C $S/wt-head checkout --detach <sha>`, runjobs.sh … r181 3) against r180; then the six papers' newly
+  counted sentence words in display pictures (e.g. 2612.03529 p. 14); the thesis's "GeV" and 2612.03554's legend (a plot's legend into its
+  picture); then #42j (web links), small drawings under 36 pt, superscript citations.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — r176's worse papers mended (73b5595); r177 measured; its "maths as text" mended
 
 - **r177 measured** (73b5595, all papers, `$S/reg/r177-*`; wt-head at 73b5595) against r176: words lost 78 → 73, sentence words in formula
   pictures 496 → 321, misplaced 116 → 103, not described 61 → 57, unsafe 1586 → 1543, **maths as text 59 → 73**, out of order 3891 → 3798,

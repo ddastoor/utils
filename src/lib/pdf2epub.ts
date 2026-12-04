@@ -861,6 +861,10 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       if (!s.pic && !ACCENT_ONLY.test(s.text) && a.spans.some((x) => !x.pic && !ACCENT_ONLY.test(x.text) && Math.min(x.x1, s.x1) - Math.max(x.x0, s.x0) > 0.5 * (s.x1 - s.x0) && !(x.text.trim() === s.text.trim() && Math.abs(x.x0 - s.x0) < 0.25 * s.size))) return false;
       return ov > 0.6 * Math.min(a.cy1 - a.cy0, low(s) - s.y0);
     }
+    // (a smaller span on the line's own baseline is no raised or lowered mark: small capitals after a word's room — "4.3 TRENTo
+    // thickness functions" of a thesis's contents, "TRENT" a size smaller 1.1 em after its number, was a line of its own, and the
+    // numbers 4.3 and 4.4 were read before their entries, "4.34.4TRENTo": the owner's thesis, p. 14)
+    if (Math.abs(s.base - a.base) <= 0.05 * a.ms) return true;
     // a smaller span close beside the line, at most ¾ em above or below its text: a raised / lowered mark
     return s.y0 >= a.cy0 - 0.75 * a.ms && s.y1 <= a.cy1 + 0.75 * a.ms && s.x0 - a.x1 <= 0.8 * a.ms;
   };
@@ -905,7 +909,13 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       // it is moved: a caption's g_aγγ is 1 pt lower (it was written "gaγγ", to-do #42)
       const prev = ss[k - 1];
       if (!off && s.size <= 0.75 * size && prev && !/^\s/.test(s.text) && s.x0 - prev.x1 < 0.15 * size && Math.abs(s.base - base) >= 0.05 * size) off = s.base - base;
-      s.script = s.size <= 0.85 * size && off ? (off < 0 ? 1 : -1) : 0;
+      // (not a letter of a name set like a logo: the size of the letters right before and after it, set against both and dropped by
+      // a fraction of an em — "T_RENTo" of the owner's thesis, its R 0.23 em under "T" and "ENT" in the same small capitals, was
+      // written T<sub>R</sub>ENTo; TeX's own logo drops its E so)
+      const nx = ss[k + 1], same = (o: Span) => Math.abs(o.size - s.size) <= 0.03 * s.size;
+      const logo = !!prev && !!nx && same(prev) && same(nx) && /\p{L}$/u.test(prev.text) && /^\p{L}/u.test(nx.text) && /^\p{L}+$/u.test(s.text.trim())
+        && s.x0 - prev.x1 < 0.1 * s.size && nx.x0 - s.x1 < 0.1 * s.size && Math.abs(nx.base - prev.base) <= 0.05 * s.size && Math.abs(s.base - prev.base) <= 0.35 * s.size;
+      s.script = !logo && s.size <= 0.85 * size && off ? (off < 0 ? 1 : -1) : 0;
       // a mark of a mark: smaller than the raised or lowered mark right before it, and off its baseline — e^{−βL_{path}}
       // (written inside it: "path" was raised with "−βL", to-do #42)
       const p2 = ss[k - 1];

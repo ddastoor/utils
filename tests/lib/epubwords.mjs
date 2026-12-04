@@ -236,11 +236,17 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
         // (not where small capitals begin: IEEE's "PRELIMINARIES" is a P and the rest a size smaller, on one baseline, in one font;
         // a word processor's small capitals are the small letters themselves a size smaller — "A. MARK SURVIVAL LEDGER" is "Mark"
         // with "ark" in 6 pt after a 9-pt M, arXiv 2612.03484, p. 15)
-        const smallCaps = !!last && Math.abs(origin[1] - last.y) <= 0.05 * size && last.font === name && /\p{Lu}/u.test(last.c) && (/\p{Lu}/u.test(ch) || (/\p{Ll}/u.test(ch) && size < last.size));
+        // (or where they end inside a word: "TRENTo", a model's name in a thesis — "TRENT" in small capitals at 9.6 pt, the "o" at the
+        // text's 12 pt, set against it — was "ent" and "o", "ent" counted lost on eight pages, the owner's thesis)
+        // (the face's other weight too: the thesis's heading "4.4 TRENTo" has "TRENT" regular and its "o" in the bold heading face)
+        const smallCaps = !!last && Math.abs(origin[1] - last.y) <= 0.05 * size && (last.font === name || famOf(last.font) === famOf(name)) && /\p{Lu}/u.test(last.c) && (/\p{Lu}/u.test(ch) || (/\p{Ll}/u.test(ch) && (size < last.size || last.size < 0.9 * size)));
         // (nor where a joined script's letters stand at heights of their own: Amiri raises the ع of "الْإِيقَاعِ" and lowers its
         // إ, a word of one piece — arXiv 2612.03484, p. 5)
         const cursive = !!last && RTL_LETTER.test(last.c) && RTL_LETTER.test(ch) && Math.abs(origin[1] - last.y) < 0.6 * size;
-        if (cur && last && ((Math.abs(size - last.size) > 0.15 * Math.max(size, last.size) && !smallCaps) || (Math.abs(origin[1] - last.y) > 0.15 * size && !cursive) || b[0] - last.x1 > 0.15 * size)) flush();
+        // (nor where a letter of a name set like a logo is dropped a little: "T_RENTo" — its R in the same small capitals as the letters
+        // round it, set against them, 0.23 em lower; TeX's own logo drops its E so — the conversion writes the name whole)
+        const logo = !!last && last.font === name && Math.abs(size - last.size) <= 0.03 * size && /\p{L}/u.test(last.c) && /\p{L}/u.test(ch) && b[0] - last.x1 < 0.1 * size && Math.abs(origin[1] - last.y) <= 0.35 * size;
+        if (cur && last && ((Math.abs(size - last.size) > 0.15 * Math.max(size, last.size) && !smallCaps) || (Math.abs(origin[1] - last.y) > 0.15 * size && !cursive && !logo) || b[0] - last.x1 > 0.15 * size)) flush();
         // (a word set against a maths glyph with no room at all — TeX's \mathrm{rad} in rad/√Hz, GeV before its ⁻¹ — is the
         // formula's unit, not a word of the sentence: a sentence leaves a word's room before a formula)
         // (but a note's label before its first word is no formula: "ᵃNext point" of a table's note — one raised glyph at a line's
