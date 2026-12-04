@@ -206,7 +206,7 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
       }
       // (its contents a maths font's — or the text's italic letter, where the maths letters are the text's italic: txfonts'
       // "gain(Q)")
-      if (fnName && c.trim() && !/^[([]$/.test(c)) { if (isMath(name) || (!!font?.isItalic?.() && /\p{L}/u.test(c))) fnName.glued = true; fnName = null; }
+      if (fnName && c.trim() && !/^[([]$/.test(c)) { if (isMath(name) || (!!font?.isItalic?.() && /\p{L}/u.test(c))) { fnName.glued = true; if (fnName.on) fnName.on.glued = true; } fnName = null; }
       if (grp?.closed && c.trim()) {
         if ((/^[([]$/.test(c) || isMath(name)) && quadBox(quad)[0] - grp.closed < 0.05 * size) for (const w of grp.words) w.glued = true;
         grp = null;
@@ -222,6 +222,9 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
         // (a word set against a smaller mark below its baseline is a formula's name — \\mathrm{AdS}_2, σ_stat: not a word of the
         // sentence; a raised mark after a word may be a footnote's)
         if (cur && last && size < 0.85 * last.size && origin[1] - last.y > 0.1 * last.size && b[0] - last.x1 < 0.05 * last.size) cur.glued = true;
+        // (a word with a raised mark set against it, and a bracket against the mark: an operator's name with its index — TeX's
+        // \mathrm{Clust}^{avg}(v)(x), arXiv 2611.38519, p. 26 — the formula's, as Gamma(N, 1) is: remembered, judged at the bracket)
+        const raisedOn = cur && last && size < 0.85 * last.size && last.y - origin[1] > 0.1 * last.size && b[0] - last.x1 < 0.05 * last.size ? cur : null;
         // (a word in which a maths face meets the text's — ε and the italic NSC of "εNSC" — or a function's name meets another
         // face — "cos" + φ, "sinh" + y of a thesis set with mathptmx, its maths letters in the text's italic — is a formula's; where
         // its face changes is kept, for a word half in a picture: "1" of "2 + 1" and "dimensional" of the text, the Z2 paper)
@@ -253,6 +256,7 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
           // its bar begins, a little before the word; MuPDF may give the sign a line of its own)
           const radicand = rads.some((r) => b[0] >= r[2] - 0.1 * size && b[0] - r[2] < 0.3 * size && b[1] < r[3] && b[3] > r[1]);
           cur = { t: '', box: b, fonts: new Set(), size, base: origin[1], first: ch, tl: 0, num: !!last && /\d/u.test(last.c) && b[0] - last.x1 < 0.6 * size && Math.abs(origin[1] - last.y) < 0.3 * size, glued: rhs || radicand || (!!last && (last.math || /^\p{Sm}$/u.test(last.c)) && !label && b[0] - last.x1 < 0.05 * size && Math.abs(origin[1] - last.y) < 0.6 * size) };
+          if (raisedOn && raisedOn !== cur) cur.on = raisedOn;
           if ((op === 'op' || (op === 'phrase' && opWords < 3)) && /\p{L}/u.test(ch) && !isMath(name)) { cur.glued = true; opWords = op === 'op' ? 1 : opWords + 1; op = 'phrase'; }
           else op = null;
         }
@@ -447,7 +451,10 @@ export function inkLost(page, regions = [], scale = 1.5) {
 export function integrity(doc, epub, report) {
   // (a glyph of esint has no meaning: its integrals come with the codes of accents — ∮ as "¸", the owner's WGC paper; nor one of
   // mathabx, whose Unicode map names each slot by a letter — "(" as "p", ">" as "ą": arXiv 2611.37896)
-  const cut = cutRepair(doc), fix = (c, f) => (c.trim() && /^(?:[A-Z]{6}\+)?(?:esint|TeX-math[abx]\d)/i.test(f || '') ? '\uFFFD' : cut(c, f));
+  // (and a text font's maths asterisk, U+2217 — TeX Gyre Termes' "asteriskmath", an author's mark "Zhou∗" —, is the asterisk "*",
+  // as the converter writes it: every reader's font has it)
+  const star = (c, f) => (c === '\u2217' && !MATH_FONT.test(String(f || '').replace(/^[A-Z]{6}\+/, '')) ? '*' : c);
+  const cut = cutRepair(doc), fix = (c, f) => (c.trim() && /^(?:[A-Z]{6}\+)?(?:esint|TeX-math[abx]\d)/i.test(f || '') ? '\uFFFD' : star(cut(c, f), f));
   const z = unzipSync(epub), pages = [], isMath = mathTest(bodyFamily(doc));
   // the document's text size (the size most words of its most used font have): a word of a text face (no maths font) at that
   // size or a little smaller — a caption's, a footnote's, not a subscript's — is a sentence's word on every page, whatever the

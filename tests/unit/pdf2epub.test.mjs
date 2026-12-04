@@ -273,6 +273,38 @@ export default async (t, { load, wasm }) => {
   const under = (d) => fontWith([['5F', 'FFFD']])(d);
   const fn2 = await convert(mk([{ fonts: under, content: [para(72, 720, filler(8)), para(72, 146, ['__________________'], 'F3', 11), '0 g 72 145 110 0.6 re f', para(72, 128, ['1 A footnote that explains a word in the text above.'], 'F1', 8, 10)].join('\n') }]));
   t.ok((fn2.pages[0].match(/<hr class="fn"\/>/g) || []).length === 1 && /<p class="fnote">1 A footnote that explains/.test(fn2.pages[0]), `a separator drawn as glyphs and as a rule: one rule (${(fn2.pages[0].match(/<hr[^>]*>|<img[^>]*>/g) || []).join(' ')})`);
+  // an asterisk of a text font whose map calls it the maths asterisk, U+2217 (TeX Gyre Termes' "asteriskmath"): an author's mark
+  // "Zhou∗" and its note's label (arXiv 2611.37616, p. 1) — written "*", which every reader's font has (U+2217 is outside WGL4: a
+  // Kindle may show a blank); the mark still linked to its note, and the check finds every pair in its place
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const star = mk([{ fonts: fontWith([['2A', '2217']]), content: [
+      'BT /F1 12 Tf 200 720 Td (Jialong Zhou) Tj ET', `BT /F3 8 Tf ${(200 + wdH('Jialong Zhou') * 1.2 + 0.3).toFixed(2)} 725 Td (*) Tj ET`,
+      para(72, 690, filler(8)), '0 g 72 140 110 0.5 re f', 'BT /F3 6 Tf 72 131 Td (*) Tj ET',
+      para(76, 128, ['The first two authors contributed equally to this work.'], 'F1', 8, 10)].join('\n') }]);
+    const se = await convert(star), sp = se.pages[0], sc = integrity(star, se.epub, se.report);
+    t.ok(!sp.includes('\u2217') && /Jialong Zhou<sup><a epub:type="noteref" href="#fn-1-1" id="fnref-1-1">\*<\/a><\/sup>/.test(sp) && /<p class="fnote" id="fn-1-1" epub:type="footnote"><sup><a epub:type="backlink" href="#fnref-1-1">\*<\/a><\/sup> ?The first two authors/.test(sp)
+      && sc.misplaced === 0 && sc.lost === 0, `a text font's maths asterisk: "*" in the author's mark and the note's label, linked (${(sp.match(/Zhou.{0,120}/) || [''])[0]} | ${(sp.match(/<p class="fnote".{0,160}/) || [''])[0]} | misplaced ${sc.misplaced})`);
+  }
+  // a raised and a lowered mark stacked at one place — "s⁺_Φ, s⁻_Φ" as arXiv 2611.38328 sets it (p. 5): s in the text's italic, +
+  // and Φ in a font of no maths name, the comma the maths italic's, half a point after the lowered Φ (TeX's \scriptspace) — are never
+  // split: the Φ went into the formula's picture, s⁺ stayed text (the allowance for E_A of 2612.03851 is for a mark alone)
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const fw = (name, t, z) => { const f = new m.Font(name); return [...t].reduce((a, c) => a + f.advanceGlyph(f.encodeCharacter(c.codePointAt(0)), 0), 0) * z; };
+    const fonts = (d) => ({ F4: d.addSimpleFont(new m.Font('Times-Italic')), F6: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'CMMI10', Encoding: 'WinAnsiEncoding' }),
+      F5: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Times-Roman', Encoding: 'WinAnsiEncoding', ToUnicode: d.addStream(cmap([['4F', '03A6'], ['2D', '2212']]), {}) }) });
+    const at = (f, z, x, y, t) => `BT /${f} ${z} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td (${pdfStr(t)}) Tj ET`;
+    const head = 'Iteration gives the extremal equilibria ', x1 = 72 + wdH(head), xs = x1 + fw('Times-Italic', 's', 10), xo = xs + fw('Times-Roman', 'O', 7) + 0.55;
+    const x2 = xo + fw('Times-Roman', ',', 10) + 3, xs2 = x2 + fw('Times-Italic', 's', 10);
+    const line = [at('F1', 10, 72, 660, head), at('F4', 10, x1, 660, 's'), at('F5', 7, xs, 663.6, '+'), at('F5', 7, xs, 658, 'O'), at('F6', 10, xo, 660, ','),
+      at('F4', 10, x2, 660, 's'), at('F5', 7, xs2, 663.6, '-'), at('F5', 7, xs2, 658, 'O'), at('F1', 10, xs2 + fw('Times-Roman', 'O', 7) + 3, 660, 'and the rest follow at once.')];
+    const st = mk([{ fonts, content: [para(72, 720, filler(3)), ...line, para(72, 620, filler(3).map((l) => l.replace(/w/g, 'v')))].join('\n') }]);
+    for (const formulas of ['pictures', 'text']) {
+      const se = await convert(st, { formulas }), sc = integrity(st, se.epub, se.report), sp = se.pages[0];
+      t.ok(sc.misplaced === 0 && sc.lost === 0, `stacked marks "s⁺_Φ" (${formulas}): not split between the text and a picture (${JSON.stringify(sc.pages[0].misplaced)} | ${(sp.match(/equilibria.{0,260}/s) || [''])[0]})`);
+    }
+  }
   // a logo in the running footer of every page (beside the footer text): kept once with the footer — nothing left out, and no
   // repeat on every page
   const logo = await convert(mk([1, 2, 3].map((k) => ({ content: [para(72, 720, [`${['one', 'two', 'three'][k - 1]} ${filler(1)[0]}`, ...filler(5)]), '0 g 72 30 60 40 re f', para(140, 46, [`Volume 13 | Issue 1 | January 2016   ${k}`], 'F1', 9)].join('\n') }))));
@@ -1008,7 +1040,7 @@ export default async (t, { load, wasm }) => {
       t.ok(notes.length === 9 && notes.every((n, k) => n[1] === ` id="fn-1-${k + 1}" epub:type="footnote"` && n[2].startsWith(`<sup><a epub:type="backlink" href="#fnref-1-${k + 1}">`)),
         `${w}: nine notes, each with its id and its label a link back to its mark (${notes.map((n) => n[1] + ' ' + n[2].slice(0, 70)).join(' | ')})`);
       const ref = (k) => `<a epub:type="noteref" href="#fn-1-${k}" id="fnref-1-${k}">`;
-      for (const [k, s2, what] of [[1, `Lindqvist<sup>${ref(1)}∗</a></sup>`, "the first author's ∗"], [2, `Okafor<sup>${ref(2)}†</a></sup>`, "the second author's †"],
+      for (const [k, s2, what] of [[1, `Lindqvist<sup>${ref(1)}*</a></sup>`, "the first author's ∗ (Latin Modern Roman's asterisk, mapped to U+2217: written *)"], [2, `Okafor<sup>${ref(2)}†</a></sup>`, "the second author's †"],
         [3, `(GPI)<sup>${ref(3)}1</a></sup>`, 'after a bracket of words, as text'], [4, `[<a epub:type="noteref" href="p0001.xhtml#ref-1" id="cite-1-1">1</a>]<sup>${ref(4)}2</a></sup>`, 'after a citation (itself linked to the list’s one entry, under its heading "References")'],
         [5, `balloon B<sup>${ref(5)}3</a></sup>`, 'after a lone letter of the text'], [7, `segments<sup>${ref(7)}5</a></sup>`, 'after a word'],
         [8, `pointing<sup>${ref(8)}6</a></sup> completes`, 'after a word; "com-" at the column\'s foot over its notes joined to "pletes"'], [9, `flight<sup>${ref(9)}7</a></sup>`, 'in the second column']])
@@ -1246,9 +1278,10 @@ export default async (t, { load, wasm }) => {
       dl.loadPage(1).getObject().getInheritable('Resources').get('Font').forEach((v) => { const f = v.resolve(); if (/rtxmi/.test(String(f.get('BaseFont')))) { const fd = f.get('FontDescriptor'); fd.put('Ascent', 420); fd.put('Descent', -15); } });
       const lowB = new Uint8Array(dl.saveToBuffer('').asUint8Array()), lr = await E.pdfToEpub(open(lowB), { ...base, formulas: 'pictures', pages: [1] }, undefined, engines);
       // (the lowered S of "_{S,i}" in the picture with its ",i": TeX's \scriptspace after it — the S was written apart, "<sub>S</sub>",
-      // and ",i" drawn, one subscript cut in two)
-      const ins = (lr.report[0].regions || []).filter((g) => g[0] === 'inline' && g[7] === '_{S,i}').sort((a, b) => a[2] - b[2]);
-      t.ok(ins.length === 2 && ins[1][2] > ins[0][4], `txfonts paper, a font declaring no depth: the lower formula's picture starts under the upper one's, each subscript "S,i" whole (${(lr.report[0].regions || []).filter((g) => g[0] === 'inline' && /,i\}$/.test(g[7] || '')).map((g) => `${g[7]} ${g.slice(1, 5).map((v) => v.toFixed(1)).join(' ')}`).join(' | ')})`);
+      // and ",i" drawn, one subscript cut in two; and each formula whole — a raised and a lowered mark stacked at one place go
+      // together, and the RR they stand on with them: RR^{solitary} was written and "_{S,i}" drawn, arXiv 2611.38328's "s⁺_Φ")
+      const ins = (lr.report[0].regions || []).filter((g) => g[0] === 'inline' && /^RR\^\{(?:pre.hearing|solitary)\}_\{S,i\}$/.test(g[7] || '')).sort((a, b) => a[2] - b[2]);
+      t.ok(ins.length === 2 && ins[1][2] > ins[0][4], `txfonts paper, a font declaring no depth: the lower formula's picture starts under the upper one's, each formula whole, its subscript "S,i" with it (${(lr.report[0].regions || []).filter((g) => g[0] === 'inline' && /,i\}$/.test(g[7] || '')).map((g) => `${g[7]} ${g.slice(1, 5).map((v) => v.toFixed(1)).join(' ')}`).join(' | ')})`);
       const { integrity: integLow } = await import('../lib/epubwords.mjs'), lowC = integLow(open(lowB), lr.epub, lr.report);
       t.eq(lowC.pages[0].sentenceInPicture.length, 0, `txfonts paper, a font declaring no depth: nothing of the upper line in the lower formula's picture (${lowC.pages[0].sentenceInPicture.map((x) => x.word).join(', ')})`);
     }

@@ -38,6 +38,14 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   their own** (`axisTicks`: three bare numbers and more, one under another or on one baseline, even steps, values in order, within an
   em and a half of the figure) — 2612.03777 p. 8's "100 80 60 40 20 0" were paragraphs between two bar charts 6.1 pt off their frames,
   the top "80" read as the page's printed number: page 8 out of order 7 → 0. Test: two bar charts at the top of a page (fails on faabef4).
+  Then (pushed with this line): **a text font's maths asterisk** (U+2217 — TeX Gyre Termes' and Latin Modern Roman's "asteriskmath",
+  authors' marks and their notes' labels) is written "*" (2611.37616: unsafe 3 → 0; the check reads it the same way); **a raised and a
+  lowered mark stacked at one place go together** — the one in a formula takes the other (all of it) and the letter they stand on
+  ("s⁺_Φ, s⁻_Φ" was cut between Φ and +: 2611.38328 misplaced 10 → 6; the txfonts paper's RR^{pre-hearing}_{S,i} now one picture);
+  **the check: a word with a raised index set against it and a bracket after it is an operator's name** ("Clust^{avg}(v)",
+  2611.38519: in pictures 2 → 0). 2611.07287's +21 out of order: words r174 had drawn into a false figure are text now (an affiliation,
+  the ACM notice) — better; the author blocks side by side above the columns are read column-wise (pre-existing). Tests: an author's
+  ∗ and its note in a text font mapped to U+2217; stacked marks "s⁺_Φ" (both settings) — each fails on 7152c1d.
 **r174 (cb69fd3, the right-to-left round) against r170a** (`$S/reg/`): totals — words lost 286 → 83, sentence words in formula pictures
 683 → 487, misplaced 136 → 115, maths as text 95 → 60, out of order 4252 → 4004; the owner's seven 0 worse in picture mode (the text
 setting's maths paper +7 "maths as text" is the check's own change: the same converter gives the same numbers with the new check).

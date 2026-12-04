@@ -268,7 +268,10 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     }).join(''), ink = chs.filter((x) => x.c.trim());
     if (!raw.trim() || !ink.length) return null;
     const name = meta.name.replace(/#20/g, ' ').replace(/^[A-Z]{6}\+/, '');
-    const text = fixTeX(raw, /TT|Mono|Courier|Consol|Typewriter/i.test(name));
+    // (an asterisk of a text font that its map calls the maths asterisk, U+2217 — TeX Gyre Termes' "asteriskmath", an author's mark
+    // "Zhou∗" and its note's label — is the asterisk: a reader's font may lack U+2217, every one has "*" (arXiv 2611.37616, p. 1);
+    // a maths font's ∗ is drawn, as any glyph of one outside WGL4)
+    const text = fixTeX(raw, /TT|Mono|Courier|Consol|Typewriter/i.test(name)).replace(/\u2217/g, (c) => (MATH_FONT.test(name) ? c : '*'));
     const fam = name.replace(/[-,+].*$/, '').replace(/\d+$/, ''), n = text.replace(/\s/g, '').length, size = meta.size || 10;
     const x0 = Math.min(...ink.map((x) => x.x0)), y0 = Math.min(...ink.map((x) => x.y0)), x1 = Math.max(...ink.map((x) => x.x1)), y1 = Math.max(...ink.map((x) => x.y1));
     return { font: PICTURE_FONT.test(name), x0, y0, x1, y1, size, base: ink[0].oy, bold: meta.bold, italic: meta.italic, fam, math: MATH_FONT.test(name) || /^CMR$/i.test(fam), text, n, bad: (text.match(BAD) || []).length, pic: false, script: 0, meta, chs };
@@ -343,6 +346,7 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     // (a formula TeX broke after a relation or an operator at the end of the line before goes on here: "m = g =" | "1 where …")
     if (carry && seq[0] && !('span' in seq[0]) && ['num', 'open', 'op', 'sym', 'rel', 'bin', 'close'].includes(seq[0].kind)) seq[0].take = true;
     const isIn = (e: Ent) => ('span' in e ? !!e.span.expr : e.take);
+    const scriptOf = (e: Ent) => ('span' in e ? e.span.script : ss[e.k]?.script) || 0;
     // (the room between two words of the line — TeX sets them alike: a thin space before a unit, \,mW, is narrower)
     const wordGaps = seq.flatMap((e, n) => { const b = seq[n - 1]; return !('span' in e) && e.kind === 'word' && b && !('span' in b) && b.kind === 'word' ? [e.x0 - b.x1] : []; }).sort((a, b) => a - b);
     // (a line with no room between two of its words to measure — "(≈ 4.18 GeV) and top (≈ 173 GeV)" of the thesis — takes a
@@ -468,6 +472,20 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
         const m = closeOf(n), c = seq[m] as Tok | undefined, after = seq[m + 1];
         if (m < 0 || !c || c.take || !after || em(x0Of(after) - c.x1) >= 0.15 || !(isIn(after) || (!('span' in after) && after.kind === 'open'))) continue;
         for (let q = n + 1; q <= m; q++) { const x = seq[q]; if (!('span' in x) && !x.take) { x.take = true; changed = true; } }
+      }
+      // a raised and a lowered mark stacked at one place go together: the one in the formula takes the other, all of it, and the
+      // glyph they stand on follows by the rules above — the lowered Φ of "s⁺_Φ, s⁻_Φ" was taken 0.5 pt from the formula's comma
+      // (TeX's \scriptspace), the raised + over it stayed the word's sign: the formula was cut between them, s⁺ written and "_Φ,"
+      // drawn (arXiv 2611.38328, p. 5); "RR^{solitary}_{S,i}" kept RR^{solitary} as text
+      for (let n = 0; n < seq.length; n++) {
+        const a = seq[n], sa = scriptOf(a);
+        if (!sa || !isIn(a)) continue;
+        // (where each mark begins — a mark of several words, "pre-hearing", is one span: its last word stands next to the other mark)
+        for (const m of [n - 1, n + 1]) {
+          const b = seq[m];
+          if (!b || 'span' in b || b.take || !scriptOf(b) || scriptOf(b) === sa || Math.abs(ss[b.k].x0 - ('span' in a ? a.span.x0 : ss[a.k].x0)) >= 0.2 * size) continue;
+          for (const x of seq) if (!('span' in x) && x.k === b.k && !x.take) { x.take = true; changed = true; }
+        }
       }
     }
     // the text spans cut where an expression begins and ends (from the last, so that the indexes hold); the room between two
