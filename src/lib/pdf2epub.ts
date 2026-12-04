@@ -2949,14 +2949,35 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         const col = rest.filter((o) => running(o) && o.x0 < l.x1 && o.x1 > l.x0);
         return col.length ? { x0: Math.min(...col.map((o) => o.x0)), x1: Math.max(...col.map((o) => o.x1)) } : null;
       };
+      const wordy = (l: Line) => !((l.size < 0.9 * body && !(l.size >= 0.75 * body && sentenceWords(l).length >= 3)) || mathy(l) || !sentenceWords(l).length);
+      const atEdge = (l: Line, e: { x0: number; x1: number }) => l.x0 <= e.x0 + 2.5 * body || l.x1 >= e.x1 - 1.0 * body;
+      const pieceMemo = new Map<Line, boolean>();
       const sentencePiece = (l: Line) => {
         if (running(l)) return true;
         // (a footnote's or a caption's sentence in smaller type, three words of it and more: "¹⁸We have used the identity" before a sum
         // and a fraction set in display style in a footnote at 9 pt — the body 10.95 — was drawn into the formula's picture, arXiv
         // 2612.02647, p. 36)
-        if ((l.size < 0.9 * body && !(l.size >= 0.75 * body && sentenceWords(l).length >= 3)) || mathy(l) || !sentenceWords(l).length) return false;
+        if (!wordy(l)) return false;
         const e = edgesOf(l);
-        return !!e && (l.x0 <= e.x0 + 2.5 * body || l.x1 >= e.x1 - 1.0 * body);
+        if (!e) return false;
+        if (atEdge(l, e)) return true;
+        let v = pieceMemo.get(l);
+        if (v !== undefined) return v;
+        // (or between two formulas set in the sentence's line: "if n is odd. If n is even, ρ_j ≤" between the fractions (n−1)/(n−2f+1)
+        // and n/(n−2f), "when MV_j = +1, and ρ_j ≤" after the second, reach no edge of the column — the row they stand on does: the
+        // pieces on its baseline and the formulas between them, each within an em and a half of the next, lead to a piece of that
+        // sentence at the column's edge. The second fraction and the words after it were drawn as a display, its picture holding
+        // "when" and "and", once the short-box fonts' lines were a text line's height: arXiv 2612.02170, p. 6)
+        const row = rest.filter((o) => o.x1 > e.x0 - 1 && o.x0 < e.x1 + 1 && (o.y0 + o.y1) / 2 >= l.base - l.size && (o.y0 + o.y1) / 2 <= l.base + 0.6 * l.size);
+        let a = l.x0, b = l.x1;
+        const joined = new Set<Line>([l]);
+        for (let grew = true; grew;) {
+          grew = false;
+          for (const o of row) if (!joined.has(o) && o.x0 <= b + 1.5 * body && o.x1 >= a - 1.5 * body) { joined.add(o); a = Math.min(a, o.x0); b = Math.max(b, o.x1); grew = true; }
+        }
+        v = [...joined].some((o) => o !== l && Math.abs(o.base - l.base) <= 0.3 * Math.max(o.size, l.size) && wordy(o) && atEdge(o, e));
+        pieceMemo.set(l, v);
+        return v;
       };
       // a formula set in a sentence's line: a piece of that sentence beside it on its row — to its left or right, up to an em and
       // a half away (a line under or over it, touching, is not beside it: the next paragraph's line under a display, a thesis,

@@ -52,8 +52,17 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   (the □ ending a proof, 9.5 pt under a display — its box then held "using P,T ≥ 1. This proves (E.27)."); a formula of a sentence still
   takes its pieces there (the footnote's "=" of the test paper's p. 8); (p. 57) **a rule with words of the text under it and nothing over
   it is no overline or fraction bar** (a table's bottom rule over its caption: the caption was one formula's picture). Test: "what the
-  short-box fonts' taller boxes brought within a display's reach" (both settings; all three fail on 3219824). Left: 2612.02170 (in
-  pictures 1 → 3), 2612.02199 (+1 out of order), 2611.41665 (a notice now text — to look at), five-nls (text setting, +1 out of order).
+  short-box fonts' taller boxes brought within a display's reach" (both settings; all three fail on 3219824). Then (pushed with this
+  line) **2612.02170, in pictures 3 → 1 (r174's 1)**: a sentence's line cut into pieces by three fractions at script size ("Consequently,
+  ρ ≤ (n−1)/(n−2f+1) if n is odd. If n is even, ρ ≤ n/(n−2f) when MV = +1, and ρ ≤ (n−2)/(n−2f+2) when", a lemma in italics, p. 6) — its
+  middle pieces reach no edge of the column and were no "sentence pieces": the third fraction took "when MV = +1, and ρ ≤" into its
+  picture. **A piece between formulas on the row of a sentence piece that reaches the column's edge** (each thing on the row within an
+  em and a half of the next) is the sentence's (`sentencePiece`, memoised). Test: case 4 of the same block (fails on 0b8ae0b). Left:
+  2612.02199 (+1 out of order), 2611.41665 (a notice now text — to look at), five-nls (text setting, +1 out of order).
+  **The check, to change in a round of its own (with the old converter measured again):** words of a sentence drawn into a display
+  whose picture starts with maths on that row are not counted when they are six or fewer (the rule for TeX's \text in a display —
+  "π ≥ 1 for every i ∈ N"); the test page above showed it (4 words). Count them where the same baseline holds the sentence's words
+  outside the picture, left or right.
 **r174 (cb69fd3, the right-to-left round) against r170a** (`$S/reg/`): totals — words lost 286 → 83, sentence words in formula pictures
 683 → 487, misplaced 136 → 115, maths as text 95 → 60, out of order 4252 → 4004; the owner's seven 0 worse in picture mode (the text
 setting's maths paper +7 "maths as text" is the check's own change: the same converter gives the same numbers with the new check).

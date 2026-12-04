@@ -317,6 +317,7 @@ export default async (t, { load, wasm }) => {
     // (the text in Helvetica whose descriptor gives MuPDF a box half an em tall — TeX Gyre Termes X's, as the paper embeds it)
     const fonts = (d) => ({ F8: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica', Encoding: 'WinAnsiEncoding', FontDescriptor: d.addObject({ Type: 'FontDescriptor', FontName: 'Helvetica', Flags: 32, FontBBox: [-166, -225, 1000, 931], ItalicAngle: 0, Ascent: 450, Descent: 0, CapHeight: 718, StemV: 88 }) }),
       F6: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'CMMI10', Encoding: 'WinAnsiEncoding', FirstChar: 32, LastChar: 126, Widths: Array(95).fill(600), FontDescriptor: d.addObject({ Type: 'FontDescriptor', FontName: 'CMMI10', Flags: 4, FontBBox: [0, -250, 1000, 750], ItalicAngle: 0, Ascent: 750, Descent: -250, CapHeight: 683, StemV: 72 }) }),
+      F9: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica-Oblique', Encoding: 'WinAnsiEncoding', FontDescriptor: d.addObject({ Type: 'FontDescriptor', FontName: 'Helvetica-Oblique', Flags: 96, FontBBox: [-170, -225, 1116, 931], ItalicAngle: -12, Ascent: 450, Descent: 0, CapHeight: 718, StemV: 88 }) }),
       F3: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica', Encoding: 'WinAnsiEncoding', FontDescriptor: d.addObject({ Type: 'FontDescriptor', FontName: 'Helvetica', Flags: 32, FontBBox: [-166, -225, 1000, 931], ItalicAngle: 0, Ascent: 450, Descent: 0, CapHeight: 718, StemV: 88 }), ToUnicode: d.addStream(cmap([['51', '25A1']]), {}) }) });
     const Y = (top) => 792 - top, at = (f, z, x, top, t) => `BT /${f} ${z} Tf 0 Tw ${x.toFixed(2)} ${Y(top).toFixed(2)} Td (${pdfStr(t)}) Tj ET`;
     // (the word spacing a justified line sets lasts past its text object: each line below sets its own)
@@ -337,6 +338,35 @@ export default async (t, { load, wasm }) => {
       const ce = await convert(page, { formulas }), cx = ce.pages[0], cc = integrity(page, ce.epub, ce.report), pt = ce.plain(cx);
       t.ok(cc.pages[0].sentenceInPicture.length === 0 && /neighbourhood of the true parameter\. Differentiating the normalisation first and then/.test(pt) && /This proves \(E\.27\)\. □/.test(pt) && /Table 5\. Comparison with a fixed trained learner\. Entries are medians over three/.test(pt),
         `a paragraph's last line over a display, a □ on a sentence's row under one, a table's rule over its caption (${formulas}): text, none drawn (${cc.pages[0].sentenceInPicture.map((x) => x.word).join(' ')} | ${pt.slice(0, 460)})`);
+    }
+    // (4) a sentence's line cut into pieces by three fractions at script size — "Consequently, ρ ≤ (n−1)/(n−2f+1) if n is odd. If n is
+    // even, ρ ≤ n/(n−2f) when M = +1, and ρ ≤ (n−2)/(n−2f+2) when", a lemma's statement in italics (arXiv 2612.02170, p. 6): its
+    // middle pieces reach no edge of the column — the third fraction, a formula of the sentence, took "when M = +1, and ρ ≤" beside
+    // it into its picture as a short line of its own (an upright one is the sentence's tail)
+    {
+      const W = (f, z, t) => (f === 'F6' ? 0.6 * z * [...t].length : wdH(t) * z / 10);   // (Helvetica-Oblique's widths are Helvetica's)
+      // the line: [font, size, text] on its baseline, or a fraction [numerator, denominator] at 8 pt, 4.3 pt up and 3.8 pt down
+      // (the letters in the maths font, "=+1," in the text's own — newtx's way)
+      const items = [['F9', 12, 'Consequently,'], ['F6', 12, 'R<'], ['N-1', 'N-2F+1'], ['F9', 12, 'if'], ['F6', 12, 'N'], ['F9', 12, 'is odd. If'], ['F6', 12, 'N'], ['F9', 12, 'is even,'],
+        ['F6', 12, 'R<'], ['N', 'N-2F'], ['F9', 12, 'when'], ['F6', 12, 'M'], ['F8', 12, '=+1,'], ['F9', 12, 'and'], ['F6', 12, 'R<'], ['N-2', 'N-2F+2'], ['F9', 12, 'when']];
+      const wide = items.map((it) => (it.length === 2 ? Math.max(W('F6', 8, it[0]), W('F6', 8, it[1])) + 2 : W(...it)));
+      const gap = (468 - wide.reduce((a, b) => a + b, 0)) / (items.length - 1), top = 186, base = Y(top);
+      let x = 72;
+      const parts = items.map((it, i) => {
+        const w = wide[i], at0 = x; x += w + gap;
+        if (it.length === 3) return `BT /${it[0]} ${it[1]} Tf 0 Tw ${at0.toFixed(2)} ${base.toFixed(2)} Td (${pdfStr(it[2])}) Tj ET`;
+        const [nu, de] = it, c = at0 + w / 2;
+        return `BT /F6 8 Tf 0 Tw ${(c - W('F6', 8, nu) / 2).toFixed(2)} ${(base + 4.3).toFixed(2)} Td (${nu}) Tj ET BT /F6 8 Tf ${(c - W('F6', 8, de) / 2).toFixed(2)} ${(base - 3.8).toFixed(2)} Td (${de}) Tj ET 0 g ${at0.toFixed(2)} ${(base + 2.4).toFixed(2)} ${w.toFixed(2)} 0.4 re f`;
+      });
+      const pg2 = mk([{ fonts, content: [...words.map((t, i) => fill(100 + 14.4 * i, t)), fill(143.2, 'when the votes are counted for every coordinate of the output, one finds'),
+        fill(157.6, 'that the ratio is at most what the number of faulty inputs allows, and so'), fill(172, 'the bound holds in each of the cases that the rule for breaking ties gives.'),
+        ...parts, at('F6', 12, 72, 200.4, 'M=-1.'), line(120, 200.4, 'The rest of the sentence goes on here, as a paragraph does.')].join('\n') }]);
+      for (const formulas of ['pictures', 'text']) {
+        const ce = await convert(pg2, { formulas }), cc = integrity(pg2, ce.epub, ce.report), pt = ce.plain(ce.pages[0]); if (process.env.SHOW) console.error(ce.pages[0].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, ''));
+        const tail = pt.slice(pt.indexOf('breaking ties gives.'));
+        t.ok(cc.pages[0].sentenceInPicture.length === 0 && /Consequently,.* if .*is odd\. If .*is even,.* when .*and .*when /.test(tail),
+          `a sentence's line cut by three fractions at script size (${formulas}): its middle pieces the sentence's, none drawn (${cc.pages[0].sentenceInPicture.map((x) => x.word).join(' ')} | ${tail.slice(0, 300)})`);
+      }
     }
   }
   // a logo in the running footer of every page (beside the footer text): kept once with the footer — nothing left out, and no
