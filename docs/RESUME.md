@@ -15,7 +15,7 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 – 5 Dec 2026 (latest) — r176's worse papers being mended (6 of 9 done); then run r177
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 – 5 Dec 2026 (latest) — r176's worse papers mended (73b5595); run r177 under way (wt-head at 73b5595)
 
 - **5 Dec 2026 (session time):** pushed dd7416b; then **2612.03851 p. 6 mended** — its 2 words out of order went with the
   gutter fix; what was left, "E_A(Θ̂, Θ)" cut in two ("E_A" written, "(Θ, Θ)" drawn), came from 9ee35c0's BCH rule (a word of
@@ -59,6 +59,11 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   picture. **A piece between formulas on the row of a sentence piece that reaches the column's edge** (each thing on the row within an
   em and a half of the next) is the sentence's (`sentencePiece`, memoised). Test: case 4 of the same block (fails on 0b8ae0b). Left:
   2612.02199 (+1 out of order), 2611.41665 (a notice now text — to look at), five-nls (text setting, +1 out of order).
+  **Then:** 2612.02199 is 20 now (r174 24); 2611.41665 kept (a journal template's footer in a frame — a picture that split a paragraph in
+  r174 — is now its text at the page's foot; the PDF draws it first); five-nls's +1 (r176's): an "and" between two displays (TeX's
+  \\intertext) read one display early on p. 20 — task to look at. Docs of the round written (CLAUDE.md §3, BUGHUNT "what the short-box
+  round made worse, mended"). **r177** (73b5595, all papers) running: `bash $S/runjobs.sh $S/wt-head r177 3`; then compare with r176 /
+  r174 / r170a (`node $S/cmpjson.mjs`) and mend any paper worse.
   **The check, to change in a round of its own (with the old converter measured again):** words of a sentence drawn into a display
   whose picture starts with maths on that row are not counted when they are six or fewer (the rule for TeX's \text in a display —
   "π ≥ 1 for every i ∈ N"); the test page above showed it (4 words). Count them where the same baseline holds the sentence's words

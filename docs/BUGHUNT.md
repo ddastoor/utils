@@ -4013,6 +4013,49 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   taken; a sure first choice not asked again; a reader that cannot tell them apart, or is not there, leaves the first choice),
   `readpage` (PaddleOCR's lines across and down; second: false asks nothing).
 
+## PDF → EPUB: what the short-box round made worse, mended (5 Dec 2026; to-do #42g)
+The code of c79bc96 (r176) measured on all papers against r170a and r174: nine web papers worse in a number. Each read page by page
+against the old code (`ordcmp`, `pgcmp`); every fix below has a test in `pdf2epub.test.mjs` that fails on the code before it.
+- **A legend over a figure, a word broken at a page's foot (2611.23582, pp. 12 – 13; faabef4):** a legend's text over a plot was a
+  paragraph of its own and its markers drawings in no picture; a word broken at the last line of a page went on with the next page's
+  running head, not its text. The legend is now the figure's; the word goes on with the next page's first line of running text (the check
+  takes the same candidates).
+- **An axis's tick numbers, each a line of its own (2612.03777, p. 8; 7152c1d):** two bar charts, their y-axes' "100 80 60 40 20 0" set 6.1
+  pt off their frames — each number a line of its own, not a row — were paragraphs between the charts, and the top "80" was read as the
+  page's printed number. Three bare numbers and more, one under another (or on one baseline), at even steps, their values in order,
+  within an em and a half of a figure, are its (`axisTicks`). Page 8 out of order 7 → 0.
+- **A text font's maths asterisk (2611.37616; 3219824):** TeX Gyre Termes' and Latin Modern Roman's "asteriskmath" (U+2217) marks the
+  authors and their notes: written "∗", a character a Kindle's font may lack (unsafe 3). Written "*" where the font is a text font (the
+  check reads it the same way). Unsafe 3 → 0.
+- **A raised and a lowered mark stacked at one place (2611.38328; 3219824):** "s⁺_Φ, s⁻_Φ": the raised + was the formula's, the lowered Φ
+  went with the letter — the pair cut between Φ and +. The one in a formula takes the other, all of it, and the letter they stand on.
+  Misplaced 10 → 6 (r174 9); the txfonts paper's RR^{pre-hearing}_{S,i} is one picture now.
+- **The check: an operator's name with an index (2611.38519; 3219824):** "Clust^{avg}(v)" — a word with a raised index set against it and a
+  bracket after it is an operator's name, its letters the formula's: the check counted "Clust" a sentence word in a picture. 2 → 0.
+- **What the taller boxes brought within a display's reach (2612.02128; 0b8ae0b):** sentence words in formula pictures 11 (r174) → 17.
+  (p. 31) "and then E_η{∇_ηℓ_D(η) | G} = 0 gives", the last line of a paragraph 10.7 pt over its display, was merged with it as a row:
+  a paragraph's line at its paragraph's pitch is never merged with a display under it (`inPara` known before the groups are merged).
+  (p. 51) The □ ending a proof, flush right on the row of "using P,T ≥ 1. This proves (E.27).", 9.5 pt under a display, was taken in as a
+  small piece, and the display's box then held the sentence: a display of its own takes no small piece on a sentence's row — a formula of
+  a sentence still takes its pieces there (the footnote's "=" of the test paper's p. 8, which the first version split). (p. 57) A table's
+  bottom rule right over its caption's first line, as wide as it, made the caption a formula with an overline: a rule with words of the
+  text under it and nothing over it is no overline or fraction bar. 17 → 0.
+- **The middle pieces of a sentence's line cut by fractions (2612.02170, p. 6; 73b5595):** "Consequently, ρ ≤ (n−1)/(n−2f+1) if n is odd.
+  If n is even, ρ ≤ n/(n−2f) when MV = +1, and ρ ≤ (n−2)/(n−2f+2) when", a lemma in italics: three fractions at script size cut the line
+  into pieces, and the middle ones reach no edge of the column, so they were no sentence pieces — the third fraction took "when MV = +1,
+  and ρ ≤" into its picture (an upright tail is caught by `sentenceTail`; an italic one was not). A piece of words between formulas on
+  the row of a sentence piece that reaches the column's edge, each thing on the row within an em and a half of the next, is the
+  sentence's. 3 → 1 (r174's 1).
+- **Looked at and kept:** 2611.07287 (+21 out of order against r174) — words r174 drew into a false figure (an affiliation, the ACM
+  notice) are text now; the author blocks side by side above the columns are read column by column (as before). 2611.41665 (0 → 3) — a
+  journal template's footer, "Focus on Fluids articles must not exceed this page length", in a frame, was a picture that split a
+  paragraph; now its text at the page's foot (the PDF draws it first). 2612.02199 (+1) — 20 now, r174 24.
+- **Left:** the NLS paper in the text setting, +1 out of order since r176: an "and" between two displays (TeX's \intertext) placed one
+  display too early on p. 20. **The check:** sentence words drawn into a display whose picture starts with maths on that row are not
+  counted when they are six or fewer (the rule for TeX's \text in a display — "π ≥ 1 for every i ∈ N"); the test page of 73b5595 showed
+  it (four words). To count them where the same baseline holds the sentence's words outside the picture — in a round of its own, with the
+  old converter measured again by the new check.
+
 ## PDF → EPUB: what the right-to-left round made worse, mended; drawings in no picture counted (4 – 5 Dec 2026; to-do #42g)
 The code of cb69fd3 (r174) measured on all papers against de75035's (r170a): eight web papers worse. Each read page by page against
 the old code (`ordcmp`: out of order, lost and citations per page); every fix below has a test in `pdf2epub.test.mjs` that fails on

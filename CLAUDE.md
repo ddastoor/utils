@@ -4963,6 +4963,21 @@ picture is not read aloud).
   **Tests** (`pdf2epub.test.mjs`, each failing on the code before the round): the citations paper with its fonts declaring 0.45-em boxes;
   a tick label at a page's top; a ruled table whose cells cite (numbered and alphabetic labels); two plots side by side with their tick
   rows and titles; a diagram beside a numbered equation; E_A at 10 and 9 pt.
+- **What the short-box round made worse, mended** (5 Dec 2026; to-do #42g): **a legend over a figure is the figure's**, and a word broken
+  at a page's foot goes on with the next page's first line of running text (2611.23582); **an axis's tick numbers, each a line of its own**
+  — three bare numbers and more, one under another or on one baseline, at even steps, their values in order, within an em and a half of a
+  figure — are the figure's (`axisTicks`: two bar charts' "100 80 … 0" were paragraphs and the top one the page's number, 2612.03777); **a
+  text font's maths asterisk** (U+2217, TeX Gyre Termes' and Latin Modern's "asteriskmath") is written "*" (2611.37616); **a raised and a
+  lowered mark stacked at one place go together**, with the letter they stand on ("s⁺_Φ", 2611.38328); **a paragraph's line at its
+  paragraph's pitch is never merged with a display under it**, **a display of its own takes no small piece on a sentence's row** (a proof's
+  □; a formula of a sentence still takes its own — the footnote's "=" of the test paper's p. 8), and **a rule with words of the text under it
+  and nothing over it is no overline or fraction bar** (a table's bottom rule over its caption) — 2612.02128, sentence words in formula
+  pictures 17 → 0; **a piece of words between formulas on the row of a sentence piece that reaches its column's edge is the sentence's**
+  (`sentencePiece`: the middle of "Consequently, ρ ≤ (n−1)/(n−2f+1) if n is odd. If n is even, ρ ≤ n/(n−2f) when …", cut by fractions at
+  script size, was drawn into the third fraction's picture — 2612.02170). The check: an operator's name with a raised index set against it
+  and a bracket after it ("Clust^{avg}(v)") is the formula's. Tests: two bar charts at a page's top; an author's ∗ in a text font; stacked
+  marks; a paragraph's last line over a display, a □ on a sentence's row under one, a table's rule over its caption, and a sentence's line
+  cut by three fractions in italics (each fails on the code before it).
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are
