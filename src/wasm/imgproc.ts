@@ -295,6 +295,79 @@ export function bindImgproc(e: any) {
       try { return e.p_sharpness(s, img.width, img.height, Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)); }
       finally { e.p_free(s); }
     },
+    /** A frame's signature for finding slide changes (p_slide_sig): cells of `cell` px (gw × gh, a partial last row or column left
+     *  out), each one's mean luma and its detail (the mean |dx| + |dy|, ×2) as bytes. */
+    slideSig(img: Img, cell: number): { luma: Uint8Array; detail: Uint8Array; gw: number; gh: number } {
+      const gw = Math.floor(img.width / cell), gh = Math.floor(img.height / cell), n = gw * gh;
+      const s = put(img.data), o = e.p_malloc(Math.max(1, 2 * n));
+      try {
+        e.p_slide_sig(s, img.width, img.height, cell, o, o + n);
+        return { luma: new Uint8Array(mem().slice(o, o + n)), detail: new Uint8Array(mem().slice(o + n, o + 2 * n)), gw, gh };
+      } finally { e.p_free(s); e.p_free(o); }
+    },
+    /** Two looks compared cell by cell (p_slide_cmp), the cells of `skip` left out: those changed (luma by more than tl or detail by
+     *  more than td), those that gained detail on a plain ground, those that lost it, those compared. */
+    slideCmp(a: { luma: Uint8Array; detail: Uint8Array }, b: { luma: Uint8Array; detail: Uint8Array }, skip: Uint8Array | null, tl: number, td: number): { changed: number; gained: number; lost: number; seen: number } {
+      const n = a.luma.length;
+      const p = e.p_malloc(Math.max(1, 5 * n)), o = e.p_malloc(16);
+      try {
+        const m = new Uint8Array(mem(), p, 5 * n);
+        m.set(a.luma, 0); m.set(a.detail, n); m.set(b.luma, 2 * n); m.set(b.detail, 3 * n);
+        if (skip) m.set(skip, 4 * n);
+        e.p_slide_cmp(p, p + n, p + 2 * n, p + 3 * n, skip ? p + 4 * n : 0, n, tl, td, o);
+        const r = new Int32Array(mem(), o, 4);
+        return { changed: r[0], gained: r[1], lost: r[2], seen: r[3] };
+      } finally { e.p_free(p); e.p_free(o); }
+    },
+    /** A video's k samples one after another (L, D: k × n bytes, sample-major — their luma and detail) (p_slide_pairs): for each pair
+     *  running (j − 1, j) the cells outside `skip` that changed (`out[j]`, out[0] = 0), and for every cell the pairs it changed in
+     *  (`all`) and those it changed in right after changing in the pair before (`run`). */
+    slidePairs(L: Uint8Array, D: Uint8Array, k: number, n: number, skip: Uint8Array | null, tl: number, td: number): { out: Int32Array; all: Int32Array; run: Int32Array } {
+      const pl = put(L.subarray(0, k * n)), pd = put(D.subarray(0, k * n)), ps = skip ? put(skip) : 0;
+      const po = e.p_malloc(4 * Math.max(1, k)), pa = e.p_malloc(4 * n), pr = e.p_malloc(4 * n);
+      try {
+        new Int32Array(mem(), pa, n).fill(0); new Int32Array(mem(), pr, n).fill(0);
+        e.p_slide_pairs(pl, pd, k, n, ps, tl, td, po, pa, pr);
+        return { out: new Int32Array(mem().slice(po, po + 4 * k)), all: new Int32Array(mem().slice(pa, pa + 4 * n)), run: new Int32Array(mem().slice(pr, pr + 4 * n)) };
+      } finally { e.p_free(pl); e.p_free(pd); if (ps) e.p_free(ps); e.p_free(po); e.p_free(pa); e.p_free(pr); }
+    },
+    /** Each of k signatures (L, D: k × n bytes) against one look (p_slide_dist): the cells outside `skip` that differ. */
+    slideDist(L: Uint8Array, D: Uint8Array, k: number, n: number, ref: { luma: Uint8Array; detail: Uint8Array }, skip: Uint8Array | null, tl: number, td: number): Int32Array {
+      const pl = put(L.subarray(0, k * n)), pd = put(D.subarray(0, k * n)), rl = put(ref.luma), rd = put(ref.detail), ps = skip ? put(skip) : 0, po = e.p_malloc(4 * Math.max(1, k));
+      try {
+        e.p_slide_dist(pl, pd, k, n, rl, rd, ps, tl, td, po);
+        return new Int32Array(mem().slice(po, po + 4 * k));
+      } finally { e.p_free(pl); e.p_free(pd); e.p_free(rl); e.p_free(rd); if (ps) e.p_free(ps); e.p_free(po); }
+    },
+    /** The need-th smallest of k signatures' bytes (sigs: k × n, sample-major), cell by cell (p_slide_rank): need (k + 1) / 2 the median
+     *  (a slide's look without what passed over it now and then), need k the largest. */
+    slideRank(sigs: Uint8Array, k: number, n: number, need: number): Uint8Array {
+      if (k <= 0) return new Uint8Array(n);
+      const p = put(sigs.subarray(0, k * n)), o = e.p_malloc(Math.max(1, n));
+      try { e.p_slide_rank(p, k, n, need, o); return new Uint8Array(mem().slice(o, o + n)); } finally { e.p_free(p); e.p_free(o); }
+    },
+    /** The cells that change on their own all through a video (p_slide_moving), from slidePairs's counts over P pairs: 1 a moving cell
+     *  (or the rest of a speaker's box), 2 a cell round them; and how many are marked. */
+    slideMoving(all: Int32Array, run: Int32Array, gw: number, gh: number, P: number): { mask: Uint8Array; marked: number } {
+      const n = gw * gh, pa = put(new Uint8Array(all.buffer, all.byteOffset, 4 * n)), pr = put(new Uint8Array(run.buffer, run.byteOffset, 4 * n)), o = e.p_malloc(Math.max(1, n));
+      try { const marked = e.p_slide_moving(pa, pr, gw, gh, P, o); return { mask: new Uint8Array(mem().slice(o, o + n)), marked }; }
+      finally { e.p_free(pa); e.p_free(pr); e.p_free(o); }
+    },
+    /** Where the slides are, in cells (p_slide_area): the frame without black bars (maxL, maxD: the samples' largest luma and detail)
+     *  and without a band of moving cells along a side; null when nothing is left. */
+    slideArea(maxL: Uint8Array, maxD: Uint8Array, moving: Uint8Array, gw: number, gh: number): { x0: number; y0: number; x1: number; y1: number } | null {
+      const pl = put(maxL), pd = put(maxD), pm = put(moving), o = e.p_malloc(16);
+      try {
+        const ok = e.p_slide_area(pl, pd, pm, gw, gh, o), r = new Int32Array(mem(), o, 4);
+        return ok ? { x0: r[0], y0: r[1], x1: r[2], y1: r[3] } : null;
+      } finally { e.p_free(pl); e.p_free(pd); e.p_free(pm); e.p_free(o); }
+    },
+    /** A rectangle of a picture shrunk past the dark rows and columns at its edges, each edge by at most `limit` px (p_trim_dark). */
+    trimDark(img: Img, x0: number, y0: number, x1: number, y1: number, limit: number, th = 40): { x0: number; y0: number; x1: number; y1: number } {
+      const s = put(img.data), o = e.p_malloc(16);
+      try { e.p_trim_dark(s, img.width, img.height, x0, y0, x1, y1, limit, th, o); const r = new Int32Array(mem(), o, 4); return { x0: r[0], y0: r[1], x1: r[2], y1: r[3] }; }
+      finally { e.p_free(s); e.p_free(o); }
+    },
     /** A face covered for good, in place (p_face_cover): the ellipse (cx, cy, rx, ry) whole and a feathered rim outside it — mode 0 blur
      *  (sigma `amount` px, twice), 1 pixelate (blocks of `amount` px, a safe mosaic seeded by `seed`), 2 solid (rgba: [r, g, b, a]). */
     faceCover(img: Img, cx: number, cy: number, rx: number, ry: number, mode: 0 | 1 | 2, amount: number, rgba: [number, number, number, number] = [0, 0, 0, 255], seed = 1): Img {

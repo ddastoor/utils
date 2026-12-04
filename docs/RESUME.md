@@ -15,7 +15,24 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — Video Face Blur (#17) BUILT; next: Lecture Video → Slides (#85)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — Lecture Video → Slides (#85) IN PROGRESS: the finder pushed, the tab next
+
+- **Pushed with this line (in progress):** the slide finder — imgproc's `p_slide_*` and `p_trim_dark` (`wasm/imgproc/video.c`: a frame's signature —
+  cells of 8 px at 512 px, each its brightness and detail —, pairs compared, ranks, the cells that change on their own, the slides' area without
+  black bars or a speaker's band), their bindings in `src/wasm/imgproc.ts`, and `src/lib/slides.ts` (a camera's stretches left out of the counts;
+  where the slides change; a slide written on slowly split; blank screens no slides; build-ups folded; a slide shown again joined; each slide's best
+  frame; the stretches that kept changing). Test videos `tests/fixtures/lecture/` (`python3 scripts/make-lecture-videos.py`: a lecture with a speaker
+  in a corner, a build-up in three steps, a fade, a pointer, a slide shown again; a meeting's layout with the speaker in a band moving now and then
+  and black bars; 4 : 3 dark slides with the camera cutting away for 10 s; a talking head). Unit `slides` 92 — every test video found as truth.json
+  says (the slides, when each is shown, each picture the right slide).
+- **Next:** the tab `lecture` (Media, PC only): a video → the frames looked at twice a second (once beyond an hour) → the slides → each slide's
+  picture at full size, cut to the area (`trimDark`) → OCR (Tesseract, the speaker's cells painted out, dark slides turned over) → a searchable PDF
+  (a page a slide, 960 pt wide, the text layer of `src/lib/searchable.ts`, bookmarks with each slide's time), the text (.txt), the pictures (.zip);
+  options: fold build-ups, join a slide shown again, read the text; Stop; a slide card each (picture, times, its text, Keep). Then its e2e suite, the
+  sweeps, the docs (CLAUDE.md §2 / §3 / §3a, TOOLS.md, WASM-AUDIT 221, BUGHUNT, potentials #85 struck, fixtures README). Then 64 Subtitle Sync,
+  6 GIF Maker; groups 5 – 7.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — Video Face Blur (#17) BUILT; next: Lecture Video → Slides (#85)
 
 - **Pushed with this line:** the tab `faceblur` (Media, PC + mobile; `src/tools/faceblur.ts` + `.css`, `src/lib/facetrack.ts`, imgproc's `p_face_cover`
   in `wasm/imgproc/video.c`) — CLAUDE.md §3 "Video Face Blur": a video → its frames at 960 px, about 15 a second (mediabunny + WebCodecs, upright) →

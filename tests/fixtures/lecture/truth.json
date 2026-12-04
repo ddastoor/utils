@@ -1,0 +1,241 @@
+{
+ "lecture.mp4": {
+  "fps": 10,
+  "width": 1280,
+  "height": 720,
+  "frames": 700,
+  "shown": [
+   [
+    "S1",
+    0,
+    8
+   ],
+   [
+    "S2a",
+    8,
+    12
+   ],
+   [
+    "S2b",
+    12,
+    16
+   ],
+   [
+    "S2c",
+    16,
+    22
+   ],
+   [
+    "S3",
+    22,
+    32
+   ],
+   [
+    "S4",
+    32,
+    44
+   ],
+   [
+    "S5",
+    44,
+    56
+   ],
+   [
+    "S3",
+    56,
+    62
+   ],
+   [
+    "S6",
+    62,
+    70
+   ]
+  ],
+  "speaker": [
+   1000,
+   552,
+   256,
+   144
+  ],
+  "fade": [
+   22,
+   22.6
+  ],
+  "pointer": [
+   34,
+   42
+  ],
+  "builds": {
+   "S2a": "S2c",
+   "S2b": "S2c"
+  }
+ },
+ "sidecam.mp4": {
+  "fps": 10,
+  "width": 1280,
+  "height": 720,
+  "frames": 240,
+  "shown": [
+   [
+    "T1",
+    0,
+    8
+   ],
+   [
+    "T2",
+    8,
+    16
+   ],
+   [
+    "T3",
+    16,
+    24
+   ]
+  ],
+  "slides": [
+   0,
+   90,
+   960,
+   540
+  ],
+  "speaker": [
+   960,
+   90,
+   320,
+   540
+  ],
+  "moves": [
+   [
+    0,
+    1.5
+   ],
+   [
+    5,
+    6.5
+   ],
+   [
+    10,
+    11.5
+   ],
+   [
+    15,
+    16.5
+   ],
+   [
+    20,
+    21.5
+   ]
+  ]
+ },
+ "cutaway.mp4": {
+  "fps": 10,
+  "width": 1280,
+  "height": 720,
+  "frames": 300,
+  "shown": [
+   [
+    "D1",
+    0,
+    8
+   ],
+   [
+    "D1",
+    18,
+    22
+   ],
+   [
+    "D2",
+    22,
+    30
+   ]
+  ],
+  "slides": [
+   160,
+   0,
+   960,
+   720
+  ],
+  "camera": [
+   [
+    8,
+    18
+   ]
+  ]
+ },
+ "talking.mp4": {
+  "fps": 10,
+  "width": 1280,
+  "height": 720,
+  "frames": 80,
+  "shown": []
+ },
+ "text": {
+  "S1": [
+   "Introduction to Photosynthesis",
+   "Biology 101 · Lecture 3",
+   "Dr. Anita Rao"
+  ],
+  "S2a": [
+   "What a plant needs",
+   "• Light from the sun"
+  ],
+  "S2b": [
+   "What a plant needs",
+   "• Light from the sun",
+   "• Water from the roots"
+  ],
+  "S2c": [
+   "What a plant needs",
+   "• Light from the sun",
+   "• Water from the roots",
+   "• Carbon dioxide from the air"
+  ],
+  "S3": [
+   "The light reactions",
+   "• Chlorophyll absorbs light",
+   "• Water is split; oxygen is released"
+  ],
+  "S4": [
+   "The Calvin cycle",
+   "• Carbon dioxide is fixed by RuBisCO",
+   "• Sugars are built from the carbon",
+   "• It runs in the stroma"
+  ],
+  "S5": [
+   "Summary",
+   "• Light reactions make ATP and NADPH",
+   "• The Calvin cycle makes sugar",
+   "• Oxygen is a by-product",
+   "• Read chapter 8 for Thursday"
+  ],
+  "S6": [
+   "Questions?",
+   "Office hours: Thursday 3 pm, Room 204",
+   "anita.rao@example.edu"
+  ],
+  "T1": [
+   "Quarterly review",
+   "Sales grew 12 percent",
+   "Two new offices opened"
+  ],
+  "T2": [
+   "Next quarter",
+   "• Hire four engineers",
+   "• Launch the mobile app"
+  ],
+  "T3": [
+   "Thank you",
+   "Questions to the team channel"
+  ],
+  "D1": [
+   "Plate tectonics",
+   "• The crust is broken into plates",
+   "• Plates move a few centimetres a year"
+  ],
+  "D2": [
+   "Earthquakes",
+   "• Stress builds up along faults",
+   "• Its sudden release shakes the ground"
+  ]
+ }
+}
