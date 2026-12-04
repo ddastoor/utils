@@ -3887,6 +3887,16 @@ Found while building it (each fixed, with a check in the suites):
 
 ## Scam & QR Check and Clean Link (28 Nov 2026; built — potentials #83, #101)
 Found while building them (each fixed, with a check in the suites):
+- **The long message's scan stopped a deploy again (4 Dec 2026, e96fe8e):** 2,050 ms on GitHub's runner against the suite's 1,500 (the
+  best of three runs; about 640 ms here alone). The scan was linear — the time was in each link's analysis, 1.4 ms a link: for an
+  address that is no brand's own, the two look-alike checks rebuilt and sorted the list of every brand's address and worked out each
+  one's site (public-suffix lookups) and UTS #39 key again, twice a link; then ClearURLs' 206 site patterns, each tried as a regular
+  expression (0.5 ms). Now the brands' sites, labels and keys are made once (`with_brand_sites`); the other two loops over the brands'
+  addresses compare in place instead of building a string a domain (`is_or_under`, `holds_in_front`); and a ClearURLs provider whose
+  pattern has the usual form — `^https?://(?:[a-z0-9-]+\.)*?` and the site's name — is passed over when an ASCII address does not hold
+  that name (`required`; a pattern with a `|` outside brackets keeps its regex). 0.25 ms a link: the 250-link message 434 → 122 ms
+  here. Every answer as before: the suite's 815 links cleaned exactly as ClearURLs 1.28.0's own code cleans them (a provider passed over
+  by mistake would leave its parameters), its verdicts, look-alikes and spans; e2e scamcheck 42, cleanlink 35.
 - **A refund that asks you to pay first was no scam:** "Pay the token amount to verify.officer@ybl now to get your refund" and "Send Rs 10 to
   refund.desk@ybl to receive your refund" passed with no sign. Two faults: the wording rules skipped any phrase that ran over a link or a UPI ID
   (meant to keep "kyc-update" inside an address from counting), and no rule named paying first to receive. The rules now read the message with

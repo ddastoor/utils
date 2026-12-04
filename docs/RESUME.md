@@ -28,6 +28,10 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   text's size with) and Qt 6.12 (PySide6 — `tests/lib/qtlayout.py`; the unit suite uses it where `QT_PYTHON` names a Python with PySide6).
   Tests: pdf2epub 656/656 (sizeAttrs / imageSize known answers, the maths paper with and without, Qt's layout), e2e epub 74/74 (the switch, the
   sizes in the tab's EPUB); tsc; the build.
+- **Deploys:** e96fe8e's (the four) was stopped by the link checker's timing check (2,050 ms on GitHub's runner against 1,500); 33a9db2's
+  went through — **the site is live with the four and the Okular setting**. **Pushed with this line:** the link checker 3.6 × faster
+  (brand sites made once, ClearURLs' patterns passed over by their site's name — docs/BUGHUNT.md, Scam & QR Check), every answer as
+  before (links 40/40 with the 815 ClearURLs links, e2e scamcheck 42, cleanlink 35): the check now has 12 × room here.
 - **Next:** the owner's word — the long tail of PDF → EPUB (2612.01564's last 6 drawings, 2612.02695's propagator arrowheads, the known
   small cases below), or the remaining apps: Handwriting Analysis (#103, paused), the Social Media Sizer (#92), groups 4 – 7.
 

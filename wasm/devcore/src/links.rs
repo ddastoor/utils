@@ -28,6 +28,8 @@ static CLEARURLS_JSON: &str = include_str!("../data/links/clearurls.json");
 struct Provider {
     name: String,
     pattern: Option<regex_lite::Regex>,
+    /// letters every address the pattern matches holds (`required`), lower case: an ASCII address without them is not tried
+    need: Option<String>,
     complete: bool,
     src: Value,
     compiled: OnceCell<Compiled>,
@@ -66,15 +68,60 @@ fn with_providers<T>(f: impl FnOnce(&[Provider], &[String]) -> T) -> T {
             let mut out = Vec::new();
             if let Some(m) = data.get("providers").and_then(|x| x.as_object()) {
                 for (name, v) in m {
-                    let pattern = v.get("urlPattern").and_then(|x| x.as_str()).and_then(|p| re(p, &mut bad));
+                    let src = v.get("urlPattern").and_then(|x| x.as_str());
+                    let pattern = src.and_then(|p| re(p, &mut bad));
+                    let need = src.and_then(required);
                     let complete = v.get("completeProvider").and_then(|x| x.as_bool()).unwrap_or(false);
-                    out.push(Provider { name: name.clone(), pattern, complete, src: v.clone(), compiled: OnceCell::new() });
+                    out.push(Provider { name: name.clone(), pattern, need, complete, src: v.clone(), compiled: OnceCell::new() });
                 }
             }
             (out, bad)
         });
         f(p, bad)
     })
+}
+
+/// The letters a provider's address pattern cannot match without, for the patterns of ClearURLs' usual form — `^https?:\/\/(?:
+/// [a-z0-9-]+\.)*?` and then the site's name (`amazon`, `google\.`): the name as written up to the first sign that is not a plain
+/// letter, digit or escaped `.` `/` `-` (a letter before `?`, `*`, `{` or `+` left out), in lower case; none for a pattern with a
+/// `|` outside brackets, where the name is one way of matching among others. Each address used to be tried against all 206
+/// patterns (0.5 ms a link); most are now passed over by looking for their name.
+fn required(p: &str) -> Option<String> {
+    const FORM: &str = r"^https?:\/\/(?:[a-z0-9-]+\.)*?";
+    let rest = p.strip_prefix(FORM)?;
+    let (mut depth, mut class, mut esc) = (0i32, false, false);
+    for c in p.chars() {
+        if esc { esc = false; continue; }
+        match c {
+            '\\' => esc = true,
+            '[' if !class => class = true,
+            ']' if class => class = false,
+            '(' if !class => depth += 1,
+            ')' if !class => depth -= 1,
+            '|' if !class && depth == 0 => return None,
+            _ => {}
+        }
+    }
+    let mut out = String::new();
+    let mut it = rest.chars().peekable();
+    while let Some(c) = it.next() {
+        let ch = match c {
+            'a'..='z' | 'A'..='Z' | '0'..='9' | '_' => c,
+            '\\' => match it.peek() {
+                Some(&n @ ('.' | '/' | '-')) => { it.next(); n }
+                _ => break,
+            },
+            _ => break,
+        };
+        if matches!(it.peek(), Some('?' | '*' | '{' | '+')) { break; }
+        out.push(ch.to_ascii_lowercase());
+    }
+    (out.len() >= 2).then_some(out)
+}
+
+/// `hay` holds `needle` (lower case ASCII), without regard to ASCII case
+fn holds_ci(hay: &str, needle: &str) -> bool {
+    hay.as_bytes().windows(needle.len()).any(|w| w.eq_ignore_ascii_case(needle.as_bytes()))
 }
 
 impl Provider {
@@ -95,6 +142,12 @@ impl Provider {
         })
     }
     fn matches(&self, url: &str) -> bool {
+        // (an ASCII address only: for one, looking for the name without regard to ASCII case is exactly what (?i) does)
+        if let Some(n) = &self.need {
+            if url.is_ascii() && !holds_ci(url, n) {
+                return false;
+            }
+        }
         match &self.pattern {
             Some(p) if p.is_match(url) => !self.c().exceptions.iter().any(|e| e.is_match(url)),
             _ => false,
@@ -587,7 +640,7 @@ fn own_brand(host: &str) -> Option<(&'static Brand, &'static str)> {
     let mut best: Option<(&'static Brand, &'static str)> = None;
     for b in BRANDS {
         for d in b.domains {
-            if host == *d || host.ends_with(&format!(".{d}")) {
+            if is_or_under(host, d) {
                 if best.map(|(_, x)| d.len() > x.len()).unwrap_or(true) {
                     best = Some((b, d));
                 }
@@ -674,6 +727,50 @@ fn brand_sites() -> Vec<(&'static Brand, &'static str)> {
     }
     out.sort_by_key(|x| !x.2);
     out.into_iter().map(|(b, d, _)| (b, d)).collect()
+}
+
+/// A brand's address that names a site (`brand_sites`, in its order), with its site's label and the label's look-alike key.
+struct BrandSite {
+    brand: &'static Brand,
+    domain: &'static str,
+    label: String,
+    key: String,
+}
+
+thread_local! {
+    static BRAND_SITES: OnceCell<Vec<BrandSite>> = const { OnceCell::new() };
+}
+
+/// The brands' sites, their labels and keys worked out once: the look-alike checks of every link went through them all and
+/// worked each one out again — the public-suffix lookups and UTS #39 skeletons of every brand's address, twice a link (1.4 ms a
+/// link; a long message with 250 links took 2 s on GitHub's runner).
+fn with_brand_sites<T>(f: impl FnOnce(&[BrandSite]) -> T) -> T {
+    BRAND_SITES.with(|c| {
+        f(c.get_or_init(|| {
+            brand_sites()
+                .into_iter()
+                .map(|(brand, domain)| {
+                    let sd = site_of(domain);
+                    let label = label_of(&sd.site, &sd.suffix);
+                    let key = key(&label);
+                    BrandSite { brand, domain, label, key }
+                })
+                .collect()
+        }))
+    })
+}
+
+/// `host` is `d` or a name under it (`host == d || host.ends_with(".d")`, without making the string)
+fn is_or_under(host: &str, d: &str) -> bool {
+    host == d || (host.len() > d.len() && host.ends_with(d) && host.as_bytes()[host.len() - d.len() - 1] == b'.')
+}
+
+/// `h` holds `d` followed by "." or "-", at its start or right after a dot (`h.starts_with("d.")`, `"d-"`, `h.contains(".d.")`,
+/// `".d-"` — every place, as `contains` looks at every place)
+fn holds_in_front(h: &str, d: &str) -> bool {
+    std::iter::once(0).chain(h.match_indices('.').map(|(i, _)| i + 1)).any(|p| {
+        h[p..].starts_with(d) && matches!(h.as_bytes().get(p + d.len()), Some(b'.') | Some(b'-'))
+    })
 }
 
 fn sign(level: &str, id: &str, text: String) -> Value {
@@ -828,26 +925,21 @@ fn analyse_url(raw: &str, depth: u32) -> Value {
             let lk = key(&label_u);
             let lk_flat: String = lk.chars().filter(|c| *c != '-').collect();
             // 1. looks like a brand's name with letters swapped for look-alikes (UTS #39)
-            for (b, d) in brand_sites() {
-                let sd = site_of(d);
-                let bl = label_of(&sd.site, &sd.suffix);
-                if bl.len() < 3 { continue; }
-                let bk = key(&bl);
-                if (lk == bk || lk_flat == bk) && label_u != bl {
-                    let how = differ(&label_u, &bl);
-                    signs.push(sign("danger", "lookalike", format!("Imitates {d}, {}'s address: “{}” is written with look-alike letters{}. The site is {}, not {d}.",
-                        b.name, label_u, if how.is_empty() { String::new() } else { format!(" — {how}") }, idna::domain_to_unicode(&st.site).0)));
-                    imitates = json!({"name": b.name, "short": b.short, "domain": d, "how": "letters"});
-                    break;
-                }
+            let found = with_brand_sites(|sites| {
+                sites.iter().find(|x| x.label.len() >= 3 && (lk == x.key || lk_flat == x.key) && label_u != x.label).map(|x| (x.brand, x.domain, x.label.clone()))
+            });
+            if let Some((b, d, bl)) = found {
+                let how = differ(&label_u, &bl);
+                signs.push(sign("danger", "lookalike", format!("Imitates {d}, {}'s address: “{}” is written with look-alike letters{}. The site is {}, not {d}.",
+                    b.name, label_u, if how.is_empty() { String::new() } else { format!(" — {how}") }, idna::domain_to_unicode(&st.site).0)));
+                imitates = json!({"name": b.name, "short": b.short, "domain": d, "how": "letters"});
             }
             // 2. the brand's whole address in front of another site (hdfcbank.com.verify-kyc.top)
             if imitates.is_null() {
                 let h = &st.host;
                 'outer: for b in BRANDS {
                     for d in b.domains.iter().filter(|d| d.contains('.')) {
-                        let inside = h.starts_with(&format!("{d}.")) || h.starts_with(&format!("{d}-")) || h.contains(&format!(".{d}.")) || h.contains(&format!(".{d}-"));
-                        if inside && h != d && !h.ends_with(&format!(".{d}")) {
+                        if holds_in_front(h, d) && !is_or_under(h, d) {
                             signs.push(sign("danger", "front", format!("Starts with {d}, {}'s address — but the site is {}. Whatever comes before a site's name is chosen by whoever owns the site.", b.name, st.site)));
                             imitates = json!({"name": b.name, "short": b.short, "domain": d, "how": "front"});
                             break 'outer;
@@ -857,15 +949,10 @@ fn analyse_url(raw: &str, depth: u32) -> Value {
             }
             // 3. one letter away from a brand's name (hdfcbnak, flipcart)
             if imitates.is_null() && lk.chars().count() >= 6 {
-                for (b, d) in brand_sites() {
-                    let sd = site_of(d);
-                    let bl = label_of(&sd.site, &sd.suffix);
-                    if bl.chars().count() < 6 { continue; }
-                    if damerau1(&lk, &key(&bl)) {
-                        signs.push(sign(if weak_site { "danger" } else { "warn" }, "typo", format!("One letter away from {d}, {}'s address: the site is {}.", b.name, idna::domain_to_unicode(&st.site).0)));
-                        imitates = json!({"name": b.name, "short": b.short, "domain": d, "how": "typo"});
-                        break;
-                    }
+                let found = with_brand_sites(|sites| sites.iter().find(|x| x.label.chars().count() >= 6 && damerau1(&lk, &x.key)).map(|x| (x.brand, x.domain)));
+                if let Some((b, d)) = found {
+                    signs.push(sign(if weak_site { "danger" } else { "warn" }, "typo", format!("One letter away from {d}, {}'s address: the site is {}.", b.name, idna::domain_to_unicode(&st.site).0)));
+                    imitates = json!({"name": b.name, "short": b.short, "domain": d, "how": "typo"});
                 }
             }
             // 4. a brand's name inside the site's name or in front of it
