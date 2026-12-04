@@ -68,6 +68,20 @@ export default async (t, { load, wasm }) => {
     f = fake(good, good); r = await U.uprightByReading(tilted, f.read, ip);
     t.ok(r.img === tilted && r.slant === 0, 'tilted 15°, but it reads as well as it is: left as it is (the reading decides)');
     t.ok(U.uprightWords({ turns: 0, slant: 4.4 }) === '' && U.uprightWords({ turns: 1, slant: -12.4 }) === 'levelled (12°) and turned a quarter to the right', 'the words for the line: a slant under 5° is not levelled');
+
+    // a soft photo reads as garbage every way round (the tiled report of the document set, 4 Dec 2026: 24.7 upright against 33.8
+    // upside down, both at 23 – 24 %): the way chosen reads below UNSURE, so the second reader reads the same windows — a way it
+    // reads clearly better than every other is taken; where it cannot tell them apart, or is not there, the first choice stands.
+    // The second reader here knows the page as `knows` does: the upright page's window reads `good` words, any other `other`
+    const second = (ref, good, other) => { const calls = []; return { calls, read: async (im) => { calls.push(im.width + 'x' + im.height); const n = sameAs(im, ref) ? good : other; return n === null ? null : { confidence: 70, words: Array.from({ length: n }, () => ({ text: 'word', conf: 90 })) }; }, score: (r) => r.words.length }; };
+    f = fake([24, 60], [24, 30]); let s2 = second(ref, 50, 0); r = await U.uprightByReading(over, f.read, ip, s2);
+    t.ok(r.turns === 2 && r.how === 'second' && sameAs(middle(r.img), ref) && s2.calls.length === 2, `upside down, both quick readings garbage at ${U.UNSURE - 26} % (the picture as it is "reading" better): the second reader reads both windows, the upright one taken (${s2.calls.join(', ')})`);
+    f = fake([60, 40], [76, 120]); s2 = second(ref, 0, 50); r = await U.uprightByReading(over, f.read, ip, s2);
+    t.ok(r.turns === 2 && r.how === 'reading' && s2.calls.length === 0, `the way chosen reads surely (76 %, not under ${U.UNSURE}): the second reader not asked`);
+    f = fake([24, 60], [24, 30]); s2 = second(ref, 2, 1); r = await U.uprightByReading(over, f.read, ip, s2);
+    t.ok(r.img === over && r.turns === 0 && r.how === 'reading' && s2.calls.length === 2, 'the second reader cannot tell the windows apart either (2 words against 1): the first choice stands');
+    f = fake([24, 60], [24, 30]); s2 = second(ref, null, null); r = await U.uprightByReading(over, f.read, ip, s2);
+    t.ok(r.img === over && r.turns === 0 && r.how === 'reading' && s2.calls.length === 1, 'no second reader after all (its models not there): the first choice stands');
   }
 
   // photos taken "at different angles" (owner, 21 Nov 2026): the page of each photo, as a close-up with no outline to

@@ -18,7 +18,7 @@ import { recognize, POOR, type OcrLang, type OcrResult, type Layout } from './oc
 import { paddleResult, cutInput, type PaddleLine } from './paddle';
 import type { PaddleProgress } from './paddle-client';
 import { straighten, type PageOps } from './pagecrop';
-import { uprightByReading, score, ROT, type TurnOps } from './upright';
+import { uprightByReading, score, ROT, type TurnOps, type SecondReader } from './upright';
 import { analyse, renderPage, focalFrom35, FIT_SIZE } from './bookflat';
 import type { BookFit, BookPage } from '../wasm/imgproc';
 
@@ -282,9 +282,9 @@ export const RIGHT = {
 /** The words of a reading as the measuring counts them (letters, digits, apostrophes; case left aside) — each with the
  *  confidence of the word it came from. */
 const TOKENS = /[\p{L}\p{N}']+/gu;
-export function expectedRight(r: Pick<OcrResult, 'words'>, table: number[]): number {
+export function expectedRight(r: { words: ArrayLike<{ text: string; conf: number }> }, table: number[]): number {
   let s = 0;
-  for (const w of r.words) {
+  for (const w of Array.from(r.words)) {
     const c = Math.max(0, Math.min(100, w.conf));
     let b = 0; while (b + 1 < CONF_EDGES.length && c >= CONF_EDGES[b + 1]) b++;
     for (const t of w.text.normalize('NFC').replace(/[’‘]/g, "'").match(TOKENS) || []) if (t.replace(/^'+|'+$/g, '').length >= 3) s += table[b];
@@ -307,6 +307,7 @@ export function secondWords(q: PaddleProgress | null): { p: number | null; text:
   if (!q) return { p: null, text: 'The photo is soft — reading it again with PaddleOCR, the second reader…' };
   const mb = (n: number) => (n / 1e6).toFixed(1);
   if (q.phase === 'fetch') return { p: q.total ? q.done / q.total : null, text: `Fetching PaddleOCR, the second reader (${mb(q.done)} of ${mb(q.total)} MB, once a visit)…` };
+  if (q.phase === 'upright') return { p: null, text: 'The photo is soft — PaddleOCR is finding which way up the text stands…' };
   return { p: q.total ? q.done / q.total : null, text: `PaddleOCR is reading the soft photo: line ${Math.min(q.done + 1, Math.max(1, q.total))} of ${q.total}…` };
 }
 
@@ -331,6 +332,16 @@ export async function readPage(photo: Img, o: ReadOptions, eng: ReadEngines = br
   };
   /** a quick reading, to decide which way up the text stands (the clean-up without clearing marks; no progress shown) */
   const glance = async (im: Img) => eng.read((await enhance(im, false)).img, o.lang, undefined, GLANCE_LAYOUT);
+  /** the second reader of the quick readings' windows, where every way round reads unsurely (a soft photo: src/lib/upright.ts
+   *  UNSURE) — the windows as they stand, and only the lines it reads across them: a line it finds running up or down it turns
+   *  and reads, so a window lying sideways read as well as the one set upright (the document set's checklist: 145 against 157) */
+  const upSecond: SecondReader | undefined = (o.second ?? SECOND_ON) && eng.paddle ? {
+    read: async (im) => {
+      const lines = await eng.paddle!(im, (q) => { if (live()) o.onSecond?.(q.phase === 'fetch' ? q : { ...q, phase: 'upright' }); }, () => !live());
+      return lines && live() ? paddleResult(lines.filter((l) => !l.tall)) : null;
+    },
+    score: (r) => expectedRight(r, RIGHT.paddle),
+  } : undefined;
   /** `straight`: 'book' — a photo of an open book's pages drawn flat, else the page found and straightened; 'page' — the
    *  page found and straightened; false — the photo as it is */
   const prepare = async (from: Img, t: number, straight: 'book' | 'page' | false, auto: boolean) => {
@@ -346,7 +357,7 @@ export async function readPage(photo: Img, o: ReadOptions, eng: ReadEngines = br
     }
     let up = { turns: 0, slant: 0 };
     if (auto) {
-      const u = await uprightByReading(img, glance, ops).catch(() => null);
+      const u = await uprightByReading(img, glance, ops, upSecond).catch(() => null);
       if (u && (u.turns || u.slant)) { img = u.img; up = { turns: u.turns, slant: u.slant }; }
     }
     const shown = page || up.turns || up.slant ? img : null;

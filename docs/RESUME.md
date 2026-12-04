@@ -15,7 +15,36 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — the fonts round measured; a lone letter kept; the OCR's upside-down soft photo (in progress)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — sideways text, a word space, a "table" across sentences, a footnote's formula; the OCR's soft photo
+**n168 (the lone letter, pushed before), measured:** against n167 — web 0 worse, 1 better; the owner's seven 0 worse (the text setting's +1
+"maths as text" is the lone "i" kept, as intended).
+**Pushed with this block (PDF → EPUB; docs/BUGHUNT.md "text turned sideways" and "a word space MuPDF does not give, a 'table' across
+sentences, a footnote's formula"; CLAUDE.md §3 PDF → EPUB, the two bullets of the same names):** text MuPDF reads turned joins only its own
+line and is never the text's (`Span.turned`, `Line.turned`); in a figure or a table or beside it (an axis's title up to 1.5 em off) it is
+that picture's, else a note at the page's end; a narrow drawing level with a figure is that figure's (`strips`: a colour bar); a gap of a
+quarter em is a word space (MuPDF's missing space after "Ω"); stacked rules with a sentence across them make no table (`across`); a
+footnote's sentence in small type is a sentence's line; a formula set in a note's sentence is a picture on its own line inside the note
+(one note, linked whole), and a maths piece set against such a formula in the sentence's line (`pieceIn`, the formula reaching over and
+under it) puts it in that sentence; two pieces of one printed line joined with a space; a word of the text's face set against a bracket
+of another face is the sentence's ("BCH(63, 36)"). The check: turned words whole, a ligature's parts across MuPDF's lines, glyphs of no
+width, combining marks of a text font. **Test cases:** `pdf2epub.test.mjs` — a generated page (30 labels turned under a heatmap, a colour
+bar, the axes' titles, arXiv's stamp), MuPDF's characters of "efficient" and a Thai word replayed into the check, the Ω line replayed into
+readPage; `scripts/maths-paper.tex` p. 8 (the two displays with sentences between them, the footnote's sum — each seen to fail before).
+**OCR (pushed with this block; docs/BUGHUNT.md "a soft photo's way up"; CLAUDE.md §3 OCR):** where the way chosen reads below 50 %,
+PaddleOCR reads the same windows and decides — 282 photos of nine sets before and after (`$S/ab/`), none worse, report-tiled-still
+2.8 → 37.5 %.
+**Being measured as this was pushed — read it first:** all 152 papers and the owner's seven with this code (`$S/wt-rot`, `$S/runjobs.sh
+$S/wt-rot r172 2`) against the code before this round with today's check (`$S/wt-new`, r170a): `node $S/cmpjson.mjs $S/reg/r170a-web.json
+$S/reg/r172-web.json` (and `-own-pic`, `-own-text`; `$S/reg/r172-done` when done). A partial run of an earlier state (72 papers,
+`$S/reg/r170b-part.json`) found six papers worse; each was read and mended or explained (2611.41624 — a plot read as a table, its
+turned title; 2611.41665 — a title 7.5 pt from its panels; 2612.01012 p. 7 — the old "tables" hid its caption, now text: "BCH" kept out
+of the formula; the others equal or better with later fixes). `$S/cmppaper.sh NAME` lists one paper's findings, HEAD against the working
+tree.
+**Next, in order:** (1) the measurement above — mend any paper worse, with a test; (2) 2612.03484 (Arabic read in the wrong order — MuPDF
+gives right-to-left lines in visual pieces; p. 15 "ark"), 2612.01012 (38 sentence words in pictures), 2612.03851, 2612.04106, 2612.01032;
+(3) #42j's rest — the PDF's web links as links, drawings under 36 pt (a vector colour bar); superscript citations; (4) #42f.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — the fonts round measured; a lone letter kept; the OCR's upside-down soft photo (in progress)
 **The fonts round (193ad52), measured** (`$S/reg/{b167,n167}-*.json` — a restart of the machine cut the run; `$S/resume.sh TREE NAME` carried
 it on from the papers done): one paper worse, 2612.02128 (+1 maths glyph "as text": a lone letter lost — fixed here), 17 better; the
 owner's seven nothing worse in either setting. Numbers in docs/BUGHUNT.md ("This round, measured").

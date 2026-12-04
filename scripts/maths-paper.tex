@@ -285,4 +285,30 @@ A2 & $N(0, 0.25)$ & 12.392 & $-0.0036\pm0.0012$ & $+0.136\pm0.003$ & 12.944 & 11
 \centerline{$i$}
 \medskip
 \noindent The distances shrink as the size grows, the learned one more slowly than the exact one.
+
+% page 8, of one column: two displays whose fractions' bars have one extent, a sentence between them (the table finder took the bars
+% for a table's rules, and the sentences between them — their centres left of the bars — went into the "table": arXiv 2612.02647,
+% p. 40, whose (E.15) – (E.17) these follow); and a footnote with a formula in display style in its sentence (the sentence's start,
+% in the footnote's small type, was drawn into the formula's picture: the same paper, p. 36)
+\clearpage
+\noindent\textbf{Region $z>1$:} In this region we instead use the expansions of the outer region in the sum, which gives
+\begin{equation}
+\begin{split}
+A\bigl(\sqrt{2N}\hat g\,z+i\varepsilon\bigr)&\underset{N\to\infty}{\sim}A\bigl(\sqrt{2N}\hat g\,z\bigr)+i\varepsilon\,\frac{2\sqrt{2N}}{\hat g}\,\frac{1}{z+|z^2-1|^{1/2}}\\
+&\qquad+\frac{1}{\hat g^2}\Bigl(\frac{z}{|z^2-1|^{1/2}}-1\Bigr)+O\bigl(N^{-1/2}\bigr)\,.
+\end{split}
+\end{equation}
+Inserting this expansion into the combination above, the terms with half-integer powers of $N$ again cancel, leaving
+\begin{equation}
+\langle J\rangle\big|_0\underset{N\to\infty}{\sim}\frac{2}{\hat g^2}\Bigl(1-\frac{z}{|z^2-1|^{1/2}}\Bigr)+O\bigl(N^{-1}\bigr)\,.
+\end{equation}
+\textbf{Region $-1<z<1$:} The behaviour is qualitatively different in this region.\footnote{We have used the identity
+$\displaystyle\sum_{q=1}^{k} q\binom{2k}{k-q}=\frac{(2k)!}{2\,(k-1)!\,k!}$ and the definition of the Catalan numbers.} Using the inner
+expansions in the sum, we find
+\begin{equation}
+\begin{split}
+A\bigl(\sqrt{2N}\hat g\,z+i\varepsilon\bigr)&\underset{N\to\infty}{\sim}A\bigl(\sqrt{2N}\hat g\,z\bigr)+i\varepsilon\,\frac{2\sqrt{2N}}{\hat g}\,\frac{1}{z+i\varepsilon|z^2-1|^{1/2}}\\
+&\qquad+\frac{1}{\hat g^2}\Bigl(\frac{z}{i\varepsilon|z^2-1|^{1/2}}-1\Bigr)+O\bigl(N^{-1/2}\bigr)\,.
+\end{split}
+\end{equation}
 \end{document}

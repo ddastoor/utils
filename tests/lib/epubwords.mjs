@@ -122,6 +122,9 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
   // displays in the NLS paper and a thesis, "⊂ NBP" of arXiv 2612.01012, p. 19 — are its operand: TeX's \text or \mathrm set in
   // the formula, up to three words, until another sign; not a sentence's)
   let op = null, opWords = 0;
+  // (a line MuPDF reads turned — up or down the page, or at an angle: a plot's axis labels, arXiv's stamp — is read as its words,
+  // whole: its baseline runs along it, and every letter was "a word" of its own, which no rule counted)
+  let turned = false, ended = false;
   // (the radicals' signs of the page, for their radicands)
   const rads = [];
   page.toStructuredText('preserve-whitespace').walk({ onChar: (c, _o, _f, _s, quad) => { if (/^[√∛∜]$/u.test(c)) rads.push(quadBox(quad)); } });
@@ -129,11 +132,35 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
   // (words in brackets set against the formula on both sides are the formula's — TeX's \text inside a formula: ε⁴(quartic terms)(u₀))
   const flush = () => { if (cur && cur.t) { line.words.push(cur); if (grp) grp.words.push(cur); } cur = null; };
   page.toStructuredText('preserve-whitespace').walk({
-    beginLine: () => { line = { words: [], hy: false }; lines.push(line); last = null; before = null; fnName = null; grp = null; op = null; opWords = 0; },
+    beginLine: (lb, _w, dir) => {
+      const t2 = !!dir && !(dir[0] > 0.9 && Math.abs(dir[1]) < 0.1);
+      // (MuPDF starts a line where the pen goes back — the parts of a ligature after its glyph, each a line of its own, and the rest
+      // of the word after them: "ef", "fi", "cient" of arXiv 2612.03368 were three words, none in the book's "efficient". The word
+      // goes on when the line starts inside the last glyph or right after it, on its baseline)
+      if (ended && cur && last && !turned && !t2 && lb && lb[0] >= last.x0 - 0.1 * last.size && lb[0] <= last.x1 + 0.15 * last.size && lb[1] < last.y && lb[3] > last.y) { ended = false; return; }
+      if (ended) flush();
+      ended = false;
+      line = { words: [], hy: false }; lines.push(line); last = null; before = null; fnName = null; grp = null; op = null; opWords = 0;
+      turned = t2;
+    },
     onChar: (c, origin, font, size, quad) => {
       c = fix(c, String(font?.getName?.() || ''));
       const ch = c.normalize('NFKC'), name = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '');
       if (ACCENT.test(c)) return;                                    // an accent TeX set apart belongs to its letter
+      // (a combining mark of a text font goes on with its word — Devanagari's vowel signs and virama: "नमस्ते" was read "नमस" and "ते",
+      // and neither was in the book, which has the word, arXiv 2612.03368; not a maths font's — TeX's arrow of a⃗, of no width, stands
+      // between "that" and its a)
+      const inWord = [...ch].every(isWordChar) || (!!cur && !isMath(name) && /^\p{M}+$/u.test(ch));
+      if (turned) {
+        if (!inWord) { flush(); return; }
+        const b = quadBox(quad);
+        if (!cur) cur = { t: '', box: b, fonts: new Set(), size, base: origin[1], first: ch, tl: 0, turned: true };
+        cur.t += ch;
+        if (!isMath(name)) cur.tl += [...ch].filter((x) => /\p{L}/u.test(x)).length;
+        cur.box = [Math.min(cur.box[0], b[0]), Math.min(cur.box[1], b[1]), Math.max(cur.box[2], b[2]), Math.max(cur.box[3], b[3])];
+        cur.fonts.add(name);
+        return;
+      }
       // (its contents a maths font's — or the text's italic letter, where the maths letters are the text's italic: txfonts'
       // "gain(Q)")
       if (fnName && c.trim() && !/^[([]$/.test(c)) { if (isMath(name) || (!!font?.isItalic?.() && /\p{L}/u.test(c))) fnName.glued = true; fnName = null; }
@@ -145,7 +172,7 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
         if (grp) grp.depth++;
         else if (last && quadBox(quad)[0] - last.x1 < 0.05 * size && (last.math || last.size < 0.85 * size || /\d/.test(last.c))) grp = { depth: 1, words: [] };
       } else if (grp && /^[)\]]$/.test(c) && --grp.depth === 0) grp.closed = quadBox(quad)[2];
-      if ([...ch].every(isWordChar)) {
+      if (inWord) {
         const b = quadBox(quad);
         // (and where the PDF leaves room without a space: "that" and the a of a⃗ after it — TeX's arrow, a glyph of no width,
         // stands between them, and MuPDF gives no space there)
@@ -197,15 +224,22 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
         if (w && /^[([]$/.test(c) && quadBox(quad)[0] - w.box[2] < 0.1 * size) fnName = w;
         if (/^[-­‐]$/.test(c) && w) line.hy = true; else if (c.trim()) line.hy = false;
       }
-      if (c.trim()) { before = last; last = { size, y: origin[1], x1: quadBox(quad)[2], math: isMath(name), c, font: name }; }
+      // (a glyph of no width on the baseline of the glyph before it — the f and i MuPDF gives after a ligature's glyph, "ffi" of
+      // "efficient" as f, f, i, the last two of no width where the first starts — ends where that glyph ends: the next letter was
+      // "a word's room" away from them)
+      if (c.trim()) {
+        const qb = quadBox(quad), x1 = qb[2] - qb[0] < 0.01 * size && last && Math.abs(origin[1] - last.y) < 0.15 * size ? Math.max(qb[2], last.x1) : qb[2];
+        before = last; last = { size, y: origin[1], x0: qb[0], x1, math: isMath(name), c, font: name };
+      }
     },
-    endLine: () => flush(),
+    endLine: () => { ended = true; },
   });
+  flush();
   // (a word under a short rule — an overline, \overline{CCF}, or a fraction's bar over its denominator — is a formula's: arXiv
   // 2612.02782's display (3))
   const under = (b, size) => bars.some((r) => r[3] <= b[1] + 0.25 * size && r[1] >= b[1] - 0.6 * size && r[2] - r[0] <= 12 * size
     && Math.min(r[2], b[2]) - Math.max(r[0], b[0]) >= 0.8 * (b[2] - b[0]));
-  const out = [], made = lines.map((l, li) => l.words.map((w) => ({ t: skel(w.t), first: w.first, box: w.box, base: w.base, fonts: [...w.fonts], size: w.size, maths: [...w.fonts].every((f) => isMath(f)), tl: w.tl, glued: !!w.glued || under(w.box, w.size), num: !!w.num, line: li, cuts: w.cuts })));
+  const out = [], made = lines.map((l, li) => l.words.map((w) => ({ t: skel(w.t), first: w.first, box: w.box, base: w.base, fonts: [...w.fonts], size: w.size, maths: [...w.fonts].every((f) => isMath(f)), tl: w.tl, glued: !!w.glued || under(w.box, w.size), num: !!w.num, line: li, cuts: w.cuts, ...(w.turned ? { turned: true } : {}) })));
   for (let i = 0; i < lines.length; i++) {
     const ws = made[i];
     for (const [k, word] of ws.entries()) {
@@ -369,9 +403,10 @@ export function integrity(doc, epub, report) {
     // over the line's baseline, and is its own: arXiv 2612.01079, p. 5)
     const allWords = pdfPageWords(page, 1, fix, isMath);
     for (const w of allWords) {
-      const r = regions.find((x) => x[0] === 'inline' && x.length > 6 && within(w.box, x) && Math.abs(w.base - x[5]) > 0.9 * x[6]);
+      // (a turned word is never a formula's in a line: it was taken from its own line, whatever its baseline)
+      const r = regions.find((x) => x[0] === 'inline' && x.length > 6 && within(w.box, x) && (w.turned || Math.abs(w.base - x[5]) > 0.9 * x[6]));
       if (!r || !/[\p{L}\p{N}]/u.test(w.t) || res.sentenceInPicture.some((x) => x.box.join() === w.box.map((v) => +v.toFixed(1)).join())) continue;
-      if (w.size < 0.85 * r[6]) {
+      if (w.size < 0.85 * r[6] && !w.turned) {
         const host = allWords.filter((o) => o.size >= 0.85 * r[6] && ((o.base > w.base && o.base - w.base <= 1.3 * o.size) || (o.base <= w.base && w.base - o.base <= 0.6 * o.size)))
           .sort((a, b) => Math.abs(a.base - w.base) - Math.abs(b.base - w.base))[0];
         if (host && Math.abs(host.base - r[5]) <= 0.3 * r[6]) continue;
@@ -475,10 +510,11 @@ export function integrity(doc, epub, report) {
       // the order the page draws them; TeX draws a page column by column, a column's floats and notes where they stand — against
       // the EPUB page's text, the longest run of them in order (a common subsequence); a word of the PDF that is in the page's text
       // but not in that run is out of order (two columns read across: half the page). Not looked at: words the conversion moves or
-      // draws on purpose (running heads, margin notes, formulas, figures, tables) and a word broken at a line's end.
+      // draws on purpose (running heads, margin notes — text turned sideways —, formulas, figures, tables) and a word broken at a
+      // line's end.
       const have = new Map(); for (const w of ew.text) have.set(w, (have.get(w) || 0) + 1);
       const b = [];
-      for (const w of pw) if (w.t.length >= 2 && !w.joined && !w.joined2 && !regionOf(w) && take(have, w.t)) b.push(w.t);
+      for (const w of pw) if (w.t.length >= 2 && !w.turned && !w.joined && !w.joined2 && !regionOf(w) && take(have, w.t)) b.push(w.t);
       const a = ew.text;
       let prev = new Uint16Array(b.length + 1), cur = new Uint16Array(b.length + 1);
       for (let i = 1; i <= a.length; i++) { for (let j = 1; j <= b.length; j++) cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]); [prev, cur] = [cur, prev]; }

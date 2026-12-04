@@ -93,6 +93,9 @@ export type Line = Box & {
   /** the line cut where its last formula begins (`tail`) or its first one ends (`head`): the part that stays and the formula —
    *  a formula set against a display's fraction in this line goes to the display (null where there is no such formula) */
   split?: (which: 'tail' | 'head') => { kept: Piece; gone: Piece } | null;
+  /** a line MuPDF reads turned (up or down the page, or at an angle): never one of the text's — a figure's label, else a note
+   *  in the margin */
+  turned?: boolean;
 };
 /** a piece of a line: its runs (text mode's, and picture mode's where it holds a formula), its box and its counts */
 type Piece = Box & { runs: Run[]; pruns?: Run[]; chars: number; math: number; bad: number; rad?: Box[] };
@@ -214,7 +217,10 @@ type Span = Box & { font: boolean; size: number; base: number; bold: boolean; it
   /** a big operator of TeX's extension font set on its line (its origin raised): no glyph of the line's text band */
   bigop?: boolean;
   /** under a radical's bar: its radicand, of the radical's formula whatever its font */
-  radicand?: boolean };
+  radicand?: boolean;
+  /** of a line MuPDF reads turned (up or down the page, or at an angle — a plot's axis labels, arXiv's stamp): the number of
+   *  that line; such spans make a line only with the spans of their own MuPDF line */
+  turned?: number };
 type Acc = { spans: Span[]; ms: number; base: number; cy0: number; cy1: number; x0: number; x1: number };
 
 /** The lines of a page. MuPDF's spans (each in one font) are joined into lines across its blocks — a block may end in
@@ -235,9 +241,16 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     // the room TeX leaves round a relation or an operator (a thick or medium space), which MuPDF gives no space for inside a
     // span: "(ê₁ ± iê₂)", "x⃗ ⟶ −x⃗"
     const sz = meta.size || 10;
+    // (and a word's room where MuPDF wrote no space: none after the "Ω" — U+2126 — of "for almost every x ∈ Ω and all t", its 0.33 em
+    // as wide as the word spaces it did write on the line; "Ωand" was one word, the Ω not the formula's, arXiv 2612.03529, p. 8. TeX's
+    // word spaces are 0.22 em and more, its thin and medium spaces (\, \:) narrower)
+    // (the room after the furthest glyph so far: a ligature's parts after its glyph are of no width — MuPDF may set them where the
+    // glyph starts — and no room opens after them)
+    let end = -Infinity;
     const raw = chs.map((x, i) => {
+      end = Math.max(end, x.x1);
       const n = chs[i + 1];
-      return n && x.c.trim() && n.c.trim() && n.x0 - x.x1 > 0.2 * sz && (/^[\p{Sm}·]$/u.test(x.c) || /^[\p{Sm}·]$/u.test(n.c)) ? x.c + ' ' : x.c;
+      return n && x.c.trim() && n.c.trim() && ((n.x0 - end > 0.2 * sz && (/^[\p{Sm}·]$/u.test(x.c) || /^[\p{Sm}·]$/u.test(n.c))) || n.x0 - end >= 0.25 * sz) ? x.c + ' ' : x.c;
     }).join(''), ink = chs.filter((x) => x.c.trim());
     if (!raw.trim() || !ink.length) return null;
     const name = meta.name.replace(/#20/g, ' ').replace(/^[A-Z]{6}\+/, '');
@@ -305,7 +318,8 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
         if (blank(c)) { i++; continue; }
         let j = i + 1, kind: Tok['kind'];
         if (/^\d$/u.test(c)) { while (j < chs.length && (/^\d$/u.test(chs[j].c) || (/^[.,]$/.test(chs[j].c) && /^\d$/u.test(chs[j + 1]?.c || '')))) j++; kind = 'num'; }
-        else if (/^\p{L}$/u.test(c) && !/^[¨´`ˆ˜¯˘˙˚ˇ˝]$/u.test(c)) { while (j < chs.length && /^[\p{L}\p{M}]$/u.test(chs[j].c) && !/^[¨´`ˆ˜¯˘˙˚ˇ˝]$/u.test(chs[j].c)) j++; kind = OP.test(chs.slice(i, j).map((x) => x.c).join('')) ? 'op' : 'word'; }
+        // (a word ends at a word's room too, where MuPDF wrote no space — "Ω and" of arXiv 2612.03529: makeSpan writes the space)
+        else if (/^\p{L}$/u.test(c) && !/^[¨´`ˆ˜¯˘˙˚ˇ˝]$/u.test(c)) { let end = chs[i].x1; while (j < chs.length && /^[\p{L}\p{M}]$/u.test(chs[j].c) && !/^[¨´`ˆ˜¯˘˙˚ˇ˝]$/u.test(chs[j].c) && chs[j].x0 - end < 0.25 * (q.size || size)) { end = Math.max(end, chs[j].x1); j++; } kind = OP.test(chs.slice(i, j).map((x) => x.c).join('')) ? 'op' : 'word'; }
         else kind = kindOf(c);
         const part = chs.slice(i, j), wide = part.filter((x) => x.x1 - x.x0 > 0.05), ext = wide.length ? wide : part;
         seq.push({ k, i, j, t: part.map((x) => x.c).join(''), kind, x0: Math.min(...ext.map((x) => x.x0)), x1: Math.max(...ext.map((x) => x.x1)), take: false });
@@ -399,6 +413,9 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
         // (a Greek letter alone, as a number is, at a relation's or an operator's room: TeX takes the capitals from the text font —
         // "Let Λ ∈ ℝ¹² with" of the NLS paper wrote Λ and drew "∈ ℝ¹²")
         case 'word': if (GREEK1.test(t.t) && (sk === 'rel' || sk === 'bin') && g <= 1.0) return true;
+          // (not a word of the text's face set against a bracket of another face: "BCH(63, 36)" — the code's name typed outside the
+          // formula, Times before Computer Modern's bracket — is the sentence's word, arXiv 2612.01012, p. 7)
+          if (sk === 'open' && ss[t.k]?.fam === (docBody ?? bodyFam) && ('span' in e ? e.span.fam : ss[e.k]?.fam) !== ss[t.k]?.fam) return false;
           return wide(e) && ((g < 0.05 && [...t.t].length <= 6) || (g < 0.12 && [...t.t].length <= 2 && !glued));
         case 'acc': return g < 0.15;
         case 'sym': return g < 0.15;
@@ -510,6 +527,7 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
   const flush = () => {
     if (!cs) return;
     const c0 = cs; cs = null;
+    const turned = flat ? undefined : lineNo;
     const chs = c0.chs;
     // (a combining mark, a cedilla or an ogonek goes after the letter it stands on: TeX's \c{s} in "Ambruş" came "u", "¸", "s" —
     // a cedilla is written after its letter, and it went on the u: "Ambru̧s", a thesis's references)
@@ -544,16 +562,17 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       for (const part of parts) {
         const sp = makeSpan(run.meta, part);
         if (!sp) continue;
+        if (turned !== undefined) sp.turned = turned;
         spans.push(sp);
         byFam.set(sp.fam, (byFam.get(sp.fam) || 0) + sp.n);
       }
     }
   };
   // (MuPDF's line runs left to right: a baseline that jumps inside it is another line of a display)
-  let flat = true;
+  let flat = true, lineNo = 0;
   page.toStructuredText('preserve-images,preserve-whitespace,preserve-spans').walk({
     onImageBlock: (b: number[]) => { flush(); images.push({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] }); },
-    beginLine: (_b: number[], _w: number, dir?: number[]) => { flush(); flat = !dir || (dir[0] > 0.9 && Math.abs(dir[1]) < 0.1); },
+    beginLine: (_b: number[], _w: number, dir?: number[]) => { flush(); lineNo++; flat = !dir || (dir[0] > 0.9 && Math.abs(dir[1]) < 0.1); },
     endLine: () => flush(),
     onChar: (c: string, origin: number[], font: any, size: number, q: number[]) => {
       const name = String(font?.getName?.() || '');
@@ -682,6 +701,10 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     } else if (s.size >= 0.8 * a.ms) { a.cy0 = Math.min(a.cy0, s.y0); a.cy1 = Math.max(a.cy1, low(s)); }
   };
   const fits = (a: Acc, s: Span) => {
+    // a span of a turned line goes only with the spans of its own MuPDF line, all of them (its baseline runs up the page): a
+    // heatmap's 41 axis labels, each turned 90°, their boxes side by side, were joined into one line across the plot and drawn
+    // as a formula under it (arXiv 2612.02276, p. 17)
+    if (s.turned !== undefined || a.spans[0].turned !== undefined) return s.turned === a.spans[0].turned;
     const last = a.spans[a.spans.length - 1], small = s.size < 0.8 * a.ms;
     // not back to the left (a smaller mark may stand a little before the last one: a fraction's parts; a letter under the
     // accent or the wide symbol TeX set just before it — F̃'s tilde, x⃗'s arrow), and not more than 1.5 em to the right: wider
@@ -1001,7 +1024,8 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       };
     }
     const h = l.y1 - l.y0;
-    (h > 2.5 * size && h > 3 * (l.x1 - l.x0) ? vertical : lines).push(l);
+    if (ss[0].turned !== undefined) l.turned = true;
+    (l.turned || (h > 2.5 * size && h > 3 * (l.x1 - l.x0)) ? vertical : lines).push(l);
   };
   // a glyph without a Unicode meaning (a wide accent of TeX's extension font, whose box MuPDF puts below its own
   // baseline) goes with the letter it stands over — the line's last span (set before it) or the next one (set after it), when
@@ -1082,7 +1106,7 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       // the same text printed again a hair to the right (bold made by printing twice): once is enough
       if (s.text.trim() === last.text.trim() && Math.abs(s.x0 - last.x0) < 0.25 * s.size && Math.abs(s.base - last.base) < 0.25 * s.size) continue;
       grow(a, s);
-    } else if (a && hangs(s) && (over(s, a.spans[a.spans.length - 1]) || (over(s, spans[k + 1]) && fits(a, spans[k + 1])))) grow(a, s);
+    } else if (a && s.turned === undefined && a.spans[0].turned === undefined && hangs(s) && (over(s, a.spans[a.spans.length - 1]) || (over(s, spans[k + 1]) && fits(a, spans[k + 1])))) grow(a, s);
     else { if (a) close(a); a = start(s); }
   }
   if (a) close(a);
@@ -1651,7 +1675,10 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
     const listed = !isHead && (inList || li < tail || ay || alphaIn);
     const ends = (p: Line) => /[.!?:"”)\]]$/.test(lineText(p));
     const gap = !!prev && l.cy0 - prev.cy0 > pitch * 1.35 + 0.5 && l.y0 - prev.y1 > 0.35 * pitch;   // blank space (a line with a tall formula has more room above it, but no gap)
-    const newBlock = listed ? !prev || kind === 'h' || label > 0 || (ay && ayStart!.has(li)) || !!alpha || (gap && li >= tail)
+    // (two pieces of one printed line — on one baseline, the second after the first: a note's words and the picture of the formula
+    // set in them — go on with a space, never with a break or as a new paragraph)
+    const sameRow = !!prev && !isHead && kind === 'p' && Math.abs(l.base - prev.base) <= 0.3 * Math.max(l.size, prev.size) && l.x0 >= prev.x1 - 1;
+    const newBlock = sameRow ? false : listed ? !prev || kind === 'h' || label > 0 || (ay && ayStart!.has(li)) || !!alpha || (gap && li >= tail)
       : !prev || isHead !== (kind === 'h') || (isHead && Math.abs(l.size - hsize) > 0.5) || (Math.abs(l.size - prev.size) > 0.8 && ends(prev)) // caption → text (OCR layers vary the size line by line, so only after a sentence end)
       || (isHead && NUMBERED.test(lineText(l)) && (capsTitle(l) || italicTitle(li) || capsTitle(prev) !== capsTitle(l)))                                  // a numbered title under another ("VIII. PROOFS" over "A. Proof of …")
       || gap
@@ -1665,6 +1692,7 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
       const pt = lineText(prev!), lt = lineText(l);
       let join = ' ';
       if (prev!.keep || l.keep) join = '<br/>';                                                    // contents: an entry a line
+      else if (sameRow) join = ' ';                                                                // one printed line in pieces
       else if (urlGoesOn(pt, lt)) join = '';                                                   // a web address broken at the line's end
       else if (/\p{L}{2,}[-\u00AD]$/u.test(pt) && /^\p{Ll}/u.test(lt)
         && !(pt.endsWith('-') && keepsHyphen(/(\p{L}+)-$/u.exec(pt)?.[1] || '', /^\p{L}+/u.exec(lt)?.[0] || '', ctx?.vocab, lt.slice((/^\p{L}+/u.exec(lt)?.[0] || '').length)))) { join = ''; para[para.length - 1].cut = true; } // de-hyphenate ("experi-ment"; not "lattice-constrained")
@@ -2057,9 +2085,14 @@ const prose = (l: Line, w: number) => l.text.length >= 50 && l.x1 - l.x0 >= 0.7 
  *  of cells between them (booktabs, Word's simple tables). The region holds the rules and the text inside them. */
 function ruledTables(hr: Box[], vr: Box[], lines: Line[], W: number): Box[] {
   const out: Box[] = [];
+  // (a line of running text across the region, between its top and foot, reaching out of it: the region cuts through the text —
+  // two fraction bars of one extent in the displays (E.15) and (E.17) of arXiv 2612.02647, p. 40, were "rules of a table", and the
+  // sentence between them, its centre left of the bars, was taken into it and lost)
+  const across = (l: Line, r: Box) => l.y0 >= r.y0 - 1 && l.y1 <= r.y1 + 1 && Math.min(l.x1, r.x1) - Math.max(l.x0, r.x0) > 0.5 * (r.x1 - r.x0)
+    && (l.x0 < r.x0 - 10 || l.x1 > r.x1 + 10) && prose(l, r.x1 - r.x0);
   const valid = (r: Box) => {
     const ins = lines.filter((l) => centreIn(l, r, 1));
-    if (ins.length < 2) return false;
+    if (ins.length < 2 || lines.some((l) => across(l, r))) return false;
     const rows = rowsOf(ins), multi = rows.filter(tableRow).length;
     return multi >= 2 && ins.filter((l) => prose(l, r.x1 - r.x0)).length <= 0.3 * ins.length;
   };
@@ -2107,7 +2140,7 @@ function ruledTables(hr: Box[], vr: Box[], lines: Line[], W: number): Box[] {
     for (const q of same) {
       if (chain.length) {
         const prev = chain[chain.length - 1], gap: Box = { x0: q.x0, y0: prev.y1, x1: q.x1, y1: q.y0 };
-        if (q.y0 - prev.y1 > 0.6 * 792 || lines.some((l) => centreIn(l, gap) && prose(l, q.x1 - q.x0))) end();
+        if (q.y0 - prev.y1 > 0.6 * 792 || lines.some((l) => (centreIn(l, gap) && prose(l, q.x1 - q.x0)) || across(l, gap))) end();
       }
       chain.push(q);
     }
@@ -2277,11 +2310,11 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       headSeen.add(k);
       (l.y1 < pg.H / 2 ? headTop : headBottom).push(`<p class="rh">${esc(l.text)}</p>`);
     }
-    // (sideways text that is text: three letters or digits in a row, no piece of a formula — a tall bracket of TeX's extension
-    // font is "sideways" by its box and drawn in its formula's picture)
-    const marginNotes = pg.vertical.filter((l) => /[\p{L}\p{N}]{3}/u.test(l.text) && !l.runs.some((q) => 'pic' in q)).map((l) => `<p class="margin">${esc(l.text)}</p>`);
+    // (the notes in the margin: set once the page's figures are known — text turned sideways in a figure is the figure's)
+    let marginNotes: string[] = [];
     const coverage = pg.images.reduce((a, b) => Math.max(a, ((b.x1 - b.x0) * (b.y1 - b.y0)) / (pg.W * pg.H)), 0);
-    const vText = pg.vertical.reduce((a, l) => a + l.text.length, 0), hText = lines.reduce((a, l) => a + l.text.length, 0);
+    // (text that runs on up or down the page: lines tall and narrow — not a plot's labels, turned too but a word or a number each)
+    const vText = pg.vertical.reduce((a, l) => a + (l.y1 - l.y0 > 2.5 * l.size && l.y1 - l.y0 > 3 * (l.x1 - l.x0) ? l.text.length : 0), 0), hText = lines.reduce((a, l) => a + l.text.length, 0);
     const blank = { columns: 0, parts: 0, figures: 0, tables: 0, equations: 0 };
     const pics = rl.pics.map((p) => ({ ...p, vis: meet(p.vis, page) })).filter((p) => p.vis.x1 - p.vis.x0 > 0.1 && p.vis.y1 - p.vis.y0 > 0.1);
     const meetArea = (a: Box, b: Box) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
@@ -2444,20 +2477,56 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       const formulaInk = (f: Fig) => f.y1 - f.y0 <= 4 * body0 && f.x1 - f.x0 <= 0.5 * pg.W
         && lines.some((l) => touches(l, f, 2) && (l.runs.some((r) => 'pic' in r) || (l.math >= 0.5 * l.chars && l.math >= 2)));
       const drawings = ink.filter((f) => f.x1 - f.x0 >= 24 && f.y1 - f.y0 >= 18 && !decoration(f) && !formulaInk(f) && !pics.some((p) => meetArea(f, { x0: p.vis.x0 - 6, y0: p.vis.y0 - 6, x1: p.vis.x1 + 6, y1: p.vis.y1 + 6 }) >= 0.9 * area(f)));
-      let figs = mergeBoxes([...shown, ...drawings].filter((f) => !inTable(f)));
+      // a narrow drawing beside a figure, level with it — a heatmap's colour bar, a legend's strip — is that figure's: the bar 13 pt
+      // right of its plot was a figure of its own, its numbers a part of the page beside it (arXiv 2612.02276, p. 17)
+      const strips = (fs: Fig[]) => {
+        const out = mergeBoxes(fs);
+        for (let again = true; again;) {
+          again = false;
+          for (const q of out) {
+            const p = out.find((o) => o !== q && q.x1 - q.x0 <= 0.15 * (o.x1 - o.x0) && Math.min(q.y1, o.y1) - Math.max(q.y0, o.y0) >= 0.8 * (q.y1 - q.y0)
+              && (q.x0 >= o.x1 ? q.x0 - o.x1 : o.x0 - q.x1) <= 2 * body0 && !(q.x0 < o.x1 && q.x1 > o.x0));
+            if (!p) continue;
+            Object.assign(p, union(p, q)); out.splice(out.indexOf(q), 1); again = true; break;
+          }
+        }
+        return mergeBoxes(out);
+      };
+      let figs = strips([...shown, ...drawings].filter((f) => !inTable(f)));
       // lines inside a figure (labels in a diagram) and short lines touching it belong to the figure
       const label = (l: Line, f: Fig) => inside(l, f, 1) || (touches(l, f, 6) && l.text.length <= 40 && l.x1 - l.x0 <= 0.6 * (f.x1 - f.x0) && !/^(fig(ure)?|table|tab\.)\s*\d/i.test(l.text));
+      // and text turned sideways in or beside it — an axis's title, a heatmap's labels turned 90° (one line across the plot, they were
+      // drawn as a formula under it, arXiv 2612.02276, p. 17) —: not a stamp up the margin, larger than the text and longer than
+      // the figure
+      // (an axis's title stands further off than a label: "C_ε^(K)" 7.5 pt left of its panels' frames, arXiv 2611.41665, p. 9)
+      const side = (l: Line, f: Fig) => inside(l, f, 1) || (touches(l, f, l.turned ? 1.5 * body0 : 6) && l.size <= 1.2 * body0 && l.text.length <= 60
+        && Math.max(l.x1 - l.x0, l.y1 - l.y0) <= 1.1 * Math.max(f.x1 - f.x0, f.y1 - f.y0));
       for (let again = true; again;) {
         again = false;
         for (const f of figs) for (const l of lines) if (!inside(l, f, 0.5) && !inTable(l) && label(l, f)) { Object.assign(f, union(f, l)); again = true; }
-        if (again) figs = mergeBoxes(figs);
+        for (const f of figs) for (const l of pg.vertical) if (!inside(l, f, 0.5) && !inTable(l) && side(l, f)) { Object.assign(f, union(f, l)); again = true; }
+        if (again) figs = strips(figs);
       }
       // short lines beside a ruled region (the label of an arrow beside a diagram drawn with boxes) belong to it too
       for (const t of tables) for (const l of lines) {
         if (inTable(l) || inside(l, t, 1) || Math.min(l.y1, t.y1) - Math.max(l.y0, t.y0) <= 0) continue;
         if ((l.x0 >= t.x1 - 1 ? l.x0 - t.x1 : t.x0 - l.x1) <= 6 && l.text.length <= 40 && l.x1 - l.x0 <= 0.6 * (t.x1 - t.x0) && !/^(fig(ure)?|table|tab\.)\s*\d/i.test(l.text)) Object.assign(t, union(t, l));
       }
+      // and text turned sideways beside it, as a figure's: a plot drawn with its grid is a ruled region to the table finder, and its
+      // axis's title turned 90° beside the ticks — "D₀°/D₉₀° = f∥g∥/(f⊥g⊥)" — was a note at the page's end, its maths written as text
+      // (arXiv 2611.41624, p. 11)
+      for (let again = true; again;) {
+        again = false;
+        for (const t of tables) for (const l of pg.vertical) if (l.turned && !inTable(l) && side(l, t)) { Object.assign(t, union(t, l)); again = true; }
+      }
       const inFig = (b: Box) => figs.some((f) => inside(b, f, 1));
+      // the rest of the text turned sideways: a note at the end of the page — arXiv's stamp up the margin, a label of a drawing no
+      // figure holds (nothing of the PDF left out — the owner, 3 Dec 2026); not what a figure's or a table's picture shows, nor a
+      // tall bracket of TeX's extension font ("sideways" by its box: a piece of its formula's picture)
+      marginNotes = pg.vertical.filter((l) => !inFig(l) && !inTable(l)).flatMap((l) => {
+        const t = l.turned ? l.runs.map((q) => ('pic' in q ? ' ' : q.t)).join('').replace(/\s+/g, ' ').trim() : l.text;
+        return (l.turned ? /[\p{L}\p{N}]/u.test(t) : /[\p{L}\p{N}]{3}/u.test(t) && !l.runs.some((q) => 'pic' in q)) ? [`<p class="margin">${esc(t)}</p>`] : [];
+      });
       // pieces drawn as pictures that draw nothing (spaces of a font without a Unicode map: Word's before an equation's
       // number) are left out
       const inkIn = (b: Box) => {
@@ -2581,7 +2650,10 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       };
       const sentencePiece = (l: Line) => {
         if (running(l)) return true;
-        if (l.size < 0.9 * body || mathy(l) || !sentenceWords(l).length) return false;
+        // (a footnote's or a caption's sentence in smaller type, three words of it and more: "¹⁸We have used the identity" before a sum
+        // and a fraction set in display style in a footnote at 9 pt — the body 10.95 — was drawn into the formula's picture, arXiv
+        // 2612.02647, p. 36)
+        if ((l.size < 0.9 * body && !(l.size >= 0.75 * body && sentenceWords(l).length >= 3)) || mathy(l) || !sentenceWords(l).length) return false;
         const e = edgesOf(l);
         return !!e && (l.x0 <= e.x0 + 2.5 * body || l.x1 >= e.x1 - 1.0 * body);
       };
@@ -2748,7 +2820,19 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       const taken = new Set<Line>();
       for (const g of groups.values()) {
         let f = unionAll(g);
-        const gIn = g.some(inSentence);
+        // (in a sentence too where a piece of it stands in the sentence's line inside its box — the ∑ of "We have used the identity
+        // ∑_{q=1}^{k} q (2k k−q) = …" in a footnote, a line of its own beside the sentence's words with its limits over and under it:
+        // left out, it was drawn twice, in the display and as an empty picture in the note)
+        // (or set against it: the ∑ stands 2 pt left of the binomial; its limits, which put it inside, come later) — the formula
+        // reaching over and under the piece, taller than the line: a display with no room under it over a sentence's formula, "Then
+        // End(A) is the ring O = Z[(1+√5)/2]", is no formula of that sentence (the test paper's p. 7)
+        const pieceIn = (b: Box) => rest.some((l) => {
+          if (g.includes(l) || taken.has(l) || sentenceWords(l).length || !(l.math > 0 || l.runs.some((r) => 'pic' in r))) return false;
+          const z = l.size, gap = Math.max(l.x0, b.x0) - Math.min(l.x1, b.x1);
+          if (!(b.y0 < l.y0 - 0.2 * z && b.y1 > l.y1 + 0.2 * z)) return false;
+          return (gap <= 0.7 * z && (gap >= -1 || -gap >= 0.5 * (l.x1 - l.x0))) && inSentenceMemo(l);
+        });
+        let gIn = g.some(inSentence) || pieceIn(f);
         // what stands inside the formula (a word in a text font: "cos", "for") is part of it, and so are small pieces right
         // beside it — the limits under a sum, a denominator or a closing comma set in the text font
         for (let more = true; more;) {
@@ -2773,6 +2857,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             const frac = !!fracOf.get(l)?.some((o) => g.includes(o));   // the other part of a fraction in the formula
             if (ov >= 0.5 * area(l) || (!piece && (near || stacked || limits)) || frac) { g.push(l); f = union(f, l); more = true; }
           }
+          if (!gIn && pieceIn(f)) { gIn = true; more = true; }
         }
         // a formula of a sentence whose fraction or matrix TeX set taller than a line: its part in the sentence's line, set against
         // it — "t = ±" of "it blows up at t = ±π/(4|α²−β²|) if α ≠ β" (the NLS paper, p. 18), "H_D =" before its matrix — goes to
@@ -3294,6 +3379,8 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         }
         // text as text (formulas in its lines as small pictures); a figure, a table, an equation as a picture
         let run: Line[] = [], notes = false;
+        // (a formula of a note's sentence drawn already: its picture stands in the note's text, on a line of its own)
+        const drawn = new Set<Line>();
         const emit = async () => {
           if (!run.length) return;
           if (notes) {
@@ -3304,7 +3391,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             const groups: Line[][] = [], plain = !run.some((l) => noteLabel(l));
             for (const l of run) { if (!groups.length || noteLabel(l, plain)) groups.push([l]); else groups[groups.length - 1].push(l); }
             for (const g of groups) {
-              for (const l of g) { ruled(l); await inline(l, order.slice(at.get(l) ?? order.length)); }
+              for (const l of g) { if (drawn.has(l)) continue; ruled(l); await inline(l, order.slice(at.get(l) ?? order.length)); }
               parts.push(toHtml(g, body, pagePitch, rctx).replace(/<p>/g, '<p class="fnote">'));
             }
             run = [];
@@ -3315,6 +3402,27 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         };
         for (const it of s.items) {
           if (it.kind === 'line') { run.push(it.l); continue; }
+          // a formula set in a note's sentence, taller than its line (a sum with its limits, a fraction in display style): a picture
+          // on a line of its own inside the note — the note stays one paragraph, linked whole. Between the note's halves as a
+          // block it made two notes, the second without its label, and a reader's pop-up showed "We have used the identity" alone
+          // (arXiv 2612.02647, p. 36)
+          if (notes && it.kind === 'eq' && it.row && !it.label && run.length) {
+            const f = it.f, p = run[run.length - 1], pad = { x: 2, y: 1.5 };
+            const box = { x0: f.x0 - pad.x, y0: f.y0 - pad.y, x1: f.x1 + pad.x, y1: f.y1 + pad.y };
+            const asText = textLines.filter((l) => !it.lines.includes(l) && touches(l, box, 0.6 * l.size));
+            lastTrim = null;
+            keepRows = { y0: Math.min(...it.lines.map((l) => l.sy0 ?? l.y0)) - 0.5, y1: Math.max(...it.lines.map((l) => l.sy1 ?? l.y1)) + 0.5 };
+            const img = await crop(box, `class="m own" alt="equation" style="width:${((f.x1 - f.x0 + 2 * pad.x) / p.size).toFixed(2)}em;max-width:100%;height:auto"`, asText);
+            keepRows = null;
+            const tr = lastTrim as { top: number; bottom: number } | null;
+            if (tr) { box.y0 += tr.top; box.y1 -= tr.bottom; }
+            reg('eq', box);
+            // (on the note's row: joined to its words before and after with a space)
+            const pic: Line = { ...p, x0: f.x0, x1: f.x1, runs: [{ pic: { x0: f.x0, y0: f.y0, x1: f.x1, y1: f.y1 }, html: img }], pruns: undefined, stext: undefined,
+              text: '\uFFFC', chars: 0, math: 0, bad: 0, frags: [[f.x0, f.x1]], split: undefined, rad: undefined, keep: undefined };
+            drawn.add(pic); run.push(pic);
+            continue;
+          }
           await emit();
           if (it.kind === 'hr') { parts.push('<hr class="fn"/>'); notes = true; continue; }
           const pad = it.kind === 'fig' ? { x: 3, y: 3 } : { x: 2, y: 1.5 }, f = it.f;

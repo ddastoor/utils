@@ -4,8 +4,9 @@ import { trackWorker } from '../lifecycle';
 import type { Img } from '../wasm/imgproc';
 import type { PaddleLine } from './paddle';
 
-/** How far the second reader has come: its models fetched (bytes), or the lines read. */
-export interface PaddleProgress { phase: 'fetch' | 'read'; done: number; total: number }
+/** How far the second reader has come: its models fetched (bytes), or the lines read — of the page, or of the windows that
+ *  decide which way up a soft photo stands ('upright': src/lib/readpage.ts). */
+export interface PaddleProgress { phase: 'fetch' | 'read' | 'upright'; done: number; total: number }
 type Pending = { resolve: (v: PaddleLine[] | null) => void; reject: (e: Error) => void; progress?: (p: PaddleProgress) => void; stale?: () => boolean };
 let worker: Worker | null = null, seq = 0;
 const pending = new Map<number, Pending>();

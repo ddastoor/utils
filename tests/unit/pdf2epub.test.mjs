@@ -257,6 +257,102 @@ export default async (t, { load, wasm }) => {
   const es = await convert(stamped);
   t.ok(es.report[0].columns === 2 && /Page 1, part 1<\/h4>\s*<p>left0[\s\S]*left29[\s\S]*Page 1, part 2<\/h4>\s*<p>right0/.test(es.pages[0]) && /right29[^<]*<\/p>\s*<p class="margin">arXiv:2611\.01234v1 \[cs\.CL\] 20 Nov 2026<\/p>\s*<\/section>/.test(es.pages[0]), 'a stamp up the margin: a note at the end of the page, kept; the two columns are parts 1 and 2');
 
+  // a plot with its labels turned 90° under it (as matplotlib draws a heatmap's), a colour bar beside it with its numbers, the axes'
+  // titles — one turned up its side — and arXiv's stamp up the margin: the plot, its labels, its bar and its titles are one figure,
+  // the stamp a note at the end of the page (arXiv 2612.02276, p. 17: the labels, their boxes side by side, were joined into one line
+  // across the plot and drawn as a formula under it; the bar was a figure of its own, its numbers a part of the page beside it)
+  {
+    const { integrity, pdfPageWords } = await import('../lib/epubwords.mjs');
+    // (30 columns of 8 pt, as the paper's 41 of 4.4 pt: the labels joined were a line too long and too wide for a figure's label)
+    const cells = [];
+    for (let i = 0; i < 30; i++) for (let j = 0; j < 4; j++) cells.push(`${(0.2 + 0.07 * ((i + j) % 9)).toFixed(2)} g ${150 + 8 * i} ${520 + 20 * j} 8 20 re f`);
+    const labs = Array.from({ length: 30 }, (_, i) => `d${i} (${10 + i})`), low = Math.min(...labs.map((l) => 517 - 0.45 * wdH(l)));
+    // (each label ends 3 pt under the plot, its baseline up the page: Tm 0 1 −1 0)
+    const turnedLabels = labs.map((l, i) => `BT /F1 4.5 Tf 0 1 -1 0 ${(155.2 + 8 * i).toFixed(1)} ${(517 - 0.45 * wdH(l)).toFixed(2)} Tm (${pdfStr(l)}) Tj ET`);
+    // (the bar a picture, as matplotlib draws a colour bar: 6 × 80 pt, 15 pt right of the plot)
+    const barImg = (d) => { const px = new m.Pixmap(m.ColorSpace.DeviceRGB, [0, 0, 1, 64], false), b = px.getPixels(); for (let i = 0; i < 64; i++) { b[3 * i] = 40 + 3 * i; b[3 * i + 1] = 200 - 2 * i; b[3 * i + 2] = 90; } return { XObject: { B: d.addImage(new m.Image(px)) } }; };
+    const bar = ['q 6 0 0 80 405 520 cm /B Do Q'];
+    const ticks = ['0.5', '0.7', '0.9'].map((v, k) => `BT /F1 5 Tf 414 ${519 + 40 * k} Td (${v}) Tj ET`);
+    const plotDoc = mk([{ res: barImg, content: [para(72, 740, filler(3)), ...cells, '0 g', ...turnedLabels, ...bar, '0 g', ...ticks,
+      'BT /F1 6 Tf 0 1 -1 0 144 545 Tm (Accuracy) Tj ET', `BT /F1 6 Tf 255 ${(low - 7).toFixed(2)} Td (Datasets) Tj ET`,
+      para(72, 440, ['Figure 1: Scores of the eight methods on each dataset.']), para(72, 410, filler(3)),
+      'BT /F1 14 Tf 0 1 -1 0 40 260 Tm (arXiv:2612.00001v1 [cs.LG] 1 Dec 2026) Tj ET'].join('\n') }]);
+    const pl = await convert(plotDoc), rep = pl.report[0], figR = (rep.regions || []).filter((x) => x[0] === 'fig'), text = pl.plain(pl.pages[0]);
+    t.ok(rep.figures === 1 && figR.length === 1 && figR[0][1] <= 141 && figR[0][3] >= 420 && figR[0][2] <= 192.5 && figR[0][4] >= 792 - low + 7, `a plot with its labels turned 90°, a colour bar and its numbers, its axes' titles: one figure holding them all (${JSON.stringify(figR.map((x) => x.slice(0, 5).map((v) => (typeof v === 'number' ? +v.toFixed(1) : v))))})`);
+    t.ok(!/\bd\d+\b|Datasets|Accuracy|0\.[579]/.test(text) && /Figure 1: Scores of the eight methods on each dataset\./.test(text), `the labels, the bar's numbers and the titles are in its picture, the caption is text (${text.slice(0, 200)})`);
+    t.ok(/<p class="margin">arXiv:2612\.00001v1 \[cs\.LG\] 1 Dec 2026<\/p>/.test(pl.pages[0]) && (pl.pages[0].match(/class="margin"/g) || []).length === 1, 'the stamp up the margin stays a note at the end of the page, the only one');
+    const c = integrity(plotDoc, pl.epub, pl.report);
+    t.ok(c.lost === 0 && c.sentenceInPicture === 0, `and the check finds nothing lost and no word of another line in a formula (${c.lost} lost, ${c.sentenceInPicture} in pictures)`);
+    // the check reads a turned line as its words, whole (each letter was "a word", and no rule looked at them): a label taken into
+    // a formula's picture is a word of another line in it
+    const pw = pdfPageWords(plotDoc.loadPage(0), 2);
+    t.ok(labs.every((l) => pw.some((w) => w.turned && w.t === l.split(' ')[0])) && pw.some((w) => w.turned && w.t === 'accuracy'), `the check reads turned words whole (${pw.filter((w) => w.turned).map((w) => w.t).slice(0, 12).join(' ')})`);
+    const inl = { ...rep, regions: [...rep.regions.filter((x) => x[0] !== 'fig'), ['inline', 140, 792 - 518, 400, 792 - low + 1, 792 - low + 1, 5, 'x']] };
+    const c2 = integrity(plotDoc, pl.epub, [inl]);
+    t.ok(c2.pages[0].sentenceInPicture.filter((x) => /^d\d+$/.test(x.word)).length === 30, `labels drawn into a formula in a line are counted, each (${JSON.stringify(c2.pages[0].sentenceInPicture.slice(0, 4))})`);
+    // the check's words as MuPDF gives them. The "ffi" of "efficient" (arXiv 2612.03368, TeX Gyre Termes): f with the glyph's width,
+    // then f and i of no width at the glyph's start — a line of their own, as the pen goes back — and the rest of the word in another
+    // line: one word (it was "ef", "fi", "cient", none in the book's "efficient"). A combining mark of a text font goes on with its
+    // word — a Thai word's vowel signs, as Devanagari's (it was "สว", "สด")
+    const fakePage = (rows) => ({ run: () => {}, toStructuredText: () => ({ walk: (w) => {
+      for (const { b, chs } of rows) {
+        w.beginLine?.(b, 0, [1, 0]);
+        for (const [c, x0, x1] of chs) w.onChar?.(c, [x0, 321.19], { getName: () => 'IRQUGZ+TeXGyreTermes-Regular', isItalic: () => false }, 10.9, [x0, 312.64, x1, 312.64, x0, 323.55, x1, 323.55]);
+        w.endLine?.();
+      }
+    } }) });
+    const lig = pdfPageWords(fakePage([
+      { b: [148.7, 312.6, 166.1, 323.6], chs: [[' ', 148.71, 152.22], ['e', 152.22, 157.06], ['f', 157.06, 166.09]] },
+      { b: [157.1, 312.6, 157.1, 323.6], chs: [['f', 157.06, 157.06], ['i', 157.06, 157.06]] },
+      { b: [166.1, 312.6, 187.3, 323.6], chs: [['c', 166.09, 170.93], ['i', 170.93, 173.96], ['e', 173.96, 178.81], ['n', 178.81, 184.26], ['t', 184.26, 187.29]] },
+      { b: [187.3, 312.6, 201.7, 323.6], chs: [[' ', 187.29, 190.81], ['o', 190.81, 196.27], ['n', 196.27, 201.7]] },
+      { b: [72, 312.6, 110, 323.6], chs: [['ส', 72, 78], ['ว', 78, 84], ['ั', 84, 84], ['ส', 84, 90], ['ด', 90, 96], ['ี', 96, 96]] },
+    ]), 1).map((w) => w.t);
+    t.eq(lig, ['efficient', 'on', 'สวสด'], 'the check: a word MuPDF breaks at a ligature, and one with combining marks of its text font, are one word each');
+    // a word's room where MuPDF wrote no space: "for almost every x ∈ Ω and all" of arXiv 2612.03529, p. 8 — the Ω (U+2126, CMR10) and
+    // "and" 0.33 em apart in one span, no space between them: "Ωand" was one word, the Ω not the formula's, "and" lost to the reader
+    const fontOf = (name, italic = false) => ({ getName: () => name, isBold: () => false, isItalic: () => italic });
+    const R = fontOf('UQJHRL+CMR10'), I = fontOf('NFKRSZ+CMMI10', true), Y = fontOf('UZNLIU+CMSY10');
+    const omegaRows = [
+      { b: [166.7, 145.2, 248.3, 154.9], f: R, chs: [...' for almost every'].map((c, k) => [c, 166.7 + 4.8 * k, 166.7 + 4.8 * (k + 1)]) },
+      { b: [248.3, 145.2, 258.2, 154.9], f: I, chs: [[' ', 248.32, 251.95], ['x', 251.95, 258.19]] },
+      { b: [258.2, 144.6, 268.5, 154.9], f: Y, chs: [[' ', 258.19, 261.22], ['∈', 261.22, 268.5]] },
+      { b: [271.5, 145.2, 315.8, 154.9], f: R, chs: [['Ω', 271.53, 279.41], ['a', 283.04, 288.49], ['n', 288.49, 294.56], ['d', 294.56, 300.63], [' ', 300.63, 304.26], ['a', 304.26, 309.71], ['l', 309.71, 312.75], ['l', 312.75, 315.78]] },
+      { b: [315.8, 145.2, 325.6, 154.9], f: I, chs: [[' ', 315.78, 319.42], ['t', 319.42, 323.4]] },
+    ];
+    const omegaPage = { toStructuredText: () => ({ walk: (w) => {
+      for (const { b, f, chs } of omegaRows) {
+        w.beginLine?.(b, 0, [1, 0]);
+        for (const [c, x0, x1] of chs) w.onChar?.(c, [x0, 152.75], f, 10.9, [x0, 145.18, x1, 145.18, x0, 154.87, x1, 154.87]);
+        w.endLine?.();
+      }
+    } }) };
+    const om = E.readPage(omegaPage, 612, 792, [], undefined, undefined, true).lines.find((l) => /almost/.test(l.text));
+    const omPic = om?.pruns?.find((q) => 'pic' in q);
+    t.ok(!!om && / Ω and all t$/.test(om.text) && !!omPic && /∈\s*Ω/.test(omPic.alt || ''), `a word's room without a space: "Ω and all", the Ω the formula's (${om?.text} | picture "${omPic?.alt}")`);
+    // a word of the text's face set against a bracket of the maths font: "BCH(63, 36)" of arXiv 2612.01012, p. 7 — the code's name in
+    // Times, its numbers in Computer Modern (MuPDF's characters as it gives them) — "BCH" was drawn in the formula's picture
+    const T = fontOf('JTRFMX+NimbusRomNo9L-Regu'), C = fontOf('TRNDHY+CMR10'), M = fontOf('GWHDFR+CMMI10', true);
+    const lead = 'Figure 2: BER performance of the six codes at three rates: (a) ', at = (k, n) => 358.36 - 4.8 * (n - k);
+    const bchRows = [
+      { b: [at(0, lead.length), 332.4, 379.26, 341.3], f: T, chs: [...[...lead].map((c, k) => [c, at(k, lead.length), at(k + 1, lead.length)]), ['B', 358.36, 365.14], ['C', 365.14, 371.92], ['H', 371.92, 379.26]] },
+      { b: [379.26, 332.3, 393.1, 341.1], f: C, chs: [['(', 379.26, 383.14], ['6', 383.14, 388.12], ['3', 388.12, 393.1]] },
+      { b: [393.1, 332.3, 395.87, 341.1], f: M, chs: [[',', 393.1, 395.87]] },
+      { b: [395.87, 332.3, 411.37, 341.1], f: C, chs: [[' ', 395.87, 397.53], ['3', 397.53, 402.51], ['6', 402.51, 407.49], [')', 407.49, 411.37]] },
+      { b: [411.36, 332.4, 500, 341.3], f: T, chs: [[',', 411.36, 413.9], ...[...' and the rest of the caption'].map((c, k) => [c, 413.9 + 3 * k, 413.9 + 3 * (k + 1)])] },
+    ];
+    const bchPage = { toStructuredText: () => ({ walk: (w) => {
+      for (const { b, f, chs } of bchRows) {
+        w.beginLine?.(b, 0, [1, 0]);
+        for (const [c, x0, x1] of chs) w.onChar?.(c, [x0, 339.18], f, 10, [x0, 332.4, x1, 332.4, x0, 341.3, x1, 341.3]);
+        w.endLine?.();
+      }
+    } }) };
+    const bch = E.readPage(bchPage, 612, 792, [], undefined, undefined, true).lines.find((l) => /BER/.test(l.text));
+    const bchText = (bch?.pruns || []).map((q) => ('pic' in q ? `[${q.alt}]` : q.t)).join('');
+    t.ok(/\(a\) BCH\[\(63, ?36\),?\]/.test(bchText), `a word of the text's face against a bracket of the maths font: "BCH" written, "(63, 36)" drawn (${bchText})`);
+  }
+
   // a page whose text runs sideways (/Rotate 90 over upright text): the page as a picture
   const sideways = mk([{ rotate: 90, content: para(72, 700, filler(20)) }]);
   const ew = await convert(sideways);
@@ -548,6 +644,16 @@ export default async (t, { load, wasm }) => {
       // one letter of a maths font alone on its line ("i", as the header "J" over a table's columns of arXiv 2612.02128, p. 19):
       // kept — the lone-letter rule made it maths, and the rule that drops a lone speck from the displays dropped it from the page
       t.ok(p7.includes(`<p>${formulas === 'text' ? '<i>i</i>' : '<img class="m own" alt="i"/>'}</p>\n<p>The distances shrink`), `${w}, p. 7: the lone "i" kept, on its line (${(p7.match(/.{0,80}The distances shrink/s) || [''])[0]})`);
+      // page 8, of one column, what arXiv 2612.02647 showed (each seen to fail before its fix): two displays whose fractions' bars
+      // have one extent — (A3) and (A5), as its (E.15) and (E.17) — with sentences between them: the bars were taken for a table's
+      // rules and the "table" took "Inserting this expansion …" and "The behaviour is …", their centres left of the bars (p. 40);
+      // and a footnote with a sum and a fraction in display style in its sentence: the sentence's start, in the note's small type,
+      // was drawn into the formula's picture — then, its sentence kept, the formula stood between two notes, the second without
+      // its label, and here (the ∑ a line of its own beside the words) it was drawn twice, the second time empty (p. 36)
+      const p8 = pe.pages[7].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
+      t.ok(!p8.includes('fig tbl') && new RegExp(`<p>Inserting this expansion into the combination above, the terms with half-integer powers of (?:<img class="m own" alt="N"/>|<i>N</i>) again cancel, leaving</p>${fig}<p class="eqno">\\(A4\\)</p>`).test(p8), `${w}, p. 8: no table; the sentence between (A3) and (A4) a paragraph (${(p8.match(/\(A3\).{0,300}/s) || [''])[0]})`);
+      t.ok(/The behaviour is qualitatively different in this region\.<sup><a epub:type="noteref" href="#fn-8-1" id="fnref-8-1">1<\/a><\/sup> Using the inner expansions in the sum, we find<\/p>\s*<div class="fig"><img alt="equation"\/><\/div>\s*<p class="eqno">\(A5\)<\/p>/.test(p8), `${w}, p. 8: "The behaviour is …" a paragraph with its note's mark, then (A5) (${(p8.match(/\(A4\).{0,400}/s) || [''])[0]})`);
+      t.ok(/<hr class="fn"\/>\s*<p class="fnote" id="fn-8-1" epub:type="footnote"><sup><a epub:type="backlink" href="#fnref-8-1">1<\/a><\/sup>We have used the identity <img class="m own" alt="equation"\/> and the definition of the Catalan numbers\.<\/p>\s*$/.test(p8.replace(/<\/section>[\s\S]*$/, '')), `${w}, p. 8: the note one paragraph, linked, its formula a picture on a line of its own inside it (${(p8.match(/<hr class="fn"\/>.{0,400}/s) || [''])[0]})`);
     }
     // footnotes linked both ways (to-do #42h — the owner, 3 Dec 2026: "I want, citations, footnotes, everything!!!"): the notes
     // paper (scripts/notes-paper.tex) — the authors' ∗ and †, a mark after a word, after a lone letter, after "(GPI)" (the

@@ -162,6 +162,23 @@ export default async (t, { load, wasm }) => {
   f = reader((c) => (c.main ? { n: 40, conf: 50 } : null));
   r = await RP.readPage(kindle, { lang: 'eng', clean: true, auto: true, onProgress: progress, stale: () => gone, onSecond: () => { gone = true; } }, { ops, read: f.read, paddle: second(many).paddle });
   t.eq(r, null, 'a newer photo while PaddleOCR reads: nothing (null)');
+  // which way up a soft photo stands (4 Dec 2026: the tiled report of the document set was read upside down — both quick readings
+  // garbage, 24.7 upright against 33.8 turned over): the way chosen reads unsurely, so PaddleOCR reads the same windows, and only
+  // its lines read across them count — a line it finds running up or down it turns and reads, so a window lying sideways would read
+  // as well as one set upright. The stand-in reads the picture as it is (upside down) as lines running down, the half turn across
+  const over = ip.orient(kindle, 3);
+  const twoWays = (tallFirst) => { const calls = []; return { calls, paddle: async (img, progress) => { calls.push({ w: img.width, h: img.height }); progress?.({ phase: 'read', done: 0, total: many.length }); return calls.length === 1 ? many.map((l) => ({ ...l, tall: tallFirst })) : many; } }; };
+  const garbage = () => reader((c) => (c.main ? { n: 50, conf: 92 } : c.n === 0 ? { n: 60, conf: 24 } : { n: 30, conf: 24 }));
+  f = garbage(); sc = twoWays(true); seen = [];
+  r = await RP.readPage(over, { lang: 'eng', clean: true, auto: true, onProgress: progress, onSecond: (q) => seen.push(q) }, { ops, read: f.read, paddle: sc.paddle });
+  t.ok(r.up.turns === 2 && sc.calls.length === 2 && !r.second && Math.max(sc.calls[0].w, sc.calls[0].h) <= 1000, `upside down, both quick readings garbage (24 %; as it is "reading" better): PaddleOCR reads the two windows, its lines across the turned one decide — turned (${r.up.turns}; ${sc.calls.map((c) => `${c.w}×${c.h}`).join(', ')})`);
+  t.ok(seen.some((q) => q?.phase === 'upright') && /which way up/.test(RP.secondWords({ phase: 'upright', done: 0, total: 3 }).text), '… the tab told that PaddleOCR is finding which way up the text stands');
+  f = garbage(); sc = twoWays(false);
+  r = await RP.readPage(over, { lang: 'eng', clean: true, auto: true, onProgress: progress }, { ops, read: f.read, paddle: sc.paddle });
+  t.ok(r.up.turns === 0 && sc.calls.length === 2, `… its lines read across both windows alike: it cannot tell them apart, the first choice stands (${r.up.turns})`);
+  f = garbage(); sc = twoWays(true);
+  r = await RP.readPage(over, { lang: 'eng', clean: true, auto: true, second: false, onProgress: progress }, { ops, read: f.read, paddle: sc.paddle });
+  t.ok(r.up.turns === 0 && sc.calls.length === 0, '… second: false — not asked here either');
   // a page of columns: its lines ordered by the XY-cut
   const sides = [line('Left column first line', 10), line('Left column second line', 40), { ...line('Right column first line', 10), box: [500, 10, 900, 10, 900, 30, 500, 30] }, { ...line('Right column second line', 40), box: [500, 40, 900, 40, 900, 60, 500, 60] }];
   const cuts = [], { bindTextcore } = await load('/src/wasm/textcore.ts'), tc = bindTextcore(await wasm('textcore'));

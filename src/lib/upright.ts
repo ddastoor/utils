@@ -41,6 +41,10 @@ const BETTER_BY = 1.15;
 /** A quick reading of the picture as it is this confident (and of a dozen words or more), with its lines running across
  *  it and nothing to level, settles it: text upside down reads far below this. */
 const READS_WELL = 65;
+/** The way the quick readings chose is left to the second reader (uprightByReading's `second`) when its reading is less
+ *  confident than this: a soft photo reads as garbage every way round, and the scores of garbage decide nothing — the tiled
+ *  report of the document set read 24.7 upright and 33.8 upside down, both at 23 – 24 % (4 Dec 2026). */
+export const UNSURE = 50;
 /** The quick reading is of the part of the picture holding the most text (p_ink_window — the middle of a form or a short
  *  letter is blank paper: to-do #18), at most this many pixels a side, at the picture's own scale — the letters as large
  *  as the reading proper will see them (a copy made smaller left the text of a whole photo too small to read either way
@@ -117,6 +121,10 @@ export async function upright(img: Img, ops: TurnOps = workerOps): Promise<{ img
 }
 
 type Reading = { confidence: number; words: ArrayLike<{ text: string; conf: number }> };
+/** A second reader for the quick readings' windows, asked when the first cannot tell which way round the text stands (the
+ *  reading path: PaddleOCR — its lines read across the window, scored by its own measure of the words read right). `read`
+ *  gives null when it is not there (its models not fetched, the photo no longer wanted). */
+export interface SecondReader { read: (im: Img) => Promise<Reading | null>; score: (r: Reading) => number }
 /** How a quick reading is judged when the ways round are compared: the words read right, as the OCR's own confidence in
  *  each puts it (words of two letters or more; signs and stray letters are what a page the wrong way round gives). Not
  *  the average confidence: a page lying sideways can be read confidently in a few places (the OCR turns some lines by
@@ -128,9 +136,11 @@ export const score = (r: Reading) => { let s = 0; for (const w of Array.from(r.w
  *  upright page turned over read 2 % of its words instead of 98 %). So the picture as it is and each picture the
  *  suggestion gives are read quickly (`read` gets the part with the most text, GLANCE) and a change is kept only when it reads
  *  clearly better (score, BETTER_BY). Nothing is read when both looks say upright and level; only the picture as it is
- *  when its lines run across it, nothing needs levelling and it reads well (READS_WELL). `how`: 'text' (upright and
- *  level, as both looks say), 'reading' (the readings decided), 'none' (too little text to say: left as it was). */
-export async function uprightByReading(img: Img, read: (im: Img) => Promise<Reading>, ops: TurnOps = workerOps): Promise<{ img: Img; turns: number; slant: number; how: 'text' | 'reading' | 'none' }> {
+ *  when its lines run across it, nothing needs levelling and it reads well (READS_WELL). When the way chosen reads unsurely
+ *  (UNSURE) the second reader, where there is one, reads the same windows, and a way it reads clearly better than every other
+ *  (BETTER_BY) is taken. `how`: 'text' (upright and level, as both looks say), 'reading' (the readings decided), 'second'
+ *  (the second reader decided), 'none' (too little text to say: left as it was). */
+export async function uprightByReading(img: Img, read: (im: Img) => Promise<Reading>, ops: TurnOps = workerOps, second?: SecondReader): Promise<{ img: Img; turns: number; slant: number; how: 'text' | 'reading' | 'second' | 'none' }> {
   const u = await upright(img, ops);
   if (u.sure && !u.turns && !u.slant) return { img, turns: 0, slant: 0, how: 'text' };
   const tries: { img: Img; turns: number; slant: number }[] = [];
@@ -144,17 +154,40 @@ export async function uprightByReading(img: Img, read: (im: Img) => Promise<Read
   } else if (u.axis) for (const t of u.axis === 'across' ? [0, 2] : [1, 3]) { if (t || u.slant) tries.push({ img: t ? await ops.orient(u.img, ROT[t]) : u.img, turns: t, slant: u.slant }); }
   else if (u.slant) tries.push({ img: u.img, turns: 0, slant: u.slant });
   if (!tries.length) return { img, turns: 0, slant: 0, how: 'none' };
-  const glance = async (im: Img) => {
-    const w = Math.min(GLANCE, im.width), h = Math.min(GLANCE, im.height);
-    if (w >= im.width && h >= im.height) return read(im);
-    const at = ops.inkWindow ? await ops.inkWindow(im, w, h) : { x: (im.width - w) >> 1, y: (im.height - h) >> 1 };
-    return read(await ops.crop(im, at.x, at.y, w, h));
+  // the window read quickly — the same one for the second reader (made once a picture)
+  const windows = new Map<Img, Img>();
+  const windowOf = async (im: Img) => {
+    let x = windows.get(im);
+    if (!x) {
+      const w = Math.min(GLANCE, im.width), h = Math.min(GLANCE, im.height);
+      const at = w >= im.width && h >= im.height ? null : ops.inkWindow ? await ops.inkWindow(im, w, h) : { x: (im.width - w) >> 1, y: (im.height - h) >> 1 };
+      x = at ? await ops.crop(im, at.x, at.y, w, h) : im;
+      windows.set(im, x);
+    }
+    return x;
   };
+  const glance = async (im: Img) => read(await windowOf(im));
   const first = await glance(img), asIs = score(first);
   // lines across, nothing to level, and it reads well as it is: the right way up (only a half turn was left to try)
   if (u.axis === 'across' && !u.slant && first.confidence >= READS_WELL && first.words.length >= 12) return { img, turns: 0, slant: 0, how: 'reading' };
-  let best = { img, turns: 0, slant: 0 }, top = asIs * BETTER_BY + 3;
-  for (const c of tries) { const m = score(await glance(c.img)); if (m > top) { top = m; best = c; } }
+  let best = { img, turns: 0, slant: 0 }, top = asIs * BETTER_BY + 3, sure = first.confidence;
+  for (const c of tries) { const g = await glance(c.img), m = score(g); if (m > top) { top = m; best = c; sure = g.confidence; } }
+  // the way chosen reads unsurely: a soft photo reads as garbage every way round, and the scores of garbage decide nothing
+  // (the tiled report of the document set: 24.7 upright against 33.8 upside down — turned over, it read 3 % of its words). The
+  // second reader reads the same windows, and a way it reads clearly better than every other is taken; where it cannot tell
+  // them apart either (nothing it can read in them), the choice above stands
+  if (second && sure < UNSURE) {
+    const all = [{ img, turns: 0, slant: 0 }, ...tries], got: number[] = [];
+    for (const c of all) {
+      const r = await second.read(await windowOf(c.img)).catch(() => null);
+      if (!r) return { ...best, how: 'reading' };
+      got.push(second.score(r));
+    }
+    let i = 0;
+    for (let k = 1; k < got.length; k++) if (got[k] > got[i]) i = k;
+    const next = Math.max(0, ...got.filter((_, k) => k !== i));
+    if (got[i] > next * BETTER_BY + 3) return { ...all[i], how: 'second' };
+  }
   return { ...best, how: 'reading' };
 }
 

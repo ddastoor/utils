@@ -4000,6 +4000,78 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
 - **Still open:** `report-tiled-still` (page "report", a phone's still with motion blur) is turned upside down when both quick
   readings of its turn are garbage (confidence 23 against 24): Tesseract cannot read its blur either way round. The plan: when both
   glances read below a floor, PaddleOCR reads the same windows and decides — to be measured on every set before it goes in.
+## OCR: a soft photo's way up, decided by the second reader (4 Dec 2026; task #164)
+- **The plan above, built:** where the way the quick readings chose reads below 50 % (`UNSURE`), PaddleOCR reads the same windows (the
+  ones with the most ink, made once a picture) and a way it reads clearly better than every other (1.15 × + 3, its own measure of the
+  words read right) is taken; otherwise the first choice stands. Only PaddleOCR's lines read across a window count: it turns a line it
+  finds running up or down and reads it, so a window lying sideways read as well as the one set upright (the checklist of the set: 145
+  against 157 — no decision). Its models come once a visit, as for a soft photo's reading; the tab says "PaddleOCR is finding which way up
+  the text stands".
+- **Measured** (`measure-ocr.mjs --prep read --paddle`, before and after, the same photos): 282 photos of nine sets — the Kindle and
+  newspaper photos as they are and turned a quarter and a half, the document sets, the check sets — none reads worse; report-tiled-still
+  2.8 → 37.5 % of its words (the rest is its blur). Tests: `textturns` (a stand-in second reader that knows the page: the upright window
+  taken; a sure first choice not asked again; a reader that cannot tell them apart, or is not there, leaves the first choice),
+  `readpage` (PaddleOCR's lines across and down; second: false asks nothing).
+
+## PDF → EPUB: a word space MuPDF does not give, a "table" across sentences, a footnote's formula (4 Dec 2026; to-do #42g)
+Three papers of the corpus with 14 words "lost" each — each looked at on its page.
+- **arXiv 2612.03529:** MuPDF gives no space between "Ω" and "and" of "for every x ∈ Ω and all t" though they stand a third of an em
+  apart; the span's text was "Ωand", the formula took the word, and "∈ Ω" lost its Ω to the sentence. Now a gap of a quarter of an em
+  between two glyphs is a space (a fifth beside a maths symbol), in the span's text and in the formula finder's words. Test: MuPDF's
+  characters of the line replayed into `readPage` (`pdf2epub.test.mjs`) — "∈ Ω" one picture, "and all t" the sentence's.
+- **arXiv 2612.02647, p. 40:** the fraction bars of the displays (E.15) and (E.17), 100 and 112 pt long, 6 pt apart at their ends, were
+  "stacked rules of one extent" — a booktabs table to the finder —, and the "table" between them took two sentences ("Inserting this
+  expansion …", "The behavior is qualitatively different …"): the chain of rules breaks only at prose whose centre lies inside the rules'
+  extent, and these sentences, across the whole column, had their centres left of the bars. A line of running text across a ruled
+  region — between its top and foot, reaching out of its extent — now breaks the chain and makes the region no table (`across`).
+- **The same paper, p. 36:** a footnote ("¹⁸We have used the identity ∑ q (2k k−q) = (2k)!/(2(k−1)!k!) and the definition of the
+  Catalan numbers.", 9 pt beside a body of 10.95) — its sentence, in small type, was no sentence for the displays, and the sum's picture
+  took "We have used the identity". A sentence in smaller type (three words and more, at 0.75 of the text's size or more) is now a
+  sentence's line (`sentencePiece`). Then the formula stood between the note's halves, a block: two notes, the second without its label
+  (a reader's pop-up showed half). Now a formula set in a note's sentence is a picture on a line of its own inside the note, which stays
+  one paragraph, linked whole; and pieces of one printed line are joined with a space (they were joined with a break when the first
+  was short).
+- **The test paper's page 8** (`scripts/maths-paper.tex`): (A3) – (A5) set as (E.15) – (E.17) with the two sentences between them, and the
+  footnote — there its ∑ was a line of its own beside the words, which the display did not take: drawn in the display and again,
+  empty, in the note; a maths piece set against such a formula in the sentence's line now puts the formula in that sentence
+  (`pieceIn`). The code before fails all three checks of the page (a table that took both sentences; the note's words in the picture).
+- **Caught on the way:** the first form of `pieceIn` (any maths piece of a sentence touching a display put the display "in the
+  sentence") let the test paper's p. 7 curve display, set with no room under it, take the ring's fraction and the vote's fractions of
+  the sentences below — the pdf2epub suite failed four checks; now the formula must reach over and under the piece.
+- **A partial run of the corpus** (72 papers, the round without the footnote fixes) found six papers worse, each read on its page:
+  2611.41624, p. 11 — a plot drawn with its grid is a ruled region ("table"), and its y-axis title turned 90° beside the ticks was a note at
+  the page's end, its maths written as text: turned text beside a table is now the table's; 2611.41665, p. 9 — a title 7.5 pt from its
+  panels' frames: turned text may stand 1.5 em off; 2612.01012, p. 7 — the old "tables" (two rows of plots with their grids) took the
+  caption between them, which is text now, and "BCH(63, 36)" drew "BCH" into its formula: a word of the text's face set against a bracket
+  of another face is the sentence's; 2611.37616 and 2612.01510 equal with the later fixes, 2612.00187 better.
+
+## PDF → EPUB: text turned sideways — a plot's labels, a colour bar (4 Dec 2026; to-do #42g)
+The worst page of the corpus by "sentence words in formula pictures" (334): arXiv 2612.02276, p. 17 — a heatmap of 41 datasets whose
+labels (DejaVu Sans, 4.3 pt) matplotlib turned 90° under the plot. MuPDF reads each label as a line of its own, its direction (0, −1);
+the converter made spans of them and joined the spans as it joins a line's — their boxes side by side, overlapping vertically, the next
+"not back to the left" and "within 1.5 em" —, so the 41 labels became one line 324 pt wide, too long and too wide for a figure's label,
+and its expression marks drew it as a formula in a line under the plot. The check counted each letter of it as a word of another line in
+that formula's picture: it read a turned line letter by letter (the baseline jumps at every letter), and so never looked at turned text
+at all — a label dropped was not seen either.
+- **Fixed:** a span of a turned MuPDF line joins only the spans of its own line (`Span.turned`, the line's number); such a line is never
+  the text's (`Line.turned`, in `vertical`); a turned line in a figure or touching it (no larger than 1.2 × the page's text, no longer
+  than the figure) is the figure's; the rest a note at the end of the page — any turned label with a letter or a digit, not only three in
+  a row (nothing left out). The page rule "most text runs sideways" counts only lines that run on (as before).
+- **A colour bar** beside the plot (a picture, 6 × 119 pt, 13 pt to the right) was a figure of its own, its numbers "0.5 … 1.0" lines of
+  a part of the page beside it: a narrow drawing level with a figure, at most 0.15 of its width and within twice the text's size of it,
+  is that figure's (`strips`); its numbers are then the figure's labels.
+- **The check** reads a turned line's words whole (`turned` on the word); a turned word inside a formula in a line is always another
+  line's; turned words are left out of the order measure.
+- **The test:** a generated page (`pdf2epub.test.mjs`) — 30 labels turned 90° under a heatmap of 30 narrow columns, a colour bar (a
+  picture) with its numbers, the axes' titles (one turned), arXiv's stamp; the code before fails it (the labels a line of text, the bar a
+  figure of its own).
+- **The check, two faults of its own** (arXiv 2612.03368's 13 "lost" words — none was lost: the book has every one): (1) MuPDF gives
+  TeX Gyre Termes's "ffi" of "efficient" as f with the glyph's width, then f and i of no width at the glyph's start — each a line of its
+  own (the pen goes back) — and the rest of the word in another line; the check ended a word at every line and at the "room" after the
+  zero-width i: "ef", "fi", "cient". Now a word goes on into a line that starts inside or right after its last glyph, on its baseline, and a
+  glyph of no width ends where the glyph before it ends. (2) A combining mark ended a word — Devanagari's vowel signs and virama ("नमस्ते"
+  read "नमस", "ते"); a mark of a text font now goes on with its word (a maths font's — TeX's arrow of a⃗ between "that" and its a — still
+  does not). Test: MuPDF's characters of the paper's "efficient" replayed into the check, and a Thai word with its vowel signs.
 
 ## PDF → EPUB: Libertine's, Fourier's and mathabx's maths fonts, and a comma's tail (3 Dec 2026, later; to-do #42g)
 The round before found the converter's maths-font pattern blind to four families; eight papers of the corpus are set in them

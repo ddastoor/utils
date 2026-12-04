@@ -3933,6 +3933,15 @@ four orientations); e2e: the whole Kindle photo turned 30° and −40° reads 95
 (no edge, words cut at the sides) turned 20° and −25° 90 %+ of the words of the close-up as it is, the two soft upright
 photos the first version spoiled (`kindle-blur`, `kindle-comfortaa`) read as they stand — and the Photo Dictionary gives
 90 %+ of the same uncommon words (`tests/e2e/_tilt.mjs`).
+**A soft photo's way up (4 Dec 2026):** a soft photo reads as garbage every way round, and the scores of garbage decide nothing —
+the tiled report of the document set was read upside down (24.7 upright against 33.8 turned over, both at 23 – 24 % confidence) and
+gave 2.8 % of its words. Where the way chosen reads below 50 % (`UNSURE` in `src/lib/upright.ts`), the second reader (PaddleOCR)
+reads the same windows — only its lines read across them count (a line it finds running up or down it turns and reads, so a window
+lying sideways would read as well as one set upright) —, scored by its own measure of the words read right, and a way it reads
+clearly better than every other (1.15 × + 3) is taken; where it cannot tell them apart, or is not there, the first choice stands.
+The tab says "PaddleOCR is finding which way up the text stands". **Measured** on 282 photos of nine sets (the Kindle and newspaper
+photos as they are, turned a quarter and a half, the document sets and the check sets): none reads worse; the tiled report 2.8 →
+37.5 % of its words. Unit `textturns` (a stand-in second reader that knows the page), `readpage` (PaddleOCR's lines across and down).
 **Documents — one reading path for both tabs (to-do #18; owner, 26 Nov 2026: "can u make the ocr app's ocr capability the
 same quality as the Photo Dictionary's … works very poorly for a document that has formatting, rich text formatting like
 bullet points, indentation, etc., especially using the phone camera. Also improve the quality when the document has a
@@ -4706,7 +4715,9 @@ picture is not read aloud).
   Modern fonts give their FontBBox as Ascent and Descent (the WGC paper's: letters with boxes 10 pt tall). Its third page holds
   the cases of the owner's papers of 3 Dec 2026 (below); its fourth and fifth (one column) the sentence lines under displays of the
   NLS paper, the Thirring paper and the thesis, and a "≠" after a fraction (to-do #42m); its sixth a fraction at script size set in a
-  sentence right under a display ("we obtain u_ε(x₀) ≤ 1/(cos a(1+ε)). Hence, …") and a Reynolds number cited ("Re = 1 [2].").
+  sentence right under a display ("we obtain u_ε(x₀) ≤ 1/(cos a(1+ε)). Hence, …") and a Reynolds number cited ("Re = 1 [2]."); its
+  seventh the cases of the arXiv corpus (below); its eighth two displays whose fraction bars have one extent with sentences between
+  them, and a footnote with a sum and a fraction in display style in its sentence (arXiv 2612.02647).
 - **The Times test paper** `tests/fixtures/pdf/maths-times.pdf` (`scripts/maths-times.tex`, built by the same script) is set as the
   owner's thesis is — mathptmx: the maths letters in the text's own italic, Greek from Symbol (StandardSymL), relations from CMSY,
   \mathcal from CMSY, 12 pt — with the thesis's cases (and, since #42n, its accents over italic letters — f̃, f̄_{0,i}, π̄̂ — and
@@ -4864,6 +4875,40 @@ picture is not read aloud).
   **The txfonts paper's page 2** holds the cases (with a copy whose rtxmi declares Libertine's depth); **the Times paper** the thesis's
   du^j/dx^0. A display group no larger than a speck that holds a letter or a digit stays a line of the page (the lone-letter rule made a
   table's header "J" a display, and the speck rule dropped it: arXiv 2612.02128 — the maths paper's page 7, a lone maths "i").
+- **Text turned sideways** (4 Dec 2026; to-do #42g): a line MuPDF reads turned (its direction not across the page — up, down or at an
+  angle) makes a line only with the spans of its own MuPDF line (`Span.turned`) and is never one of the text's (`Line.turned`, in
+  `vertical`): a heatmap's 41 axis labels, each turned 90°, their boxes side by side, were joined into one line across the plot and drawn
+  as a formula under it (arXiv 2612.02276, p. 17). Such text in a figure or a table (a plot drawn with its grid is a ruled region to the
+  table finder: arXiv 2611.41624, p. 11) or beside it — touching, or an axis's title up to 1.5 em off (7.5 pt from its panels' frames,
+  2611.41665, p. 9) —, no larger than 1.2 × the page's text and no longer than the picture, is that picture's — it grows to hold it (an
+  axis's title, the labels); the rest is a note at the end of the page
+  (arXiv's stamp; any turned label no figure holds — nothing left out). A narrow drawing beside a figure and level with it (a colour bar,
+  matplotlib's a picture: 15 pt from its plot, at most 0.15 of its width, within 2 × the text size) is that figure's (`strips`). The page
+  rule "most of its text runs sideways → the page as a picture" counts only turned lines that run on (tall and narrow), as before. **The
+  check reads a turned line as its words, whole** (each letter was a "word" of its own, too short to count — a label dropped or drawn into a
+  formula was not seen): a turned word is never a formula's in a line (inside one's picture it is another line's), and it is left out of
+  the order measure (margin notes stand at the page's end on purpose). The test: a generated page in `pdf2epub.test.mjs` — 30 labels
+  turned 90° under a heatmap, a colour bar (a picture) and its numbers, the axes' titles (one turned), arXiv's stamp. **And the check's
+  words:** a word goes on into a MuPDF line that starts inside or right after its last glyph on its baseline (a ligature's parts — the "ffi"
+  of "efficient" given as f, then f and i of no width at the glyph's start, each a line of its own: "ef", "fi", "cient" were "lost", arXiv
+  2612.03368); a glyph of no width ends where the glyph before it ends; a combining mark of a text font goes on with its word.
+- **A word space MuPDF does not give; a "table" across sentences; a footnote's formula** (4 Dec 2026; to-do #42g): a gap of a quarter
+  of an em between two glyphs is a word space, a fifth of one beside a maths symbol (MuPDF gave none after "Ω" before "and all":
+  "Ωand all" — the word was lost, and "∈ Ω" was split from its formula; arXiv 2612.03529). Stacked rules of one extent make no table
+  when a line of running text lies across them, between their top and foot, reaching out of their extent (`across` in
+  `ruledTables`): the fraction bars of two displays, (E.15) and (E.17) of arXiv 2612.02647 p. 40, 6 pt apart in their ends, made a
+  "table" that took the two sentences between them, their centres left of the bars. A sentence of a footnote or a caption in smaller
+  type (three words and more, at 0.75 of the text's size or more) is a sentence's line for the displays (`sentencePiece`): a sum
+  and a fraction in display style in a footnote took "¹⁸We have used the identity" into their picture (p. 36). **A formula set in a
+  note's sentence is a picture on a line of its own inside the note** (`img.own`), the note one paragraph, linked whole — as a
+  block between the note's halves it made two notes, the second without its label; a maths piece set against such a formula in the
+  sentence's line (the ∑ beside "the identity", a line of its own with its limits over and under it) puts the formula in that
+  sentence (`pieceIn`) — left out, it was drawn twice, the second time empty. Two pieces of one printed line (one baseline, the
+  second after the first) are joined with a space, never a break or a new paragraph. A word of the text's face set against a bracket
+  of another face is the sentence's, not the formula's: "BCH(63, 36)" — the code's name typed outside the formula, Times before
+  Computer Modern's bracket — drew "BCH" in the picture (2612.01012, p. 7; where the text's face is the maths roman, as in Computer
+  Modern papers, the two cannot be told apart). The test paper's page 8 holds the two cases of 2612.02647 (each seen to fail before
+  its fix); the unit suite builds the Ω line.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are
