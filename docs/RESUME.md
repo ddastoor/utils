@@ -28,6 +28,16 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   2610.22896 (out of order 3 → 4), 2611.38183 (74 → 82), 2612.00113 (unsafe 87 → 88), 2612.00187 (lost 0 → 2, in pictures 13 → 15),
   2612.01918 (45 → 46), 2612.02618 (8 → 9), 2612.02820 (4 → 5), 2612.03620 (1 → 2). Then r178 (db886de + this fix, old check) and r179
   (the new check) — `bash $S/runjobs.sh TREE NAME 3`, `node $S/cmpjson.mjs OLD.json NEW.json`.
+- **r179 measured** (3d2c732 = db886de's cut + the punctuation mend + f8248e6's check; `$S/reg/r179-*`) against r177: maths as text
+  73 → 59, out of order 3798 → 3788, sentence words in pictures 321 → 331 (six papers +2 each — all the stricter check's: with the old
+  check the converter gives r177's numbers; real cases, e.g. 2612.03529 p. 14 "for r > 1. Moreover, …" inside a display — to mend); the
+  owner's papers 0 worse. The r177 list: 2610.22896, 2612.01918, 2612.02618, 2612.02820, 2612.03620 back; **mended (pushed with this
+  line):** 2611.38183 (a booktabs table at a page's head — its rules in the top tenth were taken for a running head's: p. 4 out of order
+  79 → 0), 2612.00187 (the check's page-break pairing went only 60 lines into the next page: lost 2 → 0), 2612.00113 (lone zero-width
+  spaces: unsafe 88 → 0). **Kept:** 2612.03554 p. 10 (+3, db886de's cut; a plot read as a "table", its legend outside it either way).
+  **Next:** r180 on this commit (`git -C $S/wt-head checkout --detach <sha>`, then runjobs.sh … r180 3) against r179; then the thesis's
+  19 lost words (six-thesis.pdf, picture mode; 22 in the text setting — the other six owner papers lose none); then the six papers'
+  newly counted sentence words; then #42j (web links), small drawings, superscript citations.
 - **The owner asked again how long is left (4 Dec, 07:45 UTC):** told — about 1 – 2 days of work for what is listed (the r177 papers above
   and a re-run; the PDF's web links as links; small drawings under 36 pt; Nature-style superscript citations), then a long tail: each new
   batch of papers turns up a few edge cases.

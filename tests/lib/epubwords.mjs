@@ -473,8 +473,11 @@ export function integrity(doc, epub, report) {
   // the figure's "trefoil" for its partner and counted both halves lost)
   for (const rep of report) {
     const all = words.get(rep.page), nx = words.get(rep.page + 1), first = nx?.slice(0, 40).find((x) => !x.maths && /^\p{Ll}/u.test(x.first || x.t));
-    const heads = (nx || []).filter((x, k) => (k === 0 || nx[k - 1].line !== x.line) && x.line < 60 && x !== first && !x.maths && !x.turned && /^\p{Ll}/u.test(x.first || x.t));
-    if (all && first) for (const w of all) if (w.hy && !w.joined && !w.joined2) { w.joined2 = skel(w.t + first.t); w.partner2 = first; w.more2 = heads.map((x) => ({ j: skel(w.t + x.t), p: x })); }
+    // (any line's first word of the text's size, top to bottom — not only the first 60 lines: a page that opens with a figure of many
+    // tick labels, each a line of its own, put "sity" under it past them, and "den-" at the foot of arXiv 2612.00187's p. 14, which the
+    // conversion joins, was counted lost with it; the joined word must be in the page's text)
+    const heads = (nx || []).filter((x, k) => (k === 0 || nx[k - 1].line !== x.line) && x !== first && !x.maths && !x.turned && /^\p{Ll}/u.test(x.first || x.t));
+    if (all && first) for (const w of all) if (w.hy && !w.joined && !w.joined2) { w.joined2 = skel(w.t + first.t); w.partner2 = first; w.more2 = heads.filter((x) => Math.abs(x.size - w.size) <= 0.15 * w.size).map((x) => ({ j: skel(w.t + x.t), p: x })); }
   }
   const docFont = [...docFonts].sort((a, b) => b[1] - a[1])[0]?.[0], docSizes = new Map();
   for (const all of words.values()) for (const w of all) if (w.fonts.includes(docFont)) docSizes.set(+w.size.toFixed(1), (docSizes.get(+w.size.toFixed(1)) || 0) + 1);

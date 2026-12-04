@@ -4070,6 +4070,23 @@ against the old code (`ordcmp`, `pgcmp`); every fix below has a test in `pdf2epu
   its own column (`across`). Maths as text back to r176's on all of them; 2612.02128 still 0. Test: "a display's own punctuation on its
   row" — the two pages rebuilt with Latin Modern's boxes (the denominator's line would take a comma of 0.75-em boxes in), each
   failing on 73b5595 in both settings.
+- **r179 (3d2c732, all papers) against r177:** maths as text 73 → 59 (the punctuation mended), out of order 3798 → 3788, misplaced 103 →
+  102; sentence words in formula pictures 321 → 331 — six papers +2 each, all from the stricter check of f8248e6 (with the old check the
+  converter gives r177's numbers): real cases newly seen ("for r > 1. Moreover, …" inside a display, 2612.03529 p. 14), to mend.
+  The owner's papers: none worse in either setting. **Then:**
+  - **A booktabs table at the head of a page (2611.38183, p. 4; out of order 79 → 0):** its top rule (y 47) and the rule under its header
+    (y 77) stood in the top tenth of the page and, wider than half the page, were dropped as a running head's rules; the rule under the
+    header was then ink inside the table, which was dropped as a figure, its cells read as loose text ("DDDD", "MMMMMMMMgpt-4o –…").
+    A rule of that band that lines up with a rule of the same width further in the page is a table's — not one right over or under the
+    page's running head. Tests: the table at a page's head, and under a running head and its rule (the head's rule out of the table).
+  - **The check: a word broken at a page's foot (2612.00187, pp. 14 – 15; lost 2 → 0):** "den-" + "sity" was joined by the conversion,
+    but the check tried only the first 60 lines of the next page — p. 15 opens with a figure of tick labels, each a line. Every line's first
+    word of the broken word's size is tried, top to bottom (the joined word must be in the page's text). Test: the figure with 80 ticks.
+  - **Lone zero-width spaces (2612.00113; unsafe characters 88 → 0):** 93 U+200B, each on a line of its own, written as text once its
+    sentence words were text — a box on a Kindle that lacks the glyph. A zero-width space, word joiner or no-break space that stands
+    alone is left out (`xmlText`); inside a word it stays.
+  - **Kept:** 2612.03554, p. 10 (out of order 51 → 54, from db886de's cut) — a plot read as a "table" (its grid's rules), its legend outside
+    it as text in both versions; only the order of the three legend lines changed. To mend with the plot: its legend into its picture.
 
 ## PDF → EPUB: what the right-to-left round made worse, mended; drawings in no picture counted (4 Dec 2026; to-do #42g)
 The code of cb69fd3 (r174) measured on all papers against de75035's (r170a): eight web papers worse. Each read page by page against

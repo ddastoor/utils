@@ -170,6 +170,7 @@ export default async (t, { load, wasm }) => {
     t.ok(/for the Trotterized/.test(ep.pages[0]) && cp.lost === 0, `a word broken over two pages: whole on the first, nothing lost (${cp.lost} lost: ${JSON.stringify(cp.pages.flatMap((q) => q.lost))})`);
   }
   t.eq(E.xmlText('a\u0001b\uFFFFc\u0085d\uD800e\u{1F600}\u000Bf\tg'), 'abcde\u{1F600}f\tg', 'xmlText drops what XML 1.0 forbids and the C1 controls, keeps emoji and tabs');
+  t.eq(E.xmlText('\u200B two\u200B words \uFEFFand\u2060 a link\u200Bpath'), ' two words and a link\u200Bpath', 'xmlText drops a zero-width space, word joiner or no-break space that stands alone (arXiv 2612.00113: 93 on lines of their own), keeps one inside a word');
 
   // an unreadable formula (a font that maps to U+FFFD) is a picture in its place; text before and after stays text
   const fffd = (d) => fontWith([['41', 'FFFD'], ['42', 'FFFD']])(d);
@@ -260,6 +261,24 @@ export default async (t, { load, wasm }) => {
   t.ok(tbl.report[0].tables === 1 && /<p>Table 1\. Values compared with the literature\.<\/p>\s*<div class="fig tbl"><img [^>]*alt="table"/.test(tbl.pages[0]) && !/Tao et al\.|5\.451/.test(tbl.plain(tbl.pages[0])) && /w0x0/.test(tbl.pages[0]), `a ruled table: one picture, its cells not in the text, the caption and the text after it kept (${JSON.stringify(tbl.report[0])})`);
   const tblFoot = await convert(mk([{ content: ['0 g 72 700 360 0.8 re f', ...rowsT.map((r, i) => r.map((c, j) => `BT /F1 10 Tf ${xsT[j]} ${686 - i * 16 - (i ? 6 : 0)} Td (${c}) Tj ET`).join('\n')), '0 g 72 676 360 0.5 re f'].join('\n') }]));
   t.ok(tblFoot.report[0].tables === 1 && !/Tao et al\./.test(tblFoot.plain(tblFoot.pages[0])), 'a table without its bottom rule (it goes on on the next page): its rows below the last rule are in it');
+  // a booktabs table at the head of a page, wider than half the page: its top rule and the rule under its header stand in the top
+  // tenth of the page, where a running head's rules do — taken for those, the rule under the header was ink inside the table, which
+  // was dropped as a figure and its cells read as loose text ("DDDD", "MMMMgpt-4o –…": arXiv 2611.38183, p. 4); the same table under a
+  // running head and its rule on every page: the head's rule stays the head's, out of the table
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const rowsH = [['Policy', 'Base', 'Retry', 'Judge', 'Avg'], ['D', 'gpt-4o', '90', '91', '91.5'], ['D', 'gpt-4.1', '83', '89', '86.0'], ['M', 'gpt-4o', '85', '87', '87.0'], ['M', 'gpt-4.1', '86', '88', '87.5'], ['M', 'gpt-4o-mini', '82', '84', '83.5']], xsH = [125, 180, 300, 380, 460];
+    const tableAt = (top) => ['0 g 115 ' + top + ' 382 0.8 re f', ...rowsH.map((r, i) => r.map((c, j) => `BT /F1 9 Tf ${xsH[j]} ${top - 12 - i * 12 - (i ? 6 : 0)} Td (${c}) Tj ET`).join('\n')), `0 g 115 ${top - 18} 382 0.5 re f`, `0 g 115 ${top - 88} 382 0.8 re f`,
+      para(72, top - 105, ['TABLE I: Accuracy of each policy on the benchmark, by the model used for it.'], 'F1', 9)].join('\n');
+    const atTop = mk([{ content: [tableAt(745), para(72, 620, filler(8))].join('\n') }]);
+    const te = await convert(atTop), tc = integrity(atTop, te.epub, te.report);
+    t.ok(te.report[0].tables === 1 && /<div class="fig tbl"><img [^>]*alt="table"/.test(te.pages[0]) && !/gpt-4o|91\.5|Retry/.test(te.plain(te.pages[0])) && tc.lost === 0 && tc.outOfOrder === 0,
+      `a booktabs table at the head of a page: one picture, its cells not in the text, nothing lost or out of order (${JSON.stringify(te.report[0].tables)}; ${te.plain(te.pages[0]).slice(0, 120)})`);
+    const head = (k) => [para(115, 772, [`Journal of Tables, Vol. 3, No. ${k}`], 'F1', 9), '0 g 115 764 382 0.5 re f'];
+    const underHead = mk([1, 2, 3].map((k) => ({ content: [...head(k), k === 2 ? tableAt(745) : para(72, 740, filler(10)), para(72, 600, filler(8))].join('\n') })));
+    const ue = await convert(underHead), uc = integrity(underHead, ue.epub, ue.report), reg = (ue.report[1].regions || []).find((r) => r[0] === 'table');
+    t.ok(ue.report[1].tables === 1 && !!reg && reg[2] > 792 - 764 + 4 && reg[2] <= 792 - 745 && uc.lost === 0, `… under a running head and its rule: the table found from its top rule, the head's rule out of it (its region from ${reg?.[2]?.toFixed?.(1)}, its top rule at ${792 - 745 - 0.8}, the head's rule at ${792 - 764 - 0.5})`);
+  }
   // equations side by side in two columns with their numbers: each in its own part, each with its own number
   const colT = (x, tag, y, n) => para(x, y, Array.from({ length: n }, (_, i) => `${tag}${i} word${i}a word${i}b word${i}c word${i}d`), 'F1', 10, 13);
   const two = await convert(mk([{ fonts: fffd, content: [colT(72, 'left', 720, 8), colT(320, 'right', 720, 8), para(120, 600, ['ABBA'], 'F3', 11), para(262, 600, ['(1)'], 'F1', 10), para(370, 600, ['BAAB'], 'F3', 11), para(520, 600, ['(2)'], 'F1', 10), colT(72, 'leftafter', 570, 6), colT(320, 'rightafter', 570, 6)].join('\n') }]));
@@ -545,6 +564,16 @@ export default async (t, { load, wasm }) => {
       `a word broken at a page's foot: it goes on with the running text under the next page's figure, its legend in the figure (${f1.slice(-40)} | ${f2.slice(0, 160)})`);
     const fc = integrity(flap, fe.epub, fe.report);
     t.ok(fc.lost === 0 && fc.outOfOrder === 0 && fc.inkLost === 0, `… nothing lost, nothing out of order, no drawing left out — the legend's markers in its picture (lost ${fc.lost}, out of order ${fc.outOfOrder}, drawings ${fc.inkLost})`);
+    // (the figure with 80 tick numbers, each a line of its own drawn before the text: the check paired the broken word only with the
+    // first 60 lines of the next page — "den-" at the foot of arXiv 2612.00187's p. 14 and "sity" under p. 15's figure were counted
+    // lost, which the conversion had joined)
+    const ticks = Array.from({ length: 80 }, (_, k) => `BT /F1 7 Tf ${(66 + (k % 20) * 24).toFixed(0)} ${614 + Math.floor(k / 20) * 26} Td (${k % 10}) Tj ET`).join('\n');
+    const flap2 = mk([{ content: [para(72, 720, filler(30)), para(72, 300, ['the end of the page is near and a word is broken over to the next page at its foot, as in flap-'])].join('\n') },
+      { content: [ticks, '0.6 w 60 600 490 120 re S', `1 w 60 610 m ${Array.from({ length: 24 }, (_, k) => `${60 + 20 * (k + 1)} ${(620 + 40 * Math.abs(Math.sin(k / 2))).toFixed(1)} l`).join(' ')} S`,
+        para(72, 570, ['FIG. 7. Return of a six-wave ripple on a sliding trefoil in three trips of the material.'], 'F1', 9),
+        para(72, 540, ['pers with two to four lobes exist at stretches from five to a hundred per cent, and with five lobes', 'at thirty per cent, as the table of the appendix shows for each of the knots that we tried.'])].join('\n') }]);
+    const fe2 = await convert(flap2), fc2 = integrity(flap2, fe2.epub, fe2.report);
+    t.ok(/as in flappers\s*$/.test(fe2.plain(fe2.pages[0]).trim()) && fc2.lost === 0, `… and past a figure of 80 tick numbers: the word joined, nothing lost (lost ${fc2.lost}: ${fc2.pages.flatMap((p) => p.lost.map((w) => w.word)).join(' ')})`);
   }
 
   // a plot with its labels turned 90° under it (as matplotlib draws a heatmap's), a colour bar beside it with its numbers, the axes'

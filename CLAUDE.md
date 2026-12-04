@@ -4984,6 +4984,14 @@ picture is not read aloud).
   and a bracket after it ("Clust^{avg}(v)") is the formula's. Tests: two bar charts at a page's top; an author's ∗ in a text font; stacked
   marks; a paragraph's last line over a display, a □ on a sentence's row under one, a table's rule over its caption, and a sentence's line
   cut by three fractions in italics (each fails on the code before it).
+- **A table at the head of a page; a word broken over a page in the check; lone zero-width spaces** (4 Dec 2026, later; to-do #42g): a
+  rule in the top or bottom tenth of the page, wider than half of it, is a running head's — unless it lines up with a rule of the same
+  width further in the page and is not right over or under the running head: a booktabs table at a page's head (its top rule and the
+  rule under its header there) was dropped as a figure and its cells read as loose text (arXiv 2611.38183, p. 4); a zero-width space,
+  word joiner or no-break space that stands alone is left out of the text (2612.00113: 93, each a box on a Kindle without the glyph). The
+  check pairs a word broken at a page's foot with the first word of any line of the next page in the word's size (not the first 60
+  lines only: a figure of tick labels came first, 2612.00187). Tests: the table at a page's head and under a running head's rule, the
+  figure of 80 ticks before the broken word's end, `xmlText`.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are

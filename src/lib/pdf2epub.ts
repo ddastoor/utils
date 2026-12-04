@@ -111,7 +111,11 @@ export const DEVICES = { paperwhite: 1236, scribe: 1860 } as const;
 /** Characters XML 1.0 does not allow (C0 controls but tab and line ends, lone surrogates, U+FFFE / U+FFFF) and the C1
  *  controls: a PDF's text can hold them (a broken ToUnicode map), and one of them makes the whole page unreadable. */
 const NOT_XML = /[^\t\n\r\u0020-\u007E\u00A0-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu;
-export const xmlText = (s: string) => s.replace(NOT_XML, '');
+/** A zero-width space, word joiner or zero-width no-break space that stands alone (no letter or digit on both sides): it shows nothing,
+ *  and a reader's font may lack it — a box on the page (arXiv 2612.00113 has 93, each on a line of its own). Inside a word it is
+ *  kept, as the PDF has it. */
+const LONE_ZW = /(?<![\p{L}\p{N}])[\u200B\u2060\uFEFF]|[\u200B\u2060\uFEFF](?![\p{L}\p{N}])/gu;
+export const xmlText = (s: string) => s.replace(NOT_XML, '').replace(LONE_ZW, '');
 const esc = (s: string) => xmlText(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const median = (a: number[]) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
 /** Characters without a Unicode meaning: what a font without a Unicode map gives (often the symbols of a formula). */
@@ -2627,7 +2631,13 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       };
       // ruled lines; those of the running header / footer (across the page near its top or bottom) are decoration
       const band = (b: Box) => b.y1 < pg.H * 0.1 || b.y0 > pg.H * 0.9;
-      const hr = rl.h.filter((r) => visible(r) && !(band(r) && r.x1 - r.x0 > 0.5 * pg.W)), vr = rl.v.filter(visible);
+      // (not a table's rules: a booktabs table at the head of a page has its top rule and the rule under its header in the top tenth
+      // of the page — taken for a running head's rules, the one under the header was ink inside the table, which was dropped as a
+      // figure and its cells read as loose text, arXiv 2611.38183, p. 4. A rule of the band that lines up with a rule of the same
+      // width further in the page is a table's — not one right over or under the page's running head)
+      const byHead = (r: Box) => headers.some((l) => Math.min(l.x1, r.x1) - Math.max(l.x0, r.x0) > 0 && r.y0 - l.y1 <= 1.5 * l.size && l.y0 - r.y1 <= 1.5 * l.size);
+      const tableRule = (r: Box) => !byHead(r) && rl.h.some((q) => q !== r && visible(q) && !band(q) && Math.abs(q.x0 - r.x0) <= 6 && Math.abs(q.x1 - r.x1) <= 6 && Math.abs(q.y0 - r.y0) <= 0.5 * pg.H);
+      const hr = rl.h.filter((r) => visible(r) && !(band(r) && r.x1 - r.x0 > 0.5 * pg.W && !tableRule(r))), vr = rl.v.filter(visible);
       // tables drawn with rules: their text is theirs
       // a ruled region with drawn ink inside it besides its rules and its text (curves, marks: a plot's frame) is a figure
       const drawnIn = (t: Box) => {
