@@ -538,7 +538,17 @@ export function integrity(doc, epub, report) {
     const after = (w, r) => mathsAt.some((g) => g.r === r && g.x < w.box[0] && Math.abs(g.base - w.base) <= 0.3 * w.size);
     const leading = new Map();
     for (const w of insideR) { const r = regionOf(w); if (r[0] === 'eq' && textWord(w) && !after(w, r)) leading.set(w.line, (leading.get(w.line) || 0) + 1); }
-    const sentenceRow = (line) => perLine.get(line) >= 2 && perLine.get(line) >= 0.25 * (mathsOnLine.get(line) || 0) && (leading.get(line) > 0 || perLine.get(line) > 6);
+    // (or a row whose sentence goes on outside the picture, right beside it on its baseline: "Consequently, ρ ≤ (n−1)/(n−2f+1) if n is
+    // odd. If n is even, ρ ≤ n/(n−2f) when …", the picture drawn from the first formula on — every word in it came after a maths glyph,
+    // and four were too few: none counted, arXiv 2612.02170's kind, the test of 73b5595)
+    const outRow = new Map();
+    for (const w of insideR) {
+      const r = regionOf(w);
+      if (r[0] !== 'eq' || outRow.get(w.line)) continue;
+      outRow.set(w.line, outside.some((o) => textWord(o) && Math.abs(o.base - w.base) <= 0.3 * Math.max(o.size, w.size) && (Math.abs(o.box[2] - r[1]) <= 0.6 * w.size || Math.abs(o.box[0] - r[3]) <= 0.6 * w.size)));
+    }
+    // (judged as the words of a picture in a line are: whatever the row's maths, its words are the sentence's)
+    const sentenceRow = (line) => perLine.get(line) >= 2 && ((perLine.get(line) >= 0.25 * (mathsOnLine.get(line) || 0) && (leading.get(line) > 0 || perLine.get(line) > 6)) || !!outRow.get(line));
     // (a display's: judged once the page's text is read — a line the conversion writes as text is whitened in a display's picture,
     // and a word found in the text after every word outside the pictures took its own was written so: the line over a display
     // whose tall brackets reach up into it, "deleting zero increments" over "(2m m)4^{−m} ≤ C/√(m+1)", arXiv 2612.01876, p. 27)

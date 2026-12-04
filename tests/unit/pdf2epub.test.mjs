@@ -367,6 +367,17 @@ export default async (t, { load, wasm }) => {
         t.ok(cc.pages[0].sentenceInPicture.length === 0 && /Consequently,.* if .*is odd\. If .*is even,.* when .*and .*when /.test(tail),
           `a sentence's line cut by three fractions at script size (${formulas}): its middle pieces the sentence's, none drawn (${cc.pages[0].sentenceInPicture.map((x) => x.word).join(' ')} | ${tail.slice(0, 300)})`);
       }
+      // the check: the line as the code before 73b5595 made it — one display from the first fraction to the third, the words between
+      // them in its picture — counts those words: each stands after a maths glyph on its row, and four were too few for the rule of
+      // TeX's \text in a display; the sentence goes on beside the picture ("Consequently," and "when")
+      {
+        const { zipSync } = await import('fflate');
+        const ce = await convert(pg2, { formulas: 'text' }), z = unzipSync(ce.epub), f = 'OEBPS/p0001.xhtml', fig = '<div class="fig">';
+        const x = strFromU8(z[f]), a = x.indexOf(fig, x.indexOf('Consequently')), b = x.lastIndexOf(fig, x.indexOf('M=-1.'));
+        z[f] = new TextEncoder().encode(x.slice(0, a) + x.slice(b));
+        const rep = ce.report.map((p) => ({ ...p, regions: [...(p.regions || []), ['eq', 149.8, 174.2, 510.6, 193.3]] }));
+        t.eq(integrity(pg2, zipSync(z), rep).pages[0].sentenceInPicture.map((w) => w.word).sort(), ['and', 'even', 'odd', 'when'], 'the check: the words between three fractions drawn into one display are counted, the sentence going on beside it');
+      }
     }
   }
   // a logo in the running footer of every page (beside the footer text): kept once with the footer — nothing left out, and no
