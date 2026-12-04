@@ -6,7 +6,8 @@
    - the lines: the rows' ink repeats at the line pitch (its autocorrelation); the letters chained into lines, the largest first, each
      next one at the line's height where it stands;
    - each line's baseline — a robust line (Tukey's weights) through the lowest points of its letters: the descenders fall away —, its
-     x-height (the most common height of the letters' tops above it), its ascenders' tops and its descenders' depths;
+     x-height (the most common height of the letters' tops above it — reported as the third quartile of those tops, the letters'
+     highest points), its ascenders' tops and its descenders' depths;
    - the slant (A. Vinciarelli and J. Luettin, 2001: the shear at which most of the ink stands in unbroken columns), each line's and
      each word's, relative to the line's baseline;
    - in the frame of the slant, the gaps between the pieces of ink: between words and between letters (two kinds, split where the gaps'
@@ -32,7 +33,7 @@ enum {
     HF_STROKE, HF_STROKECV, HF_DARK, HF_DARKCV,
     HF_LUP, HF_LUPW, HF_LUPH, HF_LLOW, HF_LLOWW, HF_LLOWH, HF_LMID, HF_DESCLOOP, HF_ASCLOOP,
     HF_TOUCH, HF_GAPCUT, HF_X0, HF_Y0, HF_X1, HF_Y1, HF_INK, HF_RULES, HF_MARGINLINE, HF_PITCH, HF_INKT, HF_INKD,
-    HF_CPL, HF_LPP, HF_SLANTLINESD, HF_SAMPLES
+    HF_CPL, HF_LPP, HF_SLANTLINESD, HF_SAMPLES, HF_ASCTOPS, HF_DESCBOTS
 };
 /* the strokes that cross the middle of the letters' zone, a letter's worth (measured on the test pages' clean drawings: 1.5 – 1.9) */
 #define HW_CPL 1.65f
@@ -184,7 +185,7 @@ static int hw_otsu(const double *hist, int nb) {
     return t;
 }
 
-typedef struct { float a, b; int x0, x1, y0, y1; float xh, asc, desc, slant; double ink; int n; float cy; int ok; } hw_line;
+typedef struct { float a, b; int x0, x1, y0, y1; float xh, xhTop, asc, desc, slant; double ink; int n; float cy; int ok; } hw_line;
 typedef struct { int line, c0, c1, x0, y0, x1, y1, pieces, cross, np; float slant, xh, base, ink; } hw_word;
 
 /* add a record of what to draw */
@@ -520,6 +521,8 @@ API int p_hand_measure(const uint8_t *px, int w, int h, float *feat, float *geo,
     }
     free(lmap); free(lord);
     if (nl == 0) { ret = 0; goto out; }
+    int relines = 0;
+relines_again:
     /* every pixel of a letter to its line; dots and commas to the line whose band holds them; ink across two lines pixel by pixel */
     for (int k = 0; k < nc; k++) {
         if (cs[k].n <= 0) continue;
@@ -609,6 +612,11 @@ API int p_hand_measure(const uint8_t *px, int w, int h, float *feat, float *geo,
                 if (pk <= 0) { li->ok = 0; break; }
                 int mm = 0; for (int j = 0; j < mt; j++) if (fc[j] > 0.75f * pk && fc[j] < 1.25f * pk) fb[mm++] = fc[j];
                 li->xh = mm ? hw_median(fb, mm) : (float)pk;
+                /* the letters' height as reported (and drawn): the third quartile of those tops — the outline's tops include the lower
+                   humps of m, n, w and a letter's joins, so a letter's highest point lies in their upper part (measured on the test
+                   pages against each small letter's highest point: the median read 2 – 20 % low, 9 % on average; the third quartile
+                   4 % either way). The median stays the measure the zones and gaps are judged by. */
+                li->xhTop = mm ? hw_quant(fb, mm, 0.75f) : li->xh;
                 /* ascenders: tops clearly above the middle zone; descenders: bottoms clearly below the baseline */
                 int ma = 0, md = 0;
                 for (int e = e_start; e < ne; e++) {
@@ -633,6 +641,67 @@ API int p_hand_measure(const uint8_t *px, int w, int h, float *feat, float *geo,
             }
         }
         free(top); free(bot);
+    }
+
+    /* the lines once their baselines are known (each line's own, robust): a line found in two pieces — a wavy hand, a word written
+       larger or higher, whose middle stood too far from the chain's (the test page "homemade": "epoch of" apart from "incredulity, it
+       was …"; "some one or other of their" apart from "daughters. My dear Mr.") — made one where the two baselines meet within a third
+       of the line spacing (at the middle of where both run, else at the ends that face each other) with no line between them; and a
+       "line" of stray strokes (descenders' tails chained across a gap: x-height under 0.45 of the writing's, no ascender and no
+       descender) is no line — its pieces are marks. Then the lines are worked out again (at most twice). */
+    if (relines < 2) {
+        int changed = 0, m = 0;
+        for (int l = 0; l < nl; l++) if (L[l].ok) fa[m++] = L[l].xh;
+        float medxh = m ? hw_median(fa, m) : 0;
+        for (int l = 0; l < nl; l++) {
+            if (!L[l].ok || !(medxh > 0) || !(L[l].xh < 0.45f * medxh) || !isnan(L[l].asc) || !isnan(L[l].desc)) continue;
+            for (int k = 0; k < nc; k++) if (cl[k] == l && cs[k].n > 0 && kind[pix[cs[k].off]] == 1) { for (int q = 0; q < cs[k].n; q++) kind[pix[cs[k].off + q]] = 2; cl[k] = -1; }
+            L[l].ok = 0; changed++;
+        }
+        for (int i = 0; i < nl; i++) {
+            if (!L[i].ok) continue;
+            for (int j = 0; j < nl; j++) {
+                if (j == i || !L[j].ok || !L[i].ok) continue;
+                int ov = (L[i].x1 < L[j].x1 ? L[i].x1 : L[j].x1) - (L[i].x0 > L[j].x0 ? L[i].x0 : L[j].x0);
+                float xm, yi, yj;
+                if (ov > 0) { xm = ((L[i].x0 > L[j].x0 ? L[i].x0 : L[j].x0) + (L[i].x1 < L[j].x1 ? L[i].x1 : L[j].x1)) * 0.5f; yi = L[i].a + L[i].b * xm; yj = L[j].a + L[j].b * xm; }
+                else if (L[i].x1 < L[j].x0) { xm = (L[i].x1 + L[j].x0) * 0.5f; yi = L[i].a + L[i].b * L[i].x1; yj = L[j].a + L[j].b * L[j].x0; }
+                else { xm = (L[j].x1 + L[i].x0) * 0.5f; yi = L[i].a + L[i].b * L[i].x0; yj = L[j].a + L[j].b * L[j].x1; }
+                float dy = fabsf(yi - yj);
+                if (!(dy < 0.33f * pitch)) continue;
+                int between = 0;
+                for (int k = 0; k < nl && !between; k++) {
+                    if (k == i || k == j || !L[k].ok || xm < L[k].x0 || xm > L[k].x1) continue;
+                    float yk = L[k].a + L[k].b * xm;
+                    if ((yk - yi) * (yk - yj) <= 0) between = 1;
+                }
+                if (between) continue;
+                for (int k = 0; k < nc; k++) if (cl[k] == j) cl[k] = i;
+                /* the longer piece's baseline stands for the line until it is fitted again */
+                if (L[j].x1 - L[j].x0 > L[i].x1 - L[i].x0) { L[i].a = L[j].a; L[i].b = L[j].b; L[i].xh = L[j].xh; }
+                if (L[j].x0 < L[i].x0) L[i].x0 = L[j].x0; if (L[j].x1 > L[i].x1) L[i].x1 = L[j].x1;
+                L[j].ok = 0; changed++;
+            }
+        }
+        if (changed) {
+            /* the lines in order down the page again; the chain's line (through the letters' middles) for each, as the assignment
+               of marks and of ink across lines below expects it: the baseline raised by half the x-height */
+            int ng2 = 0; int *lmap2 = malloc(sizeof(int) * (nl + 1)), *lord2 = malloc(sizeof(int) * (nl + 1));
+            hw_line *L3 = calloc(nl + 1, sizeof(hw_line));
+            if (!lmap2 || !lord2 || !L3) { free(lmap2); free(lord2); free(L3); free(etype); free(eline); goto out; }
+            for (int i = 0; i < nl; i++) { L[i].a -= 0.5f * L[i].xh; L[i].cy = L[i].a + L[i].b * w * 0.5f; if (L[i].ok) lord2[ng2++] = i; }
+            for (int i = 1; i < ng2; i++) { int v = lord2[i], j = i - 1; while (j >= 0 && L[lord2[j]].cy > L[v].cy) { lord2[j + 1] = lord2[j]; j--; } lord2[j + 1] = v; }
+            for (int i = 0; i < nl; i++) lmap2[i] = -1;
+            for (int j = 0; j < ng2; j++) { lmap2[lord2[j]] = j; L3[j] = L[lord2[j]]; L3[j].ok = 1; }
+            for (int k = 0; k < nc; k++) if (cl[k] >= 0) cl[k] = lmap2[cl[k]];
+            free(L); L = L3; nl = ng2; free(lmap2); free(lord2);
+            for (size_t i = 0; i < n; i++) lineOf[i] = -1;
+            feat[HF_TOUCH] = 0;
+            free(ex); free(ey); free(eh); free(fa); free(fb); free(fc); ex = ey = eh = fa = fb = fc = NULL; free(etype); free(eline);
+            relines++;
+            if (nl == 0) { ret = 0; goto out; }
+            goto relines_again;
+        }
     }
 
     /* ------------------------------------------------ 8. slant, words and gaps, line by line */
@@ -794,7 +863,7 @@ API int p_hand_measure(const uint8_t *px, int w, int h, float *feat, float *geo,
         float *v = fa, *t2 = fc; int m;
         feat[HF_LINES] = 0; for (int l = 0; l < nl; l++) if (L[l].ok) feat[HF_LINES]++;
         feat[HF_WORDS] = (float)nw;
-        m = 0; for (int l = 0; l < nl; l++) if (L[l].ok) v[m++] = L[l].xh; feat[HF_XH] = m ? hw_median(v, m) : 0;
+        m = 0; for (int l = 0; l < nl; l++) if (L[l].ok) v[m++] = L[l].xhTop; feat[HF_XH] = m ? hw_median(v, m) : 0;
         for (int i = 0; i < nw; i++) if (!isnan(W[i].xh)) wxh[nwx++] = W[i].xh;
         feat[HF_XHCV] = hw_cv(wxh, nwx, t2);
         m = 0; for (int l = 0; l < nl; l++) if (L[l].ok && !isnan(L[l].asc)) v[m++] = L[l].asc; feat[HF_ASC] = m ? hw_median(v, m) : NAN; feat[HF_ASCN] = (float)m;
@@ -912,6 +981,9 @@ API int p_hand_measure(const uint8_t *px, int w, int h, float *feat, float *geo,
             if (etype[e] > 0 && eh[e] > 1.45f * L[l].xh && eh[e] < 4 * L[l].xh) an++;
             if (etype[e] < 0 && eh[e] > 0.45f * L[l].xh && eh[e] < 4 * L[l].xh) dn++;
         }
+        /* (and which way up the page is: English has far more ascenders — t h d l f b k and the capitals — than descenders — g y p j
+           q —, so a page read upside down shows more "descenders"; the tab turns such a page over) */
+        feat[HF_ASCTOPS] = an; feat[HF_DESCBOTS] = dn;
         if (dn >= 3) { float s_ = nlow / dn; feat[HF_DESCLOOP] = s_ > 1 ? 1 : s_; }
         if (an >= 3) { float s_ = nup / an; feat[HF_ASCLOOP] = s_ > 1 ? 1 : s_; }
         free(out_); free(q);
@@ -982,7 +1054,7 @@ API int p_hand_measure(const uint8_t *px, int w, int h, float *feat, float *geo,
     }
 
     /* ------------------------------------------------ 12. what is drawn: lines, words */
-    for (int l = 0; l < nl; l++) if (L[l].ok) hw_rec(geo, geocap, &ng, 1, (float)l, (float)L[l].x0, (float)L[l].x1, L[l].a + L[l].b * L[l].x0, L[l].a + L[l].b * L[l].x1, L[l].xh, isnan(L[l].asc) ? 0 : L[l].asc, isnan(L[l].desc) ? 0 : L[l].desc, isnan(lslant[l]) ? 0 : lslant[l]);
+    for (int l = 0; l < nl; l++) if (L[l].ok) hw_rec(geo, geocap, &ng, 1, (float)l, (float)L[l].x0, (float)L[l].x1, L[l].a + L[l].b * L[l].x0, L[l].a + L[l].b * L[l].x1, L[l].xhTop, isnan(L[l].asc) ? 0 : L[l].asc, isnan(L[l].desc) ? 0 : L[l].desc, isnan(lslant[l]) ? 0 : lslant[l]);
     for (int i = 0; i < nw; i++) if (W[i].x1 >= 0) hw_rec(geo, geocap, &ng, 2, (float)W[i].line, (float)W[i].x0, (float)W[i].y0, (float)W[i].x1, (float)W[i].y1, isnan(W[i].slant) ? 999 : W[i].slant, W[i].cross / HW_CPL, (float)W[i].pieces, isnan(W[i].xh) ? 0 : W[i].xh);
     if (ngeo) *ngeo = ng;
     if (maskOut) for (size_t i = 0; i < n; i++) if (ink[i]) maskOut[i] = lineOf[i] < 0 || !L[lineOf[i]].ok ? 3 : kind[i] == 2 ? 2 : 1;

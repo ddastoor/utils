@@ -15,7 +15,22 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — PDF → EPUB: the formula pictures at the text's size in Okular (pushed with this line)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — IN PROGRESS: Handwriting Analysis (#103) resumed (the agreed order: after #42, #103, then #92)
+
+- **Pushed with this line** (in progress): the engine (`wasm/imgproc/hand.c`) — the letter height reported as the third quartile of the
+  tops' cluster (the letters' highest points: within ±7 % of the truth on every page, the median read 2 – 20 % low), the lines worked out
+  again once their baselines are known (a line found in two pieces made one, a "line" of stray strokes taken as marks: every test page
+  has its true number of lines now, and homemade's left margin and its trend came out exact), and the ascenders and descenders counted
+  for the tab (`ascTops`, `descBots`: which way up a page reads); the library `src/lib/handwriting.ts` (features by name, papers, the
+  profile in mm or relative, graphology's bands and traditional readings, the disclaimer — Dean 1992's review and the BPS's 1993
+  statement, checked); unit `handwriting` 160 (every test page against its truth; upright against turned over; the close-up's relative
+  measures; the library). **Next:** the tab (`src/tools/handwriting.ts`: photo or camera, the page found and straightened at 8 px a mm,
+  paper size, turned upright, measured in the imgproc worker, the profile, the page with what was measured drawn on it, the reading
+  with the disclaimer, Copy), registry and keywords, e2e suite, sweeps, docs (CLAUDE.md §2 / §3, WASM-AUDIT, BUGHUNT, potentials).
+  Known limit (said in the docs): words of a joined hand whose entry and exit strokes overlap have no gap to find (dancing 83 %, homemade
+  73 % of their words).
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — PDF → EPUB: the formula pictures at the text's size in Okular (pushed with this line)
 
 - **The owner's report** (4 Dec 2026, a screenshot of arvix1 p. 3: "Why is the 1.22 and the 90 degrees and the 45 degrees and the last math
   expression so huge? … Can't you make them smaller?" — "maintain that initial instruction I told you to make inline expressions into images.
