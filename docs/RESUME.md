@@ -27,9 +27,17 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   lost or out of order); then (c79bc96, 503/503) a ruled table whose cells cite (numbered and alphabetic labels), two plots
   side by side with their tick rows and titles, a diagram beside a numbered equation in one column — every new check fails on r174.
   Docs written (CLAUDE.md §3 PDF → EPUB "What the sideways round made worse, mended; drawings in no picture counted", BUGHUNT).
-- **Running: r176** — all papers with c79bc96 in `$S/wt-head` (`bash $S/runjobs.sh $S/wt-head r176 3`; `$S/reg/r176-*`). When done:
-  `node $S/cmpjson.mjs $S/reg/r170a-web.json $S/reg/r176-web.json` and against r174 (also the own-pic / own-text pairs); any paper
-  worse → `bash $S/ordcmp.sh NAME` (old = r170a's code) and mend; note the totals here and in BUGHUNT's section.
+- **r176 measured** (c79bc96, all papers, `$S/reg/r176-*`) — totals against r170a: lost 286 → 78, sentence words in formula pictures
+  683 → 496, misplaced 136 → 116, not described 72 → 61, maths as text 95 → 59, out of order 4252 → 3891, citations linked 8852 → 9069,
+  notes linked 367 → 374; the owner's seven in picture mode 0 worse (text setting: five-nls +1 out of order). **Worse than r170a or r174,
+  being mended one by one:** 2611.07287 (+21 out of order against r174), 2611.37616 (unsafe 1 → 3), 2611.38328 (misplaced +1),
+  2611.38519 (in pictures 1 → 2), 2611.41665 (0 → 3 out of order: a notice now real text after its paragraph — to look at again),
+  2612.02128 (in pictures 11 → 17), 2612.02170 (1 → 3), 2612.02199 (+1 out of order), 2612.03777 (7 → 10).
+- **Mended so far** (pushed): faabef4 — 2611.23582 pp. 12 – 13: a legend over a figure is the figure's; a word broken at a page's
+  foot goes on with the next page's running text (the check takes the same candidates); then **an axis's tick numbers each a line of
+  their own** (`axisTicks`: three bare numbers and more, one under another or on one baseline, even steps, values in order, within an
+  em and a half of the figure) — 2612.03777 p. 8's "100 80 60 40 20 0" were paragraphs between two bar charts 6.1 pt off their frames,
+  the top "80" read as the page's printed number: page 8 out of order 7 → 0. Test: two bar charts at the top of a page (fails on faabef4).
 **r174 (cb69fd3, the right-to-left round) against r170a** (`$S/reg/`): totals — words lost 286 → 83, sentence words in formula pictures
 683 → 487, misplaced 136 → 115, maths as text 95 → 60, out of order 4252 → 4004; the owner's seven 0 worse in picture mode (the text
 setting's maths paper +7 "maths as text" is the check's own change: the same converter gives the same numbers with the new check).

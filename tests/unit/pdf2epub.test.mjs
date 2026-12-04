@@ -342,6 +342,37 @@ export default async (t, { load, wasm }) => {
     t.ok(pc.outOfOrder === 0 && pc.lost === 0 && pc.inkLost === 0, `two plots side by side: nothing out of order, nothing lost, no drawing left out (${pc.outOfOrder} out of order)`);
   }
 
+  // two bar charts at the top of a page, as arXiv 2612.03777 sets them on its page 8: up the left of each frame its tick numbers,
+  // each a line of its own, right-aligned 6.1 pt from the figure's box there — 7 pt from the frame here, its line and the pixels
+  // round it the box's edge — (a label is taken up to 6 pt), the top one in the page's head band;
+  // under the second its numbers along the axis, each a line of its own, 7 pt under it; the page numbers at the foot of four pages
+  // ("13" … "16"). The numbers are the charts': they were paragraphs between the charts, and the top "80" the page's printed number
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const Y = (top) => 792 - top, z = 7, w = (s) => wdH(s) / 10 * z;
+    const chart = (x0, top, nums, bars) => {
+      const H = 100, W = 168, bottom = top + H, out = [`0.6 w ${x0} ${Y(bottom)} ${W} ${H} re S`];
+      bars.forEach((v, k) => out.push(`0.4 0.5 0.8 rg ${x0 + 12 + 30 * k} ${Y(bottom)} 18 ${(v * H).toFixed(1)} re f 0 g`));
+      // the numbers right-aligned, their middles at their heights on the axis, the frame's top the highest
+      nums.forEach((n, k) => out.push(`BT /F1 ${z} Tf ${(x0 - 7 - w(n)).toFixed(2)} ${(Y(top + H / (nums.length - 1) * k) - 2.5).toFixed(2)} Td (${n}) Tj ET`));
+      return { out, x0, W, bottom };
+    };
+    const a = chart(130.7, 54, ['80', '60', '40', '20', '0'], [0.4, 0.7, 0.55, 0.9, 0.3]), b = chart(366, 54, ['100', '80', '60', '40', '20', '0'], [0.5, 0.8, 0.35, 0.6, 0.75]);
+    const xs = ['0', '1', '2', '3', '4'].map((n, k) => `BT /F1 ${z} Tf ${(b.x0 + 21 + 30 * k - w(n) / 2).toFixed(2)} ${Y(b.bottom + 7 + 7)} Td (${n}) Tj ET`);
+    const foot = (n) => `BT /F1 9 Tf 302 ${Y(760)} Td (${n}) Tj ET`;
+    const words = (k, y = 600) => para(72, y, filler(3).map((l) => l.replace(/w/g, k)), 'F1', 10, 12);
+    const charts = mk([
+      { content: [words('a'), foot('13')].join('\n') }, { content: [words('b'), foot('14')].join('\n') },
+      { content: [...a.out, ...b.out, ...xs, para(72, Y(190), ['Figure 5. Grasp success across the scenes: (a) score-ranked thirds and (b) the strategies.'], 'F1', 9), words('c', 560), foot('15')].join('\n') },
+      { content: [words('d'), foot('16')].join('\n') },
+    ]);
+    const ce = await convert(charts), cp = ce.pages[2], figR = (ce.report[2].regions || []).filter((x) => x[0] === 'fig');
+    t.ok(!/<p>(?:100|80|60|40|20|0|1|2|3|4)<\/p>/.test(cp) && /<p class="pgno">Page 3 \(printed 15\)<\/p>/.test(cp) && figR.length === 2 && figR[0][1] <= 130.7 - 7 - w('80') + 0.5 && figR[1][1] <= 366 - 7 - w('100') + 0.5 && figR[1][4] >= b.bottom + 12,
+      `two bar charts: the numbers up their axes and along one in their pictures, the page's number the one at its foot (${JSON.stringify(figR.map((f) => f.slice(1, 5).map(Math.round)))} | ${ce.plain(cp).slice(0, 200)})`);
+    const cc = integrity(charts, ce.epub, ce.report);
+    t.ok(cc.outOfOrder === 0 && cc.lost === 0 && cc.inkLost === 0, `two bar charts: nothing out of order, nothing lost, no drawing left out (${cc.outOfOrder} out of order, ${cc.lost} lost)`);
+  }
+
   // a word broken at a page's foot whose next page begins with a figure — a legend in small type 8 pt over it, the markers dots —
   // and its caption, the running text under them (arXiv 2611.23582, pp. 12 – 13): the legend is the figure's, and the word goes on
   // with the running text — "flap-" took the legend's "linear" ("flap-linear"; the legend a paragraph of its own, its first word lost)

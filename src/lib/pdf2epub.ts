@@ -2707,6 +2707,34 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         && l.y1 <= f.y0 + 2 && f.y0 - l.y1 <= 1.5 * l.size + 2 && l.x0 >= f.x0 - 6 && l.x1 <= f.x1 + 6;
       const label = (l: Line, f: Fig) => inside(l, f, 1) || (!/^(fig(ure)?|table|tab)\.?\s*(\d|[IVX]+\b)/i.test(l.text) && ((touches(l, f, 6) && ((l.text.length <= 40 && l.x1 - l.x0 <= 0.6 * (f.x1 - f.x0))
         || (ticks(l) && l.x0 >= f.x0 - 6 && l.x1 <= f.x1 + 6) || title(l, f))) || legend(l, f)));
+      // (and an axis's tick labels each a line of its own, a little further off than a label: "100 80 60 40 20 0" up the left of a
+      // bar chart, 6.1 pt from its frame, were paragraphs between the charts, the top one read as the page's printed number —
+      // arXiv 2612.03777, p. 8): three bare numbers and more beside it, one under another (or on one baseline under or over it) at
+      // even steps, their values in order, within an em and a half of it and level with it (along it)
+      const tickNum = (l: Line) => {
+        const m = /^\s*([−\-–+]?)\s*(\d+(?:[.,]\d+)?)\s*%?\s*$/u.exec(l.text);
+        return m && !l.turned ? (m[1] && m[1] !== '+' ? -1 : 1) * parseFloat(m[2].replace(/,(?=\d{3}$)/, '').replace(',', '.')) : NaN;
+      };
+      const axisTicks = (f: Fig): Line[] => {
+        const free = lines.filter((l) => !Number.isNaN(tickNum(l)) && !inTable(l) && !figs.some((g) => inside(l, g, 0.5)));
+        const near = 1.5 * body0, level = (l: Line) => l.y0 >= f.y0 - l.size && l.y1 <= f.y1 + l.size, along = (l: Line) => l.x0 >= f.x0 - 2 * l.size && l.x1 <= f.x1 + 2 * l.size;
+        const sides: Array<[Line[], boolean]> = [
+          [free.filter((l) => l.x1 <= f.x0 + 1 && f.x0 - l.x1 <= near && level(l)), true],
+          [free.filter((l) => l.x0 >= f.x1 - 1 && l.x0 - f.x1 <= near && level(l)), true],
+          [free.filter((l) => l.y0 >= f.y1 - 1 && l.y0 - f.y1 <= near && along(l)), false],
+          [free.filter((l) => l.y1 <= f.y0 + 1 && f.y0 - l.y1 <= near && along(l)), false],
+        ];
+        return sides.flatMap(([ls, up]) => {
+          if (ls.length < 3) return [];
+          const at = (l: Line) => (up ? (l.y0 + l.y1) / 2 : (l.x0 + l.x1) / 2), o = [...ls].sort((a, b) => at(a) - at(b));
+          // one column (right, left or middle edges together) or one row (one baseline)
+          const one = (g: (l: Line) => number) => Math.max(...o.map(g)) - Math.min(...o.map(g)) <= 1.5;
+          if (up ? !one((l) => l.x1) && !one((l) => l.x0) && !one((l) => (l.x0 + l.x1) / 2) : !one((l) => l.base)) return [];
+          const steps = o.slice(1).map((l, i) => at(l) - at(o[i])), v = o.map(tickNum), d = v.slice(1).map((x, i) => x - v[i]);
+          if (Math.min(...steps) < 0.5 * Math.max(...o.map((l) => (up ? l.y1 - l.y0 : l.x1 - l.x0))) || Math.max(...steps) > 1.25 * Math.min(...steps)) return [];
+          return d.every((x) => x > 0) || d.every((x) => x < 0) ? o : [];
+        });
+      };
       // and text turned sideways in or beside it — an axis's title, a heatmap's labels turned 90° (one line across the plot, they were
       // drawn as a formula under it, arXiv 2612.02276, p. 17) —: not a stamp up the margin, larger than the text and longer than
       // the figure
@@ -2729,6 +2757,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         // one, then — the lower grown up to it by its axis title — to the lower too, and the two panels became one figure level
         // with the left column's text: the columns were read as rows, arXiv 2612.02260, p. 5)
         for (const f of figs) for (const l of lines) if (!inside(l, f, 0.5) && !figs.some((g) => g !== f && inside(l, g, 0.5)) && !inTable(l) && label(l, f)) { Object.assign(f, union(f, l)); again = true; }
+        for (const f of figs) for (const l of axisTicks(f)) { Object.assign(f, union(f, l)); again = true; }
         // (a line under or over figures side by side and across them — their axes' labels, which MuPDF reads as one line across the
         // plots: "100 120 … 220 100 120 … 220" — joins them into one figure with it: no single plot could take it, and the tick
         // labels and the axes' titles were written as text between the plots and their caption, arXiv 2612.01491, p. 23)
