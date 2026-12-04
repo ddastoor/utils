@@ -16,6 +16,16 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — r174 measured; mending its 8 worse papers; a "drawings lost" measure (in progress)
+
+- **5 Dec 2026 (session time):** pushed dd7416b; then **2612.03851 p. 6 mended** — its 2 words out of order went with the
+  gutter fix; what was left, "E_A(Θ̂, Θ)" cut in two ("E_A" written, "(Θ, Θ)" drawn), came from 9ee35c0's BCH rule (a word of
+  the text's face against a bracket of another face is the sentence's): narrowed to **upright words on the baseline**, and a
+  lowered or raised mark before a formula piece may stand **TeX's \scriptspace (0.5 pt)** from it (the A stood 0.498 pt =
+  0.04998 em from its bracket — whole by a hair; a 9-pt paper would cut it). The txfonts paper's "_{S,i}" is now one picture
+  (its S was written apart). **Tests written** (each fails on r174's code, passes now — 491/491): E_A at 10 and 9 pt; the tick
+  label "60" (headerKeys); cites-paper.pdf with its fonts declaring 0.45-em boxes (no figure, all 37 citations linked, nothing
+  lost or out of order). **Still to write:** citations under a table drawn as a picture; tick rows and a centred title as a
+  figure's labels; a diagram beside an equation in one column. Then re-measure all 159 papers (the \scriptspace rule is general).
 **r174 (cb69fd3, the right-to-left round) against r170a** (`$S/reg/`): totals — words lost 286 → 83, sentence words in formula pictures
 683 → 487, misplaced 136 → 115, maths as text 95 → 60, out of order 4252 → 4004; the owner's seven 0 worse in picture mode (the text
 setting's maths paper +7 "maths as text" is the check's own change: the same converter gives the same numbers with the new check).

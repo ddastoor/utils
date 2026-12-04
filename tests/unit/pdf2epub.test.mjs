@@ -488,6 +488,37 @@ export default async (t, { load, wasm }) => {
     const bch = E.readPage(bchPage, 612, 792, [], undefined, undefined, true).lines.find((l) => /BER/.test(l.text));
     const bchText = (bch?.pruns || []).map((q) => ('pic' in q ? `[${q.alt}]` : q.t)).join('');
     t.ok(/\(a\) BCH\[\(63, ?36\),?\]/.test(bchText), `a word of the text's face against a bracket of the maths font: "BCH" written, "(63, 36)" drawn (${bchText})`);
+    // ... but not a maths letter in the text's own italic, nor its lowered mark: "E_A(Θ̂, Θ)" of arXiv 2612.03851, p. 6 — E and its
+    // lowered A in Times italic, the bracket Computer Modern's, Θ the Symbol font's (MuPDF's boxes as it gives them) — was cut in two
+    // by that rule ("E_A" written, "(Θ, Θ)" drawn on a line of its own). TeX sets its \scriptspace, half a point, between the A and the
+    // bracket: 0.04998 em in this 10-pt line; the same line set at 9 pt (the half point kept) is 0.0555 em — a formula, one picture
+    const TI = fontOf('ZHNEMQ+NimbusRomNo9L-ReguItal', true), SY = fontOf('FWBMQY+StandardSymL');
+    const eaLead = 'allocation mismatch operator', eaTail = ' so that the rest', eaAt = (k) => 312 + 4.1 * k;
+    // [font, size, baseline, char, x0, x1, top, bottom] of the paper, then a gap of TeX's half point kept at any size
+    const eaChars = [
+      ...[...eaLead].map((c, k) => [T, 9.963, 608.405, c, eaAt(k), eaAt(k + 1), 599.2, 611.2]),
+      [TI, 9.963, 608.405, ' ', 427.791, 431.199, 599.2, 611.095], [TI, 9.963, 608.405, 'E', 431.199, 437.286, 599.2, 611.095],
+      [TI, 7.372, 609.932, 'A', 437.286, 441.79, 603.12, 611.923],
+      [C, 9.963, 608.405, '(', 442.288, 446.163, 600.933, 610.896], [SY, 9.963, 608.405, 'Θ', 446.154, 453.536, 598.343, 611.324],
+      [M, 9.963, 608.405, ',', 453.536, 456.306, 600.933, 610.896], [SY, 9.963, 608.405, 'Θ', 457.402, 464.784, 598.343, 611.324],
+      [C, 9.963, 608.405, ')', 464.784, 468.66, 600.933, 610.896],
+      ...[...eaTail].map((c, k) => [T, 9.963, 608.405, c, 468.66 + 4 * k, 468.66 + 4 * (k + 1), 599.2, 611.2]),
+    ];
+    const eaPage = (s) => ({ toStructuredText: () => ({ walk: (w) => {
+      // the line set at s times its size about its left end and baseline, the half point after the A kept as it is
+      const X = (x) => 312 + (x - 312) * s - (x >= 442.288 ? 0.498 * (s - 1) : 0), Y = (y) => 608.405 + (y - 608.405) * s;
+      let last;
+      for (const [f, z, base, c, x0, x1, top, bottom] of eaChars) {
+        if (f !== last?.[0] || z !== last?.[1]) { if (last) w.endLine?.(); w.beginLine?.([X(x0), Y(top), X(x1), Y(bottom)], 0, [1, 0]); last = [f, z]; }
+        w.onChar?.(c, [X(x0), Y(base)], f, z * s, [X(x0), Y(top), X(x1), Y(top), X(x0), Y(bottom), X(x1), Y(bottom)]);
+      }
+      w.endLine?.();
+    } }) });
+    for (const s of [1, 0.9]) {
+      const ea = E.readPage(eaPage(s), 612, 792, [], undefined, undefined, true).lines.find((l) => /mismatch/.test(l.text));
+      const eaText = (ea?.pruns || []).map((q) => ('pic' in q ? `[${q.alt}]` : q.t)).join('');
+      t.ok(/operator \[E_A\(Θ, ?Θ\)\] so that/.test(eaText), `a maths letter of the text's italic and its lowered mark before a bracket of another face, at ${s === 1 ? 'the paper\'s 10 pt' : '9 pt'}: one formula (${eaText})`);
+    }
     // a right-to-left script (arXiv 2612.03484, set in Amiri; MuPDF's characters as it gives them, with and without its own spaces —
     // a 1 marks one it made up): MuPDF gives a line in pieces in their order on the page, left to right, each piece in reading order;
     // the PDF gives its joined letters no width, and MuPDF puts a space in the room each takes ("مُ نْ صَ بًّا") and gives a vowel
@@ -615,6 +646,20 @@ export default async (t, { load, wasm }) => {
   // a page number on its own (removed with the running headers) — and words that only look like Roman numerals
   for (const s of ['12', 'Page 12', '12 of 30', '– 12 –', 'xiv', 'XIV', 'iv', 'Page ix', ' 7 ']) t.ok(E.pageNumberLike.test(s), `"${s}" is a page number`);
   for (const s of ['ill', 'civil', 'Chapter 3', 'vivid', 'mill', '', 'iiii']) t.ok(!E.pageNumberLike.test(s), `"${s}" is no page number`);
+  // a bare number at a page's head or foot is the page's number only where it keeps in step with the pages, as the numbers of three
+  // pages and more do: a plot's tick label "60" at the top of a page was taken for its number — the label left its figure, and the
+  // number the page prints, at its foot, counted lost (arXiv 2611.37616); a document whose numbers keep no such step is read as before
+  {
+    const ln = (text, y) => ({ text, y0: y, y1: y + 10, x0: 300, x1: 312 });
+    const pages = Array.from({ length: 12 }, (_, i) => ({ H: 792, i, lines: [ln('A paragraph of the page', 400), ln(String(i + 33), 760)] }));
+    pages[3].lines.push(ln('60', 40));
+    const isHeader = E.headerKeys(pages);
+    t.ok(pages.every((p) => isHeader(p.lines[1], p.H, p.i)), 'page numbers that go up with the pages (33, 34, …): each a page number');
+    t.ok(!isHeader(pages[3].lines[2], 792, 3), 'a tick label "60" at the top of the fourth page: not its number');
+    t.ok(!isHeader(pages[3].lines[0], 792, 3), 'a line of the page is no running head');
+    const loose = Array.from({ length: 4 }, (_, i) => ({ H: 792, i, lines: [ln(['7', '2', '19', '5'][i], 760)] })), looseH = E.headerKeys(loose);
+    t.ok(loose.every((p) => looseH(p.lines[0], p.H, p.i)), 'numbers that keep no step with the pages: each still a page number, as before');
+  }
 
   // every citation and back link of a book leads to an element that is there
   const targets = (ep) => {
@@ -889,6 +934,25 @@ export default async (t, { load, wasm }) => {
           `${w}: a year that cites nothing stays text; "Lorden’s procedure (1971)" — the name and its year apart — is not guessed`);
         check(e, w);
       }
+      // fonts that declare their glyphs 0.45 em tall, standing on the baseline (TeXGyreTermesX, LinLibertineT: MuPDF's box of every
+      // letter from the baseline up 0.45 em — ascenders and descenders stood out of every line, were taken for drawings, and five
+      // "figures" cut a bibliography in pieces, four of its citations lost: arXiv 2612.02170): the citations paper, its text fonts
+      // so declared, reads as it is
+      {
+        const d = open(readFileSync(P('cites-paper.pdf'))), done = new Set();
+        for (let i = 0; i < d.countPages(); i++) d.loadPage(i).getObject().getInheritable('Resources').get('Font').forEach((v) => {
+          const f = v.resolve(), bf = String(f.get('BaseFont'));
+          if (!/LMRoman/.test(bf) || done.has(bf)) return;
+          done.add(bf); f.get('FontDescriptor').put('Ascent', 450); f.get('FontDescriptor').put('Descent', 0);
+        });
+        const short = new Uint8Array(d.saveToBuffer('').asUint8Array()), e = await convert(open(short), { formulas: 'pictures' }), all = e.pages.join('\n');
+        const cites = [...all.matchAll(/<a epub:type="noteref" href="p\d{4}\.xhtml#ref-(\d+)" id="cite-\d+-\d+">/g)];
+        t.ok(done.size >= 3 && !/<div class="fig/.test(all), `fonts declaring boxes 0.45 em tall on the baseline (${[...done].join(' ')}): no letter taken for a drawing (${(all.match(/<div class="fig/g) || []).length} pictures)`);
+        t.eq(cites.map((c) => +c[1]), AY, 'fonts declaring short boxes: every citation linked to its entry, as in the paper as it is');
+        const { integrity: integShort } = await import('../lib/epubwords.mjs'), sc = integShort(open(short), e.epub, e.report);
+        t.ok(sc.lost === 0 && sc.outOfOrder === 0 && sc.inkLost === 0, `fonts declaring short boxes: nothing lost, nothing out of order, no drawing left out (lost ${sc.lost}, out of order ${sc.outOfOrder}, drawings ${sc.inkLost})`);
+        check(e, 'citations paper, fonts declaring short boxes');
+      }
       const e = await convert(open(readFileSync(P('cites-numbered.pdf'))), { formulas: 'pictures' }), p1 = e.pages[0];
       t.eq([...p1.matchAll(/<a epub:type="noteref" href="p0001\.xhtml#ref-(\d+)"/g)].map((c) => +c[1]), [1, 2, 3, 4, 6, 2, 5, 3, 6],
         'numbered paper: "[1, 2]", "[3]", "[4–6]", "[2]", "[5]", "[3, 6]" linked to the entries labelled "1." … "6."');
@@ -1055,8 +1119,10 @@ export default async (t, { load, wasm }) => {
       const dl = open(readFileSync(P('maths-tx.pdf')));
       dl.loadPage(1).getObject().getInheritable('Resources').get('Font').forEach((v) => { const f = v.resolve(); if (/rtxmi/.test(String(f.get('BaseFont')))) { const fd = f.get('FontDescriptor'); fd.put('Ascent', 420); fd.put('Descent', -15); } });
       const lowB = new Uint8Array(dl.saveToBuffer('').asUint8Array()), lr = await E.pdfToEpub(open(lowB), { ...base, formulas: 'pictures', pages: [1] }, undefined, engines);
-      const ins = (lr.report[0].regions || []).filter((g) => g[0] === 'inline' && g[7] === '_{,i}').sort((a, b) => a[2] - b[2]);
-      t.ok(ins.length === 2 && ins[1][2] > ins[0][4], `txfonts paper, a font declaring no depth: the lower formula's picture starts under the upper one's (${ins.map((g) => g.slice(1, 5).map((v) => v.toFixed(1)).join(' ')).join(' | ')})`);
+      // (the lowered S of "_{S,i}" in the picture with its ",i": TeX's \scriptspace after it — the S was written apart, "<sub>S</sub>",
+      // and ",i" drawn, one subscript cut in two)
+      const ins = (lr.report[0].regions || []).filter((g) => g[0] === 'inline' && g[7] === '_{S,i}').sort((a, b) => a[2] - b[2]);
+      t.ok(ins.length === 2 && ins[1][2] > ins[0][4], `txfonts paper, a font declaring no depth: the lower formula's picture starts under the upper one's, each subscript "S,i" whole (${(lr.report[0].regions || []).filter((g) => g[0] === 'inline' && /,i\}$/.test(g[7] || '')).map((g) => `${g[7]} ${g.slice(1, 5).map((v) => v.toFixed(1)).join(' ')}`).join(' | ')})`);
       const { integrity: integLow } = await import('../lib/epubwords.mjs'), lowC = integLow(open(lowB), lr.epub, lr.report);
       t.eq(lowC.pages[0].sentenceInPicture.length, 0, `txfonts paper, a font declaring no depth: nothing of the upper line in the lower formula's picture (${lowC.pages[0].sentenceInPicture.map((x) => x.word).join(', ')})`);
     }

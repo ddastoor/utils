@@ -428,9 +428,13 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
         // "Let Λ ∈ ℝ¹² with" of the NLS paper wrote Λ and drew "∈ ℝ¹²")
         case 'word': if (GREEK1.test(t.t) && (sk === 'rel' || sk === 'bin') && g <= 1.0) return true;
           // (not a word of the text's face set against a bracket of another face: "BCH(63, 36)" — the code's name typed outside the
-          // formula, Times before Computer Modern's bracket — is the sentence's word, arXiv 2612.01012, p. 7)
-          if (sk === 'open' && ss[t.k]?.fam === (docBody ?? bodyFam) && ('span' in e ? e.span.fam : ss[e.k]?.fam) !== ss[t.k]?.fam) return false;
-          return wide(e) && ((g < 0.05 && [...t.t].length <= 6) || (g < 0.12 && [...t.t].length <= 2 && !glued));
+          // formula, Times before Computer Modern's bracket — is the sentence's word, arXiv 2612.01012, p. 7; an upright word on its
+          // line's baseline only: where the maths letters are the text's own italic, "E_A(Θ̂, Θ)" — E and its lowered A in Times
+          // italic, the bracket Computer Modern's — was cut in two, E_A written and "(Θ̂, Θ)" drawn, arXiv 2612.03851, p. 6)
+          if (sk === 'open' && !ss[t.k]?.italic && !ss[t.k]?.script && ss[t.k]?.fam === (docBody ?? bodyFam) && ('span' in e ? e.span.fam : ss[e.k]?.fam) !== ss[t.k]?.fam) return false;
+          // (TeX sets its \scriptspace, half a point, after a raised or lowered mark: the lowered A of "E_A(Θ̂, Θ)" stood 0.498 pt from
+          // the bracket — 0.04998 em in that 10-pt line, more in a smaller one, where the formula was cut in two)
+          return wide(e) && ((g < 0.05 + (ss[t.k]?.script ? 0.5 / size : 0) && [...t.t].length <= 6) || (g < 0.12 && [...t.t].length <= 2 && !glued));
         case 'acc': return g < 0.15;
         case 'sym': return g < 0.15;
         case 'punct': return false;
