@@ -231,6 +231,29 @@ export default async (t, { load, wasm }) => {
   // a display equation and its number: one picture, the number as text beside it
   const disp = await convert(mk([{ fonts: fffd, content: [para(72, 720, filler(3)), para(220, 660, ['ABBA = BAAB'], 'F3', 12), para(520, 660, ['(3)']), para(72, 620, filler(3).map((l) => l.replace(/w/g, 'v')))].join('\n') }]));
   t.ok(/w0x0[\s\S]*<div class="fig"><img src="[^"]+" alt="equation" style="width:[\d.]+em;max-width:100%;height:auto"\/><\/div>\s*<p class="eqno">\(3\)<\/p>[\s\S]*v0x0/.test(disp.pages[0]) && disp.report[0].equations === 1, 'a numbered equation: one picture sized in em, then its number, between the paragraphs');
+  // a diagram beside a numbered equation in a page of one column (arXiv 2612.02695, p. 13: a Feynman diagram, then "= …" (66), the
+  // sentence after them): the equation is widened for the reading order across the diagram — there is no column gutter between them —
+  // and the sentence follows the equation's number (it was read between the diagram and its equation: the rule that keeps a table or
+  // an equation from being widened across a figure beside it is for a figure in another column only)
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const Y = (top) => 792 - top, s = 9.17;
+    const beside = mk([{ fonts: fffd, content: [
+      para(97, 720, filler(4), 'F1', s, 12), para(267, Y(197), ['ABBA = BAAB'], 'F3', 11), para(499, Y(197), ['(65)'], 'F1', s),
+      para(97, Y(215), ['The remaining terms lead to a one-graviton, two-scalar interaction vertex'], 'F1', s),
+      `1 w 218 ${Y(225)} m 258 ${Y(255)} l S 258 ${Y(255)} m 298 ${Y(225)} l S`,
+      `1 w 258 ${Y(255)} m ${Array.from({ length: 8 }, (_, k) => `${258 + (k % 2 ? 6 : -6)} ${Y(258 + 3.6 * (k + 1)).toFixed(1)} l`).join(' ')} S`,
+      para(303, Y(259), ['= BAAB ABBA'], 'F3', 11), para(499, Y(257), ['(66)'], 'F1', s),
+      para(97, Y(300), ['where the vertex is given explicitly by'], 'F1', s),
+      para(140, Y(335), ['ABBA + BAAB = AB'], 'F3', 12), para(499, Y(335), ['(67)'], 'F1', s),
+      para(97, Y(380), filler(3).map((l) => l.replace(/w/g, 'v')), 'F1', s, 12),
+    ].join('\n') }]);
+    const be = await convert(beside), bx = be.pages[0].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
+    t.ok(/interaction vertex<\/p>\s*<div class="fig"><img alt="figure"\/><\/div>\s*<div class="fig"><img alt="equation"\/><\/div>\s*<p class="eqno">\(66\)<\/p>\s*<p>where the vertex is given explicitly by<\/p>/.test(bx),
+      `a diagram beside a numbered equation in one column: the diagram, the equation, its number, then the sentence after them (${be.plain(bx).slice(150, 330)})`);
+    const bc = integrity(beside, be.epub, be.report);
+    t.ok(bc.outOfOrder === 0 && bc.lost === 0, `a diagram beside a numbered equation: nothing out of order, nothing lost (${bc.outOfOrder} out of order)`);
+  }
   // a table drawn with rules as Word does (thin filled rectangles), its caption above: one picture, the caption text
   const rowsT = [['Phase', 'a', 'c', 'Reference'], ['TcB2', '2.917', '3.325', 'This work'], ['Tc2B', '5.451', '4.585', 'Tao et al.'], ['Tc3B', '2.737', '6.543', 'This work']], xsT = [80, 180, 260, 340];
   const tbl = await convert(mk([{ content: [para(72, 720, ['Table 1. Values compared with the literature.']), '0 g 72 700 360 0.8 re f', ...rowsT.map((r, i) => r.map((c, j) => `BT /F1 10 Tf ${xsT[j]} ${686 - i * 16 - (i ? 6 : 0)} Td (${c}) Tj ET`).join('\n')), '0 g 72 676 360 0.5 re f', '0 g 72 620 360 0.8 re f', para(72, 590, filler(2))].join('\n') }]));
@@ -288,6 +311,36 @@ export default async (t, { load, wasm }) => {
   const stamped = mk([{ content: [cols(72, 'left'), cols(320, 'right'), 'BT /F1 14 Tf 0 1 -1 0 40 260 Tm (arXiv:2611.01234v1 [cs.CL] 20 Nov 2026) Tj ET'].join('\n') }]);
   const es = await convert(stamped);
   t.ok(es.report[0].columns === 2 && /Page 1, part 1<\/h4>\s*<p>left0[\s\S]*left29[\s\S]*Page 1, part 2<\/h4>\s*<p>right0/.test(es.pages[0]) && /right29[^<]*<\/p>\s*<p class="margin">arXiv:2611\.01234v1 \[cs\.CL\] 20 Nov 2026<\/p>\s*<\/section>/.test(es.pages[0]), 'a stamp up the margin: a note at the end of the page, kept; the two columns are parts 1 and 2');
+
+  // two plots side by side, as arXiv 2612.01491's page 23 and 2611.29888 set them: under each frame its tick numbers, 1.3 em apart
+  // — one line of text (a line is cut at 1.5 em) as wide as the plot —, and over each a title centred on it, wider than three fifths
+  // of the plot: both the plot's (the tick rows were written as text, one run into the caption, and the titles stood apart from their
+  // plots — 12 words out of order)
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const panel = (x0, title, seed) => {
+      const W = 140, z = 7.8, nums = Array.from({ length: 7 }, (_, k) => String(100 + 20 * k));
+      const out = [`0.6 w ${x0} 450 ${W} 120 re S`, `1 w ${x0} ${470 + seed} m ${Array.from({ length: 10 }, (_, k) => `${(x0 + W / 10 * (k + 1)).toFixed(1)} ${(470 + seed + 40 * Math.sin((k + seed) / 2) + 3 * k).toFixed(1)} l`).join(' ')} S`];
+      const w = (s) => wdH(s) / 10 * z;
+      let tj = '', x = x0 - w(nums[0]) / 2;
+      nums.forEach((n, k) => { const want = x0 + W / 6 * k - w(n) / 2; if (k) tj += ` ${(-(want - x) / z * 1000).toFixed(0)} `; tj += `(${n})`; x = want + w(n); });
+      for (let k = 0; k <= 6; k++) out.push(`0.5 w ${(x0 + W / 6 * k).toFixed(1)} 450 m ${(x0 + W / 6 * k).toFixed(1)} 446 l S`);
+      out.push(`BT /F1 ${z} Tf ${(x0 - w(nums[0]) / 2).toFixed(2)} 438 Td [${tj}] TJ ET`, `BT /F1 10 Tf ${(x0 + W / 2 - wdH(title) / 2).toFixed(2)} 575 Td (${title}) Tj ET`);
+      return out.join('\n');
+    };
+    const plots = mk([{ content: [
+      para(72, 720, ['Training'], 'F2', 13),
+      para(72, 694, ['The two runs below were made with the same settings on the two halves of the data, and', 'their losses fall at the same pace until the last few epochs, where the second one levels off.']),
+      panel(110, 'Loss on the first half', 10), panel(330, 'Loss on the second half', 20),
+      para(72, 410, ['Figure 1: The loss of the two runs against the epoch.'], 'F1', 10),
+      para(72, 380, ['The second run stops improving because its learning rate has fallen too far by then, and', 'a schedule that keeps it higher for longer gives the same loss as the first run in the end.']),
+    ].join('\n') }]);
+    const pe = await convert(plots), pt = pe.plain(pe.pages[0]), figR = (pe.report[0].regions || []).filter((x) => x[0] === 'fig');
+    t.ok(!/\b1[02468]0\b|Loss on the/.test(pt) && figR.length === 2 && figR.every((f) => f[2] <= 792 - 575 && f[4] >= 792 - 438),
+      `two plots side by side: each one's row of tick numbers and its centred title in its picture (${JSON.stringify(figR.map((f) => f.slice(1, 5).map(Math.round)))} | ${pt.slice(0, 160)})`);
+    const pc = integrity(plots, pe.epub, pe.report);
+    t.ok(pc.outOfOrder === 0 && pc.lost === 0 && pc.inkLost === 0, `two plots side by side: nothing out of order, nothing lost, no drawing left out (${pc.outOfOrder} out of order)`);
+  }
 
   // a plot with its labels turned 90° under it (as matplotlib draws a heatmap's), a colour bar beside it with its numbers, the axes'
   // titles — one turned up its side — and arXiv's stamp up the margin: the plot, its labels, its bar and its titles are one figure,
@@ -932,6 +985,28 @@ export default async (t, { load, wasm }) => {
         t.ok(entries.filter((x) => x[3]).every((x) => all.includes(`id="${x[3]}"`)), `${w}: every link back leads to a citation`);
         t.ok(/<p>In 2022, the observing programme/.test(all) && /Lorden’s procedure \(1971\)/.test(all),
           `${w}: a year that cites nothing stays text; "Lorden’s procedure (1971)" — the name and its year apart — is not guessed`);
+        check(e, w);
+      }
+      // citations inside a table drawn as a picture: listed under it, each linked to its entry ("Cited in the table above: …") — in
+      // the picture alone they were no links, and their entries cited by nothing (arXiv 2612.02782, a table of methods and their
+      // sources: 8 citations; 2612.02170's alphabetic labels)
+      for (const L of [['1', '2', '3'], ['AS23', 'BN83', 'CW19']]) {
+        const tx = (x, y, s) => `BT /F1 10 Tf ${x} ${y} Td (${pdfStr(s)}) Tj ET`;
+        const e = await convert(mk([{ content: [
+          para(72, 720, ['Results'], 'F2', 13),
+          para(72, 694, [`We compare the two methods of the survey [${L[0]}] in the table below, which sums up what`, 'each of them reports on the data sets of the year, as their authors give it.']),
+          '0 g 150 646 310 0.6 re f 150 628 310 0.4 re f 150 586 310 0.6 re f',
+          tx(160, 633, 'Method'), tx(300, 633, 'Source'), tx(400, 633, 'Error (%)'),
+          tx(160, 614, 'Alpha'), tx(300, 614, `[${L[1]}]`), tx(400, 614, '4.1'), tx(160, 596, 'Beta'), tx(300, 596, `[${L[2]}]`), tx(400, 596, '2.7'),
+          para(72, 560, ['Both methods were run on the same machine with the same settings, and the second is', 'the better of the two by a clear margin on every set of data that we tried.']),
+          para(72, 500, ['References'], 'F2', 13),
+          para(72, 476, [`[${L[0]}] A. Author and S. Author, A survey of methods, J. Comput. Phys. 412 (2023) 1-20.`, `[${L[1]}] B. Author and N. Author, The alpha method, Phys. Rev. E 101 (1983) 1-9.`,
+            `[${L[2]}] C. Author and W. Author, The beta method, Comput. Math. Appl. 77 (2019) 33-45.`], 'F1', 10, 13),
+        ].join('\n') }])), p1 = e.pages[0].replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
+        const w = `citations in a table drawn as a picture (${L.join(', ')})`;
+        t.ok(new RegExp(`<div class="fig tbl"><img alt="table"/></div>\\s*<p class="cites">Cited in the table above: \\[<a epub:type="noteref" href="p0001\\.xhtml#ref-2" id="cite-2-1">${L[1]}</a>\\]; \\[<a epub:type="noteref" href="p0001\\.xhtml#ref-3" id="cite-3-1">${L[2]}</a>\\]</p>`).test(p1),
+          `${w}: listed under it, each linked to its entry (${(p1.match(/<div class="fig tbl">.{0,400}/s) || [''])[0]})`);
+        t.ok([1, 2, 3].every((k) => new RegExp(`<p class="ref" id="ref-${k}" epub:type="endnote"><a epub:type="backlink" href="p0001\\.xhtml#cite-${k}-1">\\[${L[k - 1]}\\]</a>`).test(p1)), `${w}: every entry linked back to its citation`);
         check(e, w);
       }
       // fonts that declare their glyphs 0.45 em tall, standing on the baseline (TeXGyreTermesX, LinLibertineT: MuPDF's box of every
