@@ -354,6 +354,93 @@ export function bodySize(sizes) {
   return best;
 }
 
+/** The drawings of a page in no picture of the EPUB (the owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want,
+ *  citations , footnotes, everything!!!" — a drawing the conversion did not take into a picture is lost, and no word says so):
+ *  the page drawn at 1.5 px/pt as the conversion draws it; every glyph's box taken out (a little wider: an italic's overhang, an
+ *  accent; a glyph of an extension font, a radical, a full stop over three lines — their ink is not where MuPDF's box is), and
+ *  every region the conversion reports (pictures, formulas, tables, the page, running heads, notes in the margin); the ink left
+ *  (darker than 200 of 255) is cut into pieces — 8-connected across a pixel's gap. A piece is a speck (under 2 pt and 2 pt² —
+ *  the soft edge of a glyph next to its box), a rule (a straight line: six times as long as it is thick, at most 3 pt thick — a
+ *  footnote's, an underline, a fraction's bar or a radical's of a formula written as text, a table's border), a frame (a
+ *  rectangle's outline round text: a box round a theorem), or a drawing — lost. */
+export function inkLost(page, regions = [], scale = 1.5) {
+  const pix = page.toPixmap(mupdf.Matrix.scale(scale, scale), mupdf.ColorSpace.DeviceRGB, false, true);
+  let W, H, X, Y, S, n, px;
+  try { W = pix.getWidth(); H = pix.getHeight(); X = pix.getX(); Y = pix.getY(); S = pix.getStride(); n = pix.getNumberOfComponents(); px = pix.getPixels().slice(); } finally { pix.destroy?.(); }
+  const mask = new Uint8Array(W * H);
+  const fill = (x0, y0, x1, y1) => {
+    const a = Math.max(0, Math.floor(x0 * scale - X)), b = Math.min(W, Math.ceil(x1 * scale - X)), c = Math.max(0, Math.floor(y0 * scale - Y)), d = Math.min(H, Math.ceil(y1 * scale - Y));
+    if (a < b) for (let y = c; y < d; y++) mask.fill(1, y * W + a, y * W + b);
+  };
+  // the page's rules — thin straight paths, filled or stroked, in any direction of the page's axes (a running head's bar cut into
+  // pieces by its words' boxes was "drawings" between them)
+  let rules = 0;
+  const thin = (b) => {
+    const w = b[2] - b[0], h = b[3] - b[1];
+    if (Math.min(w, h) <= 3 && Math.max(w, h) >= 4 && Math.max(w, h) >= 3 * Math.min(w, h)) { fill(b[0] - 0.5, b[1] - 0.5, b[2] + 0.5, b[3] + 0.5); rules++; }
+  };
+  // (no fillShade: mupdf.js wraps a shading without a reference of its own and frees it when the wrapper is collected)
+  const dev = new mupdf.Device({
+    fillPath(path, _eo, ctm) { try { thin(path.getBounds(null, ctm)); } catch { /* a path MuPDF cannot measure */ } },
+    strokePath(path, stroke, ctm) { try { thin(path.getBounds(stroke, ctm)); } catch { /* as above */ } },
+  });
+  try { page.run(dev, mupdf.Matrix.identity); dev.close(); } catch { /* what was read stays */ } finally { dev.destroy?.(); }
+  const st = page.toStructuredText('preserve-whitespace');
+  try {
+    st.walk({
+      onChar: (c, origin, font, size, quad) => {
+        const b = quadBox(quad), f = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, ''), z = size || b[3] - b[1];
+        // (a font whose box MuPDF gives from the baseline up to half an em only — its descriptor's ascent 450, no descent: newtx's
+        // TeX Gyre Termes X, Linux Libertine as some papers embed them — has its letters' tops and tails outside it)
+        if (b[3] - b[1] < 0.6 * z && Math.abs(quad[1] - quad[3]) < 0.01 * z && Math.abs(b[3] - origin[1]) < 0.05 * z && b[1] < origin[1] - 0.2 * z) { b[1] = Math.min(b[1], origin[1] - 0.8 * z); b[3] = Math.max(b[3], origin[1] + 0.25 * z); }
+        if (looseBox(c, f)) fill(b[0] - 0.6 * z, Math.min(b[1], origin[1]) - 2.5 * z, b[2] + 0.6 * z, Math.max(b[3], origin[1]) + 2.5 * z);
+        else fill(b[0] - 0.15 * z - 0.5, b[1] - 0.15 * z - 0.5, b[2] + 0.15 * z + 0.5, b[3] + 0.15 * z + 0.5);
+      },
+    });
+  } finally { st.destroy?.(); }
+  for (const r of regions) fill(r[1] - 2, r[2] - 2, r[3] + 2, r[4] + 2);
+  // the ink left, and its pieces (union–find over the ink's pixels; a neighbour up to two pixels away joins)
+  const id = new Int32Array(W * H).fill(-1), up = [], at = [];
+  const find = (i) => { while (up[i] !== i) { up[i] = up[up[i]]; i = up[i]; } return i; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x;
+    if (mask[i]) continue;
+    const o = y * S + x * n;
+    if (px[o] * 299 + px[o + 1] * 587 + px[o + 2] * 114 >= 200000) continue;
+    const k = up.length; up.push(k); at.push(i); id[i] = k;
+    for (let dy = -2; dy <= 0; dy++) for (let dx = -2; dx <= 2; dx++) {
+      if (dy === 0 && dx >= 0) break;
+      const yy = y + dy, xx = x + dx;
+      if (yy < 0 || xx < 0 || xx >= W) continue;
+      const j = id[yy * W + xx];
+      if (j >= 0) { const a = find(j), b = find(k); if (a !== b) up[a] = b; }
+    }
+  }
+  const pieces = new Map();
+  for (let k = 0; k < at.length; k++) {
+    const r = find(k), x = at[k] % W, y = (at[k] - x) / W;
+    let p = pieces.get(r);
+    if (!p) pieces.set(r, (p = { x0: x, y0: y, x1: x, y1: y, n: 0, pts: [] }));
+    p.x0 = Math.min(p.x0, x); p.y0 = Math.min(p.y0, y); p.x1 = Math.max(p.x1, x); p.y1 = Math.max(p.y1, y); p.n++; p.pts.push(x, y);
+  }
+  const out = { drawings: [], rules, frames: 0, specks: 0 };
+  for (const p of pieces.values()) {
+    const w = (p.x1 - p.x0 + 1) / scale, h = (p.y1 - p.y0 + 1) / scale, a = p.n / (scale * scale);
+    const box = [(p.x0 + X) / scale, (p.y0 + Y) / scale, (p.x1 + 1 + X) / scale, (p.y1 + 1 + Y) / scale].map((v) => +v.toFixed(1));
+    if (Math.max(w, h) < 2 && a < 2) { out.specks++; continue; }
+    if (Math.min(w, h) <= 3 && Math.max(w, h) >= 6 * Math.min(w, h)) { out.rules++; continue; }
+    // (a frame: nearly all its ink within 3 px of its box's edges, and an empty middle)
+    if (w >= 6 && h >= 6) {
+      let edge = 0;
+      for (let q = 0; q < p.pts.length; q += 2) if (p.pts[q] - p.x0 <= 3 || p.x1 - p.pts[q] <= 3 || p.pts[q + 1] - p.y0 <= 3 || p.y1 - p.pts[q + 1] <= 3) edge++;
+      if (edge >= 0.95 * p.n) { out.frames++; continue; }
+    }
+    out.drawings.push({ box, area: +a.toFixed(1) });
+  }
+  out.drawings.sort((a, b) => b.area - a.area);
+  return out;
+}
+
 /** The check of one conversion: `doc` the PDF (MuPDF), `epub` its bytes, `report` the conversion's page reports. Per page:
  *  words found as text, in pictures and left out by kind, lost (with their boxes), and words of the text font drawn into a
  *  display equation or a formula in a line. */
@@ -403,6 +490,8 @@ export function integrity(doc, epub, report) {
     const textFont = [...byFont].sort((a, b) => b[1] - a[1])[0]?.[0];
     const regions = rep.regions || [];
     const res = { page: rep.page, words: pw.length, text: 0, pictured: {}, lost: [], sentenceInPicture: [], ...symbolCheck(page, xhtml, regions, fix, isMath) };
+    // the page's drawings in no picture of the EPUB (from 3 pt²: a legend's dot, an arrowhead)
+    res.inkLost = inkLost(page, regions).drawings.filter((d) => d.area >= 3);
     // the words outside every region first: they must be text (a figure's label "balloon" must not use up its caption's)
     // (a word inside a picture the conversion made is in that picture, whatever other region it lies in)
     const regionOf = (w) => regions.find((r) => r[0] !== 'header' && r[0] !== 'margin' && within(w.box, r)) || regions.find((r) => within(w.box, r));
@@ -579,7 +668,7 @@ export function integrity(doc, epub, report) {
     pages.push(res);
   }
   const sum = (k) => pages.reduce((a, p) => a + (typeof p[k] === 'number' ? p[k] : p[k].length), 0);
-  return { pages, words: sum('words'), text: sum('text'), lost: sum('lost'), sentenceInPicture: sum('sentenceInPicture'), pairs: sum('pairs'), misplaced: sum('misplaced'), notDescribed: sum('notDescribed'), mathsAsText: sum('mathsAsText'), ordered: sum('ordered'), outOfOrder: sum('outOfOrder') };
+  return { pages, words: sum('words'), text: sum('text'), lost: sum('lost'), sentenceInPicture: sum('sentenceInPicture'), pairs: sum('pairs'), misplaced: sum('misplaced'), notDescribed: sum('notDescribed'), mathsAsText: sum('mathsAsText'), ordered: sum('ordered'), outOfOrder: sum('outOfOrder'), inkLost: sum('inkLost'), inkArea: Math.round(pages.reduce((a, p) => a + p.inkLost.reduce((b, d) => b + d.area, 0), 0)) };
 }
 
 /** The symbols of a formula set in a line (to-do #42: "the content integrity of the entire PDF"; a √ that left its place

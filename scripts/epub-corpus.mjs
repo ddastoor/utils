@@ -4,7 +4,7 @@
 // number may get worse.
 //   node scripts/epub-corpus.mjs <folder of PDFs> [--save now.json] [--baseline before.json] [--jobs 4] [--only a.pdf,b.pdf]
 // Exit code 1 when a number is worse than in the baseline (words lost, sentence words in formula pictures, maths pairs out of
-// place, glyphs not described, characters a reader's font may lack, words out of the PDF's order) or fewer citations or
+// place, glyphs not described, characters a reader's font may lack, words out of the PDF's order, drawings in no picture) or fewer citations or
 // footnote marks are linked.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync, mkdtempSync, existsSync } from 'node:fs';
@@ -31,12 +31,12 @@ const results = [], queue = [...names];
 await Promise.all(Array.from({ length: Math.min(jobs, queue.length) }, async () => { while (queue.length) results.push(await run(queue.shift())); }));
 results.sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
 const base = opt('--baseline') && existsSync(opt('--baseline')) ? JSON.parse(readFileSync(opt('--baseline'), 'utf8')) : null;
-const KEYS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe', 'mathsAsText', 'outOfOrder'];
+const KEYS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe', 'mathsAsText', 'outOfOrder', 'inkLost'];
 // (numbers that must not fall: citations and footnote marks linked)
 const GAINS = ['citesLinked', 'notesLinked'];
 const cell = (r, k, b) => { const v = r[k] ?? '–'; if (!b || b[k] === undefined || b[k] === v) return String(v); return `${v} (${v > b[k] ? '+' : ''}${v - b[k]})`; };
 let worse = 0;
-console.log(['PDF', 'pages', 'words', 'lost', 'in pictures', 'misplaced', 'not described', 'unsafe', 'maths as text', 'out of order', 'citations linked', 'PDF cite links', 'notes linked', 's'].join(' | '));
+console.log(['PDF', 'pages', 'words', 'lost', 'in pictures', 'misplaced', 'not described', 'unsafe', 'maths as text', 'out of order', 'drawings lost', 'citations linked', 'PDF cite links', 'notes linked', 's'].join(' | '));
 const merged = {};
 for (const { name, log, res } of results) {
   if (!res) { console.log(`${name} | failed`); console.log(log.split('\n').filter((l) => /✗|Error/.test(l)).slice(0, 6).join('\n')); worse++; continue; }

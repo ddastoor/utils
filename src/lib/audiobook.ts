@@ -347,7 +347,9 @@ const unescape = (s: string) => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e
 export function pdfPageBlocks(xhtml: string, page: number, notes: boolean): { blocks: Block[]; notes: number } {
   let body = /<section\b[^>]*>([\s\S]*)<\/section>/.exec(xhtml)?.[1] ?? '';
   // (a running head the EPUB keeps once is no part of the book's reading)
-  body = body.replace(/<p class="pgno">[\s\S]*?<\/p>/g, '').replace(/<h4 class="part">[\s\S]*?<\/h4>/g, '').replace(/<p class="eqno">[\s\S]*?<\/p>/g, '').replace(/<p class="rh">[\s\S]*?<\/p>/g, '');
+  body = body.replace(/<p class="pgno">[\s\S]*?<\/p>/g, '').replace(/<h4 class="part">[\s\S]*?<\/h4>/g, '').replace(/<p class="eqno">[\s\S]*?<\/p>/g, '').replace(/<p class="rh">[\s\S]*?<\/p>/g, '')
+    // (and a picture's line of citations: the converter's words, for the reader's finger, not the book's)
+    .replace(/<p class="cites">[\s\S]*?<\/p>/g, '');
   // a figure, and a label beside it that the engine left as text ("Metres": a few words without a sentence's end)
   const label = (p: string | undefined) => (p && countWords(p) <= 3 && !/[.!?:]/.test(p) ? '' : p ? `<p>${p}</p>` : '');
   body = body.replace(/(?:<p>([^<]{1,60})<\/p>\s*)?<div class="fig[^"]*">[\s\S]*?<\/div>(?:\s*<p>([^<]{1,60})<\/p>)?/g, (_, a, b) => `${label(a)}\n${label(b)}`);

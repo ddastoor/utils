@@ -4,13 +4,14 @@
 // gave you". The owner's papers are not committed (their licences): EPUB_CORPUS names them — a folder of PDFs, or a comma list;
 // the repository's test PDFs are always measured too. For each PDF: the integrity check (tests/lib/epubwords.mjs) — words lost,
 // sentence words inside formula pictures, maths pairs out of place, glyphs drawn in a formula's picture that its description does
-// not name — and characters of the text that a reader's font may lack (outside WGL4). EPUB_SAVE=<file.json> keeps the numbers;
-// EPUB_BASELINE=<file.json> fails every number that is worse than there. EPUB_ONLY=<name,…> measures only those PDFs.
+// not name, drawings in no picture of the EPUB — and characters of the text that a reader's font may lack (outside WGL4).
+// EPUB_SAVE=<file.json> keeps the numbers; EPUB_BASELINE=<file.json> fails every number that is worse than there. EPUB_ONLY=<name,…>
+// measures only those PDFs.
 //   EPUB_CORPUS=/path/to/papers EPUB_BASELINE=base.json node tests/unit.mjs epub-corpus
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
 
-const METRICS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe', 'mathsAsText', 'outOfOrder'];
+const METRICS = ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'unsafe', 'mathsAsText', 'outOfOrder', 'inkLost'];
 // (and what must not fall: citations linked to their references, footnote marks linked to their notes — the owner, 3 Dec 2026:
 // "I want, citations, footnotes, everything!!!"; beside them the PDF's own links to its citations, hyperref's "cite." ones)
 const GAINS = ['citesLinked', 'notesLinked'];
@@ -63,15 +64,16 @@ export default async (t, { load, wasm }) => {
       const pg = doc.loadPage(i);
       try { for (const l of pg.getLinks()) if (/^#(?:nameddest=)?cite\./.test(String(l.getURI() || ''))) pdfCites++; } finally { pg.destroy?.(); }
     }
-    const res = { pages: c.pages.length, words: c.words, text: c.text, lost: c.lost, sentenceInPicture: c.sentenceInPicture, misplaced: c.misplaced, notDescribed: c.notDescribed, unsafe: [...unsafe.values()].reduce((a, b) => a + b, 0), mathsAsText: c.mathsAsText, ordered: c.ordered, outOfOrder: c.outOfOrder, citesLinked, pdfCites, notesLinked, seconds: Math.round((Date.now() - t0) / 100) / 10 };
+    const res = { pages: c.pages.length, words: c.words, text: c.text, lost: c.lost, sentenceInPicture: c.sentenceInPicture, misplaced: c.misplaced, notDescribed: c.notDescribed, unsafe: [...unsafe.values()].reduce((a, b) => a + b, 0), mathsAsText: c.mathsAsText, ordered: c.ordered, outOfOrder: c.outOfOrder, inkLost: c.inkLost, inkArea: c.inkArea, citesLinked, pdfCites, notesLinked, seconds: Math.round((Date.now() - t0) / 100) / 10 };
     out[name] = res;
     const where = (k, x) => (x.word || x.pair || x.glyph) + (k === 'notDescribed' ? ` in ${x.alt}` : '');
     const detail = (k) => c.pages.flatMap((p) => (p[k] || []).slice(0, 4).map((x) => `p${p.page} ${where(k, x)}`)).slice(0, 10).join(', ');
-    t.ok(true, `${name}: ${res.pages} pages, ${res.words} words (${res.text} as text) — lost ${res.lost}, sentence words in formula pictures ${res.sentenceInPicture}, misplaced ${res.misplaced} of ${c.pairs} pairs, not described ${res.notDescribed}, unsafe characters ${res.unsafe}${unsafe.size ? ` (${[...unsafe.keys()].join(' ')})` : ''}, maths glyphs as text ${res.mathsAsText}, out of order ${res.outOfOrder} of ${res.ordered}; citations linked ${res.citesLinked} (the PDF links ${res.pdfCites}), notes linked ${res.notesLinked} — ${res.seconds} s`);
+    t.ok(true, `${name}: ${res.pages} pages, ${res.words} words (${res.text} as text) — lost ${res.lost}, sentence words in formula pictures ${res.sentenceInPicture}, misplaced ${res.misplaced} of ${c.pairs} pairs, not described ${res.notDescribed}, unsafe characters ${res.unsafe}${unsafe.size ? ` (${[...unsafe.keys()].join(' ')})` : ''}, maths glyphs as text ${res.mathsAsText}, out of order ${res.outOfOrder} of ${res.ordered}, drawings in no picture ${res.inkLost} (${res.inkArea} pt²); citations linked ${res.citesLinked} (the PDF links ${res.pdfCites}), notes linked ${res.notesLinked} — ${res.seconds} s`);
     for (const k of ['lost', 'sentenceInPicture', 'misplaced', 'notDescribed', 'mathsAsText']) if (res[k]) t.ok(true, `   ${k}: ${detail(k)}`);
     // (the pages read out of order: a fifth of their words or more)
     const disorder = c.pages.filter((p) => p.ordered >= 20 && p.outOfOrder >= 0.2 * p.ordered).map((p) => `p${p.page} ${p.outOfOrder}/${p.ordered}`);
     if (disorder.length) t.ok(true, `   out of order: ${disorder.slice(0, 12).join(', ')}`);
+    if (res.inkLost) t.ok(true, `   drawings in no picture: ${c.pages.flatMap((p) => p.inkLost.slice(0, 3).map((x) => `p${p.page} [${x.box.join(', ')}] ${x.area} pt²`)).slice(0, 10).join(', ')}`);
     if (base?.[name]) for (const k of METRICS) {
       if (base[name][k] === undefined) continue;                          // (a measure the baseline did not have)
       const was = base[name][k];

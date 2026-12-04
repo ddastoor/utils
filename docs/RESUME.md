@@ -15,7 +15,39 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — right to left; what the sideways round made worse, mended (in progress: measuring)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — r174 measured; mending its 8 worse papers; a "drawings lost" measure (in progress)
+**r174 (cb69fd3, the right-to-left round) against r170a** (`$S/reg/`): totals — words lost 286 → 83, sentence words in formula pictures
+683 → 487, misplaced 136 → 115, maths as text 95 → 60, out of order 4252 → 4004; the owner's seven 0 worse in picture mode (the text
+setting's maths paper +7 "maths as text" is the check's own change: the same converter gives the same numbers with the new check).
+**8 web papers worse — being mended (pushed with this block as "in progress", not yet re-measured as a whole):**
+- **Fonts whose boxes MuPDF gives only half an em tall** (the descriptor's ascent 450, no descent: newtx's TeX Gyre Termes X, Linux
+  Libertine as some papers embed them — 7 papers of the corpus, 92 – 95 % of their characters): their letters' tops and tails were
+  "ink", a bibliography's DOI lines became figures and split its entries (2612.02170: 6 citations unlinked). Such a box (standing on the
+  baseline, under 0.6 em) is given 0.7 em over the baseline and 0.2 under (`short` in readPage; the check's `inkLost` the same). Not
+  txfonts' rtxmi (its box hangs under the baseline). 2612.02170: citations back to 57, out of order 18 → 8. Reproduced by a crafted font
+  descriptor (`/Ascent 450 /Descent 0`) — the test to write.
+- **Page numbers follow the document's run** (`headerKeys(pages)` with the page index): a bare number at the head or foot is a page
+  number only where its offset from the page index is one three pages and more share (a plot's tick label "60" was taken for page 36's
+  number, the real "34" counted lost: 2611.37616 — lost back to 0, out of order 72 → 33).
+- **"Cited in the table above: …"** — a line under a figure, table or part picture holding citations (`citedUnder`, `citesIn`; the
+  references' pass keeps the ones it links, `p.cites`; the Audiobook skips it): 2611.37616 citations 70 → 71, 2612.02782 53 → 61.
+- **A row of tick numbers** (however wide) and **a short title centred over a figure** join it; **a line across figures side by side**
+  (their axes' labels) joins them into one: 2612.01491 back to r170a; 2611.29888 out of order 36 → 24; 2611.41551 15 → 6.
+- **Not widened across a figure beside it — only across a column gutter** (each box on its side of the gutter's middle: a panel may jut
+  5 pt into the gutter — the synthetic two-column test): 2612.02695 back (a Feynman diagram beside equation (66)), 2612.02260 still 15.
+- **Left: 2612.03851, p. 6 — +2 out of order** ("E_A(Θ, Θ)" is cut otherwise into text and picture: find which change; the
+  subcaption line "(a) … (b) …" now has its space — better).
+**The check: "drawings lost"** (`inkLost` in tests/lib/epubwords.mjs; `inkLost` / `inkArea` in the corpus table, a number that must not
+grow): each page drawn, every glyph's box and every region the conversion reports masked, thin straight paths (rules) masked, the ink
+left cut into pieces — specks, rules, frames apart — and drawings of 3 pt² and more counted. Every repository test PDF: 0 (asserted in
+`pdf2epub.test.mjs`). Seen on a sample: a legend's dots above a figure (2611.23582, p. 13) — to mend.
+**Next, in order:** (1) 2612.03851 p. 6; (2) tests for each fix above (the short-box font, the page-number run with a tick label at the
+top, the citation line under a ruled table with alphabetic labels, tick rows and a centred title, the Feynman diagram beside its
+equation); (3) re-measure all 159 papers (`$S/runjobs.sh`, compare with r170a and r174) — mend any worse; (4) docs (CLAUDE.md §3 PDF →
+EPUB, docs/BUGHUNT.md) and push; (5) the drawings lost on the corpus (a legend's markers beside a figure; drawings under 36 pt); then
+the earlier list: 2612.01012, 2612.03851, 2612.04106, 2612.01032; #42j's rest; #42f.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — right to left; what the sideways round made worse, mended (measured: r174 above)
 **The sideways round (9ee35c0), measured** (r172 against r170a, `$S/reg/`): ten web papers and the thesis worse. **Pushed with this block
 (PDF → EPUB; docs/BUGHUNT.md "right to left; what the sideways round made worse, mended"; CLAUDE.md §3 PDF → EPUB, the bullet "Right to
 left; the figures' labels; plots of marks; a symbol turned in a sentence"):** right-to-left lines read right to left (`rtlText`,

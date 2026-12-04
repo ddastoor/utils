@@ -14,7 +14,7 @@ import { mupdf } from './pdf';
 import { textcore } from '../wasm/textcore';
 import { imgprocDirect, type Img, type Imgproc } from '../wasm/imgproc';
 import { unicodeRepair } from './pdfunicode';
-import { entryKey, resolveCite, linkCitations, type EntryKey } from './authoryear';
+import { entryKey, resolveCite, linkCitations, findCites, type EntryKey } from './authoryear';
 
 export interface EpubOptions {
   mode: 'reflow' | 'columns'; width: number; grey: boolean; removeHeaders: boolean;
@@ -636,7 +636,15 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
       const g = inked?.length && qy1 - qy0 > 2.5 * size && EXT_FONT.test(name.replace(/^[A-Z]{6}\+/, '')) ? inked.find((e) => Math.abs(e.x - origin[0]) < 0.25 && Math.abs(e.y - origin[1]) < 0.25) : undefined;
       // (its height only: across, MuPDF's box is the glyph's advance — where TeX sets what follows it, and where a radical's bar
       // begins: the ink of txex's √ runs 1.6 pt under its bar, and the bar was not found)
-      cs.chs.push({ c, x0: Math.min(q[0], q[2], q[4], q[6]), y0: g?.b ? g.b.y0 : qy0, x1: Math.max(q[0], q[2], q[4], q[6]), y1: g?.b ? g.b.y1 : qy1, oy: origin[1], ...(g?.b ? { ink: true } : {}) });
+      // a font whose box MuPDF gives from the baseline up to half an em only — the regular face of newtx's TeX Gyre Termes X and
+      // Linux Libertine as some papers embed them — has its glyphs' ink far outside its box: the tops of its capitals and its
+      // descenders were "drawings" round every line, and a bibliography's lines of web addresses and DOIs became figures that cut
+      // its entries apart (arXiv 2612.02170, p. 16: six citations no longer linked); its box is given a text font's height, 0.7 em
+      // over the baseline and 0.2 under it (Computer Modern's are 0.69 and 0.19)
+      // (only that shape — a box standing on the baseline, nothing under it —: txfonts' rtxmi, whose ascent and descent MuPDF reads
+      // as 0 and −207, hangs its box under the baseline, and the rules for its glyphs were made on that box)
+      const short = flat && !g && !!c.trim() && qy1 - qy0 < 0.6 * size && Math.abs(qy1 - origin[1]) < 0.05 * size && qy0 < origin[1] - 0.2 * size;
+      cs.chs.push({ c, x0: Math.min(q[0], q[2], q[4], q[6]), y0: g?.b ? g.b.y0 : short ? Math.min(qy0, origin[1] - 0.7 * size) : qy0, x1: Math.max(q[0], q[2], q[4], q[6]), y1: g?.b ? g.b.y1 : short ? Math.max(qy1, origin[1] + 0.2 * size) : qy1, oy: origin[1], ...(g?.b ? { ink: true } : {}) });
     },
   });
   flush();
@@ -1438,30 +1446,47 @@ export function picBytes(m: any, p: Pic, maxPixels: number): { bytes: Uint8Array
 }
 
 /** Running headers / footers: lines near the top or bottom that repeat (digits ignored) on many pages, and bare page numbers. */
-export function headerKeys(pages: Array<{ lines: Line[]; H: number }>) {
+export function headerKeys(pages: Array<{ lines: Line[]; H: number; i?: number }>) {
   const count = new Map<string, number>();
   // letters only, first 12: page numbers and OCR slips at the end ("VICKSBUEG") still match
   const key = (l: Line) => l.text.toLowerCase().replace(/[^\p{L}]+/gu, '').slice(0, 12) || l.text.replace(/\s+/g, '');
+  const band = (l: Line, H: number) => l.y1 < H * 0.1 || l.y0 > H * 0.9;
   for (const p of pages) {
     const seen = new Set<string>();
-    for (const l of p.lines) if (l.y1 < p.H * 0.1 || l.y0 > p.H * 0.9) seen.add(key(l));
+    for (const l of p.lines) if (band(l, p.H)) seen.add(key(l));
     for (const k of seen) count.set(k, (count.get(k) || 0) + 1);
   }
   const min = Math.max(2, Math.ceil(pages.length * 0.4));
-  return (l: Line, H: number) => (l.y1 < H * 0.1 || l.y0 > H * 0.9) && (pageNumberLike.test(l.text) || (count.get(key(l)) || 0) >= min);
+  // the page numbers a document prints go up with its pages: a bare number at the head or foot of a page is its number only where
+  // it stands as far from the page's index as the numbers of three pages and more do (a plot's tick label "60" at the top of page 36
+  // was taken for its number — the label left its figure, and the number the page does print, 34 at its foot, counted lost: arXiv
+  // 2611.37616); where no such run of numbers is found, every bare number there is one, as before
+  const BARE = /^\s*[-–—]?\s*(?:page\s*)?(\d{1,6})\s*[-–—]?\s*$/i, offsets = new Map<number, number>();
+  for (const p of pages) if (p.i !== undefined) {
+    const seen = new Set<number>();
+    for (const l of p.lines) { const m = band(l, p.H) && BARE.exec(l.text); if (m) seen.add(+m[1] - p.i); }
+    for (const d of seen) offsets.set(d, (offsets.get(d) || 0) + 1);
+  }
+  const runs = new Set([...offsets].filter(([, n]) => n >= Math.max(3, Math.ceil(0.15 * pages.length))).map(([d]) => d));
+  return (l: Line, H: number, i?: number) => {
+    if (!band(l, H)) return false;
+    const m = BARE.exec(l.text);
+    if (m && runs.size && i !== undefined && !runs.has(+m[1] - i)) return false;
+    return pageNumberLike.test(l.text) || (count.get(key(l)) || 0) >= min;
+  };
 }
 
 /** Running heads and page numbers, as the owner's rule wants them (3 Dec 2026: "don't leave out any material from the pdf"):
  *  which lines are (`headerKeys`), the number a page prints — a bare page number, or a number at either end of a running head
  *  that changes from page to page (not a volume, not a year) — and the form under which a running head repeats (its digits
  *  left out: a head is kept the first time it is seen). */
-export function headerInfo(pages: Array<{ lines: Line[]; H: number }>) {
+export function headerInfo(pages: Array<{ lines: Line[]; H: number; i?: number }>) {
   const isHeader = headerKeys(pages);
   const key = (l: Line) => l.text.toLowerCase().replace(/[^\p{L}]+/gu, '').slice(0, 12) || l.text.replace(/\s+/g, '');
   const edge = (t: string) => /^\s*(\d{1,5})\s+\S|\S\s+(\d{1,5})\s*$/.exec(t);
   const nums = new Map<string, Set<string>>();
   for (const p of pages) for (const l of p.lines) {
-    if (!isHeader(l, p.H) || pageNumberLike.test(l.text)) continue;
+    if (!isHeader(l, p.H, p.i) || pageNumberLike.test(l.text)) continue;
     const m = edge(l.text);
     if (m) { const k = key(l); if (!nums.has(k)) nums.set(k, new Set()); nums.get(k)!.add(m[1] || m[2]); }
   }
@@ -1580,6 +1605,23 @@ export function keepsHyphen(a: string, b: string, v?: Vocab, after = ''): boolea
 }
 // markers in a paragraph's HTML until the references' pass replaces them: C0 controls, which XML never lets the text hold
 const ENTRY = (i: number) => `\u0003${i}\u0004`, CITES = (k: number) => `\u0001${k}\u0002`;
+/** The citations a text holds, in order, each once: brackets of numbers ("[12]", "[3, 5–7]") or of labels ("[ZCG16]", "[AS23,
+ *  Theorem 1.1]"), and authors with a year ("Smith et al. 2020", "Hunt & Reffert 2021, 2023") — the candidates of a figure's or
+ *  a table's line of citations: what the references' pass cannot link to an entry is left out of that line there. */
+export function citesIn(text: string): string[] {
+  const found: Array<[number, string]> = [];
+  const NUMS = /^\s*\d{1,4}(?:\s*[–‒-]\s*\d{1,4})?(?:\s*[,;]\s*\d{1,4}(?:\s*[–‒-]\s*\d{1,4})?)*\s*$/;
+  const LABELS = /^[A-Z][A-Za-z+\-]{0,8}\d{2,4}[a-z]?(?:\s*[,;]\s*[A-Z][A-Za-z+\-]{0,8}\d{2,4}[a-z]?)*(?:,\s*[^\]]{1,40})?$/;
+  for (const m of text.matchAll(/\[([^[\]]{1,120})\]/g)) if (NUMS.test(m[1]) || LABELS.test(m[1])) found.push([m.index!, m[0]]);
+  let cur: [number, number] | null = null;
+  for (const c of findCites(text)) {
+    if (cur && c.a0 - cur[1] <= 3) cur[1] = c.y1;
+    else { if (cur) found.push([cur[0], text.slice(cur[0], cur[1])]); cur = [c.a0, c.y1]; }
+  }
+  if (cur) found.push([cur[0], text.slice(cur[0], cur[1])]);
+  const seen = new Set<string>();
+  return found.sort((a, b) => a[0] - b[0]).map(([, t]) => t.replace(/\s+/g, ' ').trim()).filter((t) => t && !seen.has(t) && !!seen.add(t));
+}
 /** A span that is only a reference's label, "[12]" or "12." */
 const LABEL_ONLY = /^(?:\[\d{1,4}\]|\d{1,4}\.)$/;
 /** A line that starts with a reference's label: its number. */
@@ -1811,7 +1853,8 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
  *  interval [1, 2] in a sentence stays text; where it does not, a bracket of numbers that are all entries' is a citation of
  *  the next bibliography after it (one a chapter: its own). Returns the pages' HTML without the paragraphs' markers. */
 export function linkReferences(pages: Array<{ file: string; html: string }>, ctx: RefContext): string[] {
-  const strip = (s: string) => s.replace(/\u0001\d+\u0002|\u0003\d+\u0004/g, '');
+  // (a picture's line of citations the pass did not reach — a document without references — is left out whole)
+  const strip = (s: string) => s.replace(/<p class="cites">[^\u0006]*\u0006[\s\S]*?<\/p>\n?/g, '').replace(/\u0001\d+\u0002|\u0003\d+\u0004/g, '');
   const refs = ctx.refs;
   if (!refs.length) return pages.map((p) => strip(p.html));
   // an entry's id: its number, or its list's and its number when lists share numbers (a bibliography a chapter)
@@ -1874,7 +1917,8 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
   };
   const PARA = /(<p(?: class="([^"]*)")?(?: dir="rtl")?>)([\s\S]*?)(<\/p>)/g;   // (a paragraph of a right-to-left script says so)
   const linked = pages.map((pg, order) => pg.html.replace(PARA, (whole: string, open: string, cls: string | undefined, body: string, close: string) => {
-    if (cls && cls !== 'ref' && cls !== 'fnote') return whole;
+    if (cls && cls !== 'ref' && cls !== 'fnote' && cls !== 'cites') return whole;
+    const free = !cls || cls === 'fnote' || cls === 'cites';
     const entry = /^\u0003\d+\u0004/.test(body), cites = /\u0001(\d+)\u0002/.exec(body);
     // the entry's own label is no citation
     const label = entry ? /^(?:\u0003\d+\u0004)?(?:\u0001\d+\u0002)?(?:<[^>]+>)*(?:\[\d+\]|\d+\.(?=\s)|\[[A-Z][A-Za-z+\-]{0,8}\d{2,4}[a-z]?\])/.exec(body)?.[0] || '' : '';
@@ -1891,13 +1935,13 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
           return take.map((q) => pool[q]);
         }, false);
       }
-    } else if (!cls || cls === 'fnote') {
+    } else if (free) {
       const L = listAfter(order);
       rest = linkText(rest, pg.file, (nums) => { const out = nums.map((n) => L.byN.get(n) ?? -1); return out.some((i) => i < 0) ? null : out; }, true);
     }
     // alphabetic labels ("[AS23]", "[AS23, Theorem 1.1]", "[BN83; CdP18]"): each label of an entry of the list after the page
     // (else the last) is linked where it starts a part of a bracket
-    if (hasAlpha && (!cls || cls === 'fnote')) {
+    if (hasAlpha && free) {
       const L = listAfter(order), byLabel = new Map<string, number>();
       refs.forEach((r, i) => { if (r.alpha && lists.get(r.list) === L && !byLabel.has(r.alpha)) byLabel.set(r.alpha, i); });
       let depth = 0;
@@ -1920,7 +1964,7 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
     }
     // author–year citations (to-do #42i): of the entries of the bibliography after the page (else the last), the one each names;
     // the PDF's own links on the paragraph decide between entries that fit alike
-    if (hasAy && (!cls || cls === 'fnote')) {
+    if (hasAy && free) {
       const L = listAfter(order), keys = refs.map((r) => (r.ay && lists.get(r.list) === L ? r.ay : null));
       const pool = cites ? new Set(pools[+cites[1]]) : undefined;
       rest = linkCitations(rest, (c) => resolveCite(c, keys, pool && pool.size ? pool : undefined), (i) => {
@@ -1928,6 +1972,11 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
         if (!firstCite[i]) firstCite[i] = `${pg.file}#${id}`;
         return `<a epub:type="noteref" href="${refs[i].file}#${rid[i]}" id="${id}">`;
       }).html;
+    }
+    // a picture's line of citations: only those linked to an entry stay (a year in a table's cell, "[0, 1]", are none); none, no line
+    if (cls === 'cites') {
+      const at = rest.indexOf('\u0006'), items = rest.slice(at + 1).split(/\s*\u0005\s*/).map((x) => x.trim()).filter((x) => x.includes('epub:type="noteref"'));
+      return items.length ? open + rest.slice(0, at) + ' ' + items.join('; ') + close : '';
     }
     return open + label + rest + close;
   }));
@@ -2317,6 +2366,7 @@ h4.part { font-size: 0.8em; color: #555; font-weight: bold; margin: 1.8em 0 0.6e
 p.eqno { text-align: right; margin: -0.2em 0 0.8em; font-size: 0.9em; } img.m { max-width: 100%; } img.own { display: block; margin: 0.3em auto; }
 hr.fn { width: 30%; margin: 1.2em auto 0.6em 0; border: 0; border-top: 1px solid #888; } sup, sub { font-size: 0.7em; line-height: 0; }
 p.fnote { font-size: 0.85em; margin: 0 0 0.4em; }
+p.cites { font-size: 0.85em; color: #555; margin: 0.2em 0 0.8em; }
 `;
 
 export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: number, of: number, phase: Phase) => void, engines?: EpubEngines): Promise<{ epub: Uint8Array; report: PageReport[] }> {
@@ -2379,7 +2429,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     // read again with its rules: the bar over a radicand says how far the radicand goes (to-do #42)
     const rl = readRules(m, pg.p, doc);
     if (pg.lines.some((l) => /[√∛∜]/u.test(l.text))) { const again = readPage(pg.p, pg.W, pg.H, rl.h, uni.fix, docBody, exprPics); pg.lines = again.lines; pg.vertical = again.vertical; }
-    const headers = pg.lines.filter((l) => isHeader(l, pg.H)), lines = pg.lines.filter((l) => !isHeader(l, pg.H)), dl = pg.p.toDisplayList();
+    const headers = pg.lines.filter((l) => isHeader(l, pg.H, pg.i)), lines = pg.lines.filter((l) => !isHeader(l, pg.H, pg.i)), dl = pg.p.toDisplayList();
     // MuPDF draws a part of the page (in points) at `sc` pixels per point, within MAX_PIXELS
     const drawPix = (r: Fig, sc: number): any => {
       const w = Math.max(1, r.x1 - r.x0), h = Math.max(1, r.y1 - r.y0);
@@ -2400,6 +2450,18 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
     rctx.page = pg.i; rctx.order = k; rctx.file = file; rctx.links = pageLinks(pg.p, doc);
     let html = '', rep: PageReport;
     const regs: NonNullable<PageReport['regions']> = [], reg = (k: RegionKind, b: Box) => regs.push([k, b.x0, b.y0, b.x1, b.y1]);
+    /** the citations a picture holds, linked under it (the owner, 3 Dec 2026: "citations, footnotes, everything!!!" — a table of
+     *  datasets drawn as a picture took five citation links with it: arXiv 2611.37616, p. 18): our words, then the citations, the
+     *  PDF's links inside the picture with them (U+0006 and U+0005 mark them for the references' pass, which keeps those it links) */
+    const citedUnder = (b: Box, what: string) => {
+      const held = pg.lines.filter((l) => !l.turned && centreIn(l, b, 1)).sort((a, c) => a.cy0 - c.cy0 || a.x0 - c.x0);
+      const cs = citesIn(held.map((l) => lineText(l)).join(' '));
+      if (!cs.length) return '';
+      const on = rctx.links.filter((k) => centreIn(k, b, 1));
+      let mark = '';
+      if (on.length) { rctx.cites.push(on); mark = CITES(rctx.cites.length - 1); }
+      return `<p class="cites">${mark}Cited in the ${what} above:\u0006${cs.map(esc).join(' \u0005 ')}</p>`;
+    };
     // nothing of the PDF left out (the owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations ,
     // footnotes, everything!!!"): a running head is kept the first time it is seen — later pages repeat it —, the number a page
     // prints goes into the page's marker, and text up or down the margin (arXiv's stamp) is a note at the end of its page
@@ -2623,7 +2685,14 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       };
       let figs = strips([...shown, ...drawings].filter((f) => !inTable(f)));
       // lines inside a figure (labels in a diagram) and short lines touching it belong to the figure
-      const label = (l: Line, f: Fig) => inside(l, f, 1) || (touches(l, f, 6) && l.text.length <= 40 && l.x1 - l.x0 <= 0.6 * (f.x1 - f.x0) && !/^(fig(ure)?|table|tab\.)\s*\d/i.test(l.text));
+      // (and a row of numbers under or over it, however wide — an axis's tick labels, "100 120 140 160 180 200 220" across the plot:
+      // they were written as text between the plots and their caption, arXiv 2612.01491, p. 23)
+      const ticks = (l: Line) => /^[\s\d.,·−\-–+×%()]+$/u.test(l.text) && (l.text.match(/\d+(?:[.,]\d+)?/g) || []).length >= 3;
+      // (and a short title centred over it, however wide: "T-maze, median" over a panel of a grid of heatmaps was read as text, the
+      // titles column by column — arXiv 2611.29888, p. 9)
+      const title = (l: Line, f: Fig) => l.text.length <= 40 && l.y1 <= f.y0 + 2 && Math.abs((l.x0 + l.x1) / 2 - (f.x0 + f.x1) / 2) <= 0.15 * (f.x1 - f.x0) && l.x1 - l.x0 <= f.x1 - f.x0 + 12;
+      const label = (l: Line, f: Fig) => inside(l, f, 1) || (touches(l, f, 6) && !/^(fig(ure)?|table|tab\.)\s*\d/i.test(l.text) && ((l.text.length <= 40 && l.x1 - l.x0 <= 0.6 * (f.x1 - f.x0))
+        || (ticks(l) && l.x0 >= f.x0 - 6 && l.x1 <= f.x1 + 6) || title(l, f)));
       // and text turned sideways in or beside it — an axis's title, a heatmap's labels turned 90° (one line across the plot, they were
       // drawn as a formula under it, arXiv 2612.02276, p. 17) —: not a stamp up the margin, larger than the text and longer than
       // the figure
@@ -2646,6 +2715,20 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         // one, then — the lower grown up to it by its axis title — to the lower too, and the two panels became one figure level
         // with the left column's text: the columns were read as rows, arXiv 2612.02260, p. 5)
         for (const f of figs) for (const l of lines) if (!inside(l, f, 0.5) && !figs.some((g) => g !== f && inside(l, g, 0.5)) && !inTable(l) && label(l, f)) { Object.assign(f, union(f, l)); again = true; }
+        // (a line under or over figures side by side and across them — their axes' labels, which MuPDF reads as one line across the
+        // plots: "100 120 … 220 100 120 … 220" — joins them into one figure with it: no single plot could take it, and the tick
+        // labels and the axes' titles were written as text between the plots and their caption, arXiv 2612.01491, p. 23)
+        for (const l of lines) {
+          if (running(l) || inTable(l) || figs.some((f) => inside(l, f, 0.5))) continue;
+          const hit = figs.filter((f) => touches(l, f, 6) && Math.min(l.x1, f.x1) - Math.max(l.x0, f.x0) > 0);
+          if (hit.length < 2) continue;
+          const u = unionAll(hit);
+          if (l.x0 < u.x0 - 6 || l.x1 > u.x1 + 6) continue;
+          if (!hit.every((a) => hit.every((b) => a === b || Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) >= 0.5 * Math.min(a.y1 - a.y0, b.y1 - b.y0)))) continue;
+          Object.assign(hit[0], union(u, l));
+          figs = figs.filter((f) => f === hit[0] || !hit.includes(f));
+          again = true;
+        }
         // (judged by the figures as they stood before this round's titles: grown by its own title, the upper panel's box reached
         // over the empty corner under that title, and the lower panel's title stood under the box — the same page)
         const at = figs.map((g) => ({ ...g }));
@@ -3180,10 +3263,18 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       for (const it of items) {
         if (it.kind === 'line' || it.kind === 'fig') continue;
         const f = layoutOf(it);
-        // (a figure beside it too: two confusion matrices — tables — under a caption across the page were made as wide as that
-        // caption, past the panels of the right column's figure beside them, and the page under them could not be cut into its
-        // columns: the right column's upper panel was read with the left's matrices — arXiv 2612.02260, p. 5)
-        if ([...rest, ...figs].some((l) => Math.min(l.y1, f.y1) - Math.max(l.y0, f.y0) > 1 && (l.x1 <= f.x0 || l.x0 >= f.x1))) continue;
+        // (a figure beside it too, across a gutter of the page's columns: two confusion matrices — tables — under a caption across
+        // the page were made as wide as that caption, past the panels of the right column's figure beside them, and the page under
+        // them could not be cut into its columns: the right column's upper panel was read with the left's matrices — arXiv
+        // 2612.02260, p. 5; not a figure in its own column — a Feynman diagram beside its equation, "(66)" of a one-column paper:
+        // its sentence after it was read before the equation, arXiv 2612.02695, p. 13)
+        // (by where the gutter runs across the page, not how far down — the columns' text may start under the table —, each on its
+        // side of the gutter's middle: a panel may jut a little into the gutter, 5 pt past where its column's text starts)
+        const across = (g: Box) => gutters.some(([ga, gb]) => {
+          const m = (ga + gb) / 2, cf = (f.x0 + f.x1) / 2, cg = (g.x0 + g.x1) / 2;
+          return (cf < m && cg > m && f.x1 <= gb + 2 && g.x0 >= ga - 2) || (cf > m && cg < m && g.x1 <= gb + 2 && f.x0 >= ga - 2);
+        });
+        if ([...rest, ...figs.filter(across)].some((l) => Math.min(l.y1, f.y1) - Math.max(l.y0, f.y0) > 1 && (l.x1 <= f.x0 || l.x0 >= f.x1))) continue;
         const near = rest.filter((l) => (l.y1 <= f.y0 + 1 ? f.y0 - l.y1 : l.y0 >= f.y1 - 1 ? l.y0 - f.y1 : Infinity) <= 6 * body && l.x0 < f.x1 && l.x1 > f.x0);
         if (near.length) wide.set(it, { x0: Math.min(f.x0, ...near.map((l) => l.x0)), y0: f.y0, x1: Math.max(f.x1, ...near.map((l) => l.x1)), y1: f.y1 });
       }
@@ -3535,6 +3626,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           // the part as one picture (chosen, or most of its text cannot be read)
           const b = s.items.map(boxOf), whole = { x0: Math.min(...b.map((x) => x.x0)) - 2, y0: Math.min(...b.map((x) => x.y0)) - 2, x1: Math.max(...b.map((x) => x.x1)) + 2, y1: Math.max(...b.map((x) => x.y1)) + 2 };
           parts.push(`<div class="fig">${await crop(whole, 'alt=""')}</div>`); reg('part', whole);
+          { const c = citedUnder(whole, 'picture'); if (c) parts.push(c); }
           continue;
         }
         // text as text (formulas in its lines as small pictures); a figure, a table, an equation as a picture
@@ -3611,6 +3703,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             if (tr) { box.y0 += tr.top; box.y1 -= tr.bottom; }
           }
           parts.push(`<div class="fig${it.kind === 'table' ? ' tbl' : ''}">${img}</div>`); reg(it.kind, box);
+          if (it.kind !== 'eq') { const c = citedUnder(box, it.kind === 'table' ? 'table' : 'figure'); if (c) parts.push(c); }
           if (it.kind === 'eq' && it.label) parts.push(`<p class="eqno">${esc(it.label.trim())}</p>`);
         }
         await emit();

@@ -672,6 +672,7 @@ export default async (t, { load, wasm }) => {
       t.eq(c.misplaced, 0, `${name}: every two touching glyphs of a formula (${c.pairs}) side by side in the text, on their level${c.misplaced ? ` (${where('misplaced')})` : ''}`);
       t.eq(c.notDescribed, 0, `${name}: every glyph drawn in a formula's picture is one its description names — none written as text too${c.notDescribed ? ` (${c.pages.flatMap((p) => p.notDescribed.slice(0, 6).map((x) => `p${p.page} ${x.glyph} in ${x.alt}`)).join(', ')})` : ''}`);
       if (formulas === 'pictures') t.eq(c.mathsAsText, 0, `${name}: every glyph of a maths font is in a formula's picture — none written as text${c.mathsAsText ? ` (${c.pages.flatMap((p) => p.mathsAsText.slice(0, 6).map((x) => `p${p.page} ${x.glyph}`)).join(', ')})` : ''}`);
+      t.eq(c.inkLost, 0, `${name}: every drawing of the PDF is in a picture of the EPUB (rules and frames apart)${c.inkLost ? ` (${c.pages.flatMap((p) => p.inkLost.slice(0, 4).map((x) => `p${p.page} [${x.box.join(', ')}] ${x.area} pt²`)).join(', ')})` : ''}`);
     }
     // the maths paper (scripts/maths-paper.tex — `bash scripts/make-maths-pdf.sh`) read as it is set
     const e = await convert(open(readFileSync(P('maths-paper.pdf'))));
