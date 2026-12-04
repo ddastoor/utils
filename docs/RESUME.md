@@ -15,9 +15,24 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 – 5 Dec 2026 (latest) — r176's worse papers mended (73b5595); run r177 under way (wt-head at 73b5595)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — r176's worse papers mended (73b5595); r177 measured; its "maths as text" mended (pushed with this line)
 
-- **5 Dec 2026 (session time):** pushed dd7416b; then **2612.03851 p. 6 mended** — its 2 words out of order went with the
+- **r177 measured** (73b5595, all papers, `$S/reg/r177-*`; wt-head at 73b5595) against r176: words lost 78 → 73, sentence words in formula
+  pictures 496 → 321, misplaced 116 → 103, not described 61 → 57, unsafe 1586 → 1543, **maths as text 59 → 73**, out of order 3891 → 3798,
+  citations linked 9069, notes 374 → 375; 15 papers worse in some number. **Mended (pushed with this line):** the 14 more "maths as text"
+  were displays' own "," and "." left out of their pictures by 0b8ae0b's rule for the □ ("a display of its own takes no small piece on a
+  sentence's row"): now only a piece under or over the display, and a sentence of its own column (`across`) — 2612.01876 (pp. 4, 9),
+  2612.01841 (p. 2, a line of the right column on the "."'s baseline), 2612.01973, 2612.02618, 2611.32130, 2612.01918, 2612.01967,
+  2612.03499, 2612.03804 back to r176's; 2612.02128 still 0 sentence words in pictures. Test: "a display's own punctuation on its row"
+  (the two pages rebuilt with Latin Modern's boxes; 519/519, the four new checks fail on 73b5595). **Still worse in r177, to look at:**
+  2610.22896 (out of order 3 → 4), 2611.38183 (74 → 82), 2612.00113 (unsafe 87 → 88), 2612.00187 (lost 0 → 2, in pictures 13 → 15),
+  2612.01918 (45 → 46), 2612.02618 (8 → 9), 2612.02820 (4 → 5), 2612.03620 (1 → 2). Then r178 (db886de + this fix, old check) and r179
+  (the new check) — `bash $S/runjobs.sh TREE NAME 3`, `node $S/cmpjson.mjs OLD.json NEW.json`.
+- **The owner asked again how long is left (4 Dec, 07:45 UTC):** told — about 1 – 2 days of work for what is listed (the r177 papers above
+  and a re-run; the PDF's web links as links; small drawings under 36 pt; Nature-style superscript citations), then a long tail: each new
+  batch of papers turns up a few edge cases.
+
+- **4 Dec 2026, earlier:** pushed dd7416b; then **2612.03851 p. 6 mended** — its 2 words out of order went with the
   gutter fix; what was left, "E_A(Θ̂, Θ)" cut in two ("E_A" written, "(Θ, Θ)" drawn), came from 9ee35c0's BCH rule (a word of
   the text's face against a bracket of another face is the sentence's): narrowed to **upright words on the baseline**, and a
   lowered or raised mark before a formula piece may stand **TeX's \scriptspace (0.5 pt)** from it (the A stood 0.498 pt =
@@ -101,7 +116,7 @@ left cut into pieces — specks, rules, frames apart — and drawings of 3 pt² 
 **Next, in order:** (1) r176's results — mend any paper worse than r170a / r174; (2) the drawings lost on the corpus (a legend's
 markers beside a figure; drawings under 36 pt); (3) 2612.03851 p. 6's sentence words in a display's picture ("constructed from setting
 the gradient", "where … computed from" — the same in every version: not a regression); then the earlier list: 2612.01012, 2612.04106,
-2612.01032; #42j's rest; #42f. **The owner asked how long is left (5 Dec):** told — this round 2 – 3 h; words lost to 0 and most
+2612.01032; #42j's rest; #42f. **The owner asked how long is left (4 Dec, earlier):** told — this round 2 – 3 h; words lost to 0 and most
 sentence-in-picture cases 3 – 6 rounds (1 – 2 days); zero on every measure is no finish line; suggested a stop rule (a fresh batch of
 ~30 arXiv papers with no words lost and no sentence words in pictures) or the owner's word.
 

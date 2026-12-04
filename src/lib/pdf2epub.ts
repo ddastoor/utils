@@ -3184,8 +3184,12 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             // (not a small piece on the row of a sentence: the □ that ends a proof, flush right on the row of "using P,T ≥ 1. This
             // proves (E.27).", 9.5 pt under a display, was taken in — and the display's box then held the sentence, drawn into its
             // picture, arXiv 2612.02128, p. 51 — a display of its own: a formula of a sentence takes its pieces on the sentence's row,
-            // the "=" of "We have used the identity ∑ … = (2k)!/((k−1)! k!)" in a footnote, the test paper's p. 8)
-            const onSentenceRow = !gIn && rest.some((o) => o !== l && !g.includes(o) && sentencePiece(o) && sentenceWords(o).length > 0 && Math.abs(o.base - l.base) <= 0.3 * Math.max(o.size, l.size));
+            // the "=" of "We have used the identity ∑ … = (2k)!/((k−1)! k!)" in a footnote, the test paper's p. 8; and a sentence of its own
+            // column — the "." closing a display of the left column stood on the baseline of a line of the right one, and was left out of
+            // the display's picture, written as text: arXiv 2612.01841, p. 2; and only a piece under or over the display, not one on its
+            // rows: the "," after "D(z) = (1−3t)/(1−2t)²" set with quads between two halves of a sentence, the "." after a display whose
+            // first part is a line of words — "e(H) = max diam(D_u), …, k(H, A) = log₂ r(H, A)/4e(H).": arXiv 2612.01876, pp. 9, 4)
+            const onSentenceRow = !gIn && Math.min(l.y1, f.y1) - Math.max(l.y0, f.y0) <= 0 && rest.some((o) => o !== l && !g.includes(o) && sentencePiece(o) && sentenceWords(o).length > 0 && Math.abs(o.base - l.base) <= 0.3 * Math.max(o.size, l.size) && !across(o, l));
             if (ov >= 0.5 * area(l) || (!piece && !onSentenceRow && (near || stacked || limits)) || frac) { g.push(l); f = union(f, l); more = true; }
           }
           if (!gIn && pieceIn(f)) { gIn = true; more = true; }

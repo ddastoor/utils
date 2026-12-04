@@ -379,6 +379,53 @@ export default async (t, { load, wasm }) => {
         t.eq(integrity(pg2, zipSync(z), rep).pages[0].sentenceInPicture.map((w) => w.word).sort(), ['and', 'even', 'odd', 'when'], 'the check: the words between three fractions drawn into one display are counted, the sentence going on beside it');
       }
     }
+    // (5) a display's own punctuation on its row stays in its picture: the "," after "D(z) = (1−3t)/(1−2t)²", set with quads between two
+    // halves of a sentence (arXiv 2612.01876, p. 9), and the "." closing the second row of a display of the left column, on the
+    // baseline of a line of the right one, 1.6 pt off — the equation's number stands between the rows (2612.01841, p. 2). 0b8ae0b's
+    // rule for a piece on a sentence's row (the □ under a display) left both out, written as text. The maths in Latin Modern's
+    // boxes (0.694 em up, 0.194 down: the denominator's line does not take the comma in), the text in Helvetica at 10 pt
+    {
+      const lm = (d, name) => d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: name, Encoding: 'WinAnsiEncoding', FirstChar: 32, LastChar: 126, Widths: Array(95).fill(500), FontDescriptor: d.addObject({ Type: 'FontDescriptor', FontName: name, Flags: 4, FontBBox: [0, -194, 1000, 694], ItalicAngle: 0, Ascent: 694, Descent: -194, CapHeight: 683, StemV: 72 }) });
+      const fonts5 = (d) => ({ ...fonts(d), F5: lm(d, 'CMMI10'), F7: lm(d, 'CMR7') });
+      // a paragraph in Helvetica 10 pt, justified to the width w (its last line not)
+      const para10 = (x, top, w, text, pitch) => {
+        const ls = []; let cur = [];
+        for (const word of text.split(' ')) { if (cur.length && wdH([...cur, word].join(' ')) > w) { ls.push(cur.join(' ')); cur = []; } cur.push(word); }
+        if (cur.length) ls.push(cur.join(' '));
+        return { n: ls.length, s: ls.map((x2, i) => `BT /F1 10 Tf ${i < ls.length - 1 ? ((w - wdH(x2)) / (x2.match(/ /g) || []).length).toFixed(3) : 0} Tw ${x} ${Y(top + pitch * i).toFixed(2)} Td (${pdfStr(x2)}) Tj ET`).join('\n') };
+      };
+      const plain10 = (x, top, t2) => `BT /F1 10 Tf 0 Tw ${x.toFixed(2)} ${Y(top).toFixed(2)} Td (${pdfStr(t2)}) Tj ET`;
+      // a fraction: numerator and denominator centred over / under a bar 2.5 pt over the baseline
+      const frac = (x, base, nu, de, f, z, up, down) => { const w = Math.max(nu.length, de.length) * 0.5 * z + 2;
+        return { w, s: [at(f, z, x + (w - 0.5 * z * nu.length) / 2, base - up, nu), at(f, z, x + (w - 0.5 * z * de.length) / 2, base + down, de), `0 g ${x.toFixed(2)} ${(Y(base - 2.5) - 0.2).toFixed(2)} ${w.toFixed(2)} 0.4 re f`].join('\n') }; };
+      let one, two;
+      {
+        const L = 72, W = 468, pitch = 14.1, p1 = para10(L, 100, W, 'The independent critical law follows from the digon series weighted by its colours and by its sizes, and the theorem of the previous section determines all of these coefficients one by one. Its unique formal solution', pitch), B = 100 + pitch * p1.n;
+        const left = 'has the parametrization of the series,', right = 'and the root at zero. One verifies it';
+        const xd = L + wdH(left) + 21.5, f = frac(xd + 12, B, '1-3t', '(1-2t)2', 'F7', 7, 4, 3.4);
+        const p2 = para10(L, B + pitch, W, 'by Lagrange inversion: the coefficient of each power of the variable is found in closed form, and the dominant singularity of the whole series gives the critical parameter and the derivative at that point, which the next section uses for the law.', pitch);
+        one = mk([{ fonts: fonts5, content: [p1.s, plain10(L, B, left), at('F5', 10, xd, B, 'D='), f.s, at('F5', 10, xd + 12 + f.w + 1.7, B, ','), plain10(L + W - wdH(right), B, right), p2.s].join('\n') }]);
+      }
+      {
+        const A = 54, R = 317, W = 245, pitch = 11.45, top0 = 80, c = [];
+        const p1 = para10(A, top0, W, 'The measured power spectra satisfy the scaling with the volume mismatch, where the factor is the same for both tracers and cancels exactly in their ratio. Because we work in observed coordinates when modelling the observable, we do not use the mapping between the two, and the remaining part of the remapping is described by a change of the coordinates of every mode, which we write as', pitch);
+        c.push(p1.s);
+        const B1 = top0 + pitch * (p1.n - 1) + 24, B2 = B1 + 28.2, xe = A + 70;
+        const f1 = frac(xe + 18, B1, 'DH', 'DH', 'F5', 10, 6.8, 7.6), f2 = frac(xe + 18, B2, 'm2/a2', '1+(a-1)m2', 'F5', 10, 6.8, 7.6);
+        c.push(at('F5', 10, xe, B1, 'a='), f1.s, at('F5', 10, xe + 18 + f1.w + 1.6, B1, ','), at('F5', 10, xe, B2, 'u='), f2.s, at('F5', 10, xe + 18 + f2.w + 1.6, B2, '.'), plain10(A + W - 12.7, (B1 + B2) / 2, '(3)'));
+        c.push(para10(A, B2 + 22, W, 'Defining the ratio of the two biases and the growth rate over the second bias, the common spectrum and the volume factor cancel in the linear limit, leaving an estimator for the observable that we use in all of the fits of the following sections of this paper.', pitch).s);
+        // (the right column: one of its lines on the second row's baseline + 1.6)
+        const k = Math.round((B2 + 1.6 - top0) / pitch);
+        c.push(para10(R, B2 + 1.6 - pitch * k, W, 'We account for the corrections through the leading analytic correction to the observable. A spatial derivative expansion of the tracer responses holds terms which generate contributions of the second order in the wave number. Writing the ratio of the two spectra and evaluating it at the true point gives the observable as the sum of these terms and of the higher orders, which we neglect. Since the remapping is absorbed into the free functions, the observable is the sum of the leading terms of each tracer, and the damping of the oscillations by bulk motions is common to both of the tracers and cancels in their ratio. We describe the rest of the tracer-dependent departures from the mean response using effective widths for each of them.', pitch).s);
+        two = mk([{ fonts: fonts5, content: c.join('\n') }]);
+      }
+      for (const [name, d, mark] of [['a display between two halves of a sentence', one, ','], ['a display of the left column beside a line of the right one', two, '.']]) {
+        for (const formulas of ['pictures', 'text']) {
+          const ce = await convert(d, { formulas }), cc = integrity(d, ce.epub, ce.report);
+          t.ok(cc.pages[0].mathsAsText.length === 0 && cc.pages[0].lost.length === 0 && /<img\b[^>]*\balt="[^"]*equation/.test(ce.pages[0]), `${name} (${formulas}): its "${mark}" in its picture (maths as text: ${cc.pages[0].mathsAsText.map((x) => x.glyph).join(' ')}; lost ${cc.pages[0].lost.length})`);
+        }
+      }
+    }
   }
   // a logo in the running footer of every page (beside the footer text): kept once with the footer — nothing left out, and no
   // repeat on every page

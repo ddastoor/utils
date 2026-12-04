@@ -4548,7 +4548,7 @@ other PDFs I also gave you." → every PDF the owner sends joins **one regressio
 their licences; a new session asks for them again), with the repository's test PDFs; **every fix is measured on all of them** and
 **no number may get worse**: `node scripts/epub-corpus.mjs <folder of PDFs> --baseline before.json --save now.json` (one process a
 PDF, four at a time; the table of words lost, sentence words in formula pictures, maths pairs out of place, glyphs not described,
-characters a reader's font may lack, words out of order, drawings in no picture (since 5 Dec 2026); exit 1 when one is worse) —
+characters a reader's font may lack, words out of order, drawings in no picture (since 4 Dec 2026); exit 1 when one is worse) —
 `tests/unit/epub-corpus.test.mjs` measures one (`EPUB_CORPUS`,
 `EPUB_ONLY`, `EPUB_SAVE`, `EPUB_BASELINE`). The set on 3 Dec 2026: arvix1, the lattice-QCD paper, the magnetic WGC paper, the
 Thirring-model paper, the NLS-systems paper (57 pages), a Portuguese PhD thesis (262 pages), the Z2-gauge paper; and freely
@@ -4943,7 +4943,7 @@ picture is not read aloud).
   columns — a plot each above, a caption across, a ruled table and two stacked panels with turned titles under it (each fix seen to
   fail alone; 9ee35c0's code reads it 103 words out of order); a "→" turned 45° in a sentence, in both settings; `rtlOrder`; a word broken
   over two pages.
-- **What the sideways round made worse, mended; drawings in no picture counted** (4 – 5 Dec 2026; to-do #42g): **fonts that declare
+- **What the sideways round made worse, mended; drawings in no picture counted** (4 Dec 2026; to-do #42g): **fonts that declare
   their glyphs 0.45 em tall, standing on the baseline** (TeXGyreTermesX, LinLibertineT: MuPDF's box of every letter from the baseline up
   0.45 em, nothing under it) get a text line's height (0.7 em up, 0.2 down) in readPage — their ascenders and descenders stood out of every
   line, were taken for drawings, and five "figures" cut a bibliography (arXiv 2612.02170); **a bare number at a page's head or foot is the
@@ -4963,14 +4963,15 @@ picture is not read aloud).
   **Tests** (`pdf2epub.test.mjs`, each failing on the code before the round): the citations paper with its fonts declaring 0.45-em boxes;
   a tick label at a page's top; a ruled table whose cells cite (numbered and alphabetic labels); two plots side by side with their tick
   rows and titles; a diagram beside a numbered equation; E_A at 10 and 9 pt.
-- **What the short-box round made worse, mended** (5 Dec 2026; to-do #42g): **a legend over a figure is the figure's**, and a word broken
+- **What the short-box round made worse, mended** (4 Dec 2026, later; to-do #42g): **a legend over a figure is the figure's**, and a word broken
   at a page's foot goes on with the next page's first line of running text (2611.23582); **an axis's tick numbers, each a line of its own**
   — three bare numbers and more, one under another or on one baseline, at even steps, their values in order, within an em and a half of a
   figure — are the figure's (`axisTicks`: two bar charts' "100 80 … 0" were paragraphs and the top one the page's number, 2612.03777); **a
   text font's maths asterisk** (U+2217, TeX Gyre Termes' and Latin Modern's "asteriskmath") is written "*" (2611.37616); **a raised and a
   lowered mark stacked at one place go together**, with the letter they stand on ("s⁺_Φ", 2611.38328); **a paragraph's line at its
-  paragraph's pitch is never merged with a display under it**, **a display of its own takes no small piece on a sentence's row** (a proof's
-  □; a formula of a sentence still takes its own — the footnote's "=" of the test paper's p. 8), and **a rule with words of the text under it
+  paragraph's pitch is never merged with a display under it**, **a display of its own takes no small piece under or over it on a sentence's
+  row of its own column** (a proof's □; a formula of a sentence still takes its own — the footnote's "=" of the test paper's p. 8; the
+  display's own "," or "." on its rows stays in its picture — 2612.01876, 2612.01841, beside a line of the other column), and **a rule with words of the text under it
   and nothing over it is no overline or fraction bar** (a table's bottom rule over its caption) — 2612.02128, sentence words in formula
   pictures 17 → 0; **a piece of words between formulas on the row of a sentence piece that reaches its column's edge is the sentence's**
   (`sentencePiece`: the middle of "Consequently, ρ ≤ (n−1)/(n−2f+1) if n is odd. If n is even, ρ ≤ n/(n−2f) when …", cut by fractions at

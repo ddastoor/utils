@@ -4013,7 +4013,7 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   taken; a sure first choice not asked again; a reader that cannot tell them apart, or is not there, leaves the first choice),
   `readpage` (PaddleOCR's lines across and down; second: false asks nothing).
 
-## PDF → EPUB: what the short-box round made worse, mended (5 Dec 2026; to-do #42g)
+## PDF → EPUB: what the short-box round made worse, mended (4 Dec 2026, later; to-do #42g)
 The code of c79bc96 (r176) measured on all papers against r170a and r174: nine web papers worse in a number. Each read page by page
 against the old code (`ordcmp`, `pgcmp`); every fix below has a test in `pdf2epub.test.mjs` that fails on the code before it.
 - **A legend over a figure, a word broken at a page's foot (2611.23582, pp. 12 – 13; faabef4):** a legend's text over a plot was a
@@ -4061,8 +4061,17 @@ against the old code (`ordcmp`, `pgcmp`); every fix below has a test in `pdf2epu
   it (four words). Now a row whose sentence goes on outside the picture, right beside it on its baseline (within 0.6 em), has its words
   in the picture counted whatever the row's maths (`outRow`); the test page's old picture made up over the new output: four words, none
   with the old check. Measured on its own (r179 against r178, the same converter).
+- **A display's own "," or "." written as text (r177: maths as text 59 → 73, from 0b8ae0b's rule for the □):** the rule "a display of its own
+  takes no small piece on a sentence's row" also held back a display's own punctuation where a sentence piece stood on its baseline —
+  (2612.01876, p. 9) the "," after "D(z) = (1−3t)/(1−2t)²", set with quads between two halves of a sentence; (2612.01841, p. 2) the "."
+  closing the second row of (3), a display of the left column, 1.6 pt off the baseline of a line of the right column — and on pages of
+  2612.01973, 2612.02618, 2611.32130, 2612.01918, 2612.01967, 2612.03499, 2612.03804; also (2612.01876, p. 4) the "." after a display
+  whose first part is a line of words. Now the rule takes only a piece under or over the display (not one on its rows) and a sentence of
+  its own column (`across`). Maths as text back to r176's on all of them; 2612.02128 still 0. Test: "a display's own punctuation on its
+  row" — the two pages rebuilt with Latin Modern's boxes (the denominator's line would take a comma of 0.75-em boxes in), each
+  failing on 73b5595 in both settings.
 
-## PDF → EPUB: what the right-to-left round made worse, mended; drawings in no picture counted (4 – 5 Dec 2026; to-do #42g)
+## PDF → EPUB: what the right-to-left round made worse, mended; drawings in no picture counted (4 Dec 2026; to-do #42g)
 The code of cb69fd3 (r174) measured on all papers against de75035's (r170a): eight web papers worse. Each read page by page against
 the old code (`ordcmp`: out of order, lost and citations per page); every fix below has a test in `pdf2epub.test.mjs` that fails on
 r174's code.
