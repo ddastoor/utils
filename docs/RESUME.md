@@ -28,7 +28,10 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   the test videos' faces blurred where painted. Fixtures `tests/fixtures/bestshot/` (`python3 scripts/make-bestshot-videos.py`; every frame
   numbered at its bottom right — the suite reads each saved photo's number back). Unit `bestshot` 81, `imgproc` 116 (+9: the sharpness, held to
   its definition), e2e `bestshot` 54 (the saved photos within 3 of 255 of the native FFmpeg's decoding of their frames). Docs: CLAUDE.md §2 / §3 /
-  §3a, TOOLS.md (213 tabs), WASM-AUDIT 219, BUGHUNT, potentials (#99 struck). The size: **671.2 MB** (17 KB more).
+  §3a, TOOLS.md (213 tabs), WASM-AUDIT 219, BUGHUNT, potentials (#99 struck). The size: **671.2 MB** (17 KB more). The sweeps for it pass (1,295
+  checks: lazy, camera, every-tab, no-external, a11y, touch-targets, scroll-focus, junk-files, engine-download, other-device, shell). **no-external's
+  attribution mended:** a shard failed under load (passed alone) — the route's label changes before the page navigates, so a request the NASA tab made
+  while still open was counted against the next route; the previous route's own hosts are allowed for 3 s after a switch now.
 - **Next (the agreed order):** group 4 goes on — 17 Video Face Blur · 85 Lecture Video → Slides · 64 Subtitle Sync · 6 GIF Maker (≈ 0.7 MB —
   gifski). `src/lib/vframes.ts` (open a video, read its frames upright at a size, one frame at full size) is there for them. Then groups 5 – 7.
   The PDF → EPUB long tail stays open at the owner's word.

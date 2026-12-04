@@ -33,10 +33,13 @@ export default async ({ base, page: newPage, ok, devices }) => {
     Array.from({ length: SHARDS }, async (_, k) => {
       const page = await newPage(profile);
       const external = new Set(), csp = [];
-      let at = '';
-      page.context().on('request', (r) => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|about):/.test(u) && !(AT_OPEN[at] || []).some((h) => u.startsWith(`${h}/`))) external.add(u); });
+      // a request is the route's that is open — or, within 3 s of the switch, the one before's: the label changes before the page navigates,
+      // and under load a tab's own request made while it was still open arrived as the next route's (World Radio, Wallpapers, NASA)
+      let at = '', prev = '', switched = 0;
+      const allowed = (u, route) => (AT_OPEN[route] || []).some((h) => u.startsWith(`${h}/`));
+      page.context().on('request', (r) => { const u = r.url(); if (!u.startsWith(origin) && !/^(data|blob|about):/.test(u) && !allowed(u, at) && !(Date.now() - switched < 3000 && allowed(u, prev))) external.add(u); });
       page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) csp.push(m.text()); });
-      for (const r of routes.filter((_, i) => i % SHARDS === k)) { at = r; await page.goto(`${base}#/${r}`); await page.waitForTimeout(r.startsWith('c/') || !r ? 30 : AT_OPEN[r] ? 600 : 150); }
+      for (const r of routes.filter((_, i) => i % SHARDS === k)) { prev = at; switched = Date.now(); at = r; await page.goto(`${base}#/${r}`); await page.waitForTimeout(r.startsWith('c/') || !r ? 30 : AT_OPEN[r] ? 600 : 150); }
       ok(!external.size, `${name}#${k}: zero requests to other hosts ${[...external].slice(0, 5).join(' ')}`);
       ok(!csp.length, `${name}#${k}: zero CSP violations ${csp.slice(0, 3).join(' | ')}`);
       ok(!page.errors.length, `${name}#${k}: zero page errors ${page.errors.slice(0, 5).join(' | ')}`);

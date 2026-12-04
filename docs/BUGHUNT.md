@@ -4058,6 +4058,9 @@ Found while building it (unit `bestshot` 81 + the sharpness in `imgproc`, e2e `b
 - **The test videos' faces were blurred where they were painted:** the generator softened the whole face after painting its eyes shut or its mouth
   neutral, so those faces read soft (45 % of an open face's sharpness) and the suite measured the paint, not the faces. Only the painted parts are
   softened now.
+- **The no-external sweep failed one shard under load** (and passed when re-run alone): it changes its route label before the page navigates, so
+  a request the NASA tab made while it was still open (its first search) was counted against the next route. The previous route's own hosts are
+  allowed for 3 s after a switch; a request after that is still caught.
 - **A saved photo could not be shown to be its moment's frame:** neighbouring frames of the test videos differed only by a 2-px pan, which a JPEG's
   noise hides. Every frame now carries its number in seven blocks at its bottom right; the suite reads the number back from each photo saved — the
   first pick, every photo in the zip, a moment from the slider, the phone's video turned upright — and compares its pixels with the native FFmpeg's
