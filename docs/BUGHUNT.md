@@ -4198,8 +4198,18 @@ against the old code (`ordcmp`, `pgcmp`); every fix below has a test in `pdf2epu
   list); 2612.03523 0 → 37 of 40, 2612.00857 0 → 30 of 31. **Raised numbers** —
   Nature's, Science's and the cite package's citations, "antiferromagnets¹⁻⁵", "halides show⁶,⁷" — are linked where the PDF links each
   number to its entry (never a raised number it does not link: "10⁴", a footnote's mark). New tests: a list in biblatex's alphabetic
-  style with its labels in a column; raised citations with their links.
-- **r188** (all of the above, all papers) against r182: running when this was pushed — its numbers follow in the next commit.
+  style with its labels in a column; raised citations with their links. **Found by reading r188's new links by hand:** arXiv
+  2612.01491, p. 1 — "N. Gajurel,¹" linked to reference 1 (and the owner's lattice paper, p. 1, "Zhi-Chao Gong,¹" — the version pushed as
+  715ae30 had it): REVTeX sets the author's footnote ("∗ corresponding author") at the head of
+  the bibliography, and the PDF's link on the "∗" of "Cavill¹,∗", on the same paragraph as the affiliations' "¹", leads right above
+  entry 1 — the raised "¹" took that link. **Mended:** each link carries the characters under it (`PageLink.text`), and a raised
+  number takes only a link that stands on that number (the brackets as before). The raised-citations test has the author line now
+  (it fails on 715ae30). 2612.01564 keeps its 50 links, 2612.01918 its 13, 2612.01491 has the PDF's 73.
+- **r188** (all of the above, all papers) against r182 (351a264): **no paper worse in any measure** (drawings lost compared as well —
+  the comparison script had left them out, and they are now in it: 740 → 739). The 152 arXiv papers: sentence words in pictures 287 →
+  202, glyphs not described 57 → 42, maths pairs out of place 96 → 90, out of order 3618 → 3518, citations linked 9073 → 9332 (9331 with
+  the mend below), notes linked 375 → 378; the owner's seven: lost 0, sentence words in pictures 0 in both settings, not described 3 → 1,
+  maths pairs out of place (text) 354 → 339.
 
 ## PDF → EPUB: r181 measured; sentences full of symbols (4 Dec 2026; to-do #42g)
 

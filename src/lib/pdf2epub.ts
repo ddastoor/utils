@@ -1733,7 +1733,9 @@ function lineHtml(l: Line, marks: boolean, dehyphen = false): string {
 
 /** A link of the PDF inside the document: where it stands on its page and where it leads (a citation's link leads to its
  *  reference) — page index and point, in page space. */
-export type PageLink = Box & { page: number; x: number; y: number };
+/** a link of the PDF to its own pages: where it stands, where it leads, and the text under it (the characters whose middle lies in
+ *  its rectangle — "1" for a citation, "∗" for an author's footnote) */
+export type PageLink = Box & { page: number; x: number; y: number; text?: string };
 /** The PDF's links to its own pages, on one page. */
 function pageLinks(p: any, doc: any): PageLink[] {
   const out: PageLink[] = [];
@@ -1743,8 +1745,18 @@ function pageLinks(p: any, doc: any): PageLink[] {
     try {
       if (l.isExternal()) continue;
       const [x0, y0, x1, y1] = l.getBounds(), d = doc.resolveLinkDestination(l);
-      if (d && d.page >= 0 && Number.isFinite(d.x) && Number.isFinite(d.y)) out.push({ x0, y0, x1, y1, page: d.page, x: d.x, y: d.y });
+      if (d && d.page >= 0 && Number.isFinite(d.x) && Number.isFinite(d.y)) out.push({ x0, y0, x1, y1, page: d.page, x: d.x, y: d.y, text: '' });
     } catch { /* a link MuPDF cannot resolve */ }
+  }
+  if (out.length) {
+    try {
+      p.toStructuredText('preserve-whitespace').walk({
+        onChar: (c: string, _o: number[], _f: any, _z: number, q: number[]) => {
+          const cx = (q[0] + q[2] + q[4] + q[6]) / 4, cy = (q[1] + q[3] + q[5] + q[7]) / 4;
+          for (const k of out) if (cx >= k.x0 - 0.5 && cx <= k.x1 + 0.5 && cy >= k.y0 - 0.5 && cy <= k.y1 + 0.5) k.text += c;
+        },
+      });
+    } catch { /* the text under the links stays unknown */ }
   }
   return out;
 }
@@ -2084,7 +2096,8 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
     });
     return best;
   };
-  const pools = ctx.cites.map((ds) => ds.map(resolve).filter((i) => i >= 0));
+  const pooled = ctx.cites.map((ds) => ds.map((d) => ({ i: resolve(d), t: d.text ?? '' })).filter((x) => x.i >= 0));
+  const pools = pooled.map((p) => p.map((x) => x.i));
   const byLinks = pools.some((p) => p.length);
   // without links: the list after the citation's page (else the last one), its entries by number
   type List = { first: number; byN: Map<number, number> };
@@ -2138,20 +2151,27 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
       // each link of the PDF on the paragraph stands for one number: a bracket is a citation when every number in it has a
       // link of its own to its entry ("[2]" cited, then "the interval [1, 2]": the 2's link is used)
       if (cites) {
-        const pool = pools[+cites[1]], used = pool.map(() => false);
-        const pick = (nums: number[]) => {
+        const pool = pools[+cites[1]], under = pooled[+cites[1]].map((x) => x.t), used = pool.map(() => false);
+        // (`own`: the link must stand on the number itself — the digits under it are that number)
+        const pick = (nums: number[], own = false) => {
           const take: number[] = [];
-          for (const n of nums) { const j = pool.findIndex((i, q) => !used[q] && !take.includes(q) && refs[i].n === n && !refs[i].ay && !refs[i].alpha); if (j < 0) return null; take.push(j); }
+          for (const n of nums) {
+            const j = pool.findIndex((i, q) => !used[q] && !take.includes(q) && refs[i].n === n && !refs[i].ay && !refs[i].alpha && (!own || (under[q].match(/\d{1,4}/g) || ([] as string[])).includes(String(n))));
+            if (j < 0) return null;
+            take.push(j);
+          }
           for (const q of take) used[q] = true;
           return take.map((q) => pool[q]);
         };
         rest = linkText(rest, pg.file, pick, false);
         // and raised numbers — Nature's, Science's and the cite package's citations, "antiferromagnets¹⁻⁵", "polarization¹⁹" —
         // right after a word, a bracket or the sentence's punctuation: a raised number is a footnote's mark or an exponent as
-        // often, so only where the PDF links each of its numbers to its entry (arXiv 2612.01564: none of 56 citations was linked)
+        // often, so only where the PDF links each of its numbers to its entry (arXiv 2612.01564: none of 56 citations was linked),
+        // with a link that stands on the number — REVTeX's author footnote ("∗") sits at the head of the bibliography, and its
+        // link, on the same line as the affiliations' "¹", leads right above entry 1 (arXiv 2612.01491, p. 1)
         rest = rest.replace(/([\p{L}.,;:)\]’”'"%](?:<\/[ib]>)*)<sup>(\d{1,4}(?:\s*[–‒-]\s*\d{1,4})?(?:\s*[,;]\s*\d{1,4}(?:\s*[–‒-]\s*\d{1,4})?)*)<\/sup>/gu,
           (whole: string, pre: string, inner: string) => {
-            const idx = pick(inner.match(/\d{1,4}/g)!.map(Number));
+            const idx = pick(inner.match(/\d{1,4}/g)!.map(Number), true);
             if (!idx) return whole;
             let k = 0;
             return `${pre}<sup>${inner.replace(/\d{1,4}/g, (num: string) => {

@@ -4532,7 +4532,7 @@ commands, not a leak; a new core loads from the browser's cache in a second or t
   scripts/make-ffmpeg-fixtures.mjs` (17 files; the HDR clips by BT.2100's formulas, not by zscale). All four FFmpeg suites
   also in Chrome on Windows (the Windows check, run 18: 196 / 196, read back by the native FFmpeg 9.1 there).
 
-### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 598 + `xycut.test.mjs` 50, e2e `tests/e2e/epub.e2e.mjs` 70)
+### PDF → EPUB (PC) — BUILT (`src/tools/epub/epub.ts`, engine `src/lib/pdf2epub.ts`; unit `tests/unit/pdf2epub.test.mjs` 599 + `xycut.test.mjs` 50, e2e `tests/e2e/epub.e2e.mjs` 70)
 **The owner's integrity rule (29 Nov 2026; standing — to-do #42, built 29 Nov – 3 Dec 2026):** "the reader reading the converted technical
 document on his Kindle or Kobo should understand 100% what the document means. Technically, there should be a 100% integrity of
 the content matter. This is very, very important. and actually not just the inline math, but the content integrity of the entire
@@ -4631,7 +4631,7 @@ picture is not read aloud).
   are described hat over bar (alt "π̄̂"). The check's maths pairs stand within 0.8 em of each other's baselines (with the thesis's
   tall font boxes the "(" of a line touched a subscript's comma in the line above) — a radical's sign and an extension font's
   glyphs, hung from their origins, are exempt.
-**As built for the integrity rule (to-do #42; unit `pdf2epub` 598, e2e `epub` 70):**
+**As built for the integrity rule (to-do #42; unit `pdf2epub` 599, e2e `epub` 70):**
 - **The check** (`tests/lib/epubwords.mjs`, run on every repository PDF by the unit suite, and on the owner's arXiv paper with
   `ARVIX=/path/arvix1.pdf` — not committed, arXiv's licence): every word of the PDF (MuPDF's characters; accents and marks set apart
   joined to their letter; a word broken at a line's end joined) is in its page's EPUB text, or inside a region the conversion reports
@@ -4804,7 +4804,10 @@ picture is not read aloud).
   labels); so are **biblatex's alphabetic labels** set the same way ("[Bah25]"; a label holds any capital letter and "+" — "[Hör67]",
   "[Cha+23]", biblatex's "+" for et al.: arXiv 2612.02005 had none of its 118 citations linked, now all 118; 2612.03523 0 → 37 of 40, 2612.00857 0 → 30 of 31). **Raised numbers** — Nature's, Science's and the cite package's citations,
   "antiferromagnets¹⁻⁵" — are linked where the PDF links each number to its entry (arXiv 2612.01564: 0 → 50 of its 56; a raised number the PDF does not link — "10⁴",
-  a footnote's mark — stays as it is). Test papers of our own: `scripts/cites-paper.tex` → `tests/fixtures/pdf/cites-paper.pdf` (two columns, natbib authoryear,
+  a footnote's mark — stays as it is), **by a link that stands on the number** (`PageLink.text`: the characters under each link) —
+  REVTeX sets an author's footnote ("∗") at the head of the bibliography, and its link, on the line of the affiliations' "¹", leads
+  right above entry 1: the "¹" after the first author's name took it (arXiv 2612.01491, p. 1; the owner's lattice paper, p. 1, "Zhi-Chao
+  Gong,¹"). Test papers of our own: `scripts/cites-paper.tex` → `tests/fixtures/pdf/cites-paper.pdf` (two columns, natbib authoryear,
   hyperref) and `cites-paper-nolinks.pdf` (the same without links), `scripts/cites-numbered.tex` → `cites-numbered.pdf` ("1." labels,
   "References" in the text's size, an appendix after the list); the unit suite holds all 37 of the first's citations to their entries.
   The corpus measures `citesLinked` beside the PDF's own cite links (`pdfCites`) and `notesLinked` — numbers that must not fall.
@@ -5088,7 +5091,14 @@ picture is not read aloud).
   down, 12 pt under "B^{dx}_ρ := {x ∈ R^{dx}", was drawn in its picture once the page was read with its rules (2612.03851, p. 3). The
   Latin Modern paper holds the first two (two sentences more), the unit suite the others (an affiliation's marks under a title; glyphs
   with deep boxes over a rule 12 pt under them) — each fails on the code before it.
-  Measured on all papers (r188, against r182 = 351a264): running when this was pushed — its numbers follow in the next commit.
+  **Measured on all papers** (r188 — this round with the late mends — against r182 = 351a264): **no paper worse in any measure**;
+  the 152 arXiv papers: sentence words in pictures 287 → 202, glyphs not described 57 → 42, maths pairs out of place 96 → 90, words out
+  of order 3618 → 3518, drawings lost 740 → 739, citations linked 9073 → 9331 (biblatex's labels and raised numbers: 2612.02005 0 → 118,
+  2612.03523 0 → 37, 2612.00857 0 → 30, 2612.01564 0 → 50), notes linked 375 → 378, no word lost that was not lost before (60); the
+  owner's seven papers: no word lost and no sentence word in a picture in either setting, glyphs not described 3 → 1, maths pairs out
+  of place (text setting) 354 → 339, maths written as text (text setting) 15,434 → 15,392. r188 had one link more on two papers — an
+  author's mark linked to reference 1 (2612.01491, the owner's lattice paper) —, mended after it (below, "by a link that stands on the
+  number").
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   drawings in no picture (the check's "drawings lost"); superscript citations in a PDF that does not link them (Nature's without

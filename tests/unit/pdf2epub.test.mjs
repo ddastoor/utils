@@ -1794,7 +1794,9 @@ export default async (t, { load, wasm }) => {
   // raised citations — Nature's, Science's, the cite package's "super" (arXiv 2612.01564: none of its 56 citations linked): where
   // the PDF links each raised number to its entry, "antiferromagnets¹⁻⁵", "halides⁶,⁷" are linked number by number (a range's two
   // ends, as the PDF links them); an exponent "10⁴" and a raised mark the PDF does not link stay as they are (a raised number is a
-  // footnote's mark or an exponent as often)
+  // footnote's mark or an exponent as often) — also where a link of the same paragraph leads to that entry: REVTeX sets an author's
+  // footnote ("∗ corresponding author") at the head of the bibliography, so the link on the "∗" of "Third¹,∗" leads right above
+  // entry 1, and the affiliation's "¹" took it (arXiv 2612.01491, p. 1): a raised number takes a link only where the link stands on it
   {
     const hv = new m.Font('Helvetica'), w = (s, z) => [...s].reduce((a, c) => a + hv.advanceGlyph(hv.encodeCharacter(c.codePointAt(0)), 0), 0) * z;
     // a line: [text, raised?] pieces from x 72 at the baseline y (PDF space); the raised pieces 7 pt, 4 pt up; where each raised digit
@@ -1811,18 +1813,20 @@ export default async (t, { load, wasm }) => {
       return ops.join('\n');
     };
     const entryY = (n) => 616 - 16 * (n - 1);
-    const doc = mk([{ content: [para(72, 740, ['Introduction'], 'F2', 14),
+    const doc = mk([{ content: [line(764, [['N. Author,'], ['1', true], [' H. Brown,'], ['1', true], [' and S. Third'], ['1,*', true, [0, 0, '*']]]),
+      para(72, 740, ['Introduction'], 'F2', 14),
       line(712, [['Altermagnets form a third class of collinear magnets besides antiferromagnets'], ['1\\2265', true, [1, 0, 5]], ['. Like']]),
       line(698, [['ferromagnets they have spin-split bands, as the hybrid halides show'], ['6,7', true, [6, 0, 7]], ['. The splitting is about 10'], ['4', true]]),
       line(684, [['times larger than in the lead halides, a remark of ours'], ['8', true], [' that the PDF does not link.']]),
       para(72, 650, ['References'], 'F2', 14),
       ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => para(72, entryY(n), [`${n}. ${'ABCDEFGH'[n - 1]}. Author${n}, Rotations of light ${n}, J. Test. Phys. ${n}, ${10 * n} (2026).`]))].join('\n') }],
-    (d) => { const pg = d.loadPage(0); for (const k of marks) pg.createLink([k.x0, 792 - k.y - 9, k.x1, 792 - k.y + 1], d.formatLinkURI({ type: 'XYZ', page: 0, x: 72, y: 792 - entryY(k.n) - 11, zoom: 0 })); });
+    (d) => { const pg = d.loadPage(0); for (const k of marks) pg.createLink([k.x0, 792 - k.y - 9, k.x1, 792 - k.y + 1], d.formatLinkURI({ type: 'XYZ', page: 0, x: 72, y: k.n === '*' ? 792 - entryY(1) - 25 : 792 - entryY(k.n) - 11, zoom: 0 })); });
     const x = (await convert(doc)).pages[0];
     const c = (k) => `<a epub:type="noteref" href="p0001.xhtml#ref-${k}" id="cite-${k}-1">${k}</a>`;
     t.ok(x.includes(`antiferromagnets<sup>${c(1)}–${c(5)}</sup>. Like`) && x.includes(`halides show<sup>${c(6)},${c(7)}</sup>.`),
       `raised citations the PDF links: linked number by number (${x.slice(x.indexOf('antiferromagnets'), x.indexOf('antiferromagnets') + 700)})`);
     t.ok(x.includes('about 10<sup>4</sup> times') && x.includes('ours<sup>8</sup> that'), `an exponent and a raised mark the PDF does not link stay as they are (${x.slice(x.indexOf('splitting is'), x.indexOf('splitting is') + 200)})`);
+    t.ok(/N\. Author,<sup>1<\/sup> H\. Brown,<sup>1<\/sup>/.test(x), `an author's affiliation mark is no citation, though a link of its paragraph (on the "∗") leads to entry 1 (${x.slice(x.indexOf('N. Author'), x.indexOf('N. Author') + 200)})`);
     t.ok([1, 5, 6, 7].every((k) => x.includes(`<p class="ref" id="ref-${k}" epub:type="endnote"><a epub:type="backlink" href="p0001.xhtml#cite-${k}-1">${k}.</a> `)),
       `raised citations: each entry's label links back (${x.slice(x.indexOf('References'), x.indexOf('References') + 500)})`);
   }

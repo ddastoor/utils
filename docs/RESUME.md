@@ -26,12 +26,14 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   **Citations:** biblatex's alphabetic labels set in a column of their own taken onto their entries, any capital letter and "+" in a label
   ("[Hör67]", "[Cha+23]"); raised numbers linked where the PDF links them (Nature's style). Tests: the Latin Modern paper two sentences more
   (`scripts/maths-lm.tex`, its PDF rebuilt), four new blocks in pdf2epub (an alphabetic list in a column, raised citations, an affiliation's
-  marks under a title, ink 12 pt under deep glyph boxes) — each fails on the code before it. Suites: pdf2epub 598/598, epub-corpus 10,
+  marks under a title, ink 12 pt under deep glyph boxes) — each fails on the code before it. Suites: pdf2epub 598/598 (599 with the mend below), epub-corpus 10,
   audiobook 61, kindlepdf 68, xycut 50, pdftables 71; tsc; build; e2e epub 70, kindlepdf 36, pdf-tables 32, audiobook 55 (193/193).
-- **In progress at this push: r188** (this commit's pdf2epub.ts in `$S/wt-head`, all papers, `$S/reg/r188-*`, started 13:18 UTC) — compare
-  with r182 (`node $S/cmpjson.mjs $S/reg/r182-web.json $S/reg/r188-web.json`, then own-pic, own-text); nothing may be worse: mend it with a
-  test if it is; then put the numbers into CLAUDE.md (§3 PDF → EPUB, "Measured on all papers (r188 …)") and docs/BUGHUNT.md ("**r188**").
-  If r188's files are gone (a new container), run it again: `bash $S/runjobs.sh <tree at this commit> r188 3`.
+- **r188 measured** (715ae30, all papers) against r182: **nothing worse** (drawings lost compared too — `$S/cmpjson.mjs` now has inkLost);
+  arXiv sentence words in pictures 287 → 202, not described 57 → 42, misplaced 96 → 90, out of order 3618 → 3518, drawings lost 740 → 739,
+  citations linked 9073 → 9332; the owner's papers lost 0 and sentence words in pictures 0 in both settings.
+- **Pushed with this line (after r188):** reading r188's new links by hand found an author's mark linked to reference 1 (arXiv 2612.01491
+  p. 1; the owner's lattice paper p. 1 "Zhi-Chao Gong,¹" — REVTeX's "∗" footnote sits at the head of the bibliography): a raised number
+  takes only a link that stands on it (`PageLink.text`). pdf2epub 599/599 (the new check fails on 715ae30), audiobook 61, e2e epub 70/70.
 - **The owner asked (4 Dec 2026) when PDF → EPUB is done.** Answered: after (1) drawings in no picture (#187 — the biggest gap against
   "leave nothing out": arvix1 4, seven 23, the thesis 16, ~740 in 44 arXiv papers), (2) the PDF's web links as links (#42j), (3) drawings
   under 36 pt, (4) raised citations the PDF does not link — about two or three rounds; the rare layout cases of arXiv papers after that
