@@ -15,7 +15,7 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 – 5 Dec 2026 (latest) — r174's 8 worse papers mended, tested; re-measuring all papers (run r176)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 – 5 Dec 2026 (latest) — r176's worse papers being mended (6 of 9 done); then run r177
 
 - **5 Dec 2026 (session time):** pushed dd7416b; then **2612.03851 p. 6 mended** — its 2 words out of order went with the
   gutter fix; what was left, "E_A(Θ̂, Θ)" cut in two ("E_A" written, "(Θ, Θ)" drawn), came from 9ee35c0's BCH rule (a word of
@@ -46,6 +46,14 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   2611.38519: in pictures 2 → 0). 2611.07287's +21 out of order: words r174 had drawn into a false figure are text now (an affiliation,
   the ACM notice) — better; the author blocks side by side above the columns are read column-wise (pre-existing). Tests: an author's
   ∗ and its note in a text font mapped to U+2217; stacked marks "s⁺_Φ" (both settings) — each fails on 7152c1d.
+  Then (pushed with this line) **2612.02128, in pictures 17 → 0** — three things the short-box fonts' taller boxes brought within a
+  display's reach: (p. 31) **a paragraph's line at its paragraph's pitch is never merged with a display under it** ("and then
+  E_η{∇_ηℓ_D(η) | G} = 0 gives" was a row of the display); (p. 51) **a display of its own takes no small piece on a sentence's row**
+  (the □ ending a proof, 9.5 pt under a display — its box then held "using P,T ≥ 1. This proves (E.27)."); a formula of a sentence still
+  takes its pieces there (the footnote's "=" of the test paper's p. 8); (p. 57) **a rule with words of the text under it and nothing over
+  it is no overline or fraction bar** (a table's bottom rule over its caption: the caption was one formula's picture). Test: "what the
+  short-box fonts' taller boxes brought within a display's reach" (both settings; all three fail on 3219824). Left: 2612.02170 (in
+  pictures 1 → 3), 2612.02199 (+1 out of order), 2611.41665 (a notice now text — to look at), five-nls (text setting, +1 out of order).
 **r174 (cb69fd3, the right-to-left round) against r170a** (`$S/reg/`): totals — words lost 286 → 83, sentence words in formula pictures
 683 → 487, misplaced 136 → 115, maths as text 95 → 60, out of order 4252 → 4004; the owner's seven 0 worse in picture mode (the text
 setting's maths paper +7 "maths as text" is the check's own change: the same converter gives the same numbers with the new check).

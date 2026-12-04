@@ -3071,19 +3071,6 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       for (let i = 0; i < cand.length; i++) { const g = groups0.get(find(i)) || []; g.push(cand[i]); groups0.set(find(i), g); }
       // the lines of one display (an equation over two lines, an array) are less than an em apart and overlap
       const gl = [...groups0.values()];
-      for (let again = true; again;) {
-        again = false;
-        for (let i = 0; i < gl.length && !again; i++) for (let k2 = i + 1; k2 < gl.length; k2++) {
-          const p = unionAll(gl[i]), q = unionAll(gl[k2]);
-          const vgap = Math.max(p.y0, q.y0) - Math.min(p.y1, q.y1), over = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0);
-          // (nor a formula set in a sentence's line with a display apart above or below it: the fraction of "we obtain u_ε(x₀) ≤
-          // 1/(cos a(1+ε)). Hence, …" joined the display 6 pt above it, whose picture then took "Hence, for sufficiently small" —
-          // arXiv 2612.03523, p. 8)
-          const iIn = gl[i].some(inSentence), kIn = gl[k2].some(inSentence), fr = [...gl[i], ...gl[k2]].some((l) => fracOf.has(l) && inSentenceMemo(l));
-          const setApart = iIn !== kIn && gapOf(iIn ? sentenceBand(gl[i]) : p, kIn ? sentenceBand(gl[k2]) : q) > (fr ? 0 : 0.4 * body);
-          if (vgap <= 0.9 * body && over >= 0.3 * Math.min(p.x1 - p.x0, q.x1 - q.x0) && !setApart && !(vgap > 0 && (gl[i].some(running) || gl[k2].some(running) || sentenceBetween(p, q)))) { gl[i] = [...gl[i], ...gl[k2]]; gl.splice(k2, 1); again = true; break; }
-        }
-      }
       // a line of a paragraph that happens to be mostly maths ("Here δξ₊ = … are the") stays text: a display stands apart,
       // with more room above and below it than the lines of a paragraph have
       const inPara = (g: Line[]) => {
@@ -3116,6 +3103,23 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
         const barBetween = (a2: Line, b2: Line) => hr.some((r) => r.y0 >= bandOf(a2).y1 - 1 && r.y1 <= bandOf(b2).y0 + 1 && r.x0 < Math.min(a2.x1, b2.x1) && r.x1 > Math.max(a2.x0, b2.x0));
         return (!!above && !barBetween(above, l) && lb.y0 - bandOf(above).y1 <= 0.5 * body && l.x0 >= above.x0 - (running(above) || item ? 2.5 * body : 2) && l.x0 <= above.x0 + 2.5 * body) || (!!below && !barBetween(l, below) && bandOf(below).y0 - lb.y1 <= 0.5 * body && below.x0 >= l.x0 - 2.5 * body && below.x0 <= l.x0 + (item ? 3.5 * body : 2));
       };
+      for (let again = true; again;) {
+        again = false;
+        for (let i = 0; i < gl.length && !again; i++) for (let k2 = i + 1; k2 < gl.length; k2++) {
+          const p = unionAll(gl[i]), q = unionAll(gl[k2]);
+          const vgap = Math.max(p.y0, q.y0) - Math.min(p.y1, q.y1), over = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0);
+          // (nor a formula set in a sentence's line with a display apart above or below it: the fraction of "we obtain u_ε(x₀) ≤
+          // 1/(cos a(1+ε)). Hence, …" joined the display 6 pt above it, whose picture then took "Hence, for sufficiently small" —
+          // arXiv 2612.03523, p. 8)
+          const iIn = gl[i].some(inSentence), kIn = gl[k2].some(inSentence), fr = [...gl[i], ...gl[k2]].some((l) => fracOf.has(l) && inSentenceMemo(l));
+          const setApart = iIn !== kIn && gapOf(iIn ? sentenceBand(gl[i]) : p, kIn ? sentenceBand(gl[k2]) : q) > (fr ? 0 : 0.4 * body);
+          // (nor a paragraph's line, at its paragraph's pitch, with a display under it: "and then E_η{∇_ηℓ_D(η) | G} = 0 gives", the last
+          // line of a paragraph 10.7 pt over its display — its box a short-box font's, made a text line's height — was drawn into the
+          // display's picture, arXiv 2612.02128, p. 31)
+          const ownPara = (g: Line[]) => g.length === 1 && inPara(g);
+          if (vgap <= 0.9 * body && over >= 0.3 * Math.min(p.x1 - p.x0, q.x1 - q.x0) && !setApart && !(vgap > 0 && (gl[i].some(running) || gl[k2].some(running) || sentenceBetween(p, q) || ownPara(gl[i]) || ownPara(gl[k2])))) { gl[i] = [...gl[i], ...gl[k2]]; gl.splice(k2, 1); again = true; break; }
+        }
+      }
       const groups = new Map(gl.filter((g) => !inPara(g)).map((g, i) => [i, g]));
       const eqs: Array<Item & { kind: 'eq' }> = [], hrs: Array<Item & { kind: 'hr' }> = [];
       const taken = new Set<Line>();
@@ -3156,7 +3160,12 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             // words in small type right under or over it (the limits of a sum: "j at FS crossings", "along C")
             const limits = l.size <= 0.8 * body && l.text.length <= 40 && !running(l) && below <= 0.8 * z && l.x0 < f.x1 && l.x1 > f.x0;
             const frac = !!fracOf.get(l)?.some((o) => g.includes(o));   // the other part of a fraction in the formula
-            if (ov >= 0.5 * area(l) || (!piece && (near || stacked || limits)) || frac) { g.push(l); f = union(f, l); more = true; }
+            // (not a small piece on the row of a sentence: the □ that ends a proof, flush right on the row of "using P,T ≥ 1. This
+            // proves (E.27).", 9.5 pt under a display, was taken in — and the display's box then held the sentence, drawn into its
+            // picture, arXiv 2612.02128, p. 51 — a display of its own: a formula of a sentence takes its pieces on the sentence's row,
+            // the "=" of "We have used the identity ∑ … = (2k)!/((k−1)! k!)" in a footnote, the test paper's p. 8)
+            const onSentenceRow = !gIn && rest.some((o) => o !== l && !g.includes(o) && sentencePiece(o) && sentenceWords(o).length > 0 && Math.abs(o.base - l.base) <= 0.3 * Math.max(o.size, l.size));
+            if (ov >= 0.5 * area(l) || (!piece && !onSentenceRow && (near || stacked || limits)) || frac) { g.push(l); f = union(f, l); more = true; }
           }
           if (!gIn && pieceIn(f)) { gIn = true; more = true; }
         }
@@ -3622,6 +3631,11 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
           if (spill || !idx.length) continue;
           let a = Math.min(...idx), e = Math.max(...idx);
           const before = l.runs[a - 1], mine = l.runs.slice(a, e + 1);
+          // (a rule over words of the text with nothing over it — a table's bottom rule right over its caption, as wide as the
+          // caption's first line — is no overline and no fraction's bar: "Table 5. Comparison with a fixed trained learner. …" was
+          // drawn as one formula's picture, arXiv 2612.02128, p. 57)
+          const overIt = mine.some((q) => { const b = bOf(q); return !!b && (b.y0 + b.y1) / 2 < (r.y0 + r.y1) / 2; });
+          if (!overIt && mine.flatMap((q) => ('pic' in q ? [] : q.t.match(/\p{L}{3,}/gu) || [])).filter((w) => !OPNAME.test(w)).length >= 3) continue;
           // the radical's sign — only a radical's: TeX's big radical of the extension font has no Unicode meaning, a small one is
           // "√"; not any picture that ends where the rule begins ("M^{µν∆ω}_j" right before the fraction du_j/dx_0 in a sentence
           // was taken for one, and the picture of the two described "√(^{duj}_{dx0})": the thesis, pp. 246 – 247)

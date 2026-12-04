@@ -305,6 +305,40 @@ export default async (t, { load, wasm }) => {
       t.ok(sc.misplaced === 0 && sc.lost === 0, `stacked marks "s⁺_Φ" (${formulas}): not split between the text and a picture (${JSON.stringify(sc.pages[0].misplaced)} | ${(sp.match(/equilibria.{0,260}/s) || [''])[0]})`);
     }
   }
+  // what the short-box fonts' taller boxes brought within a display's reach (arXiv 2612.02128, set in TeX Gyre Termes X — its lines
+  // a text line's height since dd7416b; the same geometry here in Helvetica): (1) a paragraph's last line, mostly maths, at the
+  // paragraph's pitch, 10.3 pt over a display whose second row is wider — "and then … gives" was merged with it as a row of one
+  // display (p. 31); (2) a proof's □ flush right on the row of a sentence under a display, 9.1 pt under it — taken in as a small piece,
+  // the display's box then held the sentence (p. 51); (3) a table's bottom rule over its caption's first line, as wide as it — the
+  // caption drawn as one formula (p. 57). Each stays a paragraph, a sentence, a caption of text
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    // (the maths font unembedded, its glyphs 0.6 em wide, with its descriptor's height: MuPDF's stand-in font gave every glyph a box as tall as its own bounding box)
+    // (the text in Helvetica whose descriptor gives MuPDF a box half an em tall — TeX Gyre Termes X's, as the paper embeds it)
+    const fonts = (d) => ({ F8: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica', Encoding: 'WinAnsiEncoding', FontDescriptor: d.addObject({ Type: 'FontDescriptor', FontName: 'Helvetica', Flags: 32, FontBBox: [-166, -225, 1000, 931], ItalicAngle: 0, Ascent: 450, Descent: 0, CapHeight: 718, StemV: 88 }) }),
+      F6: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'CMMI10', Encoding: 'WinAnsiEncoding', FirstChar: 32, LastChar: 126, Widths: Array(95).fill(600), FontDescriptor: d.addObject({ Type: 'FontDescriptor', FontName: 'CMMI10', Flags: 4, FontBBox: [0, -250, 1000, 750], ItalicAngle: 0, Ascent: 750, Descent: -250, CapHeight: 683, StemV: 72 }) }),
+      F3: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica', Encoding: 'WinAnsiEncoding', FontDescriptor: d.addObject({ Type: 'FontDescriptor', FontName: 'Helvetica', Flags: 32, FontBBox: [-166, -225, 1000, 931], ItalicAngle: 0, Ascent: 450, Descent: 0, CapHeight: 718, StemV: 88 }), ToUnicode: d.addStream(cmap([['51', '25A1']]), {}) }) });
+    const Y = (top) => 792 - top, at = (f, z, x, top, t) => `BT /${f} ${z} Tf 0 Tw ${x.toFixed(2)} ${Y(top).toFixed(2)} Td (${pdfStr(t)}) Tj ET`;
+    // (the word spacing a justified line sets lasts past its text object: each line below sets its own)
+    const line = (x, top, t) => `0 Tw ${para(x, Y(top), [t], 'F8', 12)}`;
+    const fill = (top, t, x = 72, w = 468) => `BT /F8 12 Tf ${((w - wdH(t) * 1.2) / (t.match(/ /g) || []).length).toFixed(3)} Tw ${x} ${Y(top).toFixed(2)} Td (${pdfStr(t)}) Tj ET`;
+    const words = ['The bound on the conditional density follows from the eigenvalue estimates', 'of the design, and differentiation under the integral is valid on a whole', 'neighbourhood of the true parameter. Differentiating the normalisation first'];
+    const caption = 'Table 5. Comparison with a fixed trained learner. Entries are medians over three';
+    const page = mk([{ fonts, content: [
+      ...words.map((t, i) => fill(100 + 14.4 * i, t)),
+      at('F8', 12, 72, 143.2, 'and then'), at('F6', 12, 126, 143.2, 'ABBABAAB=BAABABBA'), at('F8', 12, 254, 143.2, 'gives'),
+      at('F6', 12, 268, 165.5, 'ABAB=BABA,'), at('F6', 12, 180, 182, 'ABABABAB=BABABABA+ABAB.'),
+      line(84, 230, 'A paragraph between the cases, indented, to keep them apart.'),
+      at('F6', 12, 72, 280, 'ABABABABABAB=BABABABABABA+BABABABAABABAB=ABABBABAABAB+BABABABAABAB,'), at('F8', 12, 72, 300.5, 'using this, the bound holds. This proves (E.27).'), at('F3', 12, 528, 300.5, 'Q'),
+      line(84, 340, 'The next paragraph starts here, indented, after the proof.'),
+      ...['3,000', '6,000', '0.1617', '0.0444'].map((v, i) => at('F8', 12, 120 + 90 * i, 420, v)), `0 g 108 ${Y(437.2 - 10.5)} 396 0.6 re f`,
+      fill(437.2, caption, 108, 396), line(108, 451.6, 'independent fits crossed with forty nested simulated data sequences.')].join('\n') }]);
+    for (const formulas of ['pictures', 'text']) {
+      const ce = await convert(page, { formulas }), cx = ce.pages[0], cc = integrity(page, ce.epub, ce.report), pt = ce.plain(cx);
+      t.ok(cc.pages[0].sentenceInPicture.length === 0 && /neighbourhood of the true parameter\. Differentiating the normalisation first and then/.test(pt) && /This proves \(E\.27\)\. □/.test(pt) && /Table 5\. Comparison with a fixed trained learner\. Entries are medians over three/.test(pt),
+        `a paragraph's last line over a display, a □ on a sentence's row under one, a table's rule over its caption (${formulas}): text, none drawn (${cc.pages[0].sentenceInPicture.map((x) => x.word).join(' ')} | ${pt.slice(0, 460)})`);
+    }
+  }
   // a logo in the running footer of every page (beside the footer text): kept once with the footer — nothing left out, and no
   // repeat on every page
   const logo = await convert(mk([1, 2, 3].map((k) => ({ content: [para(72, 720, [`${['one', 'two', 'three'][k - 1]} ${filler(1)[0]}`, ...filler(5)]), '0 g 72 30 60 40 re f', para(140, 46, [`Volume 13 | Issue 1 | January 2016   ${k}`], 'F1', 9)].join('\n') }))));
