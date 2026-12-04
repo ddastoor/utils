@@ -15,7 +15,31 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — sideways text, a word space, a "table" across sentences, a footnote's formula; the OCR's soft photo
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — right to left; what the sideways round made worse, mended (in progress: measuring)
+**The sideways round (9ee35c0), measured** (r172 against r170a, `$S/reg/`): ten web papers and the thesis worse. **Pushed with this block
+(PDF → EPUB; docs/BUGHUNT.md "right to left; what the sideways round made worse, mended"; CLAUDE.md §3 PDF → EPUB, the bullet "Right to
+left; the figures' labels; plots of marks; a symbol turned in a sentence"):** right-to-left lines read right to left (`rtlText`,
+`dir="rtl"`, marks after their letters, a zero-width font's own spaces); turned glyphs of one label one line; labels up to 1.2 × the
+document's text; a turned title to the figure it stands beside (judged by the figures before that round), the nearest; a line one figure
+holds joins no other; a table takes no title a figure holds or is nearer to; a table or equation not widened across a figure beside it; a
+plot of marks one drawing (`drawings.push(...)` after `formulaInk`); a symbol turned in a sentence a drawn piece of its line (`Span.rot`).
+The check: `rtlOrder`, a zero-width RTL font's own spaces, cursive words, small capitals across sizes, a word broken over two pages.
+**Each mended paper, measured alone** against r170a: 2612.02260 out of order 22 → 15; 00612, 01107, 02349, 03491 back or better;
+03499 4 → 0 (its lower row of plots was in no picture — the check does not see drawings); 02276 / 02805 the diagonal arrow drawn
+(maths as text 0, sentence words in pictures 147 → 0); 03554 lost 2 → 1; 03484 lost 28 → 0, out of order 58 → 47; 41551 +1 out of
+order, −3 in pictures (kept); the thesis lost 19, misplaced 10, maths as text 1 (= r170a), in pictures 3 → 0.
+**Test cases** (`pdf2epub.test.mjs` 460): a two-column page with two stacked panels and a ruled table (each fix fails it alone); a "→"
+turned 45° in a sentence (both settings); `rtlOrder`; a word broken over two pages; the RTL and 45° cases of the earlier block.
+**Being measured as this was pushed — read it first:** all papers with this code (`$S/wt-new` = this push; `$S/runjobs.sh $S/wt-new r174 4`
+→ `$S/reg/r174-*.json`, `$S/reg/r174-done`) against r170a: `node $S/cmpjson.mjs $S/reg/r170a-web.json $S/reg/r174-web.json` (and
+`-own-pic`, `-own-text`). Note r170a was measured with the check before this push (its RTL order, page-crossing joins and spaces):
+the check's changes only find more, so a paper "worse" against r170a is worse.
+**Next, in order:** (1) the measurement — mend any paper worse, with a test; (2) **an "ink lost" measure in the check**: drawings in no
+picture are invisible to it today (2612.03499's lower row of plots was found only through its labels' order) — render each page, mask the
+words' boxes and every region, count what ink is left; (3) 2612.01012 (38 sentence words in pictures), 2612.03851, 2612.04106, 2612.01032;
+(4) #42j's rest — the PDF's web links as links, drawings under 36 pt; superscript citations; (5) #42f.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 — sideways text, a word space, a "table" across sentences, a footnote's formula; the OCR's soft photo
 **n168 (the lone letter, pushed before), measured:** against n167 — web 0 worse, 1 better; the owner's seven 0 worse (the text setting's +1
 "maths as text" is the lone "i" kept, as intended).
 **Pushed with this block (PDF → EPUB; docs/BUGHUNT.md "text turned sideways" and "a word space MuPDF does not give, a 'table' across

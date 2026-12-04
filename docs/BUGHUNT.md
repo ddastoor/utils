@@ -4013,6 +4013,52 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   taken; a sure first choice not asked again; a reader that cannot tell them apart, or is not there, leaves the first choice),
   `readpage` (PaddleOCR's lines across and down; second: false asks nothing).
 
+## PDF → EPUB: right to left; what the sideways round made worse, mended (4 Dec 2026, later; to-do #42g)
+The round of 9ee35c0 (sideways text) measured on all 152 papers against the code before it with today's check (r170a → r172): ten web
+papers and the owner's thesis worse. Each read on its page; with the fixes below the eleven papers measure equal or better (the last
+full run of this code: docs/RESUME.md).
+- **Right to left (arXiv 2612.03484, an Arabic paper):** MuPDF gives a line of Arabic or Hebrew in pieces left to right, each piece in
+  reading order — the lines came out scrambled, a word split between pieces (pp. 5, 18). The pieces are now read from the right, the
+  paragraph marked `dir="rtl"`; a combining mark given before its letter goes after it; a font whose joined forms the PDF gives no width
+  (Amiri) has only the PDF's own spaces (MuPDF wrote one between every two letters of "مُنْصَبًّا" in a figure). The check: the PDF's own
+  spaces of such a font, a cursive word not cut at its letters' heights, small capitals across sizes, and — for the order measure — a
+  right-to-left line read the same way, piece by piece, a left-to-right phrase in it whole (`rtlOrder`). Lost 28 → 0; out of order
+  58 → 47 (p. 5's remaining ten are a figure's Arabic and English labels in another order than MuPDF's).
+- **Labels at 45° a glyph a line (2612.02349, p. 15):** MuPDF gives each glyph of a label set at 45° a line of its own; each became a note
+  of one letter at the page's end. The next turned glyph in the same direction and size, within 1.5 em along and 0.2 em across, now
+  goes on the same line; and a label may be up to 1.2 × the document's text, not only the page's (a page of plots whose only text is its
+  smaller caption). Lost 107 → 1.
+- **A title just right of the gutter (2612.03491, p. 8):** the right column's turned title "Amplitude G (mag)" went to the first figure in
+  reach — the left column's plot, 15 pt off —, which then reached across the gutter: the columns were read as one. A title now goes to the
+  figure it stands beside, the nearest. Out of order back to 8.
+- **A table took a title a figure held (2612.01107, p. 8):** Table VIII took the turned title of the plot right of the gutter and reached
+  across it. A table now takes no title a figure holds or is nearer to. Out of order back to 72.
+- **Two panels became one (2612.02260, p. 5; out of order 22 → 67):** the lower panel's title "FP / appliance-day" stood 4 pt from the upper
+  panel's corner and 7 pt beside its own panel — "nearest" sent it to the upper one, which then reached down over the lower; and the
+  subtitle "(b) Transferred alarm workload" between them, held by the upper panel, also joined the lower once the lower had grown up to
+  it by its title. The two panels, one figure, stood level with the left column's text; and the two confusion matrices of the left
+  column — tables, made as wide as the caption across the page above them for the reading order — reached past the right column's panels:
+  the page could not be cut into its columns. Now a title goes to a figure it stands beside (its middle level with it, or over or under
+  it) before one whose corner it only comes near, judged by the figures as they stood before that round's titles; a line one figure holds
+  joins no other; and a table or an equation is not widened across a figure beside it. Out of order 67 → 15 (the old code 22). A test page
+  holds the case: each of the four fixes, taken out alone, fails it, and 9ee35c0's code reads it 103 words out of order.
+- **A row of plots in no picture (2612.03499, p. 9):** four panels of error bars — dots and short strokes, each far smaller than a drawing,
+  the grids too light to be ink — under labels set at 45°. Before 9ee35c0 those labels were lines of the page and the table finder read
+  the panels as "tables" of them: by accident, the plots were pictures. Kept apart as sideways text, they left the lower row in no picture
+  at all — its marks gone from the book, its labels notes at the page's end. The check does not see drawings; it saw only the order (4 → 7).
+  Now marks within 1.5 em of one another, eight and more, make one drawing, and a few more within 3 em join it: the whole figure is one
+  picture with its labels, out of order 0.
+- **A diagonal arrow dropped (2612.02276, p. 5; 02805 alike):** TeX's diagonal step "↘" — a "−" and a "→" turned 45° — between "↓," and
+  "steps" was turned text with no letter: no figure's label, no note; it was in no picture. A symbol turned in a line of text (at most four
+  signs, no letter or digit, a glyph's size, beside a flat span on its band) is now a piece of that line, drawn (`Span.rot`), its box its
+  ink's — 70 % of the turned glyph's, which is half as wide again as the glyph: with the full box "steps", 0.3 pt into it, was drawn into
+  the formula. Test: a "→" turned 45° in a sentence, in both settings (the old code drops it).
+- **The check's own (2612.03554, pp. 13 – 14):** "Trotter-" ends p. 13 and "ized" starts p. 14; the converter writes "Trotterized" on p. 13,
+  and the check counted "ized" lost — and found "trotter" only in a note of the page ("Probability (Trotter)", a plot's title, now in its
+  figure). The check now joins a word broken at a page's foot with the next page's first word. Lost 3 → 1.
+- **2611.41551** one word more out of order, three fewer sentence words in pictures: a table's row ("Time per item, ms 0.98 …") read as text
+  where it was a formula's picture — kept.
+
 ## PDF → EPUB: a word space MuPDF does not give, a "table" across sentences, a footnote's formula (4 Dec 2026; to-do #42g)
 Three papers of the corpus with 14 words "lost" each — each looked at on its page.
 - **arXiv 2612.03529:** MuPDF gives no space between "Ω" and "and" of "for every x ∈ Ω and all t" though they stand a third of an em

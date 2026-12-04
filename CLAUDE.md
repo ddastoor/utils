@@ -4909,6 +4909,39 @@ picture is not read aloud).
   Computer Modern's bracket — drew "BCH" in the picture (2612.01012, p. 7; where the text's face is the maths roman, as in Computer
   Modern papers, the two cannot be told apart). The test paper's page 8 holds the two cases of 2612.02647 (each seen to fail before
   its fix); the unit suite builds the Ω line.
+- **Right to left; the figures' labels; plots of marks; a symbol turned in a sentence** (4 Dec 2026, later; to-do #42g): **a line of a
+  right-to-left script** (`rtlText`: more letters of Hebrew, Arabic, Syriac, Thaana or N'Ko than of any other) is read right to left —
+  MuPDF gives it in pieces left to right, each piece in reading order: the pieces are put in order from their start on the right (an
+  Arabic paper's lines came out scrambled, a word split between pieces: arXiv 2612.03484, pp. 5, 18); its paragraph, heading, note or
+  reference carries `dir="rtl"`; a combining mark of such a script that MuPDF gives before its letter goes after it (a run of marks
+  whole: shadda and tanwin); **a right-to-left font whose glyphs the PDF gives no width** (Amiri's joined forms, each drawn where the
+  shaper put it) has only the PDF's own spaces — MuPDF read its glyphs again with `inhibit-spaces` — and no room is measured before
+  its pieces ("مُ نْ صَ بًّا" was a word a letter). **Text turned sideways** that MuPDF gives a glyph a line (labels set at 45°): the
+  next turned glyph in the same direction and size, within 1.5 em along and 0.2 em across, goes on the same line (each glyph was a note
+  of its own: arXiv 2612.02349, p. 15); **a label no larger than 1.2 × the document's text** (not only the page's: a page of plots whose
+  only text is its smaller caption); **a turned title goes to the figure it stands beside** — its middle level with the figure, or
+  over or under it — before one whose corner it only comes near, judged by the figures as they stood before that round's titles, the
+  nearest of them (the title of a lower panel, 4 pt from the upper panel's corner and 7 pt beside its own, went to the upper one, which
+  then reached over the lower: arXiv 2612.02260, p. 5; a right column's title just right of the gutter went to the left column's plot:
+  2612.03491, p. 8); **a line one figure holds joins no other** (the subtitle between two panels joined both, and they became one figure
+  level with the other column's text); a table takes no turned title a figure holds or is nearer to (2612.01107, p. 8); **a table or an
+  equation is not widened for the reading order across a figure beside it** (two confusion matrices under a caption across the page were
+  made as wide as the caption, past the next column's panels, and the page under them could not be cut into its columns — 2612.02260,
+  p. 5). **A plot of marks** — dots, error bars, short strokes, each too small to be a drawing, its grid too light to be ink —: marks
+  within 1.5 em of one another, eight and more, make one drawing, and a few marks more within 3 em of it join it (its lowest points under
+  an empty stretch of the axis); not a line's own ink (an underline, a radical's sign by a maths line) nor a mark a drawing, picture or
+  table holds (arXiv 2612.03499, p. 9: rows of error bars under labels turned 45° — read as a table's cells before those labels were
+  kept apart, after it the lower row was in no picture). **A symbol turned in a line of text** — at most four signs, no letter or digit,
+  a glyph's size, beside a flat span on its band — is a piece of that line (`Span.rot`): drawn, never written as its character, its
+  box its ink's (70 % of the turned glyph's box, which is half as wide again as the glyph): TeX's diagonal step "↘", a "−→" turned 45°,
+  was no label and no note — it was in no picture (arXiv 2612.02276, p. 5). **The check:** a right-to-left line's words in reading order
+  for the order measure (`rtlOrder`: piece by piece from the right, a left-to-right phrase in it whole); the PDF's own spaces of such a
+  font, a cursive word not cut at its letters' heights, small capitals across sizes; **a word broken at a page's foot joined with the next
+  page's first word** ("Trotter-" + "ized", arXiv 2612.03554, pp. 13 – 14). **Tests** (`pdf2epub.test.mjs`): a Hebrew paragraph; MuPDF's
+  pieces of an Arabic line and of a Hebrew one replayed into readPage and into the check; labels at 45° on a page of plots; a page of two
+  columns — a plot each above, a caption across, a ruled table and two stacked panels with turned titles under it (each fix seen to
+  fail alone; 9ee35c0's code reads it 103 words out of order); a "→" turned 45° in a sentence, in both settings; `rtlOrder`; a word broken
+  over two pages.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are

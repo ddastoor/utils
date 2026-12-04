@@ -112,6 +112,48 @@ function ruleBars(page) {
   return out;
 }
 
+/** The spaces of a right-to-left font whose glyphs the PDF gives no width (Arabic's joined forms, each drawn where a shaper put
+ *  it, the room it takes where the next glyph begins): MuPDF takes that room for a gap and puts a space in it — "مُ نْ صَ بًّا" for
+ *  مُنْصَبًّا (arXiv 2612.03484, a figure and a page set in Amiri). Those are no spaces of the PDF's: in such a font only the spaces
+ *  the page has read without MuPDF's are (where the font has any), as the converter reads them. Says whether a space is one. */
+const RTL_LETTER = /^[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]$/u;
+function ownSpaces(page) {
+  const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u, own = new Set(), name = (f) => String(f?.getName?.() || '');
+  page.toStructuredText('preserve-whitespace').walk({ onChar: (c, _o, font, _s, q) => { const b = quadBox(q); if (RTL.test(c) && !/\p{M}/u.test(c) && b[2] - b[0] < 0.01) own.add(name(font)); } });
+  if (!own.size) return () => true;
+  const real = new Set(), has = new Set(), key = (f, x, y) => `${f} ${x.toFixed(1)} ${y.toFixed(1)}`;
+  page.toStructuredText('preserve-whitespace,inhibit-spaces').walk({ onChar: (c, o, font, _s, q) => { const n = name(font); if (!c.trim() && own.has(n)) { real.add(key(n, quadBox(q)[0], o[1])); has.add(n); } } });
+  return (c, o, font, q) => !!c.trim() || !has.has(name(font)) || real.has(key(name(font), quadBox(q)[0], o[1]));
+}
+
+/** A page's words with each right-to-left line in reading order: MuPDF gives such a line in pieces left to right, each piece's
+ *  words in reading order; the conversion reads the pieces right to left (arXiv 2612.03484, pp. 5, 18 — its Arabic and Hebrew
+ *  words, found once the conversion read them right, were counted out of order). A line: words on one baseline one after
+ *  another; right to left: more letters of a right-to-left script than of any other. */
+export function rtlOrder(pw) {
+  const RTL = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/gu, out = [];
+  for (let i = 0; i < pw.length;) {
+    let j = i + 1;
+    while (j < pw.length && Math.abs(pw[j].base - pw[i].base) <= 0.3 * Math.max(pw[i].size, pw[j].size)) j++;
+    const row = pw.slice(i, j), text = row.map((w) => w.t).join(''), r = (text.match(RTL) || []).length;
+    if (r > 0 && 2 * r > (text.match(/\p{L}/gu) || []).length) {
+      const pieces = [];
+      // (a piece: words of a right-to-left script going on leftwards, or of others — Latin, digits — going on rightwards: an English
+      // phrase on the line keeps its order, "reads on page reward" of a figure of the same paper, p. 5)
+      const rtlWord = (w) => /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/u.test(w.t);
+      for (const w of row) {
+        const p = pieces[pieces.length - 1], q = p?.[p.length - 1];
+        const goesOn = !!q && rtlWord(w) === rtlWord(q) && (rtlWord(w) ? w.box[2] <= q.box[0] + 1 : w.box[0] >= q.box[2] - 1);
+        if (goesOn) p.push(w); else pieces.push([w]);
+      }
+      pieces.sort((a, b2) => Math.max(...b2.map((w) => w.box[2])) - Math.max(...a.map((w) => w.box[2])));
+      out.push(...pieces.flat());
+    } else out.push(...row);
+    i = j;
+  }
+  return out;
+}
+
 /** The words of a PDF page in MuPDF's order, each with its box, baseline and fonts; a word broken by a hyphen at a line's end
  *  carries its whole form (`joined`) with the first word of the next line. A word ends at a space, a sign, or where the size or
  *  the baseline jumps (F and its subscript µν are two). Words of one character too with `min` 1. */
@@ -128,7 +170,7 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
   // (the radicals' signs of the page, for their radicands)
   const rads = [];
   page.toStructuredText('preserve-whitespace').walk({ onChar: (c, _o, _f, _s, quad) => { if (/^[√∛∜]$/u.test(c)) rads.push(quadBox(quad)); } });
-  const bars = ruleBars(page);
+  const bars = ruleBars(page), pdfSpace = ownSpaces(page);
   // (words in brackets set against the formula on both sides are the formula's — TeX's \text inside a formula: ε⁴(quartic terms)(u₀))
   const flush = () => { if (cur && cur.t) { line.words.push(cur); if (grp) grp.words.push(cur); } cur = null; };
   page.toStructuredText('preserve-whitespace').walk({
@@ -144,6 +186,7 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
       turned = t2;
     },
     onChar: (c, origin, font, size, quad) => {
+      if (!pdfSpace(c, origin, font, quad)) return;                    // a space MuPDF made up (ownSpaces)
       c = fix(c, String(font?.getName?.() || ''));
       const ch = c.normalize('NFKC'), name = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '');
       if (ACCENT.test(c)) return;                                    // an accent TeX set apart belongs to its letter
@@ -187,9 +230,14 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
           (cur.cuts ||= []).push({ left: skel(cur.t), x: b[0] });
         } else if (cur && last && /\p{N}$/u.test(cur.t) && /^\p{L}/u.test(ch)) (cur.cuts ||= []).push({ left: skel(cur.t), x: b[0] });
         // (and where a number meets a word in one face: TeX sets the digits of "$d+1$dimensional" in the text's own face)
-        // (not where small capitals begin: IEEE's "PRELIMINARIES" is a P and the rest a size smaller, on one baseline, in one font)
-        const smallCaps = !!last && Math.abs(origin[1] - last.y) <= 0.05 * size && last.font === name && /\p{Lu}/u.test(last.c) && /\p{Lu}/u.test(ch);
-        if (cur && last && ((Math.abs(size - last.size) > 0.15 * Math.max(size, last.size) && !smallCaps) || Math.abs(origin[1] - last.y) > 0.15 * size || b[0] - last.x1 > 0.15 * size)) flush();
+        // (not where small capitals begin: IEEE's "PRELIMINARIES" is a P and the rest a size smaller, on one baseline, in one font;
+        // a word processor's small capitals are the small letters themselves a size smaller — "A. MARK SURVIVAL LEDGER" is "Mark"
+        // with "ark" in 6 pt after a 9-pt M, arXiv 2612.03484, p. 15)
+        const smallCaps = !!last && Math.abs(origin[1] - last.y) <= 0.05 * size && last.font === name && /\p{Lu}/u.test(last.c) && (/\p{Lu}/u.test(ch) || (/\p{Ll}/u.test(ch) && size < last.size));
+        // (nor where a joined script's letters stand at heights of their own: Amiri raises the ع of "الْإِيقَاعِ" and lowers its
+        // إ, a word of one piece — arXiv 2612.03484, p. 5)
+        const cursive = !!last && RTL_LETTER.test(last.c) && RTL_LETTER.test(ch) && Math.abs(origin[1] - last.y) < 0.6 * size;
+        if (cur && last && ((Math.abs(size - last.size) > 0.15 * Math.max(size, last.size) && !smallCaps) || (Math.abs(origin[1] - last.y) > 0.15 * size && !cursive) || b[0] - last.x1 > 0.15 * size)) flush();
         // (a word set against a maths glyph with no room at all — TeX's \mathrm{rad} in rad/√Hz, GeV before its ⁻¹ — is the
         // formula's unit, not a word of the sentence: a sentence leaves a word's room before a formula)
         // (but a note's label before its first word is no formula: "ᵃNext point" of a table's note — one raised glyph at a line's
@@ -246,6 +294,7 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
       // "ax-" + "ion": the whole word, with the next line's first word as its second part (a capital there is a hyphen of the
       // word's own: "TMD-" + "PDFs" — as printed, not as the lower-cased skeleton says)
       const next = made[i + 1]?.[0];
+      if (k === ws.length - 1 && lines[i].hy) word.hy = true;
       if (k === ws.length - 1 && lines[i].hy && next && /^\p{Ll}/u.test(next.first || next.t)) { word.joined = skel(word.t + next.t); word.partner = next; }
       // (or with the first word of the next column: a word broken at a column's foot goes on at the next column's top, which
       // MuPDF gives after the column's footnotes — "com-" / "pletes" of the notes paper)
@@ -322,6 +371,12 @@ export function integrity(doc, epub, report) {
     const all = pdfPageWords(doc.loadPage(rep.page - 1), 2, fix, isMath);
     words.set(rep.page, all);
     for (const w of all) if (!w.maths) for (const f of w.fonts) docFonts.set(f, (docFonts.get(f) || 0) + 1);
+  }
+  // a word broken at the foot of a page goes on at the top of the next, which the conversion writes whole on the first page
+  // ("Trotter-" + "ized" of arXiv 2612.03554, pp. 13 – 14: "trotter" counted lost once the page lost a note that held the word)
+  for (const rep of report) {
+    const all = words.get(rep.page), nx = words.get(rep.page + 1), first = nx?.slice(0, 40).find((x) => !x.maths && /^\p{Ll}/u.test(x.first || x.t));
+    if (all && first) for (const w of all) if (w.hy && !w.joined && !w.joined2) { w.joined2 = skel(w.t + first.t); w.partner2 = first; }
   }
   const docFont = [...docFonts].sort((a, b) => b[1] - a[1])[0]?.[0], docSizes = new Map();
   for (const all of words.values()) for (const w of all) if (w.fonts.includes(docFont)) docSizes.set(+w.size.toFixed(1), (docSizes.get(+w.size.toFixed(1)) || 0) + 1);
@@ -514,7 +569,7 @@ export function integrity(doc, epub, report) {
       // line's end.
       const have = new Map(); for (const w of ew.text) have.set(w, (have.get(w) || 0) + 1);
       const b = [];
-      for (const w of pw) if (w.t.length >= 2 && !w.turned && !w.joined && !w.joined2 && !regionOf(w) && take(have, w.t)) b.push(w.t);
+      for (const w of rtlOrder(pw)) if (w.t.length >= 2 && !w.turned && !w.joined && !w.joined2 && !regionOf(w) && take(have, w.t)) b.push(w.t);
       const a = ew.text;
       let prev = new Uint16Array(b.length + 1), cur = new Uint16Array(b.length + 1);
       for (let i = 1; i <= a.length; i++) { for (let j = 1; j <= b.length; j++) cur[j] = a[i - 1] === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]); [prev, cur] = [cur, prev]; }

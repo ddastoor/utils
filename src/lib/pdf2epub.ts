@@ -220,8 +220,22 @@ type Span = Box & { font: boolean; size: number; base: number; bold: boolean; it
   radicand?: boolean;
   /** of a line MuPDF reads turned (up or down the page, or at an angle — a plot's axis labels, arXiv's stamp): the number of
    *  that line; such spans make a line only with the spans of their own MuPDF line */
-  turned?: number };
+  turned?: number;
+  /** of a right-to-left font whose glyphs the PDF gives no width: its spaces are the PDF's own, no room is measured before it */
+  own?: boolean;
+  /** a symbol turned in a line of text (TeX's diagonal arrow, "−→" turned 45°): of that line, drawn — never its character */
+  rot?: boolean };
 type Acc = { spans: Span[]; ms: number; base: number; cy0: number; cy1: number; x0: number; x1: number };
+
+/** Right to left: more letters of a right-to-left script (Hebrew, Arabic, Syriac, Thaana, N'Ko …) than of any other. MuPDF gives
+ *  such a line in pieces in their order on the page, left to right, each piece's characters in reading order: the pieces are put
+ *  in reading order, right to left (an Arabic paper's lines came out scrambled, a word split between pieces in three places:
+ *  arXiv 2612.03484, pp. 5, 18). */
+const RTL_C = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/gu, RTL_L = /^[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]$/u;
+export const rtlText = (t: string) => { const r = (t.match(RTL_C) || []).length; return r > 0 && 2 * r > (t.match(/\p{L}/gu) || []).length; };
+/** a mark of a right-to-left script (Arabic's vowels — fatha, kasra, shadda, sukun …, Hebrew's points): it is written after the letter
+ *  it stands on */
+const RTL_MARK = /^(?=\p{M})[\p{scx=Arab}\p{scx=Hebr}\p{scx=Syrc}\p{scx=Thaa}\p{scx=Nkoo}]$/u;
 
 /** The lines of a page. MuPDF's spans (each in one font) are joined into lines across its blocks — a block may end in
  *  the middle of a line —, raised and lowered marks (a footnote number, an exponent, a fraction's parts in a line) with
@@ -527,15 +541,23 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
   const flush = () => {
     if (!cs) return;
     const c0 = cs; cs = null;
-    const turned = flat ? undefined : lineNo;
+    const turned = flat ? undefined : turnedId;
     const chs = c0.chs;
     // (a combining mark, a cedilla or an ogonek goes after the letter it stands on: TeX's \c{s} in "Ambruş" came "u", "¸", "s" —
     // a cedilla is written after its letter, and it went on the u: "Ambru̧s", a thesis's references)
+    // (an Arabic vowel too, where MuPDF gives it before its letter — "ُم" for مُ, the vowel and the letter drawn at one place: arXiv
+    // 2612.03484, p. 5; the letter before it is the last one before its marks — a second mark of one letter stays on it)
+    // (all the marks before it: Arabic's shadda and a vowel on one letter — "ّ", "ً", "ب" for بًّ)
+    const isMark = (c: string) => MARK.test(c) || RTL_MARK.test(c);
     for (let i = 0; i + 1 < chs.length; i++) {
-      const m = chs[i], q = chs[i + 1], p = chs[i - 1];
-      if (!(MARK.test(m.c) || /^[¸˛]$/u.test(m.c)) || !/^\p{L}$/u.test(q.c)) continue;
+      const m = chs[i];
+      if (!(isMark(m.c) || /^[¸˛]$/u.test(m.c))) continue;
+      let j = i + 1; while (j < chs.length && isMark(chs[j].c)) j++;
+      const q = chs[j], p = chs.slice(0, i).findLast((x) => !isMark(x.c));
+      if (!q || !/^\p{L}$/u.test(q.c)) { i = j - 1; continue; }
       const cx = (m.x0 + m.x1) / 2, dq = Math.abs(cx - (q.x0 + q.x1) / 2), dp = p && /^\p{L}$/u.test(p.c) ? Math.abs(cx - (p.x0 + p.x1) / 2) : Infinity;
-      if (dq < dp) { chs[i] = q; chs[i + 1] = m; i++; }
+      if (dq < dp) { chs.splice(i, j - i + 1, q, ...chs.slice(i, j)); i = j; }
+      else i = j - 1;
     }
     for (let i = 0; i + 1 < chs.length; i++) {
       const a2 = chs[i], b2 = chs[i + 1], pair = a2.c + b2.c;
@@ -569,13 +591,26 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     }
   };
   // (MuPDF's line runs left to right: a baseline that jumps inside it is another line of a display)
-  let flat = true, lineNo = 0;
+  // (a turned line is one with the MuPDF lines that go on along it: MuPDF gives each glyph of a label set at 45° a line of its own —
+  // "N4SID", "DMD" under a plot of arXiv 2612.02349 were a note a letter, and no word of them was in the book. The next line goes on
+  // where its first glyph stands along the direction, a glyph or two from the last one, on its baseline)
+  let flat = true, lineNo = 0, turnedId = 0, dirNow: number[] = [1, 0], first = false;
+  let lastTurned: { dir: number[]; x: number; y: number; size: number; id: number } | null = null;
   page.toStructuredText('preserve-images,preserve-whitespace,preserve-spans').walk({
     onImageBlock: (b: number[]) => { flush(); images.push({ x0: b[0], y0: b[1], x1: b[2], y1: b[3] }); },
-    beginLine: (_b: number[], _w: number, dir?: number[]) => { flush(); lineNo++; flat = !dir || (dir[0] > 0.9 && Math.abs(dir[1]) < 0.1); },
+    beginLine: (_b: number[], _w: number, dir?: number[]) => { flush(); lineNo++; flat = !dir || (dir[0] > 0.9 && Math.abs(dir[1]) < 0.1); dirNow = dir || [1, 0]; first = true; turnedId = lineNo; },
     endLine: () => flush(),
     onChar: (c: string, origin: number[], font: any, size: number, q: number[]) => {
       const name = String(font?.getName?.() || '');
+      if (!flat) {
+        const lt = lastTurned;
+        if (first && lt && Math.abs(lt.dir[0] - dirNow[0]) < 0.02 && Math.abs(lt.dir[1] - dirNow[1]) < 0.02 && Math.abs(lt.size - size) < 0.05 * size) {
+          const vx = origin[0] - lt.x, vy = origin[1] - lt.y, along = vx * dirNow[0] + vy * dirNow[1], across = Math.abs(vx * dirNow[1] - vy * dirNow[0]);
+          if (along > 0 && along < 1.5 * size && across < 0.2 * size) turnedId = lt.id;
+        }
+        first = false;
+        if (c.trim()) lastTurned = { dir: dirNow, x: origin[0], y: origin[1], size, id: turnedId };
+      }
       if (fix) c = fix(c, name);   // what MuPDF cut to 16 bits, put back (src/lib/pdfunicode.ts)
       // (esint's integrals come with the codes of accents — ∮ read as "¸", ∫ as "ˆ" or "˛", the owner's WGC paper: no glyph of
       // that font has a meaning to write; drawn as a picture, as a glyph without a Unicode map is)
@@ -605,11 +640,61 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     },
   });
   flush();
+  // a right-to-left font whose glyphs the PDF gives no width (Arabic's joined forms, each drawn where the shaper put it, the
+  // room it takes where the next glyph begins): MuPDF takes that room for a gap and puts a space in it — "مُ نْ صَ بًّا" for
+  // مُنْصَبًّا, a word a letter (arXiv 2612.03484, p. 5, a figure drawn with Amiri). Its spaces are the PDF's own: those the page
+  // has read without MuPDF's (where the font has any — a PDF that writes none relies on MuPDF's), no room measured
+  // (a letter of a right-to-left script of no width marks the font; a space the PDF gives as a piece of its own is where the room
+  // before the next piece is a word's: ownSpaces)
+  const zeroW = (c: Ch) => RTL_L.test(c.c) && !RTL_MARK.test(c.c) && c.x1 - c.x0 < 0.01;
+  const ownFonts = new Set(spans.filter((s) => s.chs.some(zeroW)).map((s) => s.meta.name));
+  const ownSpaces: Array<{ font: string; x0: number; x1: number; oy: number }> = [];
+  if (ownFonts.size) {
+    const key = (font: string, x: number, y: number) => `${font} ${x.toFixed(1)} ${y.toFixed(1)}`, real = new Set<string>(), has = new Set<string>();
+    page.toStructuredText('preserve-whitespace,preserve-spans,inhibit-spaces').walk({
+      onChar: (c: string, origin: number[], font: any, _size: number, q: number[]) => {
+        const name = String(font?.getName?.() || '');
+        if (c.trim() || !ownFonts.has(name)) return;
+        const x0 = Math.min(q[0], q[2], q[4], q[6]), x1 = Math.max(q[0], q[2], q[4], q[6]);
+        real.add(key(name, x0, origin[1])); has.add(name); ownSpaces.push({ font: name, x0, x1, oy: origin[1] });
+      },
+    });
+    for (const [i, s] of spans.entries()) {
+      if (!has.has(s.meta.name) || !rtlText(s.text)) continue;
+      const chs = s.chs.filter((c) => !!c.c.trim() || real.has(key(s.meta.name, c.x0, c.oy)));
+      const t = chs.length < s.chs.length ? makeSpan(s.meta, chs) : s;
+      if (!t) continue;
+      if (t !== s) Object.assign(t, { turned: s.turned });
+      t.own = true;
+      spans[i] = t;
+    }
+  }
+  // a symbol turned in a line of text — TeX's diagonal step "↘", a "−" and a "→" turned 45° between "↓," and "steps" — is a piece of
+  // that line, not sideways text: without a letter or a digit it was no note either, and it was in no picture (arXiv 2612.02276,
+  // p. 5). A turned group of at most four signs, no letter or digit, a glyph's size, beside a flat span on its band
+  {
+    const groups = new Map<number, Span[]>();
+    for (const sp of spans) if (sp.turned !== undefined) groups.set(sp.turned, [...(groups.get(sp.turned) || []), sp]);
+    for (const g of groups.values()) {
+      const text = g.map((x) => x.text).join('').replace(/\s+/g, ''), b = unionAll(g), z = Math.max(...g.map((x) => x.size));
+      if (!text || [...text].length > 4 || /[\p{L}\p{N}]/u.test(text) || b.x1 - b.x0 > 2 * z || b.y1 - b.y0 > 2 * z) continue;
+      const beside = spans.some((o) => o.turned === undefined && !!o.text.trim() && Math.min(o.y1, b.y1) - Math.max(o.y0, b.y0) >= 0.4 * Math.min(o.y1 - o.y0, b.y1 - b.y0)
+        && Math.max(o.x0, b.x0) - Math.min(o.x1, b.x1) <= o.size);
+      if (!beside) continue;
+      // (its glyphs where their ink is: the box of a glyph turned 45° is half as wide again as the glyph — "steps", 0.3 pt into the
+      // box, was set against the formula and drawn into its picture)
+      for (const x of g) {
+        const i = spans.indexOf(x), t = makeSpan(x.meta, x.chs.map((ch) => { const cx = (ch.x0 + ch.x1) / 2, cy = (ch.y0 + ch.y1) / 2, hw = 0.35 * (ch.x1 - ch.x0), hh = 0.35 * (ch.y1 - ch.y0); return { ...ch, x0: cx - hw, x1: cx + hw, y0: cy - hh, y1: cy + hh }; }));
+        if (t && i >= 0) { t.rot = true; t.math = true; spans[i] = t; }
+        else { x.turned = undefined; x.rot = true; x.math = true; }
+      }
+    }
+  }
   // the face most of the page is set in is its text whatever its name (plain LaTeX sets its text in CMR)
   // — and the document's own text face, also where another face fills the page: a page of plots, their labels set in another
   // face, made CMR's caption "FIG. 15. Unpolarized quasi-TMDPDFs …" maths and drew it as a display (the owner's lattice paper)
   const bodyFam = [...byFam].sort((a, b) => b[1] - a[1])[0]?.[0], isBody = (f: string) => f === bodyFam || (!!docBody && f === docBody);
-  for (const s of spans) { if (isBody(s.fam)) s.math = false; s.pic = (s.bad > 0 && (s.bad >= 0.3 * s.n || s.n <= 4)) || s.font; }
+  for (const s of spans) { if (isBody(s.fam) && !s.rot) s.math = false; s.pic = (s.bad > 0 && (s.bad >= 0.3 * s.n || s.n <= 4)) || s.font || !!s.rot; }
   // a big operator of TeX's extension fonts set in a line hangs from its origin, which TeX raises by about 0.8 em to centre it
   // on the maths axis: its ink is under the origin and MuPDF's box above it. It takes the baseline of what stands right before
   // or after it (∮ of "(∮ dτ = 0)" stood on a line of its own, and its picture showed the line above's "(τ" — the owner's WGC
@@ -645,7 +730,7 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
   // TeX hangs a radical sign from the top of its bar: its origin, and the box MuPDF gives it, stand far above the line it is
   // set on. It takes the baseline of its radicand — what stands right after it — so that it joins that line, not the line
   // above (the √ of "/√2" stood between the line above's "cir-" and "cular", and "rad/√Hz" lost its √; to-do #42)
-  const flags = (s: Span) => { if (isBody(s.fam)) s.math = false; s.pic = (s.bad > 0 && (s.bad >= 0.3 * s.n || s.n <= 4)) || s.font; };
+  const flags = (s: Span) => { if (isBody(s.fam) && !s.rot) s.math = false; s.pic = (s.bad > 0 && (s.bad >= 0.3 * s.n || s.n <= 4)) || s.font || !!s.rot; };
   for (const s of [...spans]) {
     if (!/^[√∛∜]$/u.test(s.text.trim())) continue;
     const top = s.base, q = spans.find((o) => o !== s && Math.abs(o.x0 - s.x1) <= 0.8 && o.base > s.base && o.base - s.base < 1.5 * s.size && o.y0 < s.y1 + 0.5 * s.size);
@@ -867,7 +952,15 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
     // picture mode an expression's)
     const buildRuns = (ss: Span[]): Run[] => {
       const runs: Run[] = [];
-      let prevX1 = -Infinity, prevS: Span | undefined;
+      // (a line of a right-to-left script: its pieces right to left, the room between two of them measured that way)
+      const rtl = rtlText(ss.map((x) => x.text).join(''));
+      // (a piece of a right-to-left script begins where its first letter stands — a glyph of no width is at its place; a piece
+      // of another script at its right end)
+      const startX = (s: Span) => { const c = rtlText(s.text) ? s.chs.find((x) => !!x.c.trim() && !RTL_MARK.test(x.c)) : undefined; return c ? c.x0 : s.x1; };
+      if (rtl) ss = [...ss].sort((p, q) => startX(q) - startX(p));
+      // (before a piece of a font whose glyphs have no width: a word's room where the PDF has a space between it and the piece before)
+      const ownGap = (s: Span) => (ownSpaces.some((o) => o.font === s.meta.name && Math.abs(o.oy - s.base) < 0.3 * s.size && o.x0 >= startX(s) - 0.5 && o.x1 <= prevX0 + 0.5) ? Infinity : 0);
+      let prevX1 = -Infinity, prevX0 = Infinity, prevS: Span | undefined;
       // where a span's glyphs begin to show: a mark of no width TeX sets before the glyph it stands on (the arrow of ∇⃗, right
       // after the comma before it) is where that glyph is; an accent standing over the next span's letter begins with that letter
       // (F̃'s tilde stands right of its F). The room before a formula, and inside its description, is measured from there
@@ -889,18 +982,18 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
         if (s.pic || s.expr) {
           // (two pieces of one expression stay one picture however far a justified line stretched the room between them: the
           // thick space round a relation, 0.68 em in "D_T ≃" of the maths paper — as wide as the marking allows, an em)
-          if (r && 'pic' in r && s.x0 - r.pic.x1 < (s.expr && r.expr ? 1.0 : 0.6) * size) { r.pic = union(r.pic, s); r.parts?.push(s); if (s.expr) r.expr = true; }
+          if (r && 'pic' in r && (rtl ? r.pic.x0 - s.x1 : s.x0 - r.pic.x1) < (s.expr && r.expr ? 1.0 : 0.6) * size) { r.pic = union(r.pic, s); r.parts?.push(s); if (s.expr) r.expr = true; }
           else {
             // a formula is a word of its own — where the PDF leaves room before it (F_µν F̃^µν is a product: none); the space a
             // run of its own, not inside a raised mark or the italics
-            if (r && !('pic' in r) && !/[\s([{‘“'"/]$/.test(r.t) && shows(k, ss) - prevX1 > 0.15 * size) runs.push({ t: ' ' });
+            if (r && !('pic' in r) && !/[\s([{‘“'"/]$/.test(r.t) && (rtl ? (s.own ? ownGap(s) : prevX0 - s.x1) : shows(k, ss) - prevX1) > 0.15 * size) runs.push({ t: ' ' });
             runs.push({ pic: box(s), parts: [s], ...(s.expr ? { expr: true } : {}) });
           }
         } else {
           let t = s.text;
           if (s.open) t = t.replace(/\s+$/, '') + '(';
           if (r) {
-            const gap = s.x0 - prevX1;
+            const gap = rtl ? (s.own ? ownGap(s) : prevX0 - s.x1) : s.x0 - prevX1;
             if ('pic' in r) { if (!/^[\s.,;:!?)\]}’”'"%]/.test(t) && gap > 0.15 * s.size) t = ' ' + t; }
             // a space where the PDF leaves a gap and gives none — but none before a raised or lowered mark, nor before an accent
             // TeX set over the letter after it (it moves onto that letter: "−F̃", not "− F̃")
@@ -921,7 +1014,7 @@ export function readPage(page: any, W: number, H: number, hr?: Box[], fix?: (c: 
           else runs.push({ t, ...(f.sup ? { sup: true } : {}), ...(f.sub ? { sub: true } : {}), ...(f.in ? { in: f.in } : {}), ...(f.b ? { b: true } : {}), ...(f.i ? { i: true } : {}), box: box(s), ...(fc ? { fc, lc } : {}), ...(tw ? { tw } : {}), ...(low !== undefined ? { low } : {}) });
           if (s.close && s.script) runs.push({ t: ')' });                 // after a lowered mark, not inside it: √(P_rx)
         }
-        if (!ACCENT_ONLY.test(s.text)) prevX1 = Math.max(prevX1, s.x1);   // an accent stands over the next letter: no gap from it
+        if (!ACCENT_ONLY.test(s.text)) { prevX1 = Math.max(prevX1, s.x1); prevX0 = Math.min(prevX0, s.x0); }   // an accent stands over the next letter: no gap from it
         prevS = s;
       }
       // (the room TeX leaves round a relation or an operator between two pieces, as inside one: "∇⃗ · A⃗", not "∇⃗ ·A⃗")
@@ -1523,7 +1616,9 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
     if (!para.length) return;
     const isH = kind === 'h';
     const html = para.map((x, k) => (k ? x.join : '') + lineHtml(x.l, !isH, x.cut)).join('').trim();
-    if (html && isH) out.push(`<h${hsize >= body * 1.6 ? 2 : 3}>${html}</h${hsize >= body * 1.6 ? 2 : 3}>`);
+    // (a paragraph of a right-to-left script says so: the reader sets it from the right, its punctuation where it belongs)
+    const dir = rtlText(para.map((x) => lineText(x.l)).join(' ')) ? ' dir="rtl"' : '';
+    if (html && isH) out.push(`<h${hsize >= body * 1.6 ? 2 : 3}${dir}>${html}</h${hsize >= body * 1.6 ? 2 : 3}>`);
     else if (html) {
       let mark = '';
       if (ctx && paraRef > 0) {
@@ -1535,7 +1630,7 @@ function toHtml(lines: Line[], body: number, pagePitch: number, ctx?: RefContext
       // the PDF's links on the paragraph's lines (where a citation's number stands): where they lead
       const on = ctx ? ctx.links.filter((k) => { const cx = (k.x0 + k.x1) / 2, cy = (k.y0 + k.y1) / 2; return para.some(({ l }) => cy >= l.y0 && cy <= l.y1 && cx >= l.x0 - 1 && cx <= l.x1 + 1); }) : [];
       if (ctx && on.length) { ctx.cites.push(on); mark += CITES(ctx.cites.length - 1); }
-      out.push(`<p${paraRef ? ' class="ref"' : ''}>${mark}${html}</p>`);
+      out.push(`<p${paraRef ? ' class="ref"' : ''}${dir}>${mark}${html}</p>`);
     }
     para = [];
   };
@@ -1777,7 +1872,7 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
       });
     }).join('');
   };
-  const PARA = /(<p(?: class="([^"]*)")?>)([\s\S]*?)(<\/p>)/g;
+  const PARA = /(<p(?: class="([^"]*)")?(?: dir="rtl")?>)([\s\S]*?)(<\/p>)/g;   // (a paragraph of a right-to-left script says so)
   const linked = pages.map((pg, order) => pg.html.replace(PARA, (whole: string, open: string, cls: string | undefined, body: string, close: string) => {
     if (cls && cls !== 'ref' && cls !== 'fnote') return whole;
     const entry = /^\u0003\d+\u0004/.test(body), cites = /\u0001(\d+)\u0002/.exec(body);
@@ -1838,15 +1933,15 @@ export function linkReferences(pages: Array<{ file: string; html: string }>, ctx
   }));
   // the entries: their ids, and their labels linked back to where each was first cited
   return linked.map((html) => strip(html
-    .replace(/<p class="ref">\u0003(\d+)\u0004((?:\u0001\d+\u0002)?(?:<[^>]+>)*)(?:\[(\d+|[A-Z][A-Za-z+\-]{0,8}\d{2,4}[a-z]?)\]|(\d+)\.(?=\s))/g, (_w: string, i: string, pre: string, n: string | undefined, d: string | undefined) => {
+    .replace(/<p class="ref"( dir="rtl")?>\u0003(\d+)\u0004((?:\u0001\d+\u0002)?(?:<[^>]+>)*)(?:\[(\d+|[A-Z][A-Za-z+\-]{0,8}\d{2,4}[a-z]?)\]|(\d+)\.(?=\s))/g, (_w: string, dir: string | undefined, i: string, pre: string, n: string | undefined, d: string | undefined) => {
       const k = +i, lab = n ? `[${n}]` : `${d}.`, back = firstCite[k] ? `<a epub:type="backlink" href="${firstCite[k]}">${lab}</a>` : lab;
-      return `<p class="ref" id="${rid[k]}" epub:type="endnote">${pre}${back}`;
+      return `<p class="ref" id="${rid[k]}" epub:type="endnote"${dir || ''}>${pre}${back}`;
     })
     // an author–year entry: its authors and year a link back to where it was first cited
-    .replace(/<p class="ref">\u0003(\d+)\u0004((?:\u0001\d+\u0002)?)([^<]*)/g, (_w: string, i: string, pre: string, head: string) => {
+    .replace(/<p class="ref"( dir="rtl")?>\u0003(\d+)\u0004((?:\u0001\d+\u0002)?)([^<]*)/g, (_w: string, dir: string | undefined, i: string, pre: string, head: string) => {
       const k = +i, y = firstCite[k] ? /(?<![\p{L}\p{N}])(?:1[5-9]\d\d|20\d\d)[a-z]?(?![\p{L}\p{N}])/u.exec(head) : null;
       const back = y && y.index < 400 ? `<a epub:type="backlink" href="${firstCite[k]}">${head.slice(0, y.index + y[0].length)}</a>${head.slice(y.index + y[0].length)}` : head;
-      return `<p class="ref" id="${rid[k]}" epub:type="endnote">${pre}${back}`;
+      return `<p class="ref" id="${rid[k]}" epub:type="endnote"${dir || ''}>${pre}${back}`;
     })));
 }
 
@@ -1888,7 +1983,7 @@ export function linkNotes(html: string, pageNo: number): string {
     const hr = html.indexOf('<hr class="fn"/>', from);
     if (hr < 0) break;
     from = hr + 1;
-    const m = /^<hr class="fn"\/>\s*<p class="fnote">([\s\S]*?)<\/p>/.exec(html.slice(hr));
+    const m = /^<hr class="fn"\/>\s*<p class="fnote"(?: dir="rtl")?>([\s\S]*?)<\/p>/.exec(html.slice(hr));
     const prevOpen = html.lastIndexOf(OPEN, hr), prevClose = prevOpen < 0 ? -1 : html.indexOf('</p>', prevOpen);
     if (!m || LABEL_AT.test(m[1]) || prevOpen < 0 || prevClose < 0 || prevClose > hr) continue;
     const head = html.slice(prevOpen, prevClose), cont = m[1];
@@ -1902,8 +1997,10 @@ export function linkNotes(html: string, pageNo: number): string {
     let at = -1;
     for (let j = 0, from = 0; j <= i; j++) { at = html.indexOf(OPEN, from); if (at < 0) break; from = at + OPEN.length; }
     if (at < 0) break;
-    if (html[at + OPEN.length] !== '>') continue;
-    const open = at + OPEN.length + 1, lm = LABEL_AT.exec(html.slice(open));
+    // (a note linked already has its id; one of a right-to-left script says so, and keeps saying so)
+    const tagEnd = html.indexOf('>', at), dir = html.slice(at + OPEN.length, tagEnd);
+    if (dir && dir !== ' dir="rtl"') continue;
+    const open = tagEnd + 1, lm = LABEL_AT.exec(html.slice(open));
     if (!lm) continue;
     const label = (lm[2] ?? lm[3] ?? lm[4]).trim();
     // the marks before it with its label, outside notes and links, best first: raised after a word (two letters and more, or
@@ -1939,7 +2036,7 @@ export function linkNotes(html: string, pageNo: number): string {
     const wrap = (x: string, attrs: string) => (x.startsWith('<sup>') ? x.replace(/^<sup>([\s\S]*)<\/sup>$/, `<sup><a ${attrs}>$1</a></sup>`) : `<a ${attrs}>${x}</a>`);
     const mark = wrap(html.slice(best.at, best.at + best.len), `epub:type="noteref" href="#${id}" id="${ref}"`);
     const lab = wrap(lm[1], `epub:type="backlink" href="#${ref}"`);
-    html = html.slice(0, best.at) + mark + html.slice(best.at + best.len, at) + `<p class="fnote" id="${id}" epub:type="footnote">` + lab + html.slice(open + lm[1].length);
+    html = html.slice(0, best.at) + mark + html.slice(best.at + best.len, at) + `<p class="fnote" id="${id}" epub:type="footnote"${dir}>` + lab + html.slice(open + lm[1].length);
   }
   return html;
 }
@@ -2249,6 +2346,12 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
   const docFams = new Map<string, number>();
   for (const pg of pages) for (const [f, k] of pg.fams) docFams.set(f, (docFams.get(f) || 0) + k);
   const docBody = [...docFams].sort((a, b) => b[1] - a[1])[0]?.[0];
+  // (and its text size, the size most characters of its lines have: a page of plots has only its caption's, smaller than the
+  // labels of its plots — 9.9-pt labels under an 8-pt caption were "larger than the text", and a note at the page's end, arXiv
+  // 2612.02349, p. 15)
+  const docSizes = new Map<number, number>();
+  for (const pg of pages) for (const l of pg.lines) { const k2 = Math.round(l.size * 2) / 2; docSizes.set(k2, (docSizes.get(k2) || 0) + l.text.length); }
+  const docSize = [...docSizes].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] || 10;
   for (const pg of pages) {
     const local = [...pg.fams].sort((a, b) => b[1] - a[1])[0]?.[0];
     if (docBody && local !== docBody && pg.fams.has(docBody)) { Object.assign(pg, readPage(pg.p, pg.W, pg.H, undefined, uni.fix, docBody, exprPics)); await pause(); }
@@ -2477,6 +2580,32 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       const formulaInk = (f: Fig) => f.y1 - f.y0 <= 4 * body0 && f.x1 - f.x0 <= 0.5 * pg.W
         && lines.some((l) => touches(l, f, 2) && (l.runs.some((r) => 'pic' in r) || (l.math >= 0.5 * l.chars && l.math >= 2)));
       const drawings = ink.filter((f) => f.x1 - f.x0 >= 24 && f.y1 - f.y0 >= 18 && !decoration(f) && !formulaInk(f) && !pics.some((p) => meetArea(f, { x0: p.vis.x0 - 6, y0: p.vis.y0 - 6, x1: p.vis.x1 + 6, y1: p.vis.y1 + 6 }) >= 0.9 * area(f)));
+      // a plot of marks — dots, error bars, short strokes, each too small to be a drawing, its grid too light to be ink —: marks close
+      // to one another, as a plot's are, make one drawing (arXiv 2612.03499, p. 9: rows of error bars under labels turned 45° — read
+      // as a table's cells before those labels were kept apart as sideways text, after it the lower row's marks were in no picture)
+      // (not a line's own ink — an underline, a radical's sign beside a maths line —, nor a mark a drawing, a picture or a table holds)
+      drawings.push(...(() => {
+        const held = [...drawings, ...pics.map((p) => p.vis), ...tables];
+        const sp = ip.inkRegions(small, skip, { thr: 215, dil: 1, minArea: 4, max: 6000 }).map((r) => ({ x0: r.x / sx, y0: r.y / sy, x1: (r.x + r.w) / sx, y1: (r.y + r.h) / sy }))
+          .filter((f) => !held.some((g) => touches(f, g, 1)) && !lines.some((l) => touches(l, f, 2) && (running(l) || (l.math >= 2 && l.math >= 0.5 * l.chars))));
+        if (sp.length < 8 || sp.length >= 6000) return [];
+        // (linked up to 1.5 em apart, through a grid of cells that size)
+        const d = 1.5 * body0, up = sp.map((_, i) => i), find = (i: number): number => (up[i] === i ? i : (up[i] = find(up[i]))), grid = new Map<string, number[]>();
+        sp.forEach((f, i) => { for (let gx = Math.floor(f.x0 / d); gx <= Math.floor(f.x1 / d); gx++) for (let gy = Math.floor(f.y0 / d); gy <= Math.floor(f.y1 / d); gy++) { const k2 = `${gx} ${gy}`; grid.set(k2, [...(grid.get(k2) || []), i]); } });
+        for (const [k2, is] of grid) {
+          const [gx, gy] = k2.split(' ').map(Number);
+          for (let ax = gx - 1; ax <= gx + 1; ax++) for (let ay = gy - 1; ay <= gy + 1; ay++) for (const j of grid.get(`${ax} ${ay}`) || []) for (const i of is) if (i < j && touches(sp[i], sp[j], d)) up[find(i)] = find(j);
+        }
+        const groups = new Map<number, Fig[]>();
+        sp.forEach((f, i) => { const r2 = find(i); groups.set(r2, [...(groups.get(r2) || []), f]); });
+        // (and a few marks further off, within 3 em of such a plot: its lowest points under a gap of an empty stretch of the axis)
+        const big = [...groups.values()].filter((g) => g.length >= 8).map(unionAll), few = [...groups.values()].filter((g) => g.length < 8).map(unionAll);
+        for (let again = true; again;) {
+          again = false;
+          for (const f of [...few]) { const b = big.find((g) => touches(f, g, 2 * d)); if (b) { Object.assign(b, union(b, f)); few.splice(few.indexOf(f), 1); again = true; } }
+        }
+        return big.filter((f) => f.x1 - f.x0 >= 36 && f.y1 - f.y0 >= 36 && !decoration(f) && !lines.some((l) => running(l) && meetArea(l, f) > 0.3 * area(l)));
+      })());
       // a narrow drawing beside a figure, level with it — a heatmap's colour bar, a legend's strip — is that figure's: the bar 13 pt
       // right of its plot was a figure of its own, its numbers a part of the page beside it (arXiv 2612.02276, p. 17)
       const strips = (fs: Fig[]) => {
@@ -2499,12 +2628,32 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // drawn as a formula under it, arXiv 2612.02276, p. 17) —: not a stamp up the margin, larger than the text and longer than
       // the figure
       // (an axis's title stands further off than a label: "C_ε^(K)" 7.5 pt left of its panels' frames, arXiv 2611.41665, p. 9)
-      const side = (l: Line, f: Fig) => inside(l, f, 1) || (touches(l, f, l.turned ? 1.5 * body0 : 6) && l.size <= 1.2 * body0 && l.text.length <= 60
+      const side = (l: Line, f: Fig) => inside(l, f, 1) || (touches(l, f, l.turned ? 1.5 * body0 : 6) && l.size <= 1.2 * Math.max(body0, docSize) && l.text.length <= 60
         && Math.max(l.x1 - l.x0, l.y1 - l.y0) <= 1.1 * Math.max(f.x1 - f.x0, f.y1 - f.y0));
+      // (to the nearest figure it may belong to: the turned title "Amplitude G (mag)" of a plot of the right column, just right of the
+      // gutter, went to the left column's plot 15 pt off — the first figure in reach —, which then reached across the gutter, and the
+      // two columns were read as one, arXiv 2612.03491, p. 8)
+      // (one it stands beside — its middle level with the figure, or over or under it — before one whose corner it only comes near:
+      // the title "FP / appliance-day" of a lower panel stood 4 pt from the upper panel's corner and 7 pt beside its own, went to the
+      // upper one, which then reached down over the lower: the two became one figure level with the left column's text, and the
+      // columns were read as rows — arXiv 2612.02260, p. 5)
+      const apart = (a: Box, b: Box) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1));
+      const corner = (l: Box, f: Box) => { const cx = (l.x0 + l.x1) / 2, cy = (l.y0 + l.y1) / 2; return (cx < f.x0 || cx > f.x1) && (cy < f.y0 || cy > f.y1); };
+      const reach = (l: Box, f: Box) => (corner(l, f) ? 1e6 : 0) + apart(l, f);
       for (let again = true; again;) {
         again = false;
-        for (const f of figs) for (const l of lines) if (!inside(l, f, 0.5) && !inTable(l) && label(l, f)) { Object.assign(f, union(f, l)); again = true; }
-        for (const f of figs) for (const l of pg.vertical) if (!inside(l, f, 0.5) && !inTable(l) && side(l, f)) { Object.assign(f, union(f, l)); again = true; }
+        // (a line one figure holds joins no other: the subtitle "(b) Transferred alarm workload" between two panels went to the upper
+        // one, then — the lower grown up to it by its axis title — to the lower too, and the two panels became one figure level
+        // with the left column's text: the columns were read as rows, arXiv 2612.02260, p. 5)
+        for (const f of figs) for (const l of lines) if (!inside(l, f, 0.5) && !figs.some((g) => g !== f && inside(l, g, 0.5)) && !inTable(l) && label(l, f)) { Object.assign(f, union(f, l)); again = true; }
+        // (judged by the figures as they stood before this round's titles: grown by its own title, the upper panel's box reached
+        // over the empty corner under that title, and the lower panel's title stood under the box — the same page)
+        const at = figs.map((g) => ({ ...g }));
+        for (const l of pg.vertical) {
+          if (inTable(l) || figs.some((f) => inside(l, f, 0.5))) continue;
+          const k = at.map((_, i) => i).filter((i) => side(l, at[i])).sort((i, j) => reach(l, at[i]) - reach(l, at[j]))[0];
+          if (k !== undefined) { Object.assign(figs[k], union(figs[k], l)); again = true; }
+        }
         if (again) figs = strips(figs);
       }
       // short lines beside a ruled region (the label of an arrow beside a diagram drawn with boxes) belong to it too
@@ -2515,9 +2664,17 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       // and text turned sideways beside it, as a figure's: a plot drawn with its grid is a ruled region to the table finder, and its
       // axis's title turned 90° beside the ticks — "D₀°/D₉₀° = f∥g∥/(f⊥g⊥)" — was a note at the page's end, its maths written as text
       // (arXiv 2611.41624, p. 11)
+      // (not a title a figure holds already, or one a figure is nearer to: Table VIII of arXiv 2612.01107, p. 8, took the turned title
+      // of the plot right of the gutter, inside that plot's picture, and reached across the gutter — the two columns' tops were read as
+      // rows)
       for (let again = true; again;) {
         again = false;
-        for (const t of tables) for (const l of pg.vertical) if (l.turned && !inTable(l) && side(l, t)) { Object.assign(t, union(t, l)); again = true; }
+        for (const l of pg.vertical) {
+          if (!l.turned || inTable(l) || figs.some((f) => inside(l, f, 0.5))) continue;
+          const t = tables.filter((g) => side(l, g)).sort((g, h) => reach(l, g) - reach(l, h))[0];
+          if (!t || figs.some((f) => side(l, f) && reach(l, f) < reach(l, t))) continue;
+          Object.assign(t, union(t, l)); again = true;
+        }
       }
       const inFig = (b: Box) => figs.some((f) => inside(b, f, 1));
       // the rest of the text turned sideways: a note at the end of the page — arXiv's stamp up the margin, a label of a drawing no
@@ -3023,7 +3180,10 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
       for (const it of items) {
         if (it.kind === 'line' || it.kind === 'fig') continue;
         const f = layoutOf(it);
-        if (rest.some((l) => Math.min(l.y1, f.y1) - Math.max(l.y0, f.y0) > 1 && (l.x1 <= f.x0 || l.x0 >= f.x1))) continue;
+        // (a figure beside it too: two confusion matrices — tables — under a caption across the page were made as wide as that
+        // caption, past the panels of the right column's figure beside them, and the page under them could not be cut into its
+        // columns: the right column's upper panel was read with the left's matrices — arXiv 2612.02260, p. 5)
+        if ([...rest, ...figs].some((l) => Math.min(l.y1, f.y1) - Math.max(l.y0, f.y0) > 1 && (l.x1 <= f.x0 || l.x0 >= f.x1))) continue;
         const near = rest.filter((l) => (l.y1 <= f.y0 + 1 ? f.y0 - l.y1 : l.y0 >= f.y1 - 1 ? l.y0 - f.y1 : Infinity) <= 6 * body && l.x0 < f.x1 && l.x1 > f.x0);
         if (near.length) wide.set(it, { x0: Math.min(f.x0, ...near.map((l) => l.x0)), y0: f.y0, x1: Math.max(f.x1, ...near.map((l) => l.x1)), y1: f.y1 });
       }
@@ -3392,7 +3552,7 @@ export async function pdfToEpub(doc: any, o: EpubOptions, onProgress?: (done: nu
             for (const l of run) { if (!groups.length || noteLabel(l, plain)) groups.push([l]); else groups[groups.length - 1].push(l); }
             for (const g of groups) {
               for (const l of g) { if (drawn.has(l)) continue; ruled(l); await inline(l, order.slice(at.get(l) ?? order.length)); }
-              parts.push(toHtml(g, body, pagePitch, rctx).replace(/<p>/g, '<p class="fnote">'));
+              parts.push(toHtml(g, body, pagePitch, rctx).replace(/<p( dir="rtl")?>/g, '<p class="fnote"$1>'));
             }
             run = [];
             return;

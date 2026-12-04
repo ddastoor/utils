@@ -137,6 +137,38 @@ export default async (t, { load, wasm }) => {
   const ec = await convert(ctl);
   t.ok(/Hello AC\s+world, this line goes on/.test(ec.plain(ec.pages[0])) && !ec.pages[0].includes('\uFFFF'), `text with characters XML forbids: they are left out, the rest is kept (${JSON.stringify(ec.plain(ec.pages[0]).slice(-60))})`);
   check(ec, 'control characters');
+  // a paragraph of a right-to-left script (Hebrew drawn right to left, as a word processor writes it; its letters by a font's Unicode
+  // map): it says so — dir="rtl", a reader sets it from the right — and reads in its order; the Latin paragraph after it does not
+  {
+    const HEB = 'אבגדהוזחטיכלמנסעפצקרשת', CODES = 'ABCDEFGHIJKLMNOPQRSTUV', hv = new m.Font('Helvetica');
+    const pairs = [...CODES].map((k, i) => [k.charCodeAt(0).toString(16).toUpperCase(), HEB.codePointAt(i).toString(16).toUpperCase().padStart(4, '0')]);
+    const ops = ['BT /F3 11 Tf'], adv = (k) => hv.advanceGlyph(hv.encodeCharacter(k.charCodeAt(0)), 0) * 11;
+    const rtlLine = (y, words) => { let x = 540; for (const [wi, w] of words.entries()) for (const k of (wi ? ' ' : '') + w) { x -= adv(k); ops.push(`1 0 0 1 ${x.toFixed(2)} ${y} Tm (${k}) Tj`); } };
+    const W1 = ['ABC', 'DEFG', 'HIJ', 'KLMNO', 'PQ', 'RSTUV', 'ABCD', 'EF', 'GHI', 'JKLM', 'NOP', 'QRS', 'TUV', 'ABC', 'DEFG', 'HIJ'], W2 = ['KLMNO', 'PQ', 'RSTUV'];
+    rtlLine(700, W1); rtlLine(686, W2); ops.push('ET');
+    const heb = mk([{ fonts: (d) => ({ F3: d.addObject({ Type: 'Font', Subtype: 'Type1', BaseFont: 'Helvetica', Encoding: 'WinAnsiEncoding', ToUnicode: d.addStream(cmap([...pairs, ['20', '0020']]), {}) }) }),
+      content: [para(72, 740, filler(2)), ops.join('\n'), para(72, 640, ['A paragraph of Latin text after the Hebrew one, set from the left.'])].join('\n') }]);
+    const eh = await convert(heb), hp = eh.pages[0], said = (ws) => ws.map((w) => [...w].map((k) => HEB[CODES.indexOf(k)]).join('')).join(' ');
+    t.ok(hp.includes(`<p dir="rtl">${said([...W1, ...W2])}</p>`) && /<p>A paragraph of Latin text after the Hebrew one, set from the left\.<\/p>/.test(hp), `a right-to-left paragraph: dir="rtl", in its order; the Latin one after it as it was (${hp.match(/<p dir[^\n]*/)?.[0]?.slice(0, 120)})`);
+    check(eh, 'a right-to-left paragraph');
+  }
+  // the check reads a right-to-left line in its order: MuPDF gives its pieces left to right, each piece's words right to left; an
+  // English phrase on the line keeps its own order (arXiv 2612.03484, pp. 5, 18: its Arabic words, read right by the conversion,
+  // were counted out of order)
+  {
+    const { rtlOrder } = await import('../lib/epubwords.mjs');
+    const wd = (w, x0, x1) => ({ t: w, box: [x0, 700, x1, 710], base: 708, size: 10 });
+    const row = [wd('דהו', 160, 190), wd('אבג', 120, 150), wd('reads', 200, 225), wd('on', 228, 238), wd('page', 241, 260), wd('זחט', 360, 390), wd('יכל', 320, 350), { ...wd('latin', 72, 100), base: 690 }];
+    t.eq(rtlOrder(row).map((w) => w.t), ['זחט', 'יכל', 'reads', 'on', 'page', 'דהו', 'אבג', 'latin'], 'the check orders a right-to-left line right to left, piece by piece, an English phrase in it whole; other lines as they are');
+  }
+  // a word broken at a page's foot goes on at the next page's top: written whole on the first page, and the check finds both halves
+  // ("Trotter-" + "ized" of arXiv 2612.03554, pp. 13 – 14)
+  {
+    const { integrity } = await import('../lib/epubwords.mjs');
+    const pp = mk([{ content: para(72, 720, [...filler(3), 'the mitigated probabilities are given for the Trot-']) }, { content: para(72, 720, ['terized circuit and for the polar one as well.', ...filler(3).map((l) => l.replace(/w/g, 'v'))]) }]);
+    const ep = await convert(pp), cp = integrity(pp, ep.epub, ep.report);
+    t.ok(/for the Trotterized/.test(ep.pages[0]) && cp.lost === 0, `a word broken over two pages: whole on the first, nothing lost (${cp.lost} lost: ${JSON.stringify(cp.pages.flatMap((q) => q.lost))})`);
+  }
   t.eq(E.xmlText('a\u0001b\uFFFFc\u0085d\uD800e\u{1F600}\u000Bf\tg'), 'abcde\u{1F600}f\tg', 'xmlText drops what XML 1.0 forbids and the C1 controls, keeps emoji and tabs');
 
   // an unreadable formula (a font that maps to U+FFFD) is a picture in its place; text before and after stays text
@@ -287,6 +319,90 @@ export default async (t, { load, wasm }) => {
     // a formula's picture is a word of another line in it
     const pw = pdfPageWords(plotDoc.loadPage(0), 2);
     t.ok(labs.every((l) => pw.some((w) => w.turned && w.t === l.split(' ')[0])) && pw.some((w) => w.turned && w.t === 'accuracy'), `the check reads turned words whole (${pw.filter((w) => w.turned).map((w) => w.t).slice(0, 12).join(' ')})`);
+    // labels set at 45° under a plot, each glyph drawn on its own (MATLAB's way: MuPDF gives each glyph a line of its own), on a page
+    // of plots whose only other text is its 8-pt caption, in a document set in 10 pt (arXiv 2612.02349, p. 15): each label is one
+    // line — not a note a letter at the page's end — and, no larger than the document's text, the plot's
+    const hv = new m.Font('Helvetica'), adv = (ch, z) => hv.advanceGlyph(hv.encodeCharacter(ch.charCodeAt(0)), 0) * z, c45 = Math.SQRT1_2;
+    const plot45 = ['0.5 w 100 500 300 150 re S'];
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) plot45.push(`${130 + 45 * i} ${520 + 35 * j} 4 4 re f`);
+    const labs45 = ['N4SID', 'DMD', 'pLSCF', 'RFP', 'iLF', 'C-iLF'];
+    for (const [i, l] of labs45.entries()) {
+      const len = [...l].reduce((a, ch) => a + adv(ch, 9.87), 0);
+      let x = 132 + 45 * i - len * c45, y = 492 - len * c45;
+      for (const ch of l) { plot45.push(`BT /F1 9.87 Tf ${c45.toFixed(4)} ${c45.toFixed(4)} ${(-c45).toFixed(4)} ${c45.toFixed(4)} ${x.toFixed(2)} ${y.toFixed(2)} Tm (${ch}) Tj ET`); x += adv(ch, 9.87) * c45; y += adv(ch, 9.87) * c45; }
+    }
+    plot45.push(para(100, 400, ['Figure 1: Natural frequencies identified by six methods.'], 'F1', 8));
+    const doc45 = mk([{ content: [para(72, 720, filler(30, 10), 'F1', 10, 13)].join('\n') }, { content: plot45.join('\n') }]);
+    const e45 = await convert(doc45), p45 = e45.pages[1], fig45 = (e45.report[1].regions || []).filter((x) => x[0] === 'fig');
+    t.ok(!/class="margin"/.test(p45) && fig45.length === 1 && fig45[0][2] <= 792 - 650 + 2 && fig45[0][4] >= 320 && /Figure 1: Natural frequencies identified by six methods\./.test(e45.plain(p45)),
+      `labels at 45°, a glyph a line, under a plot on a page whose only text is its caption: the plot's, in its picture (${JSON.stringify(fig45.map((x) => x.slice(1, 5).map((v) => +v.toFixed(1))))} ${(p45.match(/class="margin">[^<]*/g) || []).slice(0, 3)})`);
+    const c45c = integrity(doc45, e45.epub, e45.report);
+    t.ok(c45c.lost === 0, `… and the check finds every label (${c45c.lost} lost)`);
+    // (the page alone — no text of the document's to measure against: the labels larger than its caption are notes, each whole)
+    const e45b = await convert(doc45, { pages: [1] }), notes45 = (e45b.pages[0].match(/<p class="margin">([^<]*)<\/p>/g) || []).map((x) => x.replace(/<[^>]+>/g, ''));
+    t.eq(notes45, labs45, '… a page of plots converted alone: each label a note, whole (not a letter a note)');
+    // two columns: a plot each above them, a caption across the page; under it a ruled table in the left column, and in the right
+    // two panels stacked, each with its axis's title turned 90° (arXiv 2612.02260, p. 5; 2612.03491, p. 8; 2612.01107, p. 8)
+    {
+      const wz = (l, z) => (wdH(l) * z) / 10, txt = (x, y, s, z = 10) => `BT /F1 ${z} Tf ${x} ${y} Td (${pdfStr(s)}) Tj ET`;
+      const full = (x, y, s, w, z = 10) => `BT /F1 ${z} Tf ${((w - wz(s, z)) / (s.match(/ /g) || []).length).toFixed(3)} Tw ${x} ${y} Td (${pdfStr(s)}) Tj ET`;
+      const up = (x, y, s, len) => `BT /F1 ${(len / wz(s, 1)).toFixed(3)} Tf 0 1 -1 0 ${x} ${y} Tm (${pdfStr(s)}) Tj ET`;   // a title of that length, reading up
+      const prose = 'The ranking of the combined model improves on the seasonal baseline in two of four homes, while the isolation forest reaches a higher recall at the cost of many more false alarms per appliance-day; weighting the six portfolios changes which method looks best, and the equal review budgets show how many readings each method asks a person to look at before a fault is found in the meter data of the held-out homes.';
+      const wrap = (text, w, z) => { const out = []; let cur = ''; for (const x of text.split(' ')) { const nx = cur ? `${cur} ${x}` : x; if (wz(nx, z) > w && cur) { out.push(cur); cur = x; } else cur = nx; } if (cur) out.push(cur); return out; };
+      const column = (x, y, first, last) => { const ls = wrap(`${first} ${prose} ${prose} ${last}`, 251, 10); return ls.map((l, k) => (k < ls.length - 1 ? full(x, y - 12 * k, l, 251) : txt(x, y - 12 * k, l))); };
+      const caption = (x, y, ls) => ls.map((l, k) => (k < ls.length - 1 ? full(x, y - 9 * k, l, x < 100 && ls.length === 3 ? 514 : 251, 7.5) : txt(x, y - 9 * k, l, 7.5)));
+      const marks = (x, y) => `0.3 g ${x} ${y} 20 30 re f ${x + 50} ${y} 20 45 re f ${x + 100} ${y} 20 20 re f 0 g`;
+      const c = [
+        // (the left plot reaches its column's edge; the right plot's title stands just right of the gutter, 9 pt from the left plot)
+        txt(132, 727, '(a) Ranking across buildings', 9), txt(383, 727, '(b) Equal day-end review budgets', 9),
+        '0.6 w 75 577 225 126 re S', marks(90, 600), up(63, 595, 'Pointwise average precision', wdH('Pointwise average precision')),
+        '0.6 w 330 577 229 126 re S', marks(350, 600), up(320, 610, 'Pointwise recall', wdH('Pointwise recall')),
+        txt(144, 563, 'Building partition (seed)', 9), txt(373, 563, 'Reviewed readings / observed meter-day', 9),
+        ...caption(49, 509, ['Fig. 4. Ranking and workload diagnostics. (a) Pointwise AP on each building partition, with the seed of every partition marked on', 'each partition. The horizontal axis reports realized review rates after day-end review of the alarms raised by the models and by the', 'current-hour threshold alarms. B: seasonal baseline; N: neighborhood; W: Haar.']),
+        // (the table reaches its column's edge too, 13 pt from the upper panel's title)
+        '0 g 72 440 228 0.8 re f 72 420 228 0.5 re f 72 364 228 0.8 re f',
+        ...[['Label', 'Normal', 'Anomaly'], ['Normal', '5,021', '98'], ['Anomaly', '64', '311'], ['Total', '5,085', '409']].flatMap((row, k) => row.map((cell, j) => txt(80 + 70 * j, k ? 406 - 16 * (k - 1) : 426, cell, 8))),
+        ...caption(49, 344, ['Fig. 5. Standard binary confusion matrices at validation-normal 99th-', 'percentile thresholds. Rows are true labels and columns are predictions;', 'the cells report true-negative, false-positive, false-negative and true-', 'positive counts with row-normalized percentages for each partition.']),
+        ...column(49, 270, 'Leftstart', 'Leftend.'),
+        txt(400, 455, 'Baseline Combined Isolation Forest', 7), txt(401, 444, '(a) Ranking on unseen homes', 7.5),
+        '0.6 w 356 376 203 60 re S', marks(380, 380), txt(334, 430, '0.100', 7), txt(334, 389, '0.025', 7), txt(349, 375.5, '0', 7),
+        up(318, 375.1, 'Average precision', 61.4),
+        // (the lower panel's subtitle 3 pt under the upper panel's tick, 10 pt over the lower panel; the lower panel's title from 4 pt under
+        // the upper panel's corner down beside its own panel, 7 pt off)
+        txt(398, 366.5, '(b) Transferred alarm workload', 7.2),
+        '0.6 w 356 298 204 56 re S', marks(380, 300), txt(341.3, 311, '0.5', 7), txt(348.3, 299.5, '0', 7), txt(371.4, 288, '1', 7), txt(432.5, 275.5, 'Held-out home', 7),
+        up(332.5, 293.8, 'FP / appliance-day', 63.7),
+        ...caption(312, 249, ['Fig. 6. Independent replication with fixed settings. (a) Pointwise AP', 'for homes with annotated test anomalies; homes 4 and 5 have none. (b)', 'False-positive readings per scored appliance-day at validation-normal', 'thresholds, with the models sharing their source homes across folds.']),
+        ...column(312, 180, 'Rightstart', 'Rightend.').slice(0, 9),
+      ];
+      const pdoc = mk([{ content: c.join('\n') }]), pe = await convert(pdoc), pr = (pe.report[0].regions || []).filter((x) => x[0] === 'fig' || x[0] === 'table');
+      const at = (k, y0, y1) => pr.filter((x) => x[0] === k && x[2] >= y0 && x[2] < y1), plots = at('fig', 0, 300), panels = at('fig', 300, 600), tbls = at('table', 300, 450);
+      const show = JSON.stringify(pr.map((x) => [x[0], ...x.slice(1, 5).map((v) => +v.toFixed(1))]));
+      t.ok(plots.length === 2 && plots[0][3] <= 304 && plots[1][1] <= 310, `two plots: the right one's title just right of the gutter is its own, not the left plot's, which then reached across the gutter (${show})`);
+      t.ok(tbls.length === 1 && tbls[0][3] <= 302, `the table keeps to its column: the turned title 13 pt off it is the panel's (${show})`);
+      t.ok(panels.length === 2 && panels[0][4] <= 431 && panels[1][2] >= 428 && panels[0][1] <= 310 && panels[1][1] <= 325, `two panels, each with its title: the lower one's, 4 pt from the upper panel's corner and 7 pt beside its own, is its own; the subtitle between them stays the upper's (${show})`);
+      const html = pe.pages[0], imgs = [...html.matchAll(/<img [^>]*alt="(figure|table)"/g)].map((x) => x.index);
+      t.ok(imgs.length === 5 && html.indexOf('Fig. 5.') < html.indexOf('Leftend.') && html.indexOf('Leftend.') < imgs[3] && imgs[4] < html.indexOf('Fig. 6.') && html.indexOf('Fig. 6.') < html.indexOf('Rightstart'),
+        `the left column — table, caption, text — before the right — panels, caption, text: the table is no wider than its column for the reading order where a figure stands beside it (${pe.plain(html).slice(0, 300)})`);
+      const pc = integrity(pdoc, pe.epub, pe.report);
+      t.ok(pc.outOfOrder === 0 && pc.lost === 0, `… and the check finds every word in the page's order (${pc.outOfOrder} out of order, ${pc.lost} lost)`);
+    }
+    // a symbol turned in a line of text — TeX's diagonal step: a "→" turned 45° between "↓," and "steps" — is a piece of that line,
+    // drawn (a turned line with no letter, it was neither a figure's label nor a note: it was in no picture — arXiv 2612.02276, p. 5)
+    {
+      const head = 'To create a path, right, down and ', xa = 72 + wdH(head) + 2;
+      const rotDoc = mk([{ fonts: (d) => ({ F3: d.addSimpleFont(new m.Font('Symbol')) }), content: [
+        para(72, 720, filler(2)), `BT /F1 10 Tf 72 700 Td (${pdfStr(head)}) Tj ET`,
+        `BT /F3 10 Tf 0.7071 -0.7071 0.7071 0.7071 ${xa.toFixed(2)} 704 Tm (\\256) Tj ET`,
+        `BT /F1 10 Tf ${(xa + 14).toFixed(2)} 700 Td (steps are allowed, only, in this path.) Tj ET`, para(72, 670, filler(2).map((l) => l.replace(/w/g, 'v')))].join('\n') }]);
+      const { integrity: integ } = await import('../lib/epubwords.mjs');
+      for (const formulas of ['text', 'pictures']) {
+        const er = await convert(rotDoc, { formulas }), x = er.pages[0], cr = integ(rotDoc, er.epub, er.report);
+        t.ok(/right, down and\s*(?:<br\/>)?\s*<img [^>]*alt="[^"]*"[^>]*>\s*(?:<br\/>)?\s*steps are allowed/.test(x) && !/[→↘]/.test(er.plain(x)) && !/class="margin"/.test(x),
+          `${formulas}: a "→" turned 45° in a sentence is drawn in its line, "steps" after it text (${er.plain(x).slice(0, 160)})`);
+        t.ok(cr.lost === 0 && cr.sentenceInPicture === 0 && cr.mathsAsText === 0, `${formulas}: … and the check finds nothing lost, written or drawn wrong (${cr.lost} lost, ${cr.sentenceInPicture} in pictures, ${cr.mathsAsText} maths as text)`);
+      }
+    }
     const inl = { ...rep, regions: [...rep.regions.filter((x) => x[0] !== 'fig'), ['inline', 140, 792 - 518, 400, 792 - low + 1, 792 - low + 1, 5, 'x']] };
     const c2 = integrity(plotDoc, pl.epub, [inl]);
     t.ok(c2.pages[0].sentenceInPicture.filter((x) => /^d\d+$/.test(x.word)).length === 30, `labels drawn into a formula in a line are counted, each (${JSON.stringify(c2.pages[0].sentenceInPicture.slice(0, 4))})`);
@@ -309,6 +425,27 @@ export default async (t, { load, wasm }) => {
       { b: [72, 312.6, 110, 323.6], chs: [['ส', 72, 78], ['ว', 78, 84], ['ั', 84, 84], ['ส', 84, 90], ['ด', 90, 96], ['ี', 96, 96]] },
     ]), 1).map((w) => w.t);
     t.eq(lig, ['efficient', 'on', 'สวสด'], 'the check: a word MuPDF breaks at a ligature, and one with combining marks of its text font, are one word each');
+    // the check reads a font whose joined letters have no width (arXiv 2612.03484, Amiri) by the PDF's own spaces, as the converter
+    // does, and an Arabic word whose letters stand at heights of their own (Amiri raises an ع and lowers an إ) as one word (MuPDF's
+    // characters of p. 5's second box as the check gets them — the line whole, in reading order — with and without MuPDF's spaces)
+    const CBOX2 = [
+      [['\u2026', 302.13, 309.48, 100.77], [' ', 309.48, 312.11, 100.77], ['\u0634', 392.73, 397.83, 100.77], ['\u0627', 390.67, 392.73, 100.77], ['\u062f', 386.62, 390.67, 100.77], ['\u0648', 383.02, 386.62, 100.77], [' ', 380.4, 383.02, 100.77], ['\u064f', 376.15, 376.15, 100.77], ['\u0645', 376.15, 376.15, 100.77], [' ', 373.82, 376.15, 100.77, 1], ['\u0652', 373.82, 373.82, 100.77], ['\u0646', 373.82, 373.82, 100.77], [' ', 369.02, 373.82, 100.77, 1], ['\u064e', 369.02, 369.02, 100.77], ['\u0635', 369.02, 369.02, 100.77], [' ', 366.69, 369.02, 100.31, 1], ['\u0651', 366.69, 366.69, 100.31], ['\u064b', 366.69, 366.69, 100.31], ['\u0628', 366.69, 366.69, 100.31], ['\u0627', 363.96, 366.02, 100.77], [' ', 361.33, 363.96, 100.77], ['\u064e', 356.4, 356.4, 100.77], ['\u0639', 356.4, 356.4, 100.77], [' ', 353.64, 356.4, 100.77, 1], ['\u064e', 353.64, 353.64, 100.77], ['\u0644', 353.64, 353.64, 100.77], ['\u0649', 351.86, 356.07, 100.77], [' ', 349.23, 351.86, 100.77], ['\u0627', 347.28, 349.23, 100.77], [' ', 344.68, 347.28, 100.77, 1], ['\u0652', 344.68, 344.68, 100.77], ['\u0644', 344.68, 344.68, 100.77], ['\u0650', 343.93, 343.93, 102.28], ['\u0625', 343.93, 343.93, 102.28], [' ', 340.76, 343.93, 100.77, 1], ['\u064a', 339.05, 340.76, 100.77], [' ', 335.19, 339.05, 100.77, 1], ['\u064e', 335.19, 335.19, 100.77], ['\u0642', 335.19, 335.19, 100.77], ['\u0627', 333.59, 335.65, 100.77], [' ', 329.55, 333.59, 96.95, 1], ['\u0650', 329.55, 329.55, 96.95], ['\u0639', 329.55, 329.55, 96.95], [' ', 326.11, 328.74, 100.77], ['\u0650', 322.8, 322.8, 100.77], ['\u0628', 322.8, 322.8, 100.77], ['\u062b', 322.08, 324.4, 100.77], ['\u0631', 319.47, 322.08, 100.77], ['\u062b', 317.76, 319.47, 100.77], ['\u0627', 315.7, 317.76, 100.77], ['\u0631', 312.11, 315.7, 100.77]],
+    ];
+    const amiri = { getName: () => 'BAAAAA+Amiri-Regular', isItalic: () => false, isBold: () => false };
+    const cbox = pdfPageWords({ run: () => {}, toStructuredText: (opts = '') => ({ walk: (w) => {
+      for (const row of CBOX2) {
+        const chs = row.filter((c) => !(c[4] && /inhibit-spaces/.test(opts)));
+        w.beginLine?.([302.13, 86.84, 397.83, 107.98], 0, [1, 0]);
+        for (const [c, x0, x1, oy] of chs) w.onChar?.(c, [x0, oy], amiri, 8.99, [x0, oy - 10.11, x1, oy - 10.11, x0, oy + 5.7, x1, oy + 5.7]);
+        w.endLine?.();
+      }
+    } }) }, 2).map((w) => w.t);
+    t.eq(cbox, ['\u0634\u0627\u062f\u0648', '\u0645\u0646\u0635\u0628\u0627', '\u0639\u0644\u0649', '\u0627\u0644\u0627\u064a\u0642\u0627\u0639', '\u0628\u062b\u0631\u062b\u0627\u0631'],
+      `the check: an Arabic line of a font whose letters have no width, by the PDF's own spaces, a word at heights of its own one word (${cbox.join(' ')})`);
+    // and small capitals a word processor writes as the small letters a size smaller: "Mark" of "A. MARK SURVIVAL LEDGER" (arXiv
+    // 2612.03484, p. 15 — "ark" in 6 pt after a 9-pt M) is one word
+    const sc = pdfPageWords(mk([{ content: [para(72, 720, filler(2)), 'BT /F1 9 Tf 72 690 Td (A. M) Tj /F1 6 Tf (ark survival ledger) Tj ET'].join('\n') }]).loadPage(0), 2).map((w) => w.t);
+    t.ok(sc.includes('mark') && !sc.includes('ark'), `the check: small capitals as small letters a size smaller are one word with their capital (${sc.slice(-4).join(' ')})`);
     // a word's room where MuPDF wrote no space: "for almost every x ∈ Ω and all" of arXiv 2612.03529, p. 8 — the Ω (U+2126, CMR10) and
     // "and" 0.33 em apart in one span, no space between them: "Ωand" was one word, the Ω not the formula's, "and" lost to the reader
     const fontOf = (name, italic = false) => ({ getName: () => name, isBold: () => false, isItalic: () => italic });
@@ -351,6 +488,60 @@ export default async (t, { load, wasm }) => {
     const bch = E.readPage(bchPage, 612, 792, [], undefined, undefined, true).lines.find((l) => /BER/.test(l.text));
     const bchText = (bch?.pruns || []).map((q) => ('pic' in q ? `[${q.alt}]` : q.t)).join('');
     t.ok(/\(a\) BCH\[\(63, ?36\),?\]/.test(bchText), `a word of the text's face against a bracket of the maths font: "BCH" written, "(63, 36)" drawn (${bchText})`);
+    // a right-to-left script (arXiv 2612.03484, set in Amiri; MuPDF's characters as it gives them, with and without its own spaces —
+    // a 1 marks one it made up): MuPDF gives a line in pieces in their order on the page, left to right, each piece in reading order;
+    // the PDF gives its joined letters no width, and MuPDF puts a space in the room each takes ("مُ نْ صَ بًّا") and gives a vowel
+    // before its letter. The line reads right to left, its vowels after their letters (a shadda and a tanwin too), the PDF's own
+    // spaces only — a space that is a piece of its own among them (p. 5, Figure 4's second box)
+    const AM = fontOf('BAAAAA+Amiri-Regular');
+    const rtlPage = (rows, f, size, up, down) => ({ toStructuredText: (opts = '') => ({ walk: (w) => {
+      for (const row of rows) {
+        const chs = row.filter((c) => !(c[4] && /inhibit-spaces/.test(opts)));
+        if (!chs.length) continue;
+        w.beginLine?.([Math.min(...chs.map((c) => c[1])), Math.min(...chs.map((c) => c[3])) - up, Math.max(...chs.map((c) => c[2])), Math.max(...chs.map((c) => c[3])) + down], 0, [1, 0]);
+        for (const [c, x0, x1, oy] of chs) w.onChar?.(c, [x0, oy], f, size, [x0, oy - up, x1, oy - up, x0, oy + down, x1, oy + down]);
+        w.endLine?.();
+      }
+    } }) });
+    const BOX2 = [
+      [['\u2026', 302.13, 309.48, 100.77], [' ', 309.48, 312.11, 100.77]],
+      [['\u062b', 322.08, 324.4, 100.77], ['\u0631', 319.47, 322.08, 100.77], ['\u062b', 317.76, 319.47, 100.77], ['\u0627', 315.7, 317.76, 100.77], ['\u0631', 312.11, 315.7, 100.77]],
+      [['\u0628', 322.8, 322.8, 100.77], ['\u0650', 322.8, 322.8, 100.77]],
+      [[' ', 326.11, 328.74, 100.77]],
+      [['\u0650', 329.55, 329.55, 96.95], ['\u0639', 329.55, 329.55, 96.95]],
+      [['\u0627', 333.59, 335.65, 100.77], [' ', 329.55, 333.59, 96.95, 1]],
+      [['\u064e', 335.19, 335.19, 100.77], ['\u0642', 335.19, 335.19, 100.77]],
+      [['\u064a', 339.05, 340.76, 100.77], [' ', 335.19, 339.05, 100.77, 1]],
+      [['\u0650', 343.93, 343.93, 102.28], ['\u0625', 343.93, 343.93, 102.28], [' ', 340.76, 343.93, 100.77, 1]],
+      [['\u0644', 344.68, 344.68, 100.77], ['\u0652', 344.68, 344.68, 100.77]],
+      [['\u0649', 351.86, 356.07, 100.77], [' ', 349.23, 351.86, 100.77], ['\u0627', 347.28, 349.23, 100.77], [' ', 344.68, 347.28, 100.77, 1]],
+      [['\u0644', 353.64, 353.64, 100.77], ['\u064e', 353.64, 353.64, 100.77]],
+      [['\u064e', 356.4, 356.4, 100.77], ['\u0639', 356.4, 356.4, 100.77], [' ', 353.64, 356.4, 100.77, 1]],
+      [['\u0627', 363.96, 366.02, 100.77], [' ', 361.33, 363.96, 100.77]],
+      [['\u0651', 366.69, 366.69, 100.31], ['\u064b', 366.69, 366.69, 100.31], ['\u0628', 366.69, 366.69, 100.31]],
+      [['\u064e', 369.02, 369.02, 100.77], ['\u0635', 369.02, 369.02, 100.77], [' ', 366.69, 369.02, 100.31, 1]],
+      [['\u0652', 373.82, 373.82, 100.77], ['\u0646', 373.82, 373.82, 100.77], [' ', 369.02, 373.82, 100.77, 1]],
+      [['\u064f', 376.15, 376.15, 100.77], ['\u0645', 376.15, 376.15, 100.77], [' ', 373.82, 376.15, 100.77, 1]],
+      [['\u0634', 392.73, 397.83, 100.77], ['\u0627', 390.67, 392.73, 100.77], ['\u062f', 386.62, 390.67, 100.77], ['\u0648', 383.02, 386.62, 100.77], [' ', 380.4, 383.02, 100.77]],
+    ];
+    const nfc = (x) => (x || '').trim().normalize('NFC');
+    const box2Line = E.readPage(rtlPage(BOX2, AM, 8.99, 10.11, 5.7), 612, 792).lines.find((l) => l.text.includes('\u0634'));
+    t.eq(nfc(box2Line?.text), nfc('\u0634\u0627\u062f\u0648 \u0645\u064f\u0646\u0652\u0635\u064e\u0628\u0651\u064b\u0627 \u0639\u064e\u0644\u064e\u0649 \u0627\u0644\u0652\u0625\u0650\u064a\u0642\u064e\u0627\u0639\u0650 \u0628\u0650\u062b\u0631\u062b\u0627\u0631 \u2026'),
+      'right to left: the pieces in reading order, the vowels after their letters, the PDF\'s spaces only ("شادو مُنْصَبًّا عَلَى الْإِيقَاعِ بِثرثار …")');
+    // … and a line of running text whose word "الخيرية" MuPDF cut into three pieces (p. 18): read whole. Its font gives one letter no
+    // width (a lam), so MuPDF's space there is not the PDF's; the same line in a font with widths throughout reads the same
+    const L18 = [
+      [['\u0644', 422.07, 423.45, 122.72], [' ', 420.78, 422.07, 122.72, 1], ['\u0644', 420.78, 420.78, 122.72], ['\u0643', 417.55, 420.78, 122.72], ['\u0629', 415.21, 417.55, 122.72], [' ', 411.74, 413.78, 122.72], ['\u0628', 410.41, 411.74, 122.72], ['\u0644', 409.04, 410.41, 122.72], ['\u063a', 406.48, 409.04, 122.72], ['\u062a', 400.32, 406.49, 122.72], [' ', 396.85, 398.89, 122.72], ['\u0623', 395.22, 396.85, 122.72], ['\u0643', 390.62, 395.22, 122.72], ['\u062b', 388.82, 390.62, 122.72], ['\u0631', 386.79, 388.82, 122.72], [' ', 383.32, 385.36, 122.72], ['\u0645', 380.6, 383.32, 122.72]],
+      [['\u064a', 449.44, 451.24, 122.72], ['\u0631', 447.41, 449.44, 122.72], ['\u064a', 445.23, 446.56, 122.72], ['\u0629', 442.59, 445.23, 122.72], [' ', 439.12, 441.16, 122.72], ['\u0641', 437.46, 439.12, 122.72], ['\u064a', 434.14, 437.47, 122.72], [' ', 430.67, 432.71, 122.72], ['\u0627', 429.16, 430.68, 122.72], ['\u0644', 427.71, 429.16, 122.72], ['\u0645', 426.68, 427.71, 122.72], ['\u0645', 423.45, 426.68, 122.72]],
+      [['\u062e', 451.24, 451.89, 122.72]],
+      [['\u0623', 501.95, 503.59, 122.72], ['\u0647', 498.8, 501.95, 122.72], ['\u062f', 495.51, 498.8, 122.72], ['\u0627', 493.99, 495.51, 122.72], ['\u0641', 487.13, 494, 122.72], [' ', 483.67, 485.7, 122.72], ['\u0627', 482.15, 483.67, 122.72], ['\u0644', 480.7, 482.15, 122.72], ['\u0645', 479.67, 480.7, 122.72], ['\u0624', 477.26, 479.67, 122.72], ['\u0633', 473.3, 477.27, 122.72], ['\u0633', 469.33, 473.3, 122.72], ['\u0627', 467.74, 469.34, 122.72], ['\u062a', 461.27, 467.74, 122.72], [' ', 457.8, 459.84, 122.72], ['\u0627', 456.29, 457.81, 122.72], ['\u0644', 452.39, 456.29, 122.72]],
+    ];
+    const l18Text = nfc('\u0623\u0647\u062f\u0627\u0641 \u0627\u0644\u0645\u0624\u0633\u0633\u0627\u062a \u0627\u0644\u062e\u064a\u0631\u064a\u0629 \u0641\u064a \u0627\u0644\u0645\u0645\u0644\u0644\u0643\u0629 \u0628\u0644\u063a\u062a \u0623\u0643\u062b\u0631 \u0645');
+    const l18Line = E.readPage(rtlPage(L18, AM, 6.98, 7.85, 4.43), 612, 792).lines.find((l) => l.text.includes('\u0623'));
+    t.eq(nfc(l18Line?.text), l18Text, 'right to left: a word MuPDF cut into three pieces is read whole, the line in reading order');
+    const L18w = L18.map((row) => row.filter((c) => !c[4]).map((c) => (c[1] === 420.78 && c[2] === 420.78 ? [c[0], 420.78, 422.07, c[3]] : c)));
+    const l18wLine = E.readPage(rtlPage(L18w, fontOf('HMQRSA+Scheherazade-Regular'), 6.98, 7.85, 4.43), 612, 792).lines.find((l) => l.text.includes('\u0623'));
+    t.eq(nfc(l18wLine?.text), l18Text, '… and in a font that gives every letter its width, by the room between the pieces');
   }
 
   // a page whose text runs sideways (/Rotate 90 over upright text): the page as a picture
