@@ -662,6 +662,26 @@ export default async (t, { load, wasm }) => {
         t.eq(gone.length, 3, `the same words left out of the text: all three counted in the display's picture (${gone.map((x) => x.word).join(', ')})`);
       }
     }
+    // the check's text size: the body's words by size within 3 % one size — an ACM paper's 9-pt body given 8.9, 9 and 9.1 by
+    // MuPDF lost to its 7-pt references, and the 6.6-pt superscripts of RR^{vio}_{S,i} were counted as a sentence's words in
+    // the formula's picture (arXiv 2612.00094, p. 10)
+    {
+      const { bodySize } = await import('../lib/epubwords.mjs');
+      t.eq(bodySize(new Map([[7, 5679], [9, 3689], [8.9, 2897], [9.1, 1630], [6.9, 810], [8, 441]])), 9, 'the check\'s text size: 9 pt (8,216 words at 8.9 – 9.1), not 7 (6,489 at 6.9 – 7)');
+      t.eq(bodySize(new Map([[10, 300], [10.1, 290], [8, 400]])), 10, 'the check\'s text size: 10 pt (590 words at 10 – 10.1) over 8 (400); a tie of neighbourhoods goes to the size with more words of its own');
+      t.eq(bodySize(new Map([[10, 500], [9.5, 450], [9.6, 40]])), 10, 'the check\'s text size: sizes 5 % apart counted apart (10: 500; 9.5: 490)');
+      t.eq(bodySize(new Map()), 10, 'the check\'s text size: 10 pt when the document has no words');
+    }
+    // the check's function names: a name set against an opening bracket of maths is a formula's — up to 0.1 em off (TeX's
+    // \operatorname{prod} stands 0.05 em before its bracket: "at most prod(F_k)", arXiv 2611.41829, p. 34), never at a word's room
+    {
+      const { pdfPageWords } = await import('../lib/epubwords.mjs');
+      // (Helvetica: "at most prod" 55.58 pt at 10 pt, "(" 3.33; Symbol's F is Φ)
+      const fnLine = (y, gap) => `BT /F1 10 Tf 72 ${y} Td (at most prod) Tj ET BT /F1 10 Tf ${(127.58 + gap).toFixed(2)} ${y} Td (\\() Tj ET BT /F4 10 Tf ${(130.91 + gap).toFixed(2)} ${y} Td (F) Tj ET BT /F1 10 Tf ${(138.54 + gap).toFixed(2)} ${y} Td (\\)) Tj ET`;
+      const fnDoc = mk([{ fonts: (d) => ({ F4: d.addSimpleFont(new m.Font('Symbol')) }), content: [fnLine(700, 0.6), fnLine(680, 2.5)].join('\n') }]);
+      const prods = pdfPageWords(fnDoc.loadPage(0), 2).filter((w) => w.t === 'prod');
+      t.ok(prods.length === 2 && prods[0].glued && !prods[1].glued, `the check: "prod" 0.06 em before "(Φ)" a function's name, 0.25 em before it a word (${prods.map((w) => w.glued).join(', ')})`);
+    }
     // the Times paper (scripts/maths-times.tex), set as the owner's thesis is — mathptmx: the maths letters in the text's own
     // italic, Greek from Symbol, relations from CMSY. "∆⁻ = ddd": the letters after the relation the formula's (they are the
     // text's italic); a paragraph whose second line is mostly maths stays a paragraph (thesis p. 244); displays numbered (3.10),
@@ -686,6 +706,10 @@ export default async (t, { load, wasm }) => {
       // — the picture before the fraction's bar was taken for a radical's sign, "√(^{duj}_{dx0})", its letters undescribed: thesis
       // pp. 246 – 247)
       t.ok(seq.includes('∆^{µν}_{αβ}π^{αλ}σ^β_λ = M^{µν∆σ}_j (duj)/(dx0) +F^{µν∆σ}') && !seq.some((x) => x.includes('√(^')), `Times paper: a formula set against a fraction in its sentence one picture, described whole (${seq.filter((x) => /duj|√/.test(x)).join(' | ')})`);
+      // (the same with raised marks in the fraction, du^j/dx^0, the formula broken after its "=" as the thesis's p. 246 sets it: the 0
+      // raised over the denominator's dx took the denominator into the formula without its numerator — "du" was written as a raised
+      // mark of the sentence and drawn in the picture too)
+      t.ok(seq.includes('M^{µν∆ω}_j (duj)/(dx0) +F^{µν∆ω},') && !/<sup>d<i>u<\/i><\/sup>/.test(th), `Times paper: a fraction with raised marks in a sentence one picture with the formula round it (${seq.filter((x) => /dx0|M\^/.test(x)).join(' | ')})`);
       check(te, 'Times paper');
       const tt = (await convert(open(readFileSync(P('maths-times.pdf'))))).pages.join('');
       t.eq((tt.match(/<p class="eqno">\((?:3\.10|3\.64|C\.2)\)<\/p>/g) || []).length, 3, 'Times paper, formulas as text: the three numbers too');
@@ -710,13 +734,30 @@ export default async (t, { load, wasm }) => {
       const rowsRe = /gives the probability<\/p>\s*<div class="fig"><img alt="equation"\/><\/div>\s*<div class="fig"><img alt="equation"\/><\/div>\s*<p class="eqno">\(6\)<\/p>\s*<p>The sum is not one/;
       t.ok(rowsRe.test(xh), `txfonts paper: the rows of fractions (4) – (6) drawn as the display's pictures, nothing of them written as text (${(xh.match(/gives the probability.{0,400}/s) || [''])[0]})`);
       check(xe, 'txfonts paper');
-      const xt = (await convert(open(readFileSync(P('maths-tx.pdf'))))).pages[0];
+      const xte = await convert(open(readFileSync(P('maths-tx.pdf')))), xt = xte.pages[0];
       t.ok(/\(so that ∫<sub>/.test(xt) && (xt.match(/<p class="eqno">\([123]\)<\/p>/g) || []).length === 3, `txfonts paper, formulas as text: the integral in its sentence, the three numbers (${(xt.match(/so that.{0,80}/) || [''])[0]})`);
       t.ok(rowsRe.test(xt.replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '')), 'txfonts paper, formulas as text: the rows of fractions (4) – (6) the display\'s pictures');
       // (an index of a letter and a digit on a formula's left side, before the relation's room — "∆BIC_{K0} = BIC_{K0A∗H∗} − BIC₁ > 0"
       // of arXiv 2612.02820, p. 6: "∆BIC_{K0}" was left out of the formula's picture, and one subscript written as two marks, K and 0)
       t.ok(xh.includes('kept only when <img class="m own" alt="∆BIC_{K0}'), `txfonts paper: "∆BIC_{K0} = …" one picture, its left side too (${(xh.match(/kept only when.{0,120}/) || [''])[0]})`);
       t.ok(xt.includes('∆<i>BIC</i><sub><i>K</i>0</sub>') && !/<\/sub><sub>|<\/sup><sup>/.test(xt), `txfonts paper, formulas as text: the subscript K0 one mark (${(xt.match(/kept only when.{0,120}/) || [''])[0]})`);
+      // (an aligned display whose rows end with conditions set by \text 9 em to their right, page 2 — arXiv 2611.41829's (1), p. 5,
+      // set again in txfonts, whose maths letters are the text's italic: the two columns were two pictures, and the third row,
+      // "w_i(g) ≤ 1" — one glyph of a maths font —, was read as a line of the paragraph after the display)
+      for (const [x2, how] of [[xe.pages[1], 'pictures'], [xte.pages[1], 'text']]) {
+        const y2 = x2.replace(/<img src="[^"]*" /g, '<img ').replace(/ style="[^"]*"/g, '');
+        t.ok(/satisfy<\/p>\s*<div class="fig"><img alt="equation"\/><\/div>\s*<p>Flipping the path/.test(y2), `txfonts paper, p. 2 (formulas as ${how}): the aligned display with its conditions one picture, the paragraph after it its own (${(y2.match(/satisfy.{0,300}/s) || [''])[0]})`);
+      }
+      // (two formulas with lowered marks one under the other, page 2 — arXiv 2612.00094, p. 10: in a copy whose rtxmi declares the
+      // depth Linux Libertine's maths italic does, almost none, MuPDF's box of the upper formula's comma stops at its baseline, and the
+      // comma's tail was drawn in the picture of the formula under it — whose top then reached up to it)
+      const dl = open(readFileSync(P('maths-tx.pdf')));
+      dl.loadPage(1).getObject().getInheritable('Resources').get('Font').forEach((v) => { const f = v.resolve(); if (/rtxmi/.test(String(f.get('BaseFont')))) { const fd = f.get('FontDescriptor'); fd.put('Ascent', 420); fd.put('Descent', -15); } });
+      const lowB = new Uint8Array(dl.saveToBuffer('').asUint8Array()), lr = await E.pdfToEpub(open(lowB), { ...base, formulas: 'pictures', pages: [1] }, undefined, engines);
+      const ins = (lr.report[0].regions || []).filter((g) => g[0] === 'inline' && g[7] === '_{,i}').sort((a, b) => a[2] - b[2]);
+      t.ok(ins.length === 2 && ins[1][2] > ins[0][4], `txfonts paper, a font declaring no depth: the lower formula's picture starts under the upper one's (${ins.map((g) => g.slice(1, 5).map((v) => v.toFixed(1)).join(' ')).join(' | ')})`);
+      const { integrity: integLow } = await import('../lib/epubwords.mjs'), lowC = integLow(open(lowB), lr.epub, lr.report);
+      t.eq(lowC.pages[0].sentenceInPicture.length, 0, `txfonts paper, a font declaring no depth: nothing of the upper line in the lower formula's picture (${lowC.pages[0].sentenceInPicture.map((x) => x.word).join(', ')})`);
     }
 
     // references (the owner, 29 Nov 2026: "the references in square brackets for the EPUB, try and make them clickable

@@ -4848,6 +4848,21 @@ picture is not read aloud).
   its picture belongs to the line it hangs from (a fraction in an exponent stands an em up). **The txfonts paper** holds the cases:
   the aligned display (4) – (6), "∆BIC_{K0}", "BP ⊂ NBP = ENBP(1) ⊂ …", δ = (q^m − q^{m−1} − q^{⌊(m−3)/2⌋+i} − 1)/2 in a sentence; the
   unit suite builds the large initial letter and the two displays at the columns' foot.
+- **More maths fonts; a comma's tail** (3 Dec 2026, later; to-do #42g — docs/BUGHUNT.md, "Libertine's, Fourier's and mathabx's maths
+  fonts"): the maths fonts of Linux Libertine with newtxmath (LibertineMathMI, -RM), Fourier (Fourier-Math-*; its extension font too),
+  mathabx (TeX-matha, -mathb, -mathx) and Mathematica are maths fonts (eight papers of the corpus: their formulas were written as text);
+  mathabx's glyphs have no meaning (its Unicode map names each slot by a letter — "(" a "p", ">" an "ą"): drawn, never written; a
+  minus in a raised or lowered mark is the formula's ("A^{one−loop, φ}", Fourier); a lowered mark of the line above is judged where
+  its ink can be, down to its baseline and 0.3 of its size (`low`: Libertine's maths italic declares almost no depth, and the tail of
+  the comma of "RR_{S,i}" was drawn in the picture of the formula under it); two display groups of two rows and more side by side over
+  the same rows, nothing between them, no gutter, are one display (`columnsOfOne` — TeX's align with a column of conditions 9 em to the
+  right), and a line without a word with one maths glyph and a lone italic letter is maths (`lone` — "w_i(g) ≤ 1" in txfonts); a digit
+  glued to a word joins the formula only on that word's baseline (K0 of ∆BIC_{K0}, not the 0 of dx⁰ in a fraction's denominator — the
+  round before cut the thesis's du^j/dx^0 in two). The check: the text size by the most words within 3 % (`bodySize` — MuPDF gives a
+  9-pt body 8.9, 9 and 9.1); words a display's row sets after its formula on its baseline, six and fewer, the display's own ("for every
+  i ∈ N"); an operator's name up to 0.1 em before its bracket a function's, its contents a maths font's or the text's italic letter.
+  **The txfonts paper's page 2** holds the cases (with a copy whose rtxmi declares Libertine's depth); **the Times paper** the thesis's
+  du^j/dx^0.
 - **To build (owner, 3 Dec 2026: "don't leave out any material from the pdf.. I want, citations , footnotes, everything!!!"):**
   the PDF's web links as links; drawings smaller than the ink finder's 36 × 36 pt (a small logo, an icon) — today not found at all;
   citations as superscript numbers (Nature's, Science's). (A font carried in the book for marks a reader's font may lack was planned; the glyphs are

@@ -15,7 +15,29 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 (latest) — an aligned display of fractions, and the regression it made, mended (#42g, in progress)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 4 Dec 2026 (latest) — Libertine's, Fourier's and mathabx's maths fonts; the round before measured (#42g, in progress)
+**The round before (60074dc), measured** (`$S/reg/{old,fin,new}-web3.json`, `-own3-pic.json`, `-own3-text.json`): 2 of 152 papers worse
+than 14314b8 by one each (accepted in that round), 12 better; 84 better than ce9f5f7 — numbers in docs/BUGHUNT.md, "Libertine's,
+Fourier's and mathabx's maths fonts". The thesis's glyphs not described 4 → 7: fixed here (pp. 246 – 247, below).
+**Pushed with this block (PDF → EPUB; docs/BUGHUNT.md, same section; CLAUDE.md §3 PDF → EPUB, "More maths fonts; a comma's tail"):**
+the maths fonts of Linux Libertine (LibertineMathMI/RM), Fourier (Fourier-Math-*), mathabx (TeX-matha/b/x — its glyphs U+FFFD: drawn,
+never written) and Mathematica, in the converter and the check (eight papers of the corpus); a minus in a raised mark the formula's;
+a lowered mark of the line above judged down to its ink (`low`: a comma's tail under its box); an aligned display's column of conditions
+one display with its formulas (`columnsOfOne`), a row with one maths glyph and lone italic letters maths (`lone`); a digit glued to a
+word joins a formula only on its baseline (the thesis's du^j/dx^0, cut in two by the round before). The check: `bodySize` (sizes within
+3 %), a display row's words after its formula on its baseline its own, an operator's name up to 0.1 em before its bracket (contents the
+text's italic too). **Test cases:** `scripts/maths-tx.tex` p. 2 (the two RR_{S,i}, the aligned display with conditions, prod(Y)/gain(Q)),
+`scripts/maths-times.tex` (du^j/dx^0 as the thesis sets it), the unit suite's copy whose rtxmi declares Libertine's depth, bodySize and
+the function-name line. Suites: pdf2epub 432 (ARVIX), epub-corpus 8, audiobook 61, kindlepdf 68 — green; build and typecheck green.
+**Being measured as this was pushed — read it first:** all 152 papers and the owner's seven (both settings) with the pushed converter of
+60074dc and today's check (`$S/wt-dbg2`) against this code (`$S/wt-new`, a copy of main as pushed here): `$S/runpair.sh TREE NAME` →
+`$S/reg/{b167,n167}-web.json`, `-own-pic.json`, `-own-text.json` (`$S/reg/NAME-done` when done); compare with `node $S/cmpjson.mjs
+$S/reg/b167-web.json $S/reg/n167-web.json`. A paper worse: read it page by page (`$S/zzpp2.sh NAME [PDF] [FORMULAS]` — wt-dbg2 against
+main), fix with a test, push.
+**Next, in order:** (1) the measurement above; (2) the OCR's report-tiled-still (the plan below); (3) the corpus's worst faults (below);
+(4) #42j's rest, superscript citations; (5) #42f.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 3 Dec 2026 — an aligned display of fractions, and the regression it made, mended (#42g, in progress)
 **Pushed with this block (PDF → EPUB; docs/BUGHUNT.md "an aligned display of fractions, a large initial letter, and the regression they
 made"; CLAUDE.md §3 PDF → EPUB, "An aligned display of fractions; the next regression mended"):** running text = five words of two
 letters and two words of the text (`textWords`, `Run.tw`); `ownWords` for a fraction's pieces and a paragraph's neighbours; no

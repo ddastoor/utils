@@ -8,7 +8,9 @@
 % picture holds only the dots' ink, at the baseline); an aligned display whose numerators hold a sum with a summand set as a fraction
 % at script size (arXiv 2610.22896, p. 12: the summand was taken for a sentence's line); an index of letter and digit on a formula's left
 % side before the relation's room (arXiv 2612.02820, p. 6); names set in roman after a set's relation in a display (arXiv 2612.01012,
-% p. 19); a fraction in a line with a fraction in its numerator's exponent (arXiv 2612.01079, p. 5).
+% p. 19); a fraction in a line with a fraction in its numerator's exponent (arXiv 2612.01079, p. 5). Page 2: two formulas with a
+% lowered mark, one under the other (arXiv 2612.00094, p. 10); an aligned display whose rows end with conditions set by \text, and an
+% operator's name before its bracket (arXiv 2611.41829, pp. 5, 34).
 % Build: bash scripts/make-maths-pdf.sh (pdflatex) → tests/fixtures/pdf/maths-tx.pdf
 \documentclass[11pt]{article}
 \usepackage[a4paper,margin=25mm]{geometry}
@@ -59,4 +61,23 @@ each of them adding learned weights to the one before it.
 % over the line's baseline, and is the formula's own — arXiv 2612.01079, p. 5)
 For an odd prime power $q$ the designed distance is $\delta=\frac{q^m-q^{m-1}-q^{\lfloor\frac{m-3}{2}\rfloor+i}-1}{2}$ for each
 $i$ in the range the bound allows, and the code has the dimension the bound predicts.
+
+\clearpage
+% (two formulas one under the other, each with a raised and a lowered mark, as arXiv 2612.00094's "RR^{pre-hearing}_{S,i}" over
+% "RR^{solitary}_{S,i}" (p. 10): the comma of the upper one's lowered mark hangs below the box MuPDF gives it where its font declares
+% almost no depth — Linux Libertine's maths italic does — and was drawn in the picture of the formula under it. The unit suite makes
+% a copy whose maths italic declares the depth Linux Libertine's does)
+\noindent $RR^{\text{pre-hearing}}_{S,i}$ is the relative rate of the misconducts that resulted in a confinement before a hearing,\\
+$RR^{\text{solitary}}_{S,i}$ is the same rate for those that resulted in solitary confinement, measured in every prison alike.
+
+% (an aligned display whose rows end with conditions set by \text, "π_i ≥ 1   for every i ∈ N," as arXiv 2611.41829's (1), p. 5: the
+% words are the display's, in its picture — not a sentence's; and an operator's name set against its bracket, "at most prod(F_k)",
+% p. 34)
+An allocation is stable when every agent's price and utility satisfy
+\begin{align}
+\pi_i &\ge 1 &&\text{for every } i\in N,\\
+w_i(a_j) &\le \pi_j &&\text{for every } i,j\in N,\\
+w_i(g) &\le 1 &&\text{for every } i\in N \text{ and } g\in U.
+\end{align}
+Flipping the path gives a matching of product $\operatorname{prod}(Y)/\operatorname{gain}(Q)$, at most $\operatorname{prod}(F_k)$.
 \end{document}

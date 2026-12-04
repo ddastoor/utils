@@ -4001,6 +4001,60 @@ Found while building it (unit `album` 42, e2e `album` 35; screenshots on a PC an
   readings of its turn are garbage (confidence 23 against 24): Tesseract cannot read its blur either way round. The plan: when both
   glances read below a floor, PaddleOCR reads the same windows and decides — to be measured on every set before it goes in.
 
+## PDF → EPUB: Libertine's, Fourier's and mathabx's maths fonts, and a comma's tail (3 Dec 2026, later; to-do #42g)
+The round before found the converter's maths-font pattern blind to four families; eight papers of the corpus are set in them
+(`node $S/fontscan.mjs DIR PATTERN`): Linux Libertine with newtxmath (LibertineMathMI, -MI7, -MI5, -RM: 2611.07287, 2611.41829,
+2611.41880, 2612.00094, 2612.00321, 2612.00709), Fourier (Fourier-Math-Letters-Italic, -Symbols, -Extension: 2612.02695) and mathabx
+(TeX-matha, -mathb, -mathx: 2611.37896). Their glyphs were read as the text's: a formula's letters written as text where the default
+draws every expression as a picture (2612.00094: 134 glyphs of a maths font as text; 2611.41829: 2,128), and its pairs split.
+**The round before, measured** (60074dc against the pushed code before it, 14314b8, and the old code, ce9f5f7 — all three with the same
+check): of the 152 papers, 2 worse than 14314b8, each by one — 2611.09286 one word more out of order and 2612.02695 one pair more split
+and one word more out of order (both accepted in that round, above) —, 12 better; against ce9f5f7, 4 worse by one word out of order
+each (all accepted with their reasons), 84 better: words lost 226 → 191, sentence words in pictures 1,326 → 1,077, maths pairs out of
+place 226 → 156, glyphs not described 490 → 150, maths glyphs written as text 2,332 → 106, words out of order 7,345 → 4,274. The owner's
+seven: nothing worse in the text setting; in pictures the thesis's glyphs not described 4 → 7 (below).
+- **A fraction with raised marks cut in two** (the owner's thesis, pp. 246 – 247: "M^{µν∆ω}_j du^j/dx^0 + F^{µν∆ω}" in a sentence, the
+  formula broken after its "="; a regression of the round before): its rule "a lowered digit is an index of the formula's left side"
+  (∆BIC_{K0}) took the 0 raised over the denominator's dx — and with it the denominator, the numerator's j, the + and F — into the
+  formula, but not the numerator's "du": "du" was written as a raised mark of the sentence and drawn in the fraction's picture too
+  ("u" not described, 4 → 7). The digit is taken only on the word's own baseline, as K0's is. Test: the Times paper's new sentence,
+  set as the thesis sets it.
+- **The fonts** (the converter's MATH_FONT and the check's): `LibertineMath`, `Fourier-Math`, `TeX-math[abx]`, `Mathematica`; the
+  extension fonts (EXT_FONT) Fourier-Math-Extension and TeX-mathx. 2612.00094 now writes no maths glyph as text (134 → 0), 2611.41829
+  none of 2,128, its pairs out of place 9 → 0.
+- **mathabx's Unicode map names each slot by a letter** (2611.37896, p. 5): "ϕ(ε) > 0." is read "ϕpεq ą 0." — its "(" a "p", ")" a "q",
+  ">" an "ą" —, and those letters were written into the book. Its glyphs, as esint's, have no meaning (U+FFFD): drawn, never written.
+  The check reads them the same way.
+- **A minus in a raised mark is the formula's** (2612.02695, p. 15, set in Fourier: "A^{one−loop, φ}_ℛ"): the rule that leaves a sign set
+  between two words of the text with no room out of a formula's core (the underscore of "ntsc_aviation") took the minus of
+  "one−loop" for a sentence's hyphen and cut the formula. A raised or lowered mark is the formula's.
+- **The tail of a comma under its box** (2612.00094, p. 10: "RR^{pre-hearing}_{S,i}" over "RR^{solitary}_{S,i}" on the next line):
+  Libertine's maths italic declares almost no depth (Descent −15 of 1,000), MuPDF's box of the comma of S,i stops at its baseline,
+  and the comma's tail — the part under the box — was drawn in the picture of the formula under it, whose top then reached up to it.
+  A line above's lowered mark is judged where its ink can be, down to its baseline and 0.3 of its size (`low` on lowered runs and on
+  a picture's glyphs). Test: the txfonts paper's page 2, in a copy whose rtxmi declares Libertine's depth — the lower formula's
+  picture held the comma (its top 84.8 pt, the upper one's foot 86.9 pt) before.
+- **An aligned display with a column of conditions** (2611.41829's (1), p. 5, "π_i ≥ 1   for every i ∈ N," …, set again in txfonts for
+  the test page): TeX's align sets the conditions 9 em to the right of the formulas; the formulas and the conditions were two
+  displays — read apart, the conditions came after all the formulas — and the third row, "w_i(g) ≤ 1", whose letters are the text's
+  italic and which holds one glyph of a maths font, was taken for a line of the paragraph after the display. Two groups of two rows
+  and more side by side over the same rows, nothing between them, no gutter, are one display (`columnsOfOne`); a line without a word
+  with one glyph of a maths font and a letter of an italic face standing alone is maths (`lone`). Test: the txfonts paper's page 2 —
+  one picture, both settings.
+- **The check: the document's text size** (2612.00094): the size most words of the text font have, counted to a tenth of a point —
+  MuPDF gave the words of the 9-pt body 8.9, 9 and 9.1 by their matrices, and the body lost to the 7-pt references and tables
+  (3,689 + 2,897 + 1,630 words against 5,679): the 6.6-pt superscripts of RR^{vio}_{S,i}, RR^{pre-hearing}_{S,i} … were counted as a
+  sentence's words in the formulas' pictures (13 on p. 10). Now the size with the most words within 3 % of it (`bodySize`).
+- **The check: words a display sets after its formula** (2611.41829, p. 5 — "π_i ≥ 1   for every i ∈ N," "w_i(g) ≤ 1   for every i ∈ N and
+  g ∈ U." of an aligned display, TeX's \text): counted as a sentence drawn into the display. A row whose words all stand after its
+  first maths glyph on its baseline, six and fewer, is the display's own (a sentence's line starts with its words, or holds more); the
+  row by its baseline, as MuPDF makes the formula and the words after a wide room two lines. Test: the txfonts paper's page 2, the
+  same display.
+- **The check: an operator's name before its bracket** (2611.41829, p. 34, "at most prod(F_k)"): TeX's \operatorname{prod} stood 0.05 em
+  before its bracket (the d's width in the PDF a little short of TeX's box) and the rule took a name only up to 0.05 em off. Up to
+  0.1 em now — a word's room is twice that and more; and the bracket's contents may be the text's italic letter where the maths
+  letters are the text's italic (txfonts' "gain(Q)"). Test: a made-up line, "prod" 0.06 em and 0.25 em before "(Φ)"; the txfonts
+  paper's page 2.
 ## PDF → EPUB: an aligned display of fractions, a large initial letter, and the regression they made (3 Dec 2026, later; to-do #42g)
 The regression of the round before left papers the round had made better and a few it had not mended; reading them page by page
 (`$S/zzpph.sh`: the numbers of every page in the pushed tree and in the working tree) found the faults below. Each fix is held by a

@@ -77,7 +77,7 @@ export function cutRepair(doc) {
 }
 // fonts that set formulas, not sentences (TeX's maths italic, symbols and extension fonts and their kin, OpenType maths fonts;
 // newtx's, STIX's and MathType's) — the converter's list (src/lib/pdf2epub.ts), with TeX's line and circle fonts and bbm
-export const MATH_FONT = /^(?:CM(?:MI|SY|EX|BSY|MIB)\d*|MSAM|MSBM|EU[FSRB][MB]?\d*|EUEX|RSFS|LM(?:Math|MathItalic|MathSymbols|MathExtension)|LatinModernMath|STIX|XITS|Cambria ?Math|Asana|StandardSymL|TeXGyre\w*Math|NewCM\w*Math|Fira ?Math|Libertinus ?Math|Symbol|MT ?(?:SY|MI|EX|Extra)|Euclid|r?t[xp](?:sy|ex|mi)|ntx(?:sy|mi|ex)|NewTX(?:B?MI|SY|EX)|zxlr|esint|wasy|stmary|bbold|BBM|dsrom|LINE|LCIRCLE|MathJax|\w*Math\b)/i;
+export const MATH_FONT = /^(?:CM(?:MI|SY|EX|BSY|MIB)\d*|MSAM|MSBM|EU[FSRB][MB]?\d*|EUEX|RSFS|LM(?:Math|MathItalic|MathSymbols|MathExtension)|LatinModernMath|STIX|XITS|Cambria ?Math|Asana|StandardSymL|TeXGyre\w*Math|NewCM\w*Math|Fira ?Math|Libertinus ?Math|Symbol|MT ?(?:SY|MI|EX|Extra)|Euclid|r?t[xp](?:sy|ex|mi)|ntx(?:sy|mi|ex)|NewTX(?:B?MI|SY|EX)|zxlr|esint|wasy|stmary|bbold|BBM|dsrom|LINE|LCIRCLE|MathJax|LibertineMath|Fourier-Math|TeX-math[abx]|Mathematica|\w*Math\b)/i;
 const famOf = (name) => name.replace(/^[A-Z]{6}\+/, '').replace(/#20/g, ' ').replace(/[-,+].*$/, '').replace(/\d+$/, '');
 /** The document's text face: the family most of its letters are set in (at most 40 pages looked at). A face of the list above
  *  that sets the text — STIX General, XITS — is the text's, as in the converter. */
@@ -134,7 +134,9 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
       c = fix(c, String(font?.getName?.() || ''));
       const ch = c.normalize('NFKC'), name = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '');
       if (ACCENT.test(c)) return;                                    // an accent TeX set apart belongs to its letter
-      if (fnName && c.trim() && !/^[([]$/.test(c)) { if (isMath(name)) fnName.glued = true; fnName = null; }
+      // (its contents a maths font's — or the text's italic letter, where the maths letters are the text's italic: txfonts'
+      // "gain(Q)")
+      if (fnName && c.trim() && !/^[([]$/.test(c)) { if (isMath(name) || (!!font?.isItalic?.() && /\p{L}/u.test(c))) fnName.glued = true; fnName = null; }
       if (grp?.closed && c.trim()) {
         if ((/^[([]$/.test(c) || isMath(name)) && quadBox(quad)[0] - grp.closed < 0.05 * size) for (const w of grp.words) w.glued = true;
         grp = null;
@@ -190,7 +192,9 @@ export function pdfPageWords(page, min = 2, fix = (c) => c, isMath = mathTest())
         if (w && c.trim() && isMath(name) && quadBox(quad)[0] - w.box[2] < 0.05 * size) w.glued = true;
         // (a name set against an opening bracket whose contents are maths is a function's: Gamma(N, 1), quantile of the Gamma
         // distribution — the formula's, as sin x is)
-        if (w && /^[([]$/.test(c) && quadBox(quad)[0] - w.box[2] < 0.05 * size) fnName = w;
+        // (set against it: up to 0.1 em — TeX's \operatorname{prod} before its bracket stands 0.05 em off, the d's width in the PDF
+        // a little short of TeX's box, "at most prod(F_k)" of arXiv 2611.41829, p. 34; a word's room is twice that and more)
+        if (w && /^[([]$/.test(c) && quadBox(quad)[0] - w.box[2] < 0.1 * size) fnName = w;
         if (/^[-­‐]$/.test(c) && w) line.hy = true; else if (c.trim()) line.hy = false;
       }
       if (c.trim()) { before = last; last = { size, y: origin[1], x1: quadBox(quad)[2], math: isMath(name), c, font: name }; }
@@ -243,7 +247,7 @@ const within = (b, r, pad = 1) => { const cx = (b[0] + b[2]) / 2, cy = (b[1] + b
 const inkBand = (b, o, size) => (o && size ? [b[0], Math.max(b[1], Math.min(b[3], o[1] - 1.0 * size)), b[2], Math.min(b[3], Math.max(b[1], o[1] + 0.35 * size))] : b);
 // TeX's extension fonts — Computer Modern's and Latin Modern's, newtx's txexs, pxfonts' pxex, esint, MathTime's — hang a glyph
 // from its origin, its ink below it and MuPDF's box (the font's) over three lines: the converter's EXT_FONT
-const EXT = /^(?:CMEX\d*|LMMathExtension|esint|t[xp]ex|ntxex|MTEX)|Extension/i;
+const EXT = /^(?:CMEX\d*|LMMathExtension|esint|t[xp]ex|ntxex|MTEX|TeX-mathx)|Extension/i;
 // (and a full stop, a comma, an ellipsis: their ink at the baseline, half an em under the box's middle — the picture of txfonts'
 // ". . .," of "orders 12, 14, . . ., 78" holds only their ink, arXiv 2612.02349, p. 11)
 const looseBox = (c, font) => /^[√∛∜.,…]$/u.test(c) || EXT.test(font || '');
@@ -253,12 +257,27 @@ const slashInk = (c, b, size) => (c === '\u0338' && b[2] - b[0] < 0.05 * size ? 
 /** … is in a picture when its box meets the picture across half its width. */
 const meets = (b, r) => Math.min(b[2], r[3]) - Math.max(b[0], r[1]) >= 0.5 * (b[2] - b[0]) && Math.min(b[3], r[4]) - Math.max(b[1], r[2]) > 0;
 
+/** The document's text size from its text font's words counted by size (to a tenth of a point): the size with the most words
+ *  within 3 % of it — MuPDF gives the words of one 9-pt body 8.9, 9 and 9.1 by their matrices, and an ACM paper's body (Linux
+ *  Libertine: 3,689 + 2,897 + 1,630 words) lost to its 7-pt references and tables (5,679): its 6.6-pt superscripts were then a
+ *  sentence's words in the formulas' pictures (arXiv 2612.00094, p. 10). Ties: the size with more words of its own. */
+export function bodySize(sizes) {
+  let best = 10, most = -1, own = -1;
+  for (const [s, n] of sizes) {
+    let near = 0;
+    for (const [z, m] of sizes) if (Math.abs(z - s) <= 0.03 * s) near += m;
+    if (near > most || (near === most && n > own)) { best = s; most = near; own = n; }
+  }
+  return best;
+}
+
 /** The check of one conversion: `doc` the PDF (MuPDF), `epub` its bytes, `report` the conversion's page reports. Per page:
  *  words found as text, in pictures and left out by kind, lost (with their boxes), and words of the text font drawn into a
  *  display equation or a formula in a line. */
 export function integrity(doc, epub, report) {
-  // (a glyph of esint has no meaning: its integrals come with the codes of accents — ∮ as "¸", the owner's WGC paper)
-  const cut = cutRepair(doc), fix = (c, f) => (c.trim() && /^(?:[A-Z]{6}\+)?esint/i.test(f || '') ? '\uFFFD' : cut(c, f));
+  // (a glyph of esint has no meaning: its integrals come with the codes of accents — ∮ as "¸", the owner's WGC paper; nor one of
+  // mathabx, whose Unicode map names each slot by a letter — "(" as "p", ">" as "ą": arXiv 2611.37896)
+  const cut = cutRepair(doc), fix = (c, f) => (c.trim() && /^(?:[A-Z]{6}\+)?(?:esint|TeX-math[abx]\d)/i.test(f || '') ? '\uFFFD' : cut(c, f));
   const z = unzipSync(epub), pages = [], isMath = mathTest(bodyFamily(doc));
   // the document's text size (the size most words of its most used font have): a word of a text face (no maths font) at that
   // size or a little smaller — a caption's, a footnote's, not a subscript's — is a sentence's word on every page, whatever the
@@ -272,7 +291,7 @@ export function integrity(doc, epub, report) {
   }
   const docFont = [...docFonts].sort((a, b) => b[1] - a[1])[0]?.[0], docSizes = new Map();
   for (const all of words.values()) for (const w of all) if (w.fonts.includes(docFont)) docSizes.set(+w.size.toFixed(1), (docSizes.get(+w.size.toFixed(1)) || 0) + 1);
-  const docSize = [...docSizes].sort((a, b) => b[1] - a[1])[0]?.[0] || 10;
+  const docSize = bodySize(docSizes);
   const textSized = (w) => !w.maths && w.size >= 0.8 * docSize;
   // nothing of the PDF left out (the owner, 3 Dec 2026: "don't leave out any material from the pdf"): a word the conversion
   // leaves out of a page as a running head must be in the book — the head kept on an earlier page — or, a page number, in the
@@ -309,20 +328,28 @@ export function integrity(doc, epub, report) {
     for (const w of insideR) { const r = regionOf(w); if (r[0] === 'eq' && textWord(w)) perLine.set(w.line, (perLine.get(w.line) || 0) + 1); }
     // (a row of a display that is mostly maths, with a word or two TeX set in it — "+ Diffusion terms." of a thesis's (B.65) —
     // is the formula's: a sentence drawn into a display has more words than a quarter of the row's maths glyphs)
-    const mathsOnLine = new Map();
+    const mathsOnLine = new Map(), mathsAt = [];
     if (perLine.size) {
       let li = -1;
       page.toStructuredText('preserve-whitespace').walk({
         beginLine: () => { li++; },
-        onChar: (c, _o, font, _s, quad) => {
+        onChar: (c, origin, font, _s, quad) => {
           const name = String(font?.getName?.() || '').replace(/^[A-Z]{6}\+/, '');
-          if (!c.trim() || !perLine.has(li) || !(isMath(name) || /[\p{Sm}\p{Script=Greek}]/u.test(c))) return;
-          const b = quadBox(quad);
-          if (regions.some((r) => r[0] === 'eq' && within(b, r))) mathsOnLine.set(li, (mathsOnLine.get(li) || 0) + 1);
+          if (!c.trim() || !(isMath(name) || /[\p{Sm}\p{Script=Greek}]/u.test(c))) return;
+          const b = quadBox(quad), r = regions.find((x) => x[0] === 'eq' && within(b, x));
+          if (!r) return;
+          if (perLine.has(li)) mathsOnLine.set(li, (mathsOnLine.get(li) || 0) + 1);
+          mathsAt.push({ x: b[0], base: origin[1], r });
         },
       });
     }
-    const sentenceRow = (line) => perLine.get(line) >= 2 && perLine.get(line) >= 0.25 * (mathsOnLine.get(line) || 0);
+    // (and words a row sets after its formula, a few — TeX's \text in a display: "π_i ≥ 1   for every i ∈ N," "w_i(g) ≤ 1   for every
+    // i ∈ N and g ∈ U." of an aligned display, arXiv 2611.41829, p. 5 — are the display's; a sentence's line starts with its words,
+    // or holds more. The row by its baseline: MuPDF makes the formula and the words after a wide room two lines)
+    const after = (w, r) => mathsAt.some((g) => g.r === r && g.x < w.box[0] && Math.abs(g.base - w.base) <= 0.3 * w.size);
+    const leading = new Map();
+    for (const w of insideR) { const r = regionOf(w); if (r[0] === 'eq' && textWord(w) && !after(w, r)) leading.set(w.line, (leading.get(w.line) || 0) + 1); }
+    const sentenceRow = (line) => perLine.get(line) >= 2 && perLine.get(line) >= 0.25 * (mathsOnLine.get(line) || 0) && (leading.get(line) > 0 || perLine.get(line) > 6);
     // (a display's: judged once the page's text is read — a line the conversion writes as text is whitened in a display's picture,
     // and a word found in the text after every word outside the pictures took its own was written so: the line over a display
     // whose tall brackets reach up into it, "deleting zero increments" over "(2m m)4^{−m} ≤ C/√(m+1)", arXiv 2612.01876, p. 27)
