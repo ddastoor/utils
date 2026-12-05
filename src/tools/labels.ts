@@ -274,7 +274,7 @@ export const mount: Mount = (root) => {
   };
 
   // ---------------------------------------------------------------- the preview
-  const canvas = h('canvas', { class: 'lb-canvas', role: 'img' }) as HTMLCanvasElement;
+  const canvas = h('canvas', { class: 'lb-canvas', role: 'img', 'aria-label': 'Preview of the labels' }) as HTMLCanvasElement; // named before the first drawing (axe found it nameless while the font loaded)
   const paper = h('div', { class: 'lb-paper' }, canvas);
   const scroller = h('div', { class: 'lb-scroll' }, paper);
   const pageLine = h('span', { class: 'lb-pageno', 'aria-live': 'polite' });

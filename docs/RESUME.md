@@ -15,7 +15,22 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Trip Settle-Up (#111) BUILT — group 6 begun
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Aadhaar & e-Invoice QR Verifier (#30) BUILT
+- **Built:** `idqr` (CLAUDE.md §3 "Aadhaar & e-Invoice QR Verifier"; docs/WASM-AUDIT.md 230; docs/BUGHUNT.md "Aadhaar & e-Invoice QR Verifier"): the
+  Aadhaar Secure QR of every layout (the first, version 2 with or without the mobile / e-mail hashes, versions 3 – 5) — its fields, the photo (JPEG 2000
+  drawn by MuPDF), UIDAI's RSA signature checked by WebCrypto with UIDAI's keys of 2017, 2021 and 2024 (bundled, `src/lib/idqr-keys.json` from
+  `scripts/data/idqr/`), a typed mobile number or e-mail against its hashes —, the older XML QR ("not signed"), a GST e-invoice's signed QR (its fields,
+  GSTINs checked; its signature against a certificate the reader adds); codes from a picture, the camera, Paste image, an e-Aadhaar PDF (password asked)
+  or pasted text; a PDF's signing certificates read (devcore-x509 now gives each key's SubjectPublicKeyInfo). **Not reachable from here:** UIDAI's
+  2026 certificate (uidai.gov.in) — pinned by its fingerprint; a copy the reader adds (or one in an e-Aadhaar's signature) is used when it matches —
+  and the e-invoice portals' keys (added by the reader). **To bundle the 2026 key:** `scripts/data/idqr/README.md`. Fixed for the site: three tabs'
+  preview canvases (labels, emergency, paper) were nameless until first drawn. Size 33 KB → **673.9 MB**. 224 tabs (154 PC + mobile, 67 PC only,
+  3 mobile only). Unit `idqr` 124, e2e `idqr` 51; sweeps: shell, every-tab, lazy, no-external, touch-targets, a11y, scroll-focus, engine-download, os,
+  other-device, applist, junk-files, camera, x509; labels, emergency, paper.
+- **Next:** group 6 goes on — **31 DIGIPIN & Plus Codes** · 34 Calendar Converter; then 7 (102, 112, 20, 63). The PDF → EPUB long tail (to-do #42)
+  stays for later at the owner's word.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — Trip Settle-Up (#111) BUILT — group 6 begun
 - **Built:** `trip` (CLAUDE.md §3 "Trip Settle-Up"; docs/WASM-AUDIT.md 229; docs/BUGHUNT.md "Trip Settle-Up"): people with UPI IDs, expenses shared
   by everyone, some of them, shares, percentages or exact amounts (a refund below zero) → each one's share in whole paise (mathcore's new
   `m_trip_split`: exact fractions in __int128, cumulative largest-remainder rounding) and the fewest payments (`m_settle`: a search over every subset

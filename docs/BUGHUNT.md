@@ -4041,6 +4041,27 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Aadhaar & e-Invoice QR Verifier (5 Dec 2026; built — potentials #30)
+Found while building it (unit `idqr` 124 — UIDAI's own test QR verified by UIDAI's key of 2017, made-up cards of every layout against what made them,
+the keys against node:crypto, the e-invoice's token; e2e `idqr` 51 — every kind of code pasted, pictures, a phone's photo, the webcam, an e-Aadhaar-like
+PDF behind a password, a signed PDF, keys added and removed, WCAG 2.2 in both themes, the phone; the site-wide sweeps):
+- **MuPDF warned "unknown JPX colorspace; assuming RGB" for every Aadhaar photo** — UIDAI stores a bare JPEG 2000 codestream, which says nothing of
+  its colours, and the harness counts the warning as a page error: the codestream is put into JP2's boxes with its size and sRGB first (`jp2Of`;
+  unit: the same pixels, no warning).
+- **A version 2 QR's hashes:** the open-source readers disagree whether version 2 still carries the mobile and e-mail hashes after the photo
+  (pyaadhaar and Anon Aadhaar: yes; itxshakil/aadhaar-offline: no) — read by the field count alone, one shape or the other loses the photo's last
+  64 bytes or reads photo bytes as hashes. Where the photo's codestream ends (its EOC mark, FF D9) now says how many hashes follow; a QR without
+  them says the mobile number and e-mail cannot be checked (both shapes in the fixtures).
+- **A PDF whose QR was already shown said "No QR code found"**, and the line naming the PDF's signers was overwritten by the next message: the codes
+  seen and the codes new are counted apart ("The code in signed.pdf is shown already.") and the signers are said in the same line.
+- **The certificate reader gave no key's bytes:** devcore-x509 showed a key's type and size but not its SubjectPublicKeyInfo, which WebCrypto needs —
+  it now gives `spki` (Base64) for certificates and public keys (the Certificate Decoder unchanged: e2e `x509` 45).
+- **The older XML QR's address was shown twice** — its parts one by one and again as one line: the parts make the one line only.
+- **On a phone the labels squeezed the values** (the IRN, the thumbprint, a sliver of the screen wide): each label stands over its value there.
+- **Site-wide: three tabs' previews were nameless for a moment** — the Label & Sticker Sheets', the Family Emergency Card's and Printable Paper's
+  canvas has role "img" and got its words only with its first drawing (after the fonts load): the accessibility sweep, run beside the other suites,
+  met one before that ("role-img-alt"). Each is named as it is made.
+
 ## Trip Settle-Up (5 Dec 2026; built — potentials #111)
 Found while building it (unit `trip` 38 — 3,000 random trips against an exact reckoning in BigInt fractions, 2,500 sets of balances against a search
 over every partition; e2e `trip` 65 — every kind of split, the payments' codes read back by zbar, a details file in another page, 25 people, the phone,

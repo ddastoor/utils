@@ -215,7 +215,7 @@ export const mount: Mount = (root) => {
   const phoneOf = () => [...(thisPhone() ? [thisPhone()!] : []), ...I.PHONES].find((x) => x.id === kept.phone) || I.PHONES[0];
 
   // ---------------------------------------------------------------- the preview
-  const canvas = h('canvas', { class: 'ic-canvas', role: 'img' }) as HTMLCanvasElement;
+  const canvas = h('canvas', { class: 'ic-canvas', role: 'img', 'aria-label': 'Preview' }) as HTMLCanvasElement; // named before the first drawing (axe found it nameless while the font loaded)
   const scroller = h('div', { class: 'ic-scroll' }, h('div', { class: 'ic-paper' }, canvas));
   const pageLine = h('span', { class: 'ic-pageno', 'aria-live': 'polite' });
   const prev = h('button', { type: 'button', class: 'btn btn-secondary btn-small ic-nav', 'aria-label': 'Previous page', onclick: () => { kept.pageNo--; draw(); } }, ic('ChevronLeft'));

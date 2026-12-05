@@ -2525,3 +2525,23 @@ Looked at first (STANDING RULE #1):
   a field), the error in words, the summary text, the details file checked value by value — glue around the engine.
 - **Measured:** 3,000 random trips against an exact reckoning in BigInt fractions (304,015 cells); 2,500 sets of balances against a search over every
   partition (the fewest each time); 20 people with balances in 13 ms.
+
+### 230. `idqr` — Aadhaar & e-Invoice QR Verifier (5 Dec 2026; potentials #30)
+- **What it computes:** the Aadhaar Secure QR's fields, photo and hashes (a decimal number → gzip → fields at 0xFF marks); UIDAI's RSA signature
+  (SHA-256, PKCS #1 v1.5) checked with UIDAI's public keys; a typed mobile number or e-mail address against the QR's iterated SHA-256 hashes; the
+  older XML QR's attributes; a GST e-invoice's signed QR (a JWT, RS256) and its signature against a certificate the reader adds; the QR codes read
+  from a picture, the camera or a PDF's pages; the certificates of a PDF's signatures.
+- **Existing modules:** none reads Aadhaar QRs in WebAssembly — the open-source readers are Python (pyaadhaar), JavaScript (Anon Aadhaar's
+  verifier, the npm "aadhaar-qr" packages) and PHP (itxshakil/aadhaar-offline); none checks an e-invoice's QR. What the job needs is in the
+  browser already, compiled: **DecompressionStream** (zlib) for the gzip, **WebCrypto** for RSA and SHA-256 (the browser's own C++ — as
+  JSON.parse or RegExp in §3a's list), BigInt for the number. The potentials row planned "own C (decompress, field layout)": the browser's
+  decompressor is the same zlib, already compiled, and the layout is a dozen `indexOf(0xFF)` — nothing for a module of ours to do.
+- **Decision:** the browser's DecompressionStream and WebCrypto; zxing-cpp for the codes, MuPDF for PDFs and the JPEG 2000 photo, devcore-x509 for
+  certificates (it now also gives each key's SubjectPublicKeyInfo, Base64 — the bytes WebCrypto imports; 285.2 → 285.8 KB), devcore-ids for the
+  Aadhaar number's and the GSTINs' checks — all on the site. No new module.
+- **Our TypeScript** (`src/lib/idqr.ts`): the fields cut at their marks, where the photo ends (its EOC mark) and so how many hashes follow, a token's
+  three parts (atob, JSON.parse), the verdicts in words, the JPEG 2000 codestream put into JP2's boxes for MuPDF (`jp2Of`, a few bytes written) —
+  glue around the browser's engines.
+- **Measured:** UIDAI's own test QR verified by UIDAI's key of 2017 and refused with one letter changed; made-up cards of every layout read against
+  what made them (Python's gzip, hashlib and `cryptography`); the keys held to node:crypto's reading of the certificates; the photos drawn by MuPDF
+  at the sizes Pillow reads.

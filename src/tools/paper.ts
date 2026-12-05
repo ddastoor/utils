@@ -212,7 +212,7 @@ export const mount: Mount = (root) => {
   };
 
   // ---------------------------------------------------------------- the preview
-  const canvas = h('canvas', { class: 'pp-canvas', role: 'img' }) as HTMLCanvasElement;
+  const canvas = h('canvas', { class: 'pp-canvas', role: 'img', 'aria-label': 'Preview of the paper' }) as HTMLCanvasElement; // named before the first drawing
   const paper = h('div', { class: 'pp-paper' }, canvas);
   const scroller = h('div', { class: 'pp-scroll' }, paper);
   const pageLine = h('span', { class: 'pp-pageno', 'aria-live': 'polite' });
