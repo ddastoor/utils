@@ -30,6 +30,16 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   bullets the fonts lack; bold italic; an optional callback's counter; Chrome's `<p><ul>` (paragraphs are divs); blocks landing in a list's last item;
   a stale caret for Tab; Tab out of a table; the PDF panel's picker; the panel under the sticky toolbar and a 4.3 : 1 hint; lone no-break spaces; the
   word count. Size: **673.4 MB** (+0.71 MB — Noto Sans bold italic 0.64 MB); docs/TOOLS.md 218 tabs; potentials #72 built.
+- **In progress: 97 Printable Paper** (nothing of it in the site yet). Pushed: `scripts/make-stroke-fonts.mjs` → `src/lib/strokefonts.json`
+  (Hershey Sans 1-stroke and Hershey Script 1-stroke from the npm package hersheytext 2.0.0 — `npm pack` into node_modules/.cache, sha512 pinned;
+  187 glyphs each, cap / x-height / ascender / descender measured; the tracing sheets' letters) and `scripts/make-noto-widths.py` →
+  `src/lib/notowidths.json` (Noto Sans's WinAnsi widths, equal to MuPDF's /Widths for every code the tab writes). Checked: MuPDF draws
+  round-capped zero-length lines as dots and [0 g] dashes as dotted lines. **Next step:** `src/lib/paper.ts` (no DOM) — every kind as primitives
+  in mm (graph 1 / 2 / 5 mm with heavier lines, dot grid, lined and Cornell, isometric lines or dots, hexagonal, music staves / grand staff /
+  tablature, handwriting 3-line / 4-line / Indian four-line copybook, calligraphy hands with nib ladders and slant lines, letter tracing A–Z,
+  a–z, 0–9, cursive, own words, planners day / week / month / to-do) and a content-stream writer; sizes A4, A5, Letter (+ A3, B5, Legal, Half
+  Letter), binder margin, punch marks, a 100 mm check line; then the tab (canvas preview from the same primitives, Save PDF by MuPDF), unit
+  suite (pdfplumber for the lines, Python's calendar for the planners, OCR of the model letters), e2e suite.
 - **Next:** group 5 — **97 Printable Paper** · 18 Label & Sticker Sheet Maker · 90 Family Emergency Card · 91 PDF Library Search; then 6 (111, 30, 31,
   34) and 7 (102, 112, 20, 63). The PDF → EPUB long tail (to-do #42) stays open beside them. **Tell the owner** (still to be said): the directory
   `/earshot` at the filesystem root (from Subtitle Sync's build) — its removal was refused by the session's safety check; the owner can delete it.
