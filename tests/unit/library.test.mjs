@@ -4,13 +4,12 @@
 // scripts/make-library-fixtures.py: words broken by hand at known places, page labels, a password, a scan, a damaged file;
 // the Federal Register's pages; the two-column paper), e-books (EPUB, MOBI, FictionBook, text) and Office files (Word,
 // Excel, PowerPoint) — searched: every test word on exactly the pages truth.json says; every word of the e-books' own word
-// lists found in its book; every word poppler's pdftotext reads on a PDF's page found on that page; the boxes marked on a
+// lists found in its book; every word poppler's pdftotext reads on a PDF's page (recorded in poppler.json) found on that page; the boxes marked on a
 // page where MuPDF's own search finds the word.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { spawnSync } from '../lib/child.mjs';
 const F = (p) => fileURLToPath(new URL(`../fixtures/${p}`, import.meta.url));
 const TRUTH = JSON.parse(readFileSync(F('library/truth.json'), 'utf8'));
 const BOOKS = JSON.parse(readFileSync(F('ebooks/index.json'), 'utf8'));
@@ -126,16 +125,18 @@ export default async (t, { load, root }) => {
     const missing = words.filter((w) => !pagesIn(find(`"${w}"`), id).length);
     t.ok(missing.length === 0, `${b}: every one of its ${words.length} different words found in it${missing.length ? ` — missing: ${missing.slice(0, 12).join(', ')}` : ''}`);
   }
-  // every word pdftotext reads on a page of a PDF is found on that page (poppler, an independent reader)
+  // every word pdftotext reads on a page of a PDF is found on that page (poppler, an independent reader: its text recorded in
+  // tests/fixtures/library/poppler.json by scripts/make-library-reference.mjs — `pdftotext -raw`, the words in the order of the page, no word
+  // broken at a line's end joined — so that the check runs where poppler is not installed)
+  const POP = JSON.parse(readFileSync(F('library/poppler.json'), 'utf8'));
   for (const p of ['pdf/federal-register-3p.pdf', 'pdf/two-column-paper.pdf', 'pdf/cites-paper.pdf', 'library/hyphens.pdf']) {
     const id = fileIds(p), n = docs.get(id).d.pages;
     let checked = 0;
     const missing = [];
+    t.ok(POP.pages[p]?.length === n, `${p}: poppler's text of each of its ${n} pages recorded (${POP.poppler})`);
     for (let i = 0; i < n; i++) {
-      const r = spawnSync('pdftotext', ['-raw', '-f', String(i + 1), '-l', String(i + 1), '-enc', 'UTF-8', F(p), '-'], { encoding: 'utf8' });   // -raw: in the order of the page, no word broken at a line's end joined
-      if (r.status !== 0) { t.ok(false, `pdftotext could not read ${p}`); break; }
       // its words (ligatures written out, hyphens between words), and each word broken at a line's end, whole or as its parts
-      const text = r.stdout.normalize('NFKC');
+      const text = (POP.pages[p]?.[i] ?? '').normalize('NFKC');
       const words = new Set(text.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !/^\d+$/.test(w)));
       for (const b of text.matchAll(/(\p{L}+)[-\u2010\u00ad]\n(\p{Ll}+)/gu)) {
         checked++;

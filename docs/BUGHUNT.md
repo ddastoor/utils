@@ -4069,6 +4069,9 @@ handed to the EPUB Reader in a new browser tab, folders, WCAG 2.2, the phone):
   first (e2e: the button, then →).
 - **Enter left the results below the window** (the box near its foot): they are brought into view, a phone's keyboard put away (e2e: the first result in
   view after Enter).
+- **The site stopped deploying (two pushes):** the unit suite ran poppler's `pdftotext`, which GitHub's runner does not have. Poppler's text of each
+  page is recorded (`tests/fixtures/library/poppler.json`, `node scripts/make-library-reference.mjs`) and the suite reads it (it passes with pdftotext
+  missing or broken).
 
 ## Family Emergency Card (5 Dec 2026; built — potentials #90)
 Found while building it (unit `emergency` 68 — the QR text's known answers, every card's, sticker's and lock screen's words inside their place, every code
