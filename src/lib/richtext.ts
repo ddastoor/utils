@@ -112,7 +112,13 @@ class Walker {
   inline(kids: Array<T | string>, active: Set<Mark>, inLink: boolean, pre: boolean, depth = 0): string {
     let s = '';
     for (const k of kids) {
-      if (typeof k === 'string') { s += escText(pre ? k : k.replace(/[\t\n\r\f ]+/g, ' ')); continue; }
+      if (typeof k === 'string') {
+        let t = pre ? k : k.replace(/[\t\n\r\f ]+/g, ' ');
+        // the editor's own text: a browser writes a space it must keep as a no-break space (after a bold word, at a line's end) — a plain space
+        // again where it stands alone (two spaces typed keep theirs)
+        if (this.o.own && !pre) t = t.replace(/(?<![ \u00a0])\u00a0(?![ \u00a0])/g, ' ');
+        s += escText(t); continue;
+      }
       if (DROP.has(k.tag) || NS_DROP.test(k.tag) || ignored(k)) continue;
       if (k.tag === 'br') { s += pre ? '\n' : '<br/>'; continue; }
       if (k.tag === 'img') { s += this.img(k); continue; }

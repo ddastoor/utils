@@ -2419,3 +2419,19 @@ Looked at first (STANDING RULE #1):
   does not cover) our TypeScript (`src/lib/gifplan.ts`): each frame's delay planned in whole centiseconds (the plan's numbers are the GIF's);
   repeated pictures merged before it sees them (the frames counted as the GIF has them); Loop forever / Play once only (all it writes); a memory budget
   from the measured 6.5 ×. The frames: a video's by **mediabunny** + **WebCodecs** (on the site), photos by the app's loader and the canvas — no engine of ours.
+
+### 224. `creator` — PDF / EPUB Creator (5 Dec 2026; potentials #72)
+- **What it needs:** a rich-text editor — typed text, text pasted from Word, Google Docs, LibreOffice and web pages with its formatting, pictures,
+  another PDF's pages — and then a PDF and an EPUB; PC only. The owner's row: "use all the existing functionality that is already there".
+- **Existing:** for the layout, the PDF and the embedded pages **MuPDF** (on the site: its HTML engine with HarfBuzz — the GST Invoice's and the
+  Resume Builder's PDFs —, `graftPage`, `bake`, outlines, links); for the EPUB the zip of Articles → Kindle (fflate); the picture codecs (jSquash,
+  libheif) and the loader; cmark-gfm for Markdown. **An editor engine in WebAssembly:** none — rich-text editors are the browser's contentEditable with a
+  model in JavaScript (ProseMirror, Lexical, Quill, Tiptap, Slate). The browser's own editing (execCommand: marks, lists, links, insertHTML, its undo)
+  does all the owner's row asks, with a table's rows and columns ours; ProseMirror (≈ 0.3 MB) would add a document model the tab does not need.
+  **Cleaning pasted HTML:** DOMPurify (JS) makes HTML safe but keeps Word's styles, classes, spans and namespaces; the PDF and the EPUB need a small,
+  strict XHTML — rules over a tree, no computation.
+- **Decision:** MuPDF and the other engines on the site as they are; the browser's editing; our TypeScript around them — `src/lib/richtext.ts` (the
+  walker: what a paste or the document becomes), `src/lib/docmake.ts` (the in-memory EPUB MuPDF lays out, the links and bookmarks made again, the
+  grafted pages, the page numbers; the EPUB's files), `src/lib/fontfix.ts` (Literata's `liga` renamed: MuPDF's PDF writer gives ligature glyphs no
+  Unicode). Found in MuPDF on the way: its EPUB layout's page margin of 2 em, its DocumentWriter keeping no links (mailto: and tel: given back as
+  "OEBPS/…" paths), nested bullets drawn with ○ and ■ that the fonts lack.

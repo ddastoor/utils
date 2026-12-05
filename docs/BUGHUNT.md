@@ -4041,6 +4041,34 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## PDF / EPUB Creator (5 Dec 2026; built — potentials #72)
+Found while building it (unit `creator` 54, e2e `creator` 80; every PDF read back by MuPDF, poppler and pypdf, every EPUB by epubcheck):
+- **"the office" read "the o□ce" in the PDF** (to a search and a copy): MuPDF's PDF writer gives Literata's ligature glyphs (Th, ff, ffi, ffl, ft) no
+  Unicode. Literata's GSUB feature `liga` is renamed before MuPDF sees the font (`src/lib/fontfix.ts`; unit: no U+FFFD in the text, "fluffy affix" read
+  back whole).
+- **Pictures a tenth too small:** MuPDF's EPUB layout puts 2 em round every page; `@page { margin: 0 }` (unit: a picture at the text's full width, 451 pt).
+- **Nested bullets missing:** MuPDF draws a second and third level with ○ and ■, which Literata and Noto Sans lack; every level is a disc now.
+- **Bold italic set in bold:** no bold italic face was declared (and Noto Sans' was not on the site); both declared, Noto Sans bold italic vendored
+  (0.64 MB) — pdffonts names Literata Bold Italic.
+- **"0 PDF pages" in the EPUB's line:** a page counter was incremented inside an optional callback's arguments (`progress?.(…, ++n)`), which are not
+  worked out when there is no callback; counted outside.
+- **A list made in Chrome came back with blank lines round it from a draft:** Chrome nests a list made of a paragraph inside the `<p>` (`<p><ul>`), which
+  no HTML parser keeps. The editor's paragraphs are `<div>`s (`<div><ul>` is HTML), pasted `<p>`s made divs; the walker reads a div as a paragraph
+  (unit: the editor's divs, a list inside one, text outside any).
+- **A page break, a table or an embedded PDF put after a list went into its last item:** Chrome moves a caret put between two blocks into the end of the
+  first. A blank line is made after the block the caret is in (a paragraph split at the caret first) and the block put into it (e2e: the page break
+  outside the list; Ctrl+Z takes it back and Redo puts it in again).
+- **Tab after Enter indented the item before:** a toolbar action restored the caret saved at the last selectionchange, which comes after keys typed
+  fast; while the document has the focus its live selection is used (e2e: Red · Dark red one level in · White).
+- **Tab in a table cell left the document** — the next keys went into the Title box: Tab and Shift+Tab move from cell to cell, Tab in the last adds a row.
+- **The PDF panel's picker had no file input** (a chooser made on each click): it is the app's file picker now (drop highlight, keyboard, the suite).
+- **WCAG — the PDF panel scrolled in under the toolbar** (axe's target-size on its buttons): the page's scroll padding knows the tab rows, not a tab's own
+  sticky bar; everything in the tab keeps a scroll margin of the toolbar's height (2.4.11). **A hint at 4.3 : 1** on the panel's grey ground: the panels
+  are on the page's own ground.
+- **No-break spaces in the PDF's text:** Chrome keeps a space typed after a bold word as U+00A0 (a line could not break there); the walker makes a lone
+  no-break space of the editor a space again (two typed spaces keep theirs; a paste keeps its own — "Mr. Smith").
+- **The word count counted an embedded PDF's face** (its name, pages and buttons): left out.
+
 ## GIF Maker (5 Dec 2026; built — potentials #6)
 Found while building it (unit `gifplan` 22, e2e `gif` 75; on the fixtures of `scripts/make-gif-fixtures.py` and Best Shot's videos; every GIF read back by
 the native FFmpeg):

@@ -163,6 +163,7 @@ export default [
   ['hex viewer', 'hexview'], ['hexdump', 'hexview'], ['file type', 'hexview'],
   ['log viewer', 'logview'], ['logs', 'logview'], ['filter logs', 'logview'],
   ['mermaid', 'mermaid'], ['sequence diagram', 'mermaid'], ['mermaid flowchart', 'mermaid'],
+  ['pdf creator', 'creator'], ['epub creator', 'creator'], ['create pdf', 'creator'], ['make epub', 'creator'], ['word to pdf', 'creator'], ['rich text editor', 'creator'], ['word processor', 'creator'], ['write a book', 'creator'], ['insert pdf', 'creator'], ['pdf craetor', 'creator'],
   ['flowchart', 'diagram'], ['diagram editor', 'diagram'], ['drawio', 'diagram'], ['draw.io', 'diagram'], ['visio', 'diagram'], ['org chart', 'diagram'], ['uml diagram', 'diagram'], ['network diagram', 'diagram'], ['flowchat', 'diagram'], ['diagarm', 'diagram'], ['floor plan', 'diagram'],
   ['sla', 'sla'], ['uptime', 'sla'], ['99.9', 'sla'], ['error budget', 'sla'],
   ['transfer time', 'transfer'], ['bandwidth', 'transfer'], ['download time', 'transfer'],

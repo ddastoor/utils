@@ -1,0 +1,65 @@
+/* creator.ts's own styles (PDF / EPUB Creator), loaded with its tab. cr-break and cr-pdf are classes of the document itself (drafts keep them). */
+.dc-files { gap: 8px; margin: 4px 0 10px; }
+.dc-root { --dc-tools: 56px; } /* the toolbar's height: creator.ts keeps it up to date (a ResizeObserver) */
+.dc-root :is(a, button, input, select, textarea, [tabindex], [contenteditable], .dc-panel, .dc-said, .cr-pdf, .cr-break, td, th) { scroll-margin-top: calc(var(--dc-tools) + 8px); }
+.dc-sticky :is(a, button, input, select) { scroll-margin-top: 0; }
+.dc-sticky { position: sticky; top: var(--navh, 0px); z-index: 3; background: var(--surface); padding: 6px 0; border-bottom: 1px solid var(--border); }
+.dc-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.dc-toolbar .select { width: auto; min-width: 9.5em; margin-right: 4px; }
+.dc-toolbar .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.dc-sep { width: 1px; align-self: stretch; background: var(--border); margin: 4px; }
+.dc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
+.dc-bar[hidden] { display: none; }
+.dc-bar-title { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; margin-right: 4px; }
+.dc-bar > .input { width: auto; min-width: 14em; flex: 1 1 16em; }
+.dc-bar > .field { flex: 1 1 14em; margin: 0; }
+.dc-panel { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; margin: 8px 0; background: var(--surface); box-shadow: var(--shadow); } /* the page's own ground: its small hints keep 4.5 : 1 */
+.dc-panel[hidden] { display: none; }
+.dc-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.dc-said:empty { display: none; }
+
+/* the document: a page of paper as wide as a line is long */
+.dc-page { position: relative; min-height: 55vh; max-width: 46em; margin: 10px auto 6px; padding: 28px 36px; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); box-shadow: var(--shadow); font: 17px/1.6 Georgia, "Times New Roman", serif; overflow-wrap: anywhere; outline: none; }
+.dc-page.dc-sans { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif; }
+.dc-page:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dc-page[data-empty]::before { content: attr(data-placeholder); position: absolute; left: 36px; right: 36px; top: 28px; color: var(--hint); pointer-events: none; }
+.dc-page > :first-child { margin-top: 0; }
+.dc-page h1 { font-size: 1.9em; line-height: 1.25; margin: .7em 0 .4em; }
+.dc-page h2 { font-size: 1.5em; line-height: 1.3; margin: .7em 0 .35em; }
+.dc-page h3 { font-size: 1.25em; line-height: 1.35; margin: .6em 0 .3em; }
+.dc-page h4, .dc-page h5, .dc-page h6 { font-size: 1.08em; margin: .6em 0 .3em; }
+.dc-page p, .dc-page > div:not(.cr-break):not(.cr-pdf), .dc-page blockquote > div { margin: 0 0 .7em; }
+.dc-page ul, .dc-page ol { margin: 0 0 .7em; padding-left: 1.6em; }
+.dc-page blockquote { margin: .8em 0; padding: .1em 1em; border-left: 3px solid var(--border); color: var(--muted); }
+.dc-page pre { margin: .6em 0; padding: .6em .8em; background: var(--code-bg); border-radius: 6px; font: 14px/1.5 var(--mono); white-space: pre-wrap; }
+.dc-page code { font-family: var(--mono); font-size: .88em; background: var(--code-bg); padding: .05em .25em; border-radius: 3px; }
+.dc-page pre code { background: none; padding: 0; }
+.dc-page a { color: var(--accent); }
+.dc-page table { border-collapse: collapse; margin: .8em 0; max-width: 100%; }
+.dc-page td, .dc-page th { border: 1px solid var(--border); padding: .3em .5em; min-width: 3em; vertical-align: top; }
+.dc-page th { background: var(--surface-2); text-align: left; }
+.dc-page hr { border: 0; border-top: 1px solid var(--border); margin: 1.2em 0; }
+.dc-page img { max-width: 100%; height: auto; vertical-align: bottom; cursor: pointer; }
+.dc-page img.w25 { width: 25%; } .dc-page img.w33 { width: 33%; } .dc-page img.w50 { width: 50%; } .dc-page img.w75 { width: 75%; } .dc-page img.w100 { width: 100%; }
+.dc-page img.sel { outline: 3px solid var(--accent); outline-offset: 2px; }
+.dc-page .cr-break { display: block; margin: 1.4em 0; padding-top: .3em; border-top: 2px dashed var(--faint); color: var(--hint); font: 12px/1.4 var(--font); text-align: center; user-select: none; cursor: default; }
+.dc-page .cr-pdf { margin: 1em 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font: 14px/1.45 var(--font); color: var(--text); user-select: none; cursor: default; }
+.dc-pdf-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.dc-pdf-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; align-items: flex-end; }
+.dc-pdf-thumbs canvas { border: 1px solid var(--border); background: #fff; }
+.dc-pdf-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.dc-status { max-width: 46em; margin: 0 auto; }
+
+/* another PDF's pages to choose */
+.dc-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: 380px; overflow: auto; padding: 2px; }
+.dc-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; min-height: 44px; border: 2px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text); cursor: pointer; font: inherit; }
+.dc-tile.on { border-color: var(--accent); background: var(--accent-soft); }
+.dc-tile.on::after { content: "✓"; position: absolute; top: 4px; right: 7px; font-weight: 700; color: var(--accent); }
+.dc-tile-pic { min-height: 110px; display: flex; align-items: center; justify-content: center; }
+.dc-tile-pic canvas { max-width: 100%; height: auto; background: #fff; box-shadow: var(--shadow); }
+.dc-tile-n { font-size: 13px; }
+
+.dc-settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 14px; align-items: start; margin-bottom: 8px; }
+.dc-settings .field { margin: 0; }

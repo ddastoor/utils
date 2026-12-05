@@ -15,7 +15,26 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — GIF Maker (#6) BUILT — group 4 done; next: group 5 (#72 PDF / EPUB Creator)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — PDF / EPUB Creator (#72) BUILT; next: 97 Printable Paper
+
+- **Pushed with this line:** the tab `creator` (Documents, **PC only**; `src/tools/creator.ts` + `.css`) on the engine pushed before it (af545a8:
+  `src/lib/richtext.ts`, `src/lib/docmake.ts`, `src/lib/fontfix.ts`) — CLAUDE.md §3 "PDF / EPUB Creator": the browser's own editing (paragraphs as
+  divs) with a toolbar (styles, marks, lists, links, alignment, a table with its bar, page breaks, clear, undo / redo; WAI-ARIA's roving toolbar);
+  pastes from Word, Google Docs, LibreOffice and web pages cleaned (pictures in them as data kept, others said); pictures chosen, dropped, pasted or from
+  the webcam (JPEG / PNG / GIF byte for byte, others remade); another PDF's pages chosen (typed order), as its own pages or as pictures (a protected one
+  opened with its password, kept without it); Save as PDF (MuPDF, Literata or Noto Sans, A4 / Letter, margins, size, page numbers on the text's pages,
+  links, bookmarks) and Save as EPUB (chapters at Heading 1 and page breaks, cover; Read it here); drafts as one .html (Open… also takes web pages,
+  Markdown, text); asks before closing with changes not saved. Unit `creator` 54, e2e `creator` 80 (+ the camera sweep's entry: two Snaps, two
+  pictures); the sweeps on the build (1,464 checks in 15 suites — lazy, camera, every-tab, a11y, junk-files, os, no-external, engine-download,
+  other-device, shell, applist, scroll-focus, touch-targets). **Found and fixed** (docs/BUGHUNT.md): Literata's ligatures read □ in the PDF; MuPDF's 2-em page margin; nested
+  bullets the fonts lack; bold italic; an optional callback's counter; Chrome's `<p><ul>` (paragraphs are divs); blocks landing in a list's last item;
+  a stale caret for Tab; Tab out of a table; the PDF panel's picker; the panel under the sticky toolbar and a 4.3 : 1 hint; lone no-break spaces; the
+  word count. Size: **673.4 MB** (+0.71 MB — Noto Sans bold italic 0.64 MB); docs/TOOLS.md 218 tabs; potentials #72 built.
+- **Next:** group 5 — **97 Printable Paper** · 18 Label & Sticker Sheet Maker · 90 Family Emergency Card · 91 PDF Library Search; then 6 (111, 30, 31,
+  34) and 7 (102, 112, 20, 63). The PDF → EPUB long tail (to-do #42) stays open beside them. **Tell the owner** (still to be said): the directory
+  `/earshot` at the filesystem root (from Subtitle Sync's build) — its removal was refused by the session's safety check; the owner can delete it.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — GIF Maker (#6) BUILT — group 4 done; next: group 5 (#72 PDF / EPUB Creator)
 
 - **Pushed with this line:** the tab `gif` (Media, PC + mobile; `src/tools/gif.ts` + `.css`, the plan `src/lib/gifplan.ts`, the encoder
   `src/workers/gif.worker.ts` on gifski-wasm 2.2.0) — CLAUDE.md §3 "GIF Maker": a video's span (typed or from the player; 0.25 – 4 ×; forward, backward,

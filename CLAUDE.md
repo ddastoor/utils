@@ -100,7 +100,9 @@ that affects it.
 >    styles 1 KB, its slide signatures 6 KB of imgproc.wasm; mediabunny, Tesseract, MuPDF and fflate already on the site): **671.3 MB**; with Subtitle
 >    Sync (1.05 MB — subsync.wasm 0.63 MB with Earshot's voice detector inside; a copy of mediabunny for its worker 0.38 MB, a worker being bundled
 >    apart; the tab 28 KB, its styles 2 KB, its worker 8 KB): **672.3 MB**; with the GIF Maker (0.31 MB — gifski_wasm_bg.wasm 0.29 MB; the tab 14 KB,
->    its styles 2 KB, its worker 4 KB; mediabunny already on the site): **672.6 MB**.
+>    its styles 2 KB, its worker 4 KB; mediabunny already on the site): **672.6 MB**; with the PDF / EPUB Creator (0.71 MB — Noto Sans
+>    bold italic 0.64 MB for the PDF's bold italic text; the tab 33 KB, its styles 5 KB, its document engine 28 KB; MuPDF, Literata, Noto Sans and
+>    the codec worker already on the site): **673.4 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -404,7 +406,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **217 tabs in 11 categories — 148 PC + mobile, 66 PC only, 3 Mobile only** (regenerate with
+Current total: **218 tabs in 11 categories — 148 PC + mobile, 67 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -530,6 +532,7 @@ warned. Resume: the photo is a JPEG (quality 85); file names are made safe (`saf
 | `articles` | Articles → Kindle | both — **BUILT** (27 Nov 2026; potentials #106 — §3 "Articles → Kindle": saved web articles made into one EPUB) |
 | `ebook` | EPUB Reader | both — **BUILT** (27 Nov 2026; potentials #71 — §3 "EPUB Reader": EPUB, MOBI, FictionBook, comics, text) |
 | `audiobook` | PDF / EPUB → Audiobook | both — **BUILT** (27 Nov 2026; potentials #14 — §3 "PDF / EPUB → Audiobook": a book read aloud into MP3s, one per chapter) |
+| `creator` | PDF / EPUB Creator | **PC** — **BUILT** (5 Dec 2026; potentials #72 — §3 "PDF / EPUB Creator": type or paste from Word, Google Docs or a web page, add pictures and other PDFs' pages → a PDF or an EPUB) |
 | `slicedice` | SliceDiceGrapher | both — **BUILT** (28 Nov 2026; potentials #75 with Chart Maker #25 — §3 "SliceDiceGrapher": a range pasted from Excel, LibreOffice Calc or Google Sheets, or a spreadsheet → a board of pivots and graphs from presets, your own pivot, every graph and pivot saved as a picture and as CSV / Excel) |
 | `diagram` | Diagram Editor | **PC** — **BUILT** (28 Nov 2026; potentials #54 — §3 "Diagram Editor": draw.io 32.7.7 itself, served from this site in a frame of its own with a strict policy, driven by its embed protocol — standard shapes, UML, flowcharts …; open .drawio, editable PNG / SVG, Visio, Gliffy, Mermaid, PlantUML; save .drawio, PNG / SVG with the diagram inside, PDF) |
 | `sheet` | CSV / Excel Viewer & Converter | **PC** — **BUILT** (sheet.wasm; open xlsx/xlsm/xlsb/xls/ods/csv/tsv/json and the "Excel" files that are web pages or Excel 2003 XML, sheet tabs incl. hidden, separator override, filter, export CSV (BOM) / TSV / JSON / XLSX; as built: §3 "CSV / Excel"; unit `sheet.test.mjs` 120 + `sheetdata.test.mjs` 42, e2e 32) |
@@ -2685,6 +2688,67 @@ be there for the end result".
   Hunspell's word hash is a `long`, and on a 64-bit machine equally scored suggestions come out in another order), for 1,300 misspellings
   in both dictionaries, word for word; the order is the native build's and the script's own Python reading of the rules, list for list.
 
+### PDF / EPUB Creator (PC) — BUILT (potentials #72; owner, 21 Nov 2026; built 5 Dec 2026 — the first of group 5 of the suggested order)
+(`creator` in `src/tools/creator.ts` + `.css`, the document's walker `src/lib/richtext.ts` (no DOM: a tree of tags, attributes and children — the browser's
+DOM in the tab, parse5's in the unit suite), the PDF and the EPUB `src/lib/docmake.ts`, Literata's ligatures `src/lib/fontfix.ts`; unit
+`tests/unit/creator.test.mjs` 54, e2e `tests/e2e/creator.e2e.mjs` 80 (+ the camera sweep's entry); fixtures `tests/fixtures/creator/` — what Word 365, Google
+Docs and a web page put on the clipboard, written by hand in their shapes, and LibreOffice's HTML of a document made by python-docx (`python3
+scripts/make-creator-fixtures.py`).) The owner's words (potentials #72): "kind of like a rich text editor where the user can either type, copy, paste, and
+even embed another PDF and copy paste pictures, insert pictures, and finally there should be an option to convert to either PDF or EPUB. Use all the
+existing functionality that is already there" — PC only.
+- **The editor:** the browser's own editing (contentEditable; its undo and redo); **paragraphs are `<div>`s** — Chrome puts a list made of a paragraph
+  inside it, and `<p><ul>` is no HTML (a draft opened again broke apart), `<div><ul>` is; the walker reads a div as a paragraph. **The toolbar**
+  (WAI-ARIA's toolbar: the style list and one stop for Tab among the buttons, the arrow keys, Home / End): the paragraph's style (Paragraph, Heading 1 –
+  4, Quote, Code block), bold, italic, underline, strike-through, superscript, subscript, code, bulleted and numbered lists, indent less / more (Tab and
+  Shift+Tab in a list), align left / centre / right / justify, link (Ctrl+K: a site made https://, an e-mail address mailto:, a phone number tel:; what is
+  none of them said), remove link, table, a line across, page break, insert picture, insert a PDF, clear formatting, undo, redo — a button pressed where
+  the caret's text has its mark; Ctrl+B / I / U as the browser has them. A toolbar action acts on the live selection while the document has the focus
+  (a selectionchange may arrive after keys typed fast — Tab indented the item before), on the last one when the style list or a panel took the focus.
+  **Blocks at the document's top level** (an embedded PDF, a page break, a table): in place of a blank line, else after the block the caret is in — a
+  paragraph split at the caret first —, never inside a list, a heading or a table (Chrome moves a caret put between two blocks into the end of the first:
+  a list's last item). **A table's bar** while the caret is in a cell (rows above / below, columns left / right, the header row on / off, delete row,
+  column, table); Tab and Shift+Tab move from cell to cell, Tab in the last adds a row. **A picture's bar** on a click: its width (25 %, 33 %, half,
+  75 %, full, its own size), its description (alt), Remove (or Delete). The line under it: the words (an embedded PDF's face not counted), the pictures,
+  the PDFs and their pages, the page breaks, "not saved yet" / "saved". Scrolled into view, a panel or a control stops below the sticky toolbar too.
+- **Pasted and dropped** (`cleanPaste`): HTML from **Word** (its title a heading; numbered headings with their numbers; `mso-list` paragraphs made real
+  lists — nested by level, numbered or bulleted by the marker, a list going on at its number —; quotes), **Google Docs** (marks from the spans' styles;
+  its `<b style="font-weight:normal">` wrapper no bold), **LibreOffice** and web pages: headings (5 and 6 as 4), paragraphs, bold, italic, underline
+  (not again on a link), strike-through, superscript, subscript, code, links (http, https, mailto, tel only), lists, quotes, code blocks, tables
+  (colspan, rowspan; a caption a bold line), alignment — scripts, styles, forms, classes, fonts, colours, sizes and Office's namespaces left out.
+  **Pictures in it as data** become the document's pictures; pictures on a website (the page fetches nothing from other sites) or on the computer (Word
+  copies them as files a page cannot read) are counted and said, with what to do. A picture alone on the clipboard (a screenshot) or dropped: a picture;
+  plain text: paragraphs; a file dropped: a picture, a PDF (its panel), .html / .md / .txt put in where it was dropped.
+- **Pictures** (Insert picture — chosen, dropped, or the webcam: it stays open, every Snap a picture): JPEG, PNG and GIF kept byte for byte where they
+  are upright and at most 3,200 px long; a JPEG turned by its EXIF, a larger picture, HEIC, WebP, AVIF … decoded by the app's loader, made at most
+  3,200 px (Squoosh's resize) and saved again — a JPEG (MozJPEG 88), a PNG where it is see-through (OxiPNG).
+- **Another PDF** (Insert a PDF; its password asked for, and the copy kept without it — in the page's memory only): its pages small (MuPDF, as they come
+  into view), chosen by a click or typed ("3, 1", "2-5" — in the order typed), **as its own pages** (in the PDF the pages themselves: grafted, their text
+  still text, their comments and form fields made part of them, under a bookmark of their own — "federal-register-3p.pdf (2 pages)") or **as pictures
+  in the text** (drawn at 200 dpi of the text's width, a JPEG each); in an EPUB pictures either way. In the document a block of its own: its name, its
+  pages, how it goes in, its first six pages small, Change pages, Remove.
+- **Save as PDF** (`makePdf`): laid out by MuPDF's HTML engine (an in-memory EPUB, as the GST Invoice's PDFs) in **Literata** (Serif) or **Noto Sans**
+  (Sans), 10 – 14 pt, A4 or US Letter, margins narrow (1.27 cm), normal (2.54) or wide (3.81); a page break starts a page; pictures at their width
+  (their own size at 96 px an inch, at most the text's width and 92 % of its height); an embedded PDF's pages grafted in where it stands; **links** made
+  again on the drawn pages (MuPDF's writer drops them; mailto: and tel: come back as "OEBPS/…" paths — mended); **bookmarks** from the headings,
+  nested by level, an embedded PDF under the heading before it with its own bookmarks inside; page numbers — none, "3" or "Page 3 of 12" — on the text's
+  pages only (an embedded PDF's pages counted, not numbered); title, author, language, "SuperUtils PDF / EPUB Creator" as its creator, the bookmarks shown
+  on opening; fonts subset. **Literata's ligatures off** (`withoutLigatures`: its GSUB feature `liga` renamed — MuPDF's PDF writer gives the Th, ff, ffi,
+  ffl and ft glyphs no Unicode: "the office" read "the o□ce" to a search and a copy); MuPDF's EPUB page margin (2 em) set to 0.
+- **Save as EPUB** (`makeEpub`): EPUB 3 with an NCX — a chapter at each first-level heading and at each page break, the contents from Heading 1 and 2,
+  the pictures, an embedded PDF's pages as pictures (1,400 px wide), a cover with the title and the author (a switch), the language; epubcheck finds
+  nothing. **Read it here** opens it in the EPUB Reader.
+- **Drafts:** **Save draft** (Ctrl+S) — one .html (it opens in a browser too) with the pictures as data, the PDFs in Base64 (protected ones without their
+  password), the settings and the title; **Open…** — a draft of this tab, any web page (cleaned), Markdown (cmark-gfm, the Markdown Editor's) or text, in
+  place of the document; **New**. With changes not saved, Open… and New ask first, and the page asks before it is closed (after the tab is left too: the
+  document is still in memory). The document, its pictures and PDFs, the title and the settings are kept while the page is open; nothing is stored or sent.
+- **Lazy:** at open the tab's code (33 KB, 5 KB of styles) and the walker (11 KB); MuPDF, the fonts and docmake (17 KB) with the first PDF or EPUB (MuPDF
+  with an embedded PDF); the codec worker with a picture to remake; cmark-gfm with a Markdown file.
+- **Measured** (unit — the walker on parse5's trees, the PDF and the EPUB from Node's MuPDF; e2e — the tab in Chromium): Word's, Google Docs', LibreOffice's
+  and a web page's clipboard HTML cleaned to exactly what is expected; the PDF read back by MuPDF, poppler (pdffonts: Literata Regular, Bold, Italic and
+  Bold Italic embedded and subset; pdftotext: the text in order, no U+FFFD) and pypdf (the outline, the metadata, /UseOutlines, the language); the grafted
+  pages' text exactly their source's, in the order chosen; the links; page numbers on the text's pages only; the EPUBs through epubcheck; a draft saved, a
+  new document, the draft opened again — the same EPUB comes of it, chapter for chapter.
+
 ### Diagram Editor (PC) — BUILT (potentials #54; owner, 26 Nov 2026; built 28 Nov 2026 — the last of group 3)
 (`diagram` in `src/tools/diagram.ts`, its files `src/lib/diagramfile.ts` (no DOM), the editor fetched at build time by
 `scripts/fetch-drawio.mjs` with our files `scripts/drawio/`; unit `tests/unit/diagram.test.mjs` 106, e2e `tests/e2e/diagram.e2e.mjs` 50;
@@ -4465,7 +4529,8 @@ the photo with a webcam if it's a PC app." No engine to fetch: the browser's get
   2026 — Router Sticker → Wi-Fi QR, Visiting Card → Contact, Paper Deadlines → Calendar, Bill Splitter by Photo, Camera Reader, the Screenshot Annotator (28 Nov 2026 — several pictures: the camera stays open, every Snap a picture of the guide), Measure
   from a Photo (29 Nov 2026), Handwriting Analysis and the Social Media Sizer (4 Dec 2026) (`camera: false` for Passport
   Photo, which has a camera of its own); `imagePicker` (a file picker with the camera, photos arriving as files) — Batch Images,
-  HEIC → JPG, Watermark (photos and the logo), Collage, Doc Scanner, Images → PDF, Slideshow (several photos each), the GIF Maker's photos
+  HEIC → JPG, Watermark (photos and the logo), Collage, Doc Scanner, Images → PDF, Slideshow (several photos each), the PDF / EPUB Creator's pictures
+  (5 Dec 2026 — the camera stays open, every Snap a picture in the document), the GIF Maker's photos
   (5 Dec 2026 — the camera stays open, every Snap a photo of the slideshow), Safe ID
   Copy (a card's sides), the Screenshot Finder (28 Nov 2026 — every Snap a picture to search; "Choose a folder" beside the camera on PCs), the
   Old Photo Album Scanner (29 Nov 2026 — shots of one print: the camera stays open, every Snap a shot; and a photo of several prints), the
@@ -6142,7 +6207,7 @@ difference over its detail, the overlap's pixels), **a mosaic that leaves nothin
 | devcore: ipnet (CIDR), croner + chrono (cron; zone offsets from the browser's Intl via an `env.tz_offset` import, so no tz database), **own port of npm's semver** (`semver_npm.rs`: the package's range / comparator / inc logic with its own regular expressions on regex-lite — the nodejs-semver crate gave different answers), **own Unicode-aware glob matcher** (`globm`; globset matches bytes), **own unified-diff reader / applier** (`patchm`: offsets, white space, fuzz, like GNU patch; diffy refused most real patches), data-encoding + bs58 + own Ascii85/Z85 (long inputs go through data-encoding in pieces: it refuses 8 MiB and more on a 32-bit target), **own protobuf, MessagePack and CBOR readers** (`bin.rs`; rmpv and ciborium could not show CBOR `undefined` / simple values / long bignums or MessagePack's unused 0xc1, and reported errors as Rust debug text), x509-parser + sha1/sha2 (+ own PEM / PKCS #7 reader), **own SQL formatter** (`sqlfmt.rs`: a tokenizer for standard SQL, PostgreSQL, MySQL, SQLite, SQL Server and Oracle; changes white space and the case of keywords only and checks its result against the input — the sqlformat crate changed the meaning of SQL), own hex dump + search, **own lossless JSON reader / formatter** (`jsonfmt.rs`: changes white space only — member order, duplicate keys and number spelling kept; worded errors with line / column; JSON.parse → JSON.stringify reordered keys, dropped duplicates and rounded big numbers), **own JSON diff** (`jsondiff.rs`, RFC 6902 on that reader: lists aligned by equal elements (LCS) and records by `id`, numbers by value and never rounded), **own XML formatter** (`xmlfmt.rs`: re-indents elements that hold only elements, everything else byte-for-byte — declaration, DOCTYPE, entities, CDATA, text; the DOM round trip lost or rewrote all of these), **own JSON → types generator** (`j2t.rs`: TypeScript / Go / Rust serde / Java records / Python dataclasses; the e2e suite compiles its output with tsc, go, rustc, javac and python; crates unicode-ident (MIT / Apache-2.0 + Unicode-3.0) for Python identifiers and unicode-general-category (Apache-2.0) for what Go's struct tags accept) | Rust | **us** (`wasm/devcore`, crates.io via `Cargo.lock`, wasm32-wasip1; one `dc_call(op, input)` entry; **one module per tab** via Cargo features → `devcore-<feature>.wasm`, 67–650 KB) | cidr, x509, cron, semver, glob, patch, sqlfmt, hexview, baseenc, bindecode, base64 (devcore-enc), json + jwt (devcore-json), jsondiff, xml, json2types (devcore-j2t); numcheck (devcore-ids: **our Number Detective** — Verhoeff, Luhn and mod 36 / 97 / 11 checks, India Post's PIN directory, RBI's IFSC list, libphonenumber's Indian patterns on regex-lite, the ISBN ranges walked as stdnum's numdb walks them; no WebAssembly module checks Indian IDs: `docs/WASM-AUDIT.md`, tab 186); pdf-redact and idcopy (devcore-ids `ids:scan`: the numbers in a page's text); visitcard (devcore-ids `ids:tel`: a phone number as a card prints it → its calling code and country, E.164, and for an Indian number libphonenumber's kind, forms and place); scamcheck and cleanlink (**devcore-links**, 1.9 MB — **our link checker**: the url and idna crates (WHATWG URL, UTS #46), the **psl** crate's Public Suffix List (the site an address belongs to), **unicode-security** (UTS #39: confusable skeletons, mixed scripts, the identifier profile), linkify, regex-lite; **ClearURLs' cleaning ported to Rust on its own rules file** (LGPL-3.0, pinned), Amazon's and Flipkart's product addresses, brands' own addresses, shorteners, services anyone can make a site on, the wording scams use — `wasm/devcore/src/links.rs`, `links_data.rs`; held to ClearURLs run in Node, publicsuffixlist, Unicode's confusables.txt and ICU's SpoofChecker: `docs/WASM-AUDIT.md`, tabs 212, 213) |
 | cmark-gfm 0.29.0.gfm.13 (GitHub Flavored Markdown) | C | **us** (`wasm/markdown`, source from the PyPI `cmarkgfm` sdist, SHA-256 pinned) | markdown |
 | libyaml 0.2.5 + toml++ 3 | C / C++ | **us** (`wasm/formats`) | yaml |
-| MuPDF 1.28 | C | Artifex (official `mupdf` npm) | all PDF tools, PDF → EPUB, PDF for Kindle (the pieces: the page grafted, redacted, drawn as a form), Watermark (PDFs: to-do #17), Book Page Flattener and Newspaper Clipper (their PDFs), EPUB Reader (EPUB, MOBI, FictionBook, comics, text laid out at any size with HarfBuzz and drawn — in the reader's worker, `src/workers/ebook.worker.ts`), Audiobook (a book's text: laid out on pages 100,000 px tall, its contents resolved to page and height — in `src/workers/bookread.worker.ts`; a PDF through the PDF → EPUB engine), PDF Redact (its redaction in two passes — the text by a band through each line, then pictures' pixels, drawings and a black box; comments and form fields baked first; the saved file read again), Safe ID Copy (an e-Aadhaar's pages drawn and their text read; the copy's PDF of pictures), Make PDF Searchable (each page's invisible text layer, `stampPage`; the password kept), PDF Compare (each page's characters with their boxes, the pages drawn, the changes written as comments), PDF Tables (each page's words and ruled lines, the pages drawn), Lecture Video → Slides (a page a slide, its text an invisible layer — `stampPage` —, a bookmark a slide) |
+| MuPDF 1.28 | C | Artifex (official `mupdf` npm) | all PDF tools, PDF → EPUB, PDF for Kindle (the pieces: the page grafted, redacted, drawn as a form), Watermark (PDFs: to-do #17), Book Page Flattener and Newspaper Clipper (their PDFs), EPUB Reader (EPUB, MOBI, FictionBook, comics, text laid out at any size with HarfBuzz and drawn — in the reader's worker, `src/workers/ebook.worker.ts`), Audiobook (a book's text: laid out on pages 100,000 px tall, its contents resolved to page and height — in `src/workers/bookread.worker.ts`; a PDF through the PDF → EPUB engine), PDF Redact (its redaction in two passes — the text by a band through each line, then pictures' pixels, drawings and a black box; comments and form fields baked first; the saved file read again), Safe ID Copy (an e-Aadhaar's pages drawn and their text read; the copy's PDF of pictures), Make PDF Searchable (each page's invisible text layer, `stampPage`; the password kept), PDF Compare (each page's characters with their boxes, the pages drawn, the changes written as comments), PDF Tables (each page's words and ruled lines, the pages drawn), Lecture Video → Slides (a page a slide, its text an invisible layer — `stampPage` —, a bookmark a slide), PDF / EPUB Creator (the document laid out from an in-memory EPUB, its links and bookmarks made again; an embedded PDF's pages grafted, or drawn as pictures) |
 | ExifTool 13.42 on zeroperl (Perl 5 compiled to WebAssembly with ExifTool's library inside) | Perl / C | Phil Harvey (ExifTool), uswriting / 6over3 (`@uswriting/exiftool` 1.0.9, `@6over3/zeroperl-ts` 1.0.10) — run in `src/workers/exiftool.worker.ts` | exif (replaced metacore's reader and stripper in Nov 2026: `docs/WASM-AUDIT.md`, tab 120); regex (the Perl flavour, the same module: `src/lib/regex/perl.ts`); realcheck (the tags it reads, and the previews inside the file: `readPreviews`) |
 | hash-wasm 4.13.0 (hand-tuned C → wasm, one small binary per algorithm, embedded in the package; streaming; HMAC over any of its hashes; Argon2, bcrypt, scrypt, PBKDF2) | C | Dani Biró (`hash-wasm` npm, ~10 M downloads a month) — wrappers `src/lib/hmac.ts`, `src/lib/totp.ts`, `src/lib/pwhash.ts`, `src/lib/hashes.ts` (in `src/workers/hash.worker.ts`); only the algorithms a tab uses are bundled into its chunk, loaded with the tab's first result | hash (23 algorithms), hmac (all of it), totp (the HMAC), pwhash (Argon2id / i / d, bcrypt, scrypt, PBKDF2) — replaced RustCrypto builds and crypto.wasm's hashes of ours in Nov 2026 (`docs/WASM-AUDIT.md`); ebook (a remembered book's fingerprint, XXH128 — to-do #40) |
 | ONNX Runtime Web 1.31 (CPU/WebAssembly, SIMD) | C++ | Microsoft (official `onnxruntime-web` wasm build) | tts, audiobook and camreader (Kokoro, Piper — `src/lib/speech.ts`, one session a worker; the Audiobook runs one to four workers at once); scanner and idcopy (DocCornerNet LEAN, scanic-ml 0.2.0: the page's — a card's — corners — `docs/WASM-AUDIT.md`, tab 121); ocr, photodict and clipper (the same network, asked where the Kindle finder's outline is not a page's — to-do #18; and **PaddleOCR's PP-OCRv6 detector and recogniser, the second reader for soft photos** — owner, 26 Nov 2026: `src/lib/paddle.ts` in `src/workers/paddle.worker.ts`); noise (**DeepFilterNet 3**, the Studio voice — to-do #20: `src/workers/noise.worker.ts`); clipart (**U²-Net small**, rembg's u2netp: the subject cut out — `src/workers/vector.worker.ts`); cartoon (**AnimeGAN v2**'s Hayao, Shinkai and Paprika and the face portrait v2: the anime looks — `src/workers/anime.worker.ts`) |
@@ -6263,6 +6328,9 @@ Nov 2026 (Paper Deadlines → Calendar, potentials #77): `src/lib/deadlines.ts` 
 paper's lines made into sentences, dates counted on with the browser's Date in UTC, the iCalendar file written as text: string glue
 around the readers' output (`docs/WASM-AUDIT.md`, tab 194).
 Nov 2026 (the Settings page, to-do #39): `src/settings.ts`, `src/lib/settingsfile.ts` — values checked by a comparison or two, the browser's JSON, localStorage, IndexedDB and File System Access: nothing for an engine to do (`docs/WASM-AUDIT.md`, 201).
+Dec 2026 (PDF / EPUB Creator, potentials #72): `src/lib/richtext.ts` — a paste's and the editor's HTML walked and written again (rules over a tree the
+browser's DOMParser makes: which tags, marks and attributes stay); `src/lib/fontfix.ts` — four bytes renamed in a font's table; the editor is the browser's own
+editing, the layout, the PDF and the embedded pages MuPDF's (`docs/WASM-AUDIT.md`, tab 224).
 Dec 2026 (GIF Maker, potentials #6): `src/lib/gifplan.ts` — a video's moments and each frame's delay (a few multiplications a frame, rounded so that the
 whole keeps time), runs of one picture merged, a slideshow's frames and fades planned, the size and what a device can hold; the frames are drawn by
 mediabunny and WebCodecs (a video's) and the canvas (photos — a fade by the canvas's own blending); the GIF is gifski's (`docs/WASM-AUDIT.md`, tab 223).
@@ -7065,8 +7133,8 @@ npm packages (pinned in `package-lock.json`) are bundled by Vite or copied to `p
 | *test only (pip):* vobject 0.9.9 | Apache-2.0 | Visiting Card → Contact and Paper Deadlines: the .vcf and .ics files read by an independent reader (`tests/unit/visitcard.test.mjs`, `deadlines.test.mjs` and their e2e suites) |
 | *test only (pip):* codespell 2.4.1's list of common misspellings (dictionary.txt) | GPL-2.0 | the Spell Checker's order of suggestions fitted and measured (`scripts/make-spell-reference.py`; a part of it in `tests/fixtures/spell/reference.json`) |
 | *test only (pip):* python-dateutil | Apache-2.0 / BSD-3-Clause | Paper Deadlines: dates read by an independent reader (`scripts/make-deadlines-reference.py`) |
-| @expo-google-fonts/noto-sans (Noto Sans TTF: regular, bold, italic) | OFL-1.1 (package MIT) | PDFs made by GST Invoice, Rent Receipt, Resume Builder; EPUB Reader (its Sans) |
-| @expo-google-fonts/literata 0.4.3 (Literata TTF: regular, italic, bold, bold italic — four files, 1.0 MB on the site) | OFL-1.1 (package MIT) | EPUB Reader (the text's font; MuPDF's FreeType reads no WOFF, so @fontsource/literata's files cannot serve) |
+| @expo-google-fonts/noto-sans (Noto Sans TTF: regular, bold, italic, bold italic) | OFL-1.1 (package MIT) | PDFs made by GST Invoice, Rent Receipt, Resume Builder and the PDF / EPUB Creator (its Sans; bold italic since the Creator); EPUB Reader (its Sans) |
+| @expo-google-fonts/literata 0.4.3 (Literata TTF: regular, italic, bold, bold italic — four files, 1.0 MB on the site) | OFL-1.1 (package MIT) | EPUB Reader (the text's font; MuPDF's FreeType reads no WOFF, so @fontsource/literata's files cannot serve); the PDF / EPUB Creator's PDFs (its Serif — ligatures switched off, `src/lib/fontfix.ts`) |
 
 **The World Clock's cities** (`src/lib/worldcities.json`, `scripts/make-worldclock-cities.py`): GeoNames (geonames.org) — **CC BY 4.0:
 attribution shown in the tab** — as geonamescache 3.0.2 (MIT) carries it. Test only (pip): astral 3.2 (Apache-2.0) — the sun's reference.

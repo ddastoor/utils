@@ -105,6 +105,12 @@ export default async (t, { load, root }) => {
     'the editor\'s blocks in order: a blank line before the page break and at the end left out, an embedded PDF the store does not have left out');
   t.eq(blocks[2].html, '<p style="text-align: center"><img src="⟦pic:p1⟧" alt="A blue square" class="w50"/></p>', 'a picture: its id, its description and its size class (not the editor\'s own classes); one the store does not have left out');
   t.eq(blocks[1].html, '<p>Plain, <strong>bold</strong>, <em>italic</em>, <strong><em>both</em></strong>, <u>under</u> (the office\'s fluffy affix), <s>struck</s>, x<sup>2</sup>, <code>code()</code>; see <a href="https://example.org/garden">the garden site</a> or <a href="mailto:head@example.org">write</a>.</p>', 'the editor\'s <b>, <i>, <strike> written as <strong>, <em>, <s>');
+  // the tab's paragraphs are <div>s (Chrome nests a list made of a paragraph inside it: <div><ul> is HTML, <p><ul> is not), and a browser keeps a
+  // space after a bold word or at a line's end as a no-break space
+  const divs = R.docBlocks(body('<div>Roses grew <b>very well</b>\u00a0this year.\u00a0</div><div><br></div><div><ul><li>one</li><li>two\u00a0\u00a0spaces</li></ul></div><div><br></div>bare text<div style="text-align: right;">right</div><div><br></div>'));
+  t.eq(divs.map((b) => b.kind === 'html' && b.html), ['<p>Roses grew <strong>very well</strong> this year.</p>', '<p><br/></p>', '<ul><li>one</li><li>two\u00a0\u00a0spaces</li></ul>', '<p><br/></p>', '<p>bare text</p>', '<p style="text-align: right">right</p>'],
+    'the editor\'s <div> paragraphs (a list inside one, text outside any) as paragraphs; a lone no-break space a space again, two typed spaces kept');
+  t.eq(R.cleanPaste(body('<p>Mr.\u00a0Smith</p>')).html, '<p>Mr.\u00a0Smith</p>', 'a paste keeps its no-break spaces (Mr. Smith on one line)');
   t.eq(R.textToHtml('a <b>\nline two\r\n\r\n\n  \nsecond'), '<p>a &lt;b&gt;<br/>line two</p><p>second</p>', 'plain text: paragraphs a blank line apart, its line breaks kept, escaped');
   t.eq([R.wordCount('Don’t stop — e-mail 42 times.'), R.wordCount('')], [5, 0], 'the word count');
   t.eq([D.picSize({ w: 800, h: 600 }, 'w50', 451.28, 698), D.picSize({ w: 400, h: 300 }, '', 451.28, 698), D.picSize({ w: 4000, h: 3000 }, '', 451.28, 698), D.picSize({ w: 100, h: 1000 }, 'w100', 451.28, 698)],

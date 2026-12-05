@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**217 tabs** in 11 categories — 148 PC + mobile, 66 PC only, 3 mobile only.
+**218 tabs** in 11 categories — 148 PC + mobile, 67 PC only, 3 mobile only.
 
 ## Images (26)
 
@@ -35,7 +35,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `ocr` | OCR | PC + mobile | Extract text from an image (English, French, Spanish, German). | copy text from image, copy text from photo, extract text from image, text from photo, extract text from photo, handwriting, ocr, text recognition, … |
 | `signature` | Signature Maker | PC + mobile | Draw your signature and save a transparent PNG. | signature, sign, draw signature, transparent signature, signature png, autograph, handwritten, e signature image |
 
-## Documents (30)
+## Documents (31)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -63,6 +63,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `ebook` | EPUB Reader | PC + mobile | Read e-books — EPUB, MOBI, FB2, comics, text — with contents, search, fonts, sizes and themes. | epub reader, ebook reader, e-book reader, read epub, read ebook, read a book, book reader, epub viewer, … |
 | `audiobook` | PDF / EPUB → Audiobook | PC + mobile | A book read aloud into MP3s, one per chapter, by natural voices made on this device — US, British or Indian English. | audiobook, audio book, audiobook maker, make an audiobook, book to audio, book to mp3, ebook to mp3, epub to mp3, … |
 | `slicedice` | SliceDiceGrapher | PC + mobile | Paste a range from Excel or open a spreadsheet: pivots and graphs in a click, presets from your columns, every graph and pivot saved as a picture. | pivot, pivot table, pivots, pivot chart, chart, charts, graph, graphs, … |
+| `creator` | PDF / EPUB Creator | **PC only** | Type or paste from Word, Google Docs or a web page, add pictures and other PDFs’ pages, and save it all as a PDF or an EPUB. | pdf creator, epub creator, create pdf, make pdf, make epub, create epub, pdf maker, epub maker, … |
 | `diagram` | Diagram Editor | **PC only** | Flowcharts, UML, network diagrams, org charts and more with standard shapes — open and save .drawio, Visio and editable PNG / SVG. | diagram editor, diagram maker, draw.io, drawio, diagrams.net, flowchart, flow chart, flowchart maker, … |
 | `sheet` | CSV / Excel | **PC only** | View CSV and Excel files; convert CSV ⇄ XLSX ⇄ JSON. | excel viewer, xlsx to csv, csv to xlsx, excel to csv, csv to json, xls, csv, excel, … |
 | `markdown` | Markdown Editor | PC + mobile | Write Markdown with live preview; export HTML or PDF. | markdown, md, editor, preview, html, notes, readme, print |
