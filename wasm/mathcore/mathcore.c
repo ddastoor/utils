@@ -1482,6 +1482,177 @@ API int m_bill_split(int ni, int np, const int64_t *items, const int32_t *parts,
     return rc;
 }
 
+/* ---------------------------------------------------------------------------------------------- a trip's expenses (Trip Settle-Up)
+   Every share in whole paise, rounded as the Bill Splitter rounds them. ne expenses of amount[e] paise (a refund below zero), each
+   shared among np people by the weights w[e * np + p] — equally (1 each for those who shared it), by shares (2 : 1 : 1), by
+   percentages (in basis points) — or, where exact[e] is 1, by exact amounts (w each person's paise, adding up to the amount). The
+   columns are rounded cumulatively: after each expense every person's exact share of the expenses so far is rounded down and the paise
+   left over go one each to the largest remainders, ties to the earlier person; a cell is the difference of two cumulative figures. So
+   each person's total is within a paisa of the exact one, every cell within two (an exact amount stays as it was given), and each
+   expense adds up to its amount. out[ne * np + np]: the cells expense by expense, then each person's total. Returns 0 (exact in
+   __int128), 1 (worked out in double precision: numbers beyond __int128), -1 an expense shared by no one, -3 exact amounts that do not
+   add up to their expense, -4 a weight below zero. */
+API int m_trip_split(int ne, int np, const int64_t *amount, const int64_t *w, const int32_t *exact, int64_t *out) {
+    if (ne < 0 || np <= 0) return -1;
+    for (int e = 0; e < ne; e++) {
+        int64_t s = 0; int any = 0;
+        for (int p = 0; p < np; p++) {
+            int64_t x = w[(size_t)e * np + p];
+            if (!exact[e] && x < 0) return -4;
+            if (x) any = 1;
+            s += x;
+        }
+        if (exact[e]) { if (s != amount[e]) return -3; }
+        else if (!any) return -1;
+    }
+    int rc = 0, ok = 1;
+    int64_t *C = calloc((size_t)np, sizeof(int64_t)), *prev = calloc((size_t)np, sizeof(int64_t));
+    bs_i128 *a = calloc((size_t)np, sizeof(bs_i128)), *rem = calloc((size_t)np, sizeof(bs_i128));
+    unsigned char *got = malloc((size_t)np);
+    /* exact: L = the lcm of the weights' sums; a[p] = p's exact share of the expenses so far × L */
+    bs_i128 L = 1;
+    for (int e = 0; e < ne && ok; e++) if (!exact[e]) {
+        int64_t s = 0;
+        for (int p = 0; p < np; p++) s += w[(size_t)e * np + p];
+        bs_i128 g = bs_gcd(L, s);
+        ok = bs_mul(L / g, s, &L) && L < ((bs_i128)1 << 100);
+    }
+    int64_t T = 0;
+    for (int e = 0; e < ne && ok; e++) {
+        int64_t s = 0;
+        if (!exact[e]) for (int p = 0; p < np; p++) s += w[(size_t)e * np + p];
+        bs_i128 per = exact[e] ? L : L / s, t;
+        for (int p = 0; p < np && ok; p++) {
+            int64_t x = w[(size_t)e * np + p];
+            if (!x) continue;
+            ok = bs_mul(exact[e] ? (bs_i128)x : (bs_i128)amount[e] * x, per, &t) && bs_add(a[p], t, &a[p]);
+        }
+        if (!ok) break;
+        T += amount[e];
+        int64_t sum = 0;
+        for (int p = 0; p < np; p++) { C[p] = (int64_t)bs_floor(a[p], L, &rem[p]); sum += C[p]; got[p] = 0; }
+        for (int64_t left = T - sum; left > 0; left--) {
+            int b = -1;
+            for (int p = 0; p < np; p++) if (!got[p] && (b < 0 || rem[p] > rem[b])) b = p;
+            if (b < 0) break;
+            C[b] += 1; got[b] = 1;
+        }
+        for (int p = 0; p < np; p++) { out[(size_t)e * np + p] = C[p] - prev[p]; prev[p] = C[p]; }
+    }
+    if (!ok) {
+        /* the same in double precision */
+        rc = 1;
+        double *A = calloc((size_t)np, sizeof(double)), *rd = malloc(sizeof(double) * (size_t)np);
+        for (int p = 0; p < np; p++) prev[p] = 0;
+        T = 0;
+        for (int e = 0; e < ne; e++) {
+            int64_t s = 0;
+            if (!exact[e]) for (int p = 0; p < np; p++) s += w[(size_t)e * np + p];
+            for (int p = 0; p < np; p++) {
+                int64_t x = w[(size_t)e * np + p];
+                A[p] += exact[e] ? (double)x : (double)amount[e] * (double)x / (double)s;
+            }
+            T += amount[e];
+            int64_t sum = 0;
+            for (int p = 0; p < np; p++) { double f = floor(A[p]); C[p] = (int64_t)f; rd[p] = A[p] - f; sum += C[p]; got[p] = 0; }
+            int64_t left = T - sum;
+            if (left > np) left = np;
+            for (; left > 0; left--) {
+                int b = -1;
+                for (int p = 0; p < np; p++) if (!got[p] && (b < 0 || rd[p] > rd[b])) b = p;
+                if (b < 0) break;
+                C[b] += 1; got[b] = 1;
+            }
+            for (; left < 0; left++) {         /* a floor one too high by rounding: taken back */
+                int b = -1;
+                for (int p = 0; p < np; p++) if (!got[p] && (b < 0 || rd[p] < rd[b])) b = p;
+                if (b < 0) break;
+                C[b] -= 1; got[b] = 1;
+            }
+            for (int p = 0; p < np; p++) { out[(size_t)e * np + p] = C[p] - prev[p]; prev[p] = C[p]; }
+        }
+        free(A); free(rd);
+    }
+    for (int p = 0; p < np; p++) out[(size_t)ne * np + p] = prev[p];
+    free(C); free(prev); free(a); free(rem); free(got);
+    return rc;
+}
+
+/* ---------------------------------------------------------------------------------------------- who pays whom (Trip Settle-Up)
+   The fewest payments that settle n balances (paise: above zero is owed money, below zero owes; they add up to zero). With k people
+   not settled the fewest is k − g, g the most groups into which they can be cut whose balances each add up to zero (each group settles
+   in one payment fewer than its people, and no fewer: a group with a part of it adding up to zero would make two groups). For k up to
+   20 a search over every subset finds g — the most groups of a subset is the most of the subset without one of its people, one more
+   when the subset itself adds up to zero —, and the groups are read back from it. Beyond 20 people: pairs whose balances cancel, then
+   everyone else as one group — never more than k − 1 payments. In each group its largest debtor pays its largest creditor until all
+   are settled (ties to the earlier person); every payment goes from one who owes to one who is owed, so the money moved is the least
+   too. out[3 × (n − 1)]: payer, payee, paise; info[0] 1 when the number is proven the fewest, info[1] the groups. Returns the number of
+   payments, -1 when the balances do not add up to zero, -2 when n is not 1 – 4096. */
+API int m_settle(int n, const int64_t *bal, int64_t *out, int32_t *info) {
+    if (n < 1 || n > 4096) return -2;
+    bs_i128 total = 0;
+    for (int i = 0; i < n; i++) total += bal[i];
+    if (total != 0) return -1;
+    int k = 0;
+    int *idx = malloc(sizeof(int) * (size_t)n);
+    for (int i = 0; i < n; i++) if (bal[i]) idx[k++] = i;
+    info[0] = 1; info[1] = 0;
+    if (!k) { free(idx); return 0; }
+    int64_t *r = malloc(sizeof(int64_t) * (size_t)k);
+    int *grp = malloc(sizeof(int) * (size_t)k);
+    for (int i = 0; i < k; i++) r[i] = bal[idx[i]];
+    int ng = 0;
+    if (k <= 20) {
+        size_t M = (size_t)1 << k;
+        int64_t *S = malloc(sizeof(int64_t) * M);
+        unsigned char *D = malloc(M);
+        S[0] = 0; D[0] = 0;
+        for (size_t m = 1; m < M; m++) {
+            S[m] = S[m & (m - 1)] + r[__builtin_ctz((unsigned)m)];
+            unsigned char best = 0;
+            for (size_t q = m; q; q &= q - 1) { unsigned char v = D[m ^ (q & (~q + 1))]; if (v > best) best = v; }
+            D[m] = (unsigned char)(best + (S[m] == 0));
+        }
+        /* the groups read back: down from everyone, a person at a time, keeping the most groups; a new group begins at each subset that
+           adds up to zero */
+        int g = 0;
+        for (size_t m = M - 1; m; ) {
+            if (S[m] == 0) g = ng++;
+            unsigned char want = (unsigned char)(D[m] - (S[m] == 0));
+            int pick = -1;
+            for (size_t q = m; q; q &= q - 1) { size_t bit = q & (~q + 1); if (D[m ^ bit] == want) { pick = __builtin_ctz((unsigned)bit); break; } }
+            if (pick < 0) break;                 /* (cannot happen) */
+            grp[pick] = g;
+            m ^= (size_t)1 << pick;
+        }
+        free(S); free(D);
+    } else {
+        info[0] = 0;
+        for (int i = 0; i < k; i++) grp[i] = -1;
+        for (int i = 0; i < k; i++) if (grp[i] < 0 && r[i] < 0)
+            for (int j = 0; j < k; j++) if (grp[j] < 0 && r[j] == -r[i]) { grp[i] = grp[j] = ng++; break; }
+        int rest = -1;
+        for (int i = 0; i < k; i++) if (grp[i] < 0) { if (rest < 0) rest = ng++; grp[i] = rest; }
+    }
+    info[1] = ng;
+    int count = 0;
+    for (int G = 0; G < ng; G++) {
+        for (;;) {
+            int d = -1, c = -1;
+            for (int i = 0; i < k; i++) if (grp[i] == G) {
+                if (r[i] < 0 && (d < 0 || r[i] < r[d])) d = i;
+                if (r[i] > 0 && (c < 0 || r[i] > r[c])) c = i;
+            }
+            if (d < 0 || c < 0) break;
+            int64_t x = -r[d] < r[c] ? -r[d] : r[c];
+            out[3 * count] = idx[d]; out[3 * count + 1] = idx[c]; out[3 * count + 2] = x; count++;
+            r[d] += x; r[c] -= x;
+        }
+    }
+    free(idx); free(r); free(grp);
+    return count;
+}
+
 /* ---------------------------------------------------------------------------------------------- the sun (World Clock)
    Sunrise, sunset and solar noon by NOAA's solar formulas (Meeus), as astral 3.2 computes them: the event's time refined in two
    passes, the horizon at 90° + the sun's apparent radius (32′ ÷ 2) + astral's refraction at that zenith, latitudes beyond ±89.8°

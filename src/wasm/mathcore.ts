@@ -192,6 +192,47 @@ export function bindMathcore(e: any) {
         return Array.from({ length: people }, (_, p) => ({ items: Number(o[p * W]), extras: Array.from({ length: ne }, (_, k) => Number(o[p * W + 1 + k])), total: Number(o[p * W + 1 + ne]) }));
       } finally { e.m_free(ip); e.m_free(pp); e.m_free(xp); e.m_free(qp); e.m_free(op); }
     },
+    /** A trip's expenses shared in whole paise (m_trip_split): `weights[e][p]` — 1 each for an equal share among those who shared it,
+     *  shares, or basis points — or, where `exact[e]`, each person's paise (adding up to the amount). The cells (each expense's share of
+     *  each person) and each person's total: every total within a paisa of the exact share, every cell within two (an exact amount as
+     *  given), each expense adding up to its amount. `approx`: worked out in double precision (numbers beyond 128 bits). */
+    tripSplit(amounts: number[], weights: number[][], exact: boolean[], people: number) {
+      const ne = amounts.length;
+      const ap = e.m_malloc(Math.max(1, ne) * 8), wp = e.m_malloc(Math.max(1, ne * people) * 8), xp = e.m_malloc(Math.max(1, ne) * 4), op = e.m_malloc((ne + 1) * people * 8);
+      try {
+        new BigInt64Array(mem(), ap, ne).set(amounts.map((x) => BigInt(Math.round(x))));
+        new BigInt64Array(mem(), wp, ne * people).set(weights.flatMap((r) => Array.from({ length: people }, (_, k) => BigInt(Math.round(r[k] ?? 0)))));
+        new Int32Array(mem(), xp, ne).set(exact.map((x) => (x ? 1 : 0)));
+        const rc = e.m_trip_split(ne, people, ap, wp, xp, op);
+        if (rc === -1) throw new Error('An expense is shared by no one: choose who shared it.');
+        if (rc === -3) throw new Error('An expense’s exact amounts do not add up to it.');
+        if (rc === -4) throw new Error('A share is below zero.');
+        const o = new BigInt64Array(mem(), op, (ne + 1) * people);
+        return {
+          cells: Array.from({ length: ne }, (_, k) => Array.from({ length: people }, (_, p) => Number(o[k * people + p]))),
+          totals: Array.from({ length: people }, (_, p) => Number(o[ne * people + p])),
+          approx: rc === 1,
+        };
+      } finally { e.m_free(ap); e.m_free(wp); e.m_free(xp); e.m_free(op); }
+    },
+    /** The fewest payments that settle the balances (m_settle; paise, above zero owed money, below zero owes, adding up to zero):
+     *  `proven` when the number is proven the fewest (up to 20 people with a balance), `groups` the groups that settle among
+     *  themselves. Throws when the balances do not add up to zero. */
+    settle(balances: number[]) {
+      const n = balances.length;
+      const bp = e.m_malloc(Math.max(1, n) * 8), op = e.m_malloc(Math.max(1, 3 * (n - 1)) * 8), ip = e.m_malloc(8);
+      try {
+        new BigInt64Array(mem(), bp, n).set(balances.map((x) => BigInt(Math.round(x))));
+        const rc = e.m_settle(n, bp, op, ip);
+        if (rc === -1) throw new Error('The balances do not add up to zero.');
+        if (rc < 0) throw new Error('Between 1 and 4,096 people.');
+        const o = new BigInt64Array(mem(), op, 3 * Math.max(1, rc)), info = new Int32Array(mem(), ip, 2);
+        return {
+          payments: Array.from({ length: rc }, (_, k) => ({ from: Number(o[3 * k]), to: Number(o[3 * k + 1]), paise: Number(o[3 * k + 2]) })),
+          proven: info[0] === 1, groups: info[1],
+        };
+      } finally { e.m_free(bp); e.m_free(op); e.m_free(ip); }
+    },
     /** Sunrise, sunset and solar noon for the UTC date y-m-d at a latitude and longitude (east positive), as minutes after 0:00
      *  UTC of that date (m_sun: NOAA's formulas as astral computes them). rise / set null where there is none; polar: 1 the sun
      *  stays up all day, -1 it stays down, 0 neither. */
