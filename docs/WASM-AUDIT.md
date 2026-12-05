@@ -2345,3 +2345,19 @@ Looked at first (STANDING RULE #1):
   Annotator's) or filled, with a soft edge — 1 KB of imgproc.wasm. TypeScript follows the faces (`src/lib/facetrack.ts`: a greedy match of tens of
   boxes a frame, interpolation and carrying — glue) and drives the reader and the conversion.
 
+### 221. `lecture` — Lecture Video → Slides (5 Dec 2026; potentials #85)
+- **What it needs:** a video's frames, upright, at a working size twice a second, and a slide's frame again at full size; each frame compared with
+  the ones round it cell by cell — what changes, what changes on its own all through (a speaker's picture), where the slides are (black bars, a
+  speaker's band left out); the slides found, a build-up and a slide shown again told apart; each slide's text read; a PDF with a text layer.
+- **Existing:** **mediabunny** + the browser's WebCodecs (on the site; Best Shot's and Video Face Blur's) read MP4 / MOV / WebM / MKV and draw frames
+  upright at any size; ffmpeg.wasm (on the site) has a scene filter (`select='gt(scene,…)'`, the FFmpeg tab's scene finder), but it takes the whole
+  picture — a speaker's picture in a corner changes it all the time — and its single-threaded decoding is 10 – 50 × slower with the file copied into its
+  memory. No WebAssembly module finds slides: PySceneDetect and slide extractors (lecture2pdf, slide-extractor) are Python on OpenCV; OpenCV.js
+  (8 – 10 MB) has absdiff and connected components but none of the bookkeeping. **Tesseract** (on the site, through the OCR tab's reading path) reads
+  the text; **MuPDF** (on the site) writes the PDF, the Make PDF Searchable tab's `textLayer` + `stampPage` its text.
+- **Decision:** mediabunny + WebCodecs, Tesseract, MuPDF, fflate (all on the site) and **ours in imgproc's `video.c`**: `p_slide_sig` (a frame's
+  cells: mean brightness and the detail inside each), `p_slide_cmp` / `p_slide_pairs` / `p_slide_dist` (cells changed, gained, lost — frame after frame
+  or against a look), `p_slide_rank` (each cell's median or largest over frames — a stretch's look), `p_slide_moving` (what changes on its own, a
+  speaker's box), `p_slide_area` (the slides' rectangle), `p_trim_dark` (a bar left inside a cell, at full size) — 6 KB of imgproc.wasm. TypeScript
+  (`src/lib/slides.ts`) keeps the books: runs, pieces, build-ups, repeats, times.
+

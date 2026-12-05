@@ -144,6 +144,7 @@ export const TOOLS: Tool[] = [
   t('bestshot', 'Best Shot from a Video', 'A short video of kids, pets or a moment → its sharpest moments where every face has its eyes open, saved as full-size photos.', 'media', 'ImagePlay', () => import('./tools/bestshot').then((m) => m.mount)),
   t('worldradio', 'World Radio', 'Radio stations of India and the world — favourites, and it plays on in other apps.', 'media', 'Radio', () => import('./tools/worldradio').then((m) => m.mount)),
 
+  t('lecture', 'Lecture Video → Slides', 'A recorded class or webinar → each slide caught once, when it changes → a PDF of the slides you can search, their text and pictures.', 'media', 'Presentation', () => import('./tools/lecture').then((m) => m.mount), 'pc'),
   t('ffmpeg', 'FFmpeg', 'Convert, trim, extract audio, compress — FFmpeg in your browser.', 'media', 'Clapperboard', () => import('./tools/ffmpeg').then((m) => m.mount), 'pc'),
   t('screencast', 'Screencast', 'Record your screen, a window, a tab or an area to MP4.', 'media', 'MonitorPlay', () => import('./tools/screencast').then((m) => m.mount), 'pc'),
   t('screenshot', 'Screenshot', 'Delayed screenshots of a screen, window, tab or area.', 'media', 'Camera', () => import('./tools/screenshot').then((m) => m.mount), 'pc'),

@@ -1,0 +1,20 @@
+/* Lecture Video → Slides (src/tools/lecture.ts) */
+.lec-progress { align-items: center; gap: 10px; }
+.lec-progress .progress { flex: 1; min-width: 0; }
+.lec-status { margin: 0; }
+.lec-status:empty { display: none; }
+.lec-opts { gap: 8px; }
+.lec-summary { margin: 0; }
+.lec-summary:empty { display: none; }
+.lec-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.lec-slide { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.lec-slide.lec-off { opacity: 0.55; }
+.lec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lec-keep { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.lec-keep input { width: 18px; height: 18px; }
+.lec-times { line-height: 1.6; }
+.lec-times .link-btn { display: inline-block; min-height: 24px; line-height: 24px; }
+.lec-pic { display: block; width: 100%; height: auto; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border); }
+.lec-text summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+.lec-text pre { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 0.9em; max-height: 240px; overflow: auto; }
+.lec-video { display: block; width: 100%; max-height: 60vh; background: #000; border-radius: var(--radius-sm); }

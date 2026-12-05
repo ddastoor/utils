@@ -340,3 +340,10 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   display rotation, shown 540 × 960, 3 s, a 660 Hz tone in Opus: one face moving down), `noface.mp4` (the scene alone, 2 s); `truth.json` — every
   frame's face boxes (fringe to chin, cheek to cheek), each person's whole box, where the frame numbers stand. CC0 (own work; the portrait public
   domain).
+- `lecture/` — the test videos of Lecture Video → Slides, made by `python3 scripts/make-lecture-videos.py` (Pillow, NumPy, the native FFmpeg's libx264
+  at crf 28, BT.709 and tagged so): slides drawn in Noto Sans (the site's font, OFL), the astronaut's portrait (`images/astronaut.png`, NASA, public
+  domain) as the speaker, moving a little every frame. `lecture.mp4` (1280 × 720, 10 fps, 70 s, a 440 Hz tone: a title, a slide built up in three steps,
+  a cross-fade, a mouse pointer over a slide, a summary, a slide shown again, questions; the speaker in the bottom right corner), `sidecam.mp4` (24 s: the
+  slides on the left, the speaker in a band on the right moving now and then with a webcam's grain, black bars above and below), `cutaway.mp4` (30 s:
+  4 : 3 dark slides between black bars, the camera on the speaker from 8 to 18 s), `talking.mp4` (8 s: the speaker alone); `truth.json` — which slide is
+  shown when and what each says; `slides/<id>.png` — each slide as drawn (640 px wide, in its video's shape). CC0 (own work; the portrait public domain).

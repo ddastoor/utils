@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**214 tabs** in 11 categories — 146 PC + mobile, 65 PC only, 3 mobile only.
+**215 tabs** in 11 categories — 146 PC + mobile, 66 PC only, 3 mobile only.
 
 ## Images (26)
 
@@ -84,7 +84,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `scamcheck` | Scam & QR Check | PC + mobile | Is this message, link, QR code or UPI request a scam? The site a link really goes to, look-alike names, the tricks scam messages use — checked on the phone. | scam check, is this a scam, scam message, scam sms, fake sms, fake message, phishing, phishing link, … |
 | `cleanlink` | Clean Link | PC + mobile | A link without its tracking parts (utm_, fbclid, si, igsh …) — Amazon and Flipkart links cut to the product, redirects unwrapped — and where it really goes. | clean link, clean url, remove tracking, remove tracking from link, tracking parameters, strip tracking, link cleaner, url cleaner, … |
 
-## Media (13)
+## Media (14)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -97,6 +97,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `faceblur` | Video Face Blur | PC + mobile | Every face in a video — or only the ones you choose — blurred, pixelated or blacked out through the whole video before you share it. | video face blur, blur faces in a video, blur a face in a video, hide face in video, anonymise video, anonymize video, censor faces, pixelate faces, … |
 | `bestshot` | Best Shot from a Video | PC + mobile | A short video of kids, pets or a moment → its sharpest moments where every face has its eyes open, saved as full-size photos. | best shot, best shot from video, best frame, photo from video, picture from video, still from video, video to photo, video to picture, … |
 | `worldradio` | World Radio | PC + mobile | Radio stations of India and the world — favourites, and it plays on in other apps. | world radio, radio, internet radio, online radio, web radio, live radio, fm, fm radio, … |
+| `lecture` | Lecture Video → Slides | **PC only** | A recorded class or webinar → each slide caught once, when it changes → a PDF of the slides you can search, their text and pictures. | lecture video to slides, lecture to pdf, video to slides, slides from video, extract slides, extract slides from video, slide extractor, webinar slides, … |
 | `ffmpeg` | FFmpeg | **PC only** | Convert, trim, extract audio, compress — FFmpeg in your browser. | mp4 to mp3, wav to mp4, video to audio, mkv to mp4, mov to mp4, webm to mp4, avi to mp4, mp3 to wav, … |
 | `screencast` | Screencast | **PC only** | Record your screen, a window, a tab or an area to MP4. | screen record, screencast, capture, record screen, video, mp4, tab, window, … |
 | `screenshot` | Screenshot | **PC only** | Delayed screenshots of a screen, window, tab or area. | screenshot, screen capture, snip, snipping tool, print screen, delay, delayed capture, window, … |

@@ -4041,6 +4041,27 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Lecture Video → Slides (5 Dec 2026; built — potentials #85)
+Found while building it (unit `slides` 92, e2e `lecture` 112; on the four test videos of `scripts/make-lecture-videos.py`):
+- **A cell changed with its neighbour:** a cell's detail counted the steps across its edges too, so a cell beside a changing one changed with it — the
+  side camera's band reached a cell into the slides and the slides' area lost a column. The detail is the steps inside the cell only (test: a cell beside
+  a changed one keeps its detail).
+- **The camera cutting away was taken for a speaker:** while the lecture showed the speaker for 10 s every cell changed, so the slides' own cells counted
+  as "changing on their own", the pieces either side of the cut were joined as one, and the stretch was not said. A camera's stretch (three pairs of
+  frames running and more, each with over 30 % of the picture changed) is left out of the counts and of the bars' measure now; look-alike pieces are
+  joined only across a moment (two frames), else the second is the slide shown again (test: the cutaway video — the bars cut off, the stretch said).
+- **A talking head was "dark all through":** with no calm frames at all, no area was found, and the reason given was the dark video's. No calm frames is
+  "a camera or a film, not slides" now (test: the talking head).
+- **A one-word title left out of the text:** laid out as a page, Tesseract dropped "Summary" on a dark band; read as one block it reads two columns
+  across. Both readings are made and the better kept (`layout: 'both'`, the camera helpers'). Tried and dropped: turning a dark band light first —
+  Otsu's one threshold on the turned picture read worse.
+- **The .txt's lines:** a slide's text kept Tesseract's LF between lines inside a file of CRLF lines; every line ends CRLF now (the suite checks no lone
+  LF).
+- **The times' names:** each time is a button that plays the video from there; its name ("Play the video from 0:22") did not hold what it shows ("0:22 –
+  0:32") — WCAG 2.5.3, label in name (axe-core). Its name begins with the times now.
+- **The suite's own:** its dark-theme check switched the theme on the open page and measured colours mid-change (17 "contrast" faults in the shell's
+  category row); it opens a page dark now, as the Video Face Blur suite does. Its reading of "Stopped at 0:28:" took the colon with the time.
+
 ## Video Face Blur (4 Dec 2026; built — potentials #17)
 Found while building it (unit `facetrack` 46 + the covers in `imgproc`, e2e `faceblur` 63; screenshots on a PC and an iPhone 13):
 - **Things that look like faces:** BlazeFace found nine "faces" in the walking test video — the frame-number blocks, the dark visor and the patch on a
