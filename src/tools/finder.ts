@@ -5,6 +5,7 @@
 // the beginning or the inside of a word, one slip of the keyboard. The words found are marked on the picture with the line
 // around them. Nothing is stored and nothing leaves the device: what was read is forgotten when the tab is left.
 import { h, card, button, note, clear, toast, errMsg, downloadBlob, shareOrDownload, copy, input, type Mount } from '../ui';
+import { droppedEntries, entryFiles, folderPicker, handleFiles, type Found } from '../lib/folderwalk';
 import { imagePicker } from '../lib/imgtools';
 import { sparseReader, type SparseReader, type OcrResult } from '../lib/ocr';
 import { textcore, type FindHit } from '../wasm/textcore';
@@ -81,23 +82,13 @@ export const mount: Mount = (root, ctx) => {
   // ---------------------------------------------------------------- pictures in
   /** a folder dropped on the tab (a file picker takes only files): its pictures and those of the folders inside it */
   const onDrop = async (e: DragEvent) => {
-    const entries = [...(e.dataTransfer?.items || [])].map((it) => (it as any).webkitGetAsEntry?.()).filter(Boolean);
-    if (!entries.some((x: any) => x.isDirectory)) return; // files alone: the picker's own drop
+    const entries = droppedEntries(e.dataTransfer?.items);
+    if (!entries) return; // files alone: the picker's own drop
     e.preventDefault(); e.stopPropagation();
     (e.target as HTMLElement).closest?.('.drop')?.classList.remove('over');
-    const out: Array<{ file: File; path: string }> = [];
-    const walk = async (en: any, path: string): Promise<void> => {
-      if (out.length >= MAX || en.name.startsWith('.')) return;
-      if (en.isFile) { if (IMG_EXT.test(en.name)) out.push({ file: await new Promise<File>((res, rej) => en.file(res, rej)), path: path + en.name }); return; }
-      const reader = en.createReader();
-      for (;;) {
-        const batch: any[] = await new Promise((res, rej) => reader.readEntries(res, rej));
-        if (!batch.length) break;
-        for (const c of batch) await walk(c, `${path}${en.name}/`);
-      }
-    };
     say('Looking through the folder…');
-    try { for (const en of entries) await walk(en, ''); } catch (err) { say(`The folder could not be read: ${errMsg(err)}`); return; }
+    let out: Found[];
+    try { out = await entryFiles(entries, { accept: (n) => IMG_EXT.test(n), max: MAX }); } catch (err) { say(`The folder could not be read: ${errMsg(err)}`); return; }
     if (!out.length) { say('No pictures in that folder.'); return; }
     add(out);
   };
@@ -106,21 +97,14 @@ export const mount: Mount = (root, ctx) => {
   root.addEventListener('dragover', onOver);
 
   async function chooseFolder() {
-    const pickDir = (window as any).showDirectoryPicker;
-    if (typeof pickDir !== 'function') { dirInput.click(); return; }
+    const pickDir = folderPicker();
+    if (!pickDir) { dirInput.click(); return; }
     let dir: any;
-    try { dir = await pickDir.call(window, { mode: 'read', id: 'superutils-finder' }); } catch (e: any) { if (e?.name !== 'AbortError') toast(errMsg(e), 'err'); return; }
+    try { dir = await pickDir({ mode: 'read', id: 'superutils-finder' }); } catch (e: any) { if (e?.name !== 'AbortError') toast(errMsg(e), 'err'); return; }
     if (!alive) return;
     say(`Looking through ${dir.name}…`);
-    const out: Array<{ file: File; path: string }> = [];
-    const walk = async (d: any, path: string): Promise<void> => {
-      for await (const [name, handle] of d.entries()) {
-        if (out.length >= MAX || name.startsWith('.')) continue;
-        if (handle.kind === 'directory') await walk(handle, `${path}${name}/`);
-        else if (IMG_EXT.test(name)) out.push({ file: await handle.getFile(), path: path + name });
-      }
-    };
-    try { await walk(dir, `${dir.name}/`); } catch (err) { say(`${dir.name} could not be read: ${errMsg(err)}`); return; }
+    let out: Found[];
+    try { out = await handleFiles(dir, { accept: (n) => IMG_EXT.test(n), max: MAX }); } catch (err) { say(`${dir.name} could not be read: ${errMsg(err)}`); return; }
     if (!alive) return;
     if (!out.length) { say(`No pictures in ${dir.name}.`); return; }
     add(out);

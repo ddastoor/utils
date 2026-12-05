@@ -15,7 +15,28 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Family Emergency Card (#90) BUILT; next: 91 PDF Library Search
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — in progress: 91 PDF Library Search (the engine pushed; the worker and tab next)
+
+- **Pushed with this line (in progress — no tab yet):** `src/lib/library.ts` (what a typed search means to FTS5: words all needed or any,
+  "phrases", -words left out, word*, the last word a beginning while typing, every term quoted as typed so FTS5 cuts it with its own tokenizer;
+  words broken at a line's end made whole with their parts kept in a second column — a name before a capital and a compound the document writes
+  inside a line keep their hyphen; the page's words from MuPDF's characters and the boxes to mark where FTS5's highlight() marked them, a broken word
+  whole or as its parts; files ordered by their three best pages) and `src/lib/libindex.ts` (MuPDF opens PDFs — a password asked for, page labels,
+  bookmarks —, e-books laid out on pages of 520 × 720 px, and Word, Excel and PowerPoint files, which MuPDF reads; their title and author from
+  docProps/core.xml; refusals in words; the index: SQLite's official build, FTS5 `porter unicode61 remove_diacritics 2`, bm25 with the parts' column
+  at 0.4, a names table for file names, titles and authors). **Engine choice** (STANDING RULE #1): SQLite's official WebAssembly build with FTS5 (on
+  the site for the SQLite Playground) — an existing, famous module — rather than an index of our own in textcore (the owner's row named textcore /
+  textkit); measured: 2,617 pages of 119 arXiv papers indexed in 0.8 s after MuPDF's 11 s of reading (4.2 ms a page), 14.8 MB for 8.1 MB of text,
+  a common word over all of them in 46 ms, 40 snippets in 16 ms. Fixtures `tests/fixtures/library/` by `python3 scripts/make-library-fixtures.py`
+  (words broken by hand at known places, page labels i, ii, 1, 2, a password, a scan, a damaged file, a PowerPoint and a Word file). Unit `library`
+  101 — every word poppler reads (`pdftotext -raw`) on a page of four PDFs found on that page, every word of four e-books found in it, the marks
+  where MuPDF's own search finds the words. **The Screenshot Finder's folder walking moved to `src/lib/folderwalk.ts`** (shared): finder e2e 77/77.
+- **The emergency card's sweeps:** junk-files passed too — 1,581 / 1,581 in all 16 suites.
+- **Next:** the worker (`src/workers/library.worker.ts`: MuPDF + SQLite, files read in turn with Stop / Go on, passwords, draws pages with the words
+  marked) and the tab `library` (folder / files, search as you type, results with snippets and small previews, a viewer; a book opened in the EPUB
+  Reader in a new browser tab so the index stays), e2e, sweeps, docs; then 6 (111, 30, 31, 34) and 7 (102, 112, 20, 63).
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — Family Emergency Card (#90) BUILT; next: 91 PDF Library Search
 
 - **Pushed with this line:** the tab `emergency` (Documents, PC + mobile; `src/tools/emergency.ts` + `.css` on `src/lib/ice.ts`, pushed before it) —
   CLAUDE.md §3 "Family Emergency Card": each of the family's details (blood group with the Bombay group said in words, allergies, conditions, medicines,

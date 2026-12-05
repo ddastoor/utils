@@ -1,0 +1,116 @@
+{
+ "hyphens.pdf": {
+  "pages": 4,
+  "labels": [
+   "i",
+   "ii",
+   "1",
+   "2"
+  ],
+  "title": "The Harbour Survey",
+  "author": "Mira Halden",
+  "contents": [
+   "Preface to the harbour survey",
+   "Acknowledgements",
+   "Chapter 1. The tides",
+   "Chapter 2. The moorings"
+  ],
+  "find": {
+   "processing": [
+    0
+   ],
+   "process": [
+    0
+   ],
+   "Ortiz-León": [
+    1
+   ],
+   "OrtizLeón": [],
+   "León": [
+    1
+   ],
+   "well-known": [
+    0,
+    2
+   ],
+   "self-evident": [
+    3
+   ],
+   "selfevident": [
+    3
+   ],
+   "evident": [
+    3
+   ],
+   "kelpie": [
+    0
+   ],
+   "quillwort": [
+    1,
+    3
+   ],
+   "zephyrine": [
+    2
+   ],
+   "resume": [
+    2
+   ],
+   "cafe": [
+    2
+   ],
+   "moorings": [
+    0,
+    3
+   ],
+   "Cormorant": [
+    1
+   ]
+  }
+ },
+ "talk.pptx": {
+  "find": {
+   "Skellig": [
+    0
+   ],
+   "squares": [
+    0
+   ],
+   "puffins": [
+    0
+   ],
+   "gannets": [
+    0
+   ]
+  }
+ },
+ "memo.docx": {
+  "find": {
+   "periodicals": [
+    0
+   ],
+   "joinery": [
+    0
+   ],
+   "microfilm": [
+    0
+   ],
+   "shelving": [
+    0
+   ]
+  }
+ },
+ "scan.pdf": {
+  "scan": true
+ },
+ "locked.pdf": {
+  "password": "library",
+  "find": {
+   "barnacle": [
+    0
+   ]
+  }
+ },
+ "damaged.pdf": {
+  "damaged": true
+ }
+}
