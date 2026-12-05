@@ -34,7 +34,9 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   (Hershey Sans 1-stroke and Hershey Script 1-stroke from the npm package hersheytext 2.0.0 — `npm pack` into node_modules/.cache, sha512 pinned;
   187 glyphs each, cap / x-height / ascender / descender measured; the tracing sheets' letters) and `scripts/make-noto-widths.py` →
   `src/lib/notowidths.json` (Noto Sans's WinAnsi widths, equal to MuPDF's /Widths for every code the tab writes). Checked: MuPDF draws
-  round-capped zero-length lines as dots and [0 g] dashes as dotted lines. **Next step:** `src/lib/paper.ts` (no DOM) — every kind as primitives
+  round-capped zero-length lines as dots and [0 g] dashes as dotted lines. **Pushed next:** `src/lib/paper.ts` (every kind below, drawn and looked at
+  page by page; `tests/unit/paper.test.mjs` builds each and opens its PDF — `PAPER_DUMP=<dir>` writes pictures of them). The owner, 5 Dec 2026:
+  "we'll come back to the PDF to EPUB thing later. Continue building out the other stuff". **Then:** the suite's real checks — `src/lib/paper.ts` (no DOM) — every kind as primitives
   in mm (graph 1 / 2 / 5 mm with heavier lines, dot grid, lined and Cornell, isometric lines or dots, hexagonal, music staves / grand staff /
   tablature, handwriting 3-line / 4-line / Indian four-line copybook, calligraphy hands with nib ladders and slant lines, letter tracing A–Z,
   a–z, 0–9, cursive, own words, planners day / week / month / to-do) and a content-stream writer; sizes A4, A5, Letter (+ A3, B5, Legal, Half
