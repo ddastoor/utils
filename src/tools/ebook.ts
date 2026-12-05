@@ -9,7 +9,7 @@
 import { h, card, note, button, toggle, select, segmented, filePicker, clear, toast, errMsg, copy, ic, type Mount } from '../ui';
 import * as R from '../lib/ebook-client';
 import { THEMES, FONTS, KIND_NAMES, chapterAt, type Look, type Theme, type FontChoice, type Entry, type Hit, type BookInfo, type PageLink } from '../lib/ebook';
-import { take } from '../lib/handoff';
+import { take, claim } from '../lib/handoff';
 import { plural } from '../lib/dates';
 import { ebookSettings, EBOOK_SPEEDS, type RememberedBook } from '../settings';
 import { hashData } from '../lib/hash-client';
@@ -129,6 +129,20 @@ export const mount: Mount = (root, ctx) => {
   // a book another tab made for reading here (Articles → Kindle's "Read it here")
   const handed = take<File>('ebook');
   if (handed instanceof File) queueMicrotask(() => { void openFile(handed).catch((e) => { clear(status).append(note(errMsg(e), 'err')); }); });
+  else {
+    // a book PDF Library Search opened here in a new browser tab, at the page its search found (`#/ebook?take=<token>`)
+    const tok = /[?&]take=([0-9a-f]{18})(?![0-9a-f])/.exec(location.hash)?.[1];
+    if (tok) {
+      history.replaceState(null, '', location.href.replace(/[?&]take=[0-9a-f]{18}/, ''));
+      status.append(note('Opening the book from PDF Library Search…'));
+      void claim<{ file: File; at?: { anchor: string; share: number } }>(tok).then((v) => {
+        if (!live) return;
+        clear(status);
+        if (v?.file instanceof File) void openFile(v.file, v.at).catch((e) => { clear(status).append(note(errMsg(e), 'err')); });
+        else status.append(note('The book could not be handed over: the tab of PDF Library Search was closed or left. Choose the book here.', 'warn'));
+      });
+    }
+  }
 
   /** the reader just under the sticky rows, so the page and its bar fill the window */
   const place = () => { if (!full) reader.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior }); };

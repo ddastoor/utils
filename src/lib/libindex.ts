@@ -151,10 +151,14 @@ function wrap(m: Mu, doc: any, format: Format, flow: boolean, title: string, aut
     text: (i) => use(doc.loadPage(i), (p: any) => use(p.toStructuredText('preserve-whitespace'), (st: any) => st.asText() as string)),
     chars(i) {
       const out: Ch[] = [];
-      use(doc.loadPage(i), (p: any) => use(p.toStructuredText('preserve-whitespace'), (st: any) => {
-        let line = -1;
-        st.walk({ beginLine() { line++; }, onChar(c: string, _o: unknown, _f: unknown, _s: unknown, quad: number[]) { out.push({ c, quad: [...quad], line }); } });
-      }));
+      use(doc.loadPage(i), (p: any) => {
+        // the quads from the page's top left corner, as the page is drawn (a PDF page's box need not start at 0, 0)
+        const [x0, y0] = p.getBounds();
+        use(p.toStructuredText('preserve-whitespace'), (st: any) => {
+          let line = -1;
+          st.walk({ beginLine() { line++; }, onChar(c: string, _o: unknown, _f: unknown, _s: unknown, q: number[]) { out.push({ c, quad: q.map((v, k) => v - (k % 2 ? y0 : x0)), line }); } });
+        });
+      });
       return out;
     },
     size: (i) => use(doc.loadPage(i), (p: any) => { const b = p.getBounds(); return [b[2] - b[0], b[3] - b[1]] as [number, number]; }),
@@ -214,9 +218,10 @@ export function makeIndex(S: any) {
       }
       return out;
     },
-    /** a page's whole text with the words marked (for the boxes on the page) — '' where it does not match */
-    highlight(match: string, row: number): string {
-      const r = sel('SELECT highlight(pages, 0, char(2), char(3)) FROM pages WHERE pages MATCH ? AND rowid = ?', [match, row]);
+    /** a page's whole text with the words marked (for the boxes on the page) — '' where it does not match; column 1: the parts
+     *  of the words made whole at a line's end ("self evident"), for a page found through them */
+    highlight(match: string, row: number, col: 0 | 1 = 0): string {
+      const r = sel(`SELECT highlight(pages, ${col}, char(2), char(3)) FROM pages WHERE pages MATCH ? AND rowid = ?`, [match, row]);
       return r.length ? String(r[0][0] ?? '') : '';
     },
     /** the page's text as indexed (a page of a file that matched nothing in it: '') */

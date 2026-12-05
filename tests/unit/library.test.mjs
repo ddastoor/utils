@@ -63,6 +63,7 @@ export default async (t, { load, root }) => {
   t.eq(L.marksOn(pw, [['processing']]), [[40, 0, 109, 12], [0, 20, 29, 32]], '"processing" marked on both lines');
   t.eq(L.marksOn(pw, [['ortiz', 'leon']]), [[70, 20, 119, 32], [0, 40, 39, 52]], '"Ortiz-León" marked as its two parts');
   t.eq(L.marksOn(pw, [['ledgers'], ['ledgers']]), [[50, 40, 119, 52]], 'a run once, wherever it stands');
+  t.eq(L.marksOn(pw, [['processing'], ['process']]), [[40, 0, 109, 12], [0, 20, 29, 32]], 'a place once, though two runs find it (“process” inside “processing” broken over two lines)');
   t.eq(L.marksOn(pw, [['harbour']]), [], 'a word not on the page: nothing');
   t.eq(L.markedRuns('the \u0002process\u0003 of \u0002spring tides\u0003'), [['process'], ['spring', 'tides']], 'FTS5\'s marked runs, folded');
   t.eq(L.snippetParts('…the  \u0002tides\u0003 of\nthe'), [['…the ', false], ['tides', true], [' of the', false]], 'a snippet\'s pieces, white space evened out');
@@ -166,7 +167,7 @@ export default async (t, { load, root }) => {
   const page0 = m.Document.openDocument(readFileSync(F('library/hyphens.pdf')), 'application/pdf').loadPage(0);
   const mu = [...page0.search('ledgers'), ...page0.search('processing')].map((qs) => qs.map((qd) => [Math.min(qd[0], qd[4]), Math.min(qd[1], qd[3]), Math.max(qd[2], qd[6]), Math.max(qd[5], qd[7])]));
   const inside = (b) => mu.flat().some((r) => b[0] >= r[0] - 1 && b[2] <= r[2] + 1 && b[1] >= r[1] - 1 && b[3] <= r[3] + 1);
-  t.ok(boxes.length === 4 && boxes.every(inside) || console.log(JSON.stringify(boxes), JSON.stringify(mu)), `the boxes marked (${boxes.length}: “process” and “ing” on two lines, “ledgers” twice) stand where MuPDF's search finds the words`);
+  t.ok(boxes.length === 4 && boxes.every(inside), `the boxes marked (${boxes.length}: “process” and “ing” on two lines, “ledgers” twice) stand where MuPDF's search finds the words`);
   // a page that matches through `alt` only: "self-evident" — the page is found; the marks fall back to the page's words
   const id3 = L.rowOf(id0, 3), sq = L.parseQuery('self-evident').match;
   t.ok(idx.search(sq).some(([r]) => r === id3), '“self-evident” (written “self-” / “evident”) found');

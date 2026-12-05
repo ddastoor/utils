@@ -2,8 +2,9 @@
 // words it marks, how a document's pages are made into the text it indexes (words broken at a line's end), the words of
 // a page to mark, and the files the library reads. No DOM and no engine — the worker, the tab and the unit suite share it.
 
-/** the files the library reads, by their names (what they are is told by their bytes when they are read) */
-export const LIB_EXT = /\.(pdf|epub|mobi|azw3?|prc|fb2|fbz|docx|xlsx|pptx|txt|md|htm|html|xhtml)$/i;
+/** the files the library reads, by their names (what they are is told by their bytes when they are read; the old Office
+ *  formats are taken to be said why they cannot be read — a .doc in a folder of reports is no surprise to leave out) */
+export const LIB_EXT = /\.(pdf|epub|mobi|azw3?|prc|fb2|fbz|docx|xlsx|pptx|doc|xls|ppt|txt|md|htm|html|xhtml)$/i;
 /** a file the library takes: one of those, not hidden (".…", a folder ".…/") */
 export const isLibFile = (path: string) => LIB_EXT.test(path) && !/(^|\/)\./.test(path);
 
@@ -154,13 +155,15 @@ export function marksOn(words: PageWord[], runs: string[][]): number[][] {
     }
     return null;
   };
+  const placed = new Set<string>();
   for (const run of runs) {
     const key = run.join(' ');
     if (seen.has(key)) continue;
     seen.add(key);
     for (let i = 0; i < words.length; i++) {
       const q = at(i, run, 0);
-      if (q) out.push(...boxes(q));
+      // a place once, though two runs find it ("process" inside "processing" broken over two lines)
+      if (q) for (const b of boxes(q)) { const k = b.map((v) => v.toFixed(1)).join(); if (!placed.has(k)) { placed.add(k); out.push(b); } }
     }
   }
   return out;
