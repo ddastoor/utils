@@ -107,6 +107,8 @@ fn cert(der: &[u8]) -> Result<Value, String> {
         "notBefore": c.validity().not_before.timestamp(), "notAfter": c.validity().not_after.timestamp(), "key": key(c.public_key()),
         "sigAlg": oid_name(&c.signature_algorithm.algorithm), "sans": sans, "extensions": ext, "isCA": c.is_ca(), "selfSigned": self_signed,
         "sha1": hexc(&Sha1::digest(der)), "sha256": hexc(&Sha256::digest(der)), "size": der.len(),
+        // the key as a SubjectPublicKeyInfo (Base64 DER) — what WebCrypto imports (the Aadhaar & e-Invoice QR Verifier checks with it)
+        "spki": data_encoding_b64(c.public_key().raw),
     }))
 }
 fn csr(der: &[u8]) -> Result<Value, String> {
@@ -121,7 +123,7 @@ fn csr(der: &[u8]) -> Result<Value, String> {
 fn pubkey(der: &[u8]) -> Option<Value> {
     let (rest, spki) = SubjectPublicKeyInfo::from_der(der).ok()?;
     if !rest.is_empty() { return None; }
-    Some(json!({ "kind": "pubkey", "key": key(&spki), "sha256": hexc(&Sha256::digest(der)), "pin": data_encoding_b64(&Sha256::digest(der)), "size": der.len() }))
+    Some(json!({ "kind": "pubkey", "key": key(&spki), "sha256": hexc(&Sha256::digest(der)), "pin": data_encoding_b64(&Sha256::digest(der)), "size": der.len(), "spki": data_encoding_b64(der) }))
 }
 fn data_encoding_b64(b: &[u8]) -> String {
     const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

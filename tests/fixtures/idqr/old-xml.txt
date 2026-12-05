@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PrintLetterBarcodeData uid="234123412346" name="Kiran Kumar" gender="M" yob="1979" co="S/O: Mohan Kumar" house="12" street="MG Road" lm="Opp. Bus Stand" loc="Indiranagar" vtc="Bengaluru" po="Indiranagar" dist="Bengaluru" subdist="" state="Karnataka" pc="560038" dob="03/04/1979"/>

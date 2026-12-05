@@ -1,0 +1,50 @@
+{
+ "keys": [
+  {
+   "id": "uidai-2017",
+   "name": "UIDAI’s key of 2017 – 2020",
+   "cn": "DS UNIQUE IDENTIFICATION AUTHORITY OF INDIA 4",
+   "issuer": "e-Mudhra Sub CA Class 3 for Document Signer 2014",
+   "from": "2017-06-08",
+   "to": "2020-06-07",
+   "sha256": "FC:F3:1A:3F:89:21:16:15:EB:D5:D4:49:AC:33:D8:D3:81:F6:54:D2:E2:D1:50:37:D5:CC:8D:4A:EB:72:F8:36",
+   "bits": 2048,
+   "file": "uidai_prod_cdup.cer",
+   "spki": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv0HjbFpvu/kR+gTI2+svGNmW4eZHhTVBG/N+byaq3GH0SDM+jO5RW4BbXNzaSKc0I5mIyN1vQf2KmNV/3Xai6MokiiZrBRfM8a497zCMteHTAzSP1L0DmohUuBQh/s1hfqRIIWpfEu7noW2G8toK0ZOQR1E0FtinWNtqEeuxlNEKgfxkN4/vRzgvGFw+PPcoG5uMdcd7/DjDE1i20zmT+55DgIBrneCwrW7nIM0Md3BPOTV8iBwzjdVcdDHhMtSpi9UKUHw80sDRZp7ygB4Z0QmhSxCMCg9g7KPHYY+PVRC2sFreZBC6rtmIL+HMUPciRCCqMZLx3f6xRSD97lZr/wIDAQAB"
+  },
+  {
+   "id": "uidai-2021",
+   "name": "UIDAI’s key of 2021 – 2024",
+   "cn": "DS UNIQUE IDENTIFICATION AUTHORITY OF INDIA 05",
+   "issuer": "(n)Code Solutions CA 2014",
+   "from": "2021-02-26",
+   "to": "2024-02-27",
+   "sha256": "E0:F0:F8:69:D3:2E:FC:7E:80:FA:E2:22:37:17:A5:6D:CF:8B:61:6F:82:0B:54:2A:49:E5:BD:5A:BF:1C:0F:7D",
+   "bits": 2048,
+   "file": "uidai_offline_publickey_26022021.cer",
+   "spki": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAonIsDl8t5bpwftk/A27CsfC5VZMjkPrMDwvL8gyAoVwIi0iGhmty6yWrC/VaL+Brae29XMg7dMdwnbIUHmwHxovN+FnT2vfz/O0kHQcgVdwVSIR0tFwsmC+pVKpSqm//skgYYcZQhdhLZBWOn0PZ81ymm0jOkwBSIQKkyuCTv/1HSwjTLR0EBvaH9+Vb0iaiOEv1ikHDhMOXTxx8URWBnJJt463z7LuZBMSG8fXVMDl3vqY1hDZzKbXBaK/clRIXMff0jUOvfPMfabHju+eUnceosQwL3eurq96+oHahz4FmrfBqikHe3xQ7/4NdvSvVuwth0kcsI0ptRBG8m1NglQIDAQAB"
+  },
+  {
+   "id": "uidai-2024",
+   "name": "UIDAI’s key of 2024 – 2026",
+   "cn": "DS Unique Identification Authority of India 05",
+   "issuer": "(n)Code Solutions Sub-CA for DSC 2022",
+   "from": "2024-02-21",
+   "to": "2026-02-16",
+   "sha256": "00:57:3C:69:2C:F0:4F:BE:E1:13:AE:5F:D5:2F:2A:65:4D:36:1B:F8:EE:4D:06:C4:60:08:90:6B:36:DF:81:69",
+   "bits": 2048,
+   "file": "uidai_offline_publickey_17022026.cer",
+   "spki": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmMIJKj28JcTN1B72p2/pgzDCoguhs/rbIXgN/ybNNh0NVOrZV2KllrmT5VOYlMrABpvIp7JU/n6hma3/O14n7nvngJ/y3colh8rk7msDwVAO7ZuVD+GCzfaYPLLkUS+wqH7M7FOHIn/pyJo1Rkxm98lO3dyox5RuLG2Uqm7JfVIomm0t7QKJoM5rf8JNvPXdwsxN89eWlT2Bf7BF//G3FKiF7ZHfvIyyqte/3orRRG/M80QqLrDP1RIeOa53ZTgILXcyQOb2yZOqNH3iN2uSKRsusNO17To5FOb2J9Hd5wIMuDv3zw4MWTrKAWuTYon90QSeGRKv1d5AQNRt0x5dSwIDAQAB"
+  }
+ ],
+ "pinned": [
+  {
+   "id": "uidai-2026",
+   "name": "UIDAI’s key of 2026 – 2029",
+   "cn": "DS Unique Identification Authority of India 06",
+   "to": "2029-02-03",
+   "file": "uidai_offline_publickey_2026.cer",
+   "sha256": "E0:30:4B:9E:61:EE:36:40:EC:DD:AE:2D:B4:B6:17:F2:E2:67:8F:57:DB:C2:82:6C:2F:86:AC:5C:04:F2:77:DF"
+  }
+ ]
+}
