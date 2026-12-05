@@ -1,0 +1,35 @@
+/* idqr.ts's own styles (Aadhaar & e-Invoice QR Verifier), loaded with its tab */
+.iq-lead { margin: 0 0 4px; }
+.iq-status:empty { display: none; }
+.iq-verdict strong { display: block; font-size: 16px; }
+.iq-verdict p { margin: 4px 0 0; }
+.iq-body { display: flex; gap: 16px; align-items: flex-start; }
+.iq-photo { margin: 0; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.iq-photo img { width: 120px; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); image-rendering: auto; background: #fff; }
+.iq-kv { flex: 1 1 auto; min-width: 0; margin: 0; }
+.iq-kv dd { overflow-wrap: anywhere; }
+.iq-irn { font-size: 13px; word-break: break-all; }
+.iq-fp { font-size: 12px; word-break: break-all; }
+.iq-numcheck { color: var(--hint); }
+.iq-checks { border-top: 1px solid var(--border); padding-top: 10px; }
+.iq-check .row { flex-wrap: nowrap; }
+.iq-check .input { flex: 1 1 auto; min-width: 0; max-width: 320px; }
+.iq-match { margin: 4px 0 0; }
+.iq-match:empty { display: none; }
+.iq-yes { color: var(--ok); font-weight: 600; }
+.iq-no { color: var(--err); font-weight: 600; }
+.iq-raw { white-space: pre-wrap; word-break: break-all; font-size: 13px; margin: 0; max-height: 12em; overflow: auto; }
+.iq-keys { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.iq-keys li { overflow-wrap: anywhere; }
+.iq-missing { color: var(--text); }
+@media (max-width: 720px) {
+  .iq-body { flex-direction: column; align-items: stretch; }
+  /* a label over its value: long labels (the IRN, the thumbprint) left the values a sliver of the screen */
+  .iq-kv { display: block; }
+  .iq-kv dt { margin-top: 10px; font-size: 13px; }
+  .iq-kv dt:first-child { margin-top: 0; }
+  .iq-photo { align-self: center; }
+  .iq-check .row { flex-wrap: wrap; }
+  .iq-check .input { max-width: none; }
+  .iq-keys .btn, .iq-check .btn { min-height: 44px; min-width: 44px; }
+}

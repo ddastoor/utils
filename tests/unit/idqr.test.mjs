@@ -99,7 +99,16 @@ export default async (t, { load, wasm }) => {
     t.eq([pm.getWidth(), pm.getHeight()], [w, h], `${label}: the photo decodes, ${w} × ${h}`);
     const px = pm.getPixels(); let sum = 0; for (let i = 0; i < px.length; i++) sum += px[i];
     t.ok(sum / px.length > 30 && sum / px.length < 230, `${label}: a picture, not blank (mean ${(sum / px.length).toFixed(0)})`);
+    // in JP2's boxes (its colours said): the same pixels, and no "unknown JPX colorspace" warning from MuPDF
+    const said = [], was = console.error;
+    console.error = (...a) => said.push(a.join(' '));
+    let pj;
+    try { pj = new mupdf.Image(Q.jp2Of(q.photo)).toPixmap(); } finally { console.error = was; }
+    const same = pj.getWidth() === w && pj.getHeight() === h && Buffer.compare(Buffer.from(pj.getPixels()), Buffer.from(px)) === 0;
+    t.ok(same, `${label}: as JP2 the same ${w} × ${h} pixels`);
+    t.ok(!said.some((x) => /JPX/.test(x)), `${label}: as JP2 MuPDF says nothing of its colour space (${said.join(' | ') || 'quiet'})`);
   }
+  t.eq(Q.jp2Of(new Uint8Array([1, 2, 3])), new Uint8Array([1, 2, 3]), 'not a codestream: given back as it is');
 
   // ---- signatures and verdicts
   const alt = await Q.readSecure(txt('altered.txt'));
@@ -141,7 +150,7 @@ export default async (t, { load, wasm }) => {
   // ---- the older XML QR
   const x = Q.readXml(txt('old-xml.txt'));
   t.eq([x.tag, x.uid, Q.masked(x.uid)], ['PrintLetterBarcodeData', '234123412346', 'XXXX XXXX 2346'], 'the XML QR: its number, masked');
-  t.eq(Object.fromEntries(x.fields), { Name: 'Kiran Kumar', Gender: 'Male', 'Year of birth': '1979', 'Care of': 'S/O: Mohan Kumar', House: '12', Street: 'MG Road', Landmark: 'Opp. Bus Stand', Location: 'Indiranagar', 'Village / town / city': 'Bengaluru', 'Post office': 'Indiranagar', District: 'Bengaluru', State: 'Karnataka', 'PIN code': '560038', 'Date of birth': '03/04/1979' }, 'its fields, named');
+  t.eq(Object.fromEntries(x.fields), { Name: 'Kiran Kumar', Gender: 'Male', 'Year of birth': '1979', 'Date of birth': '03/04/1979' }, 'its fields, named (the address’s parts in one line)');
   t.eq(x.address, 'S/O: Mohan Kumar, 12, MG Road, Opp. Bus Stand, Indiranagar, Bengaluru, Karnataka – 560038', 'its address');
   const xe = Q.readXml(`<PrintLetterBarcodeData uid="2341 2341 2346" name='A &amp; B &#x2014; C' gender="F"/>`);
   t.eq([xe.uid, xe.fields[0][1], xe.fields[1][1]], ['234123412346', 'A & B — C', 'Female'], 'entities and single quotes; spaces in the number');
@@ -163,6 +172,16 @@ export default async (t, { load, wasm }) => {
   const rows = Q.invoiceFields(j.invoice, (n) => `₹${n}`);
   t.eq(rows.map((r) => r[1]), ['Seller’s GSTIN', 'Buyer’s GSTIN', 'Document number', 'Document type', 'Document date', 'Total invoice value', 'Number of items', 'Main HSN code', 'IRN (invoice reference number)', 'IRN made on'], 'its fields in order');
   t.eq([rows[3][2], rows[5][2]], ['Invoice (INV)', '₹118000'], 'the document type and the amount');
+  t.eq(Q.verdictInvoice(j, null, Q.BUNDLED).level, 'warn', 'no key added: not checked');
+  t.ok(/NIC Sandbox/.test(Q.verdictInvoice(j, null, Q.BUNDLED).lines[0]), 'and it names the portal the token names');
+  const ji = Q.verdictInvoice(j, testKey, [...Q.BUNDLED, testKey]);
+  t.eq([ji.level, ji.lines[1]], ['ok', 'It is the certificate the QR names (its thumbprint).'], 'signed by the key added, the one the QR names');
+  const jt = Q.verdictInvoice(tamp, null, [...Q.BUNDLED, testKey]);
+  t.eq(jt.level, 'err', 'tampered, with the key added: does not match');
+  t.ok(!/thumbprint/.test(jt.lines[0]), 'the key it names is the one added: no word of another');
+  const jo = Q.verdictInvoice(Q.readJwt(txt('einvoice-other.txt')), null, [...Q.BUNDLED, testKey]);
+  t.ok(/none you added is that one/.test(jo.lines[0]), `signed by another key: its thumbprint named (${jo.lines[0].slice(0, 60)}…)`);
+  t.eq(Q.verdictInvoice({ ...j, header: { alg: 'none' } }, null, []).level, 'warn', 'a token not signed with RS256');
   t.throws(() => Q.readJwt('a.b'), 'two parts is no token');
   t.throws(() => Q.readJwt('YWJj.ZGVm.Z2hp'), 'parts that are not JSON');
   t.eq(await Q.whoSignedJwt({ ...j, header: { ...j.header, alg: 'HS256' } }, [testKey]), null, 'another algorithm is not checked');

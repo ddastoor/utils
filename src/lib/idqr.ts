@@ -309,8 +309,10 @@ export function readXml(t: string): XmlQr {
   const uidRaw = attrs.uid ?? attrs.u ?? '';
   const uid = /^\d{12}$/.test(uidRaw.replace(/\s/g, '')) ? uidRaw.replace(/\s/g, '') : null;
   const fields: Array<[string, string]> = [];
+  // the address's parts make one line (`address`); the other attributes are shown one by one
+  const PARTS = new Set(['co', 'house', 'street', 'lm', 'loc', 'vtc', 'po', 'dist', 'subdist', 'state', 'pc', 'a']);
   for (const [k, v] of Object.entries(attrs)) {
-    if (!v || k === 'uid' || k === 'u') continue;
+    if (!v || k === 'uid' || k === 'u' || PARTS.has(k)) continue;
     if (v.length > 200) { fields.push([XML_LABELS[k] || k, `(${v.length.toLocaleString('en-IN')} characters of data)`]); continue; }
     fields.push([XML_LABELS[k] || k, k === 'gender' || k === 'g' ? GENDER[v.toUpperCase()] || v : v]);
   }
@@ -363,4 +365,47 @@ export function thumbprint(j: Jwt): string | null {
   const x = j.header.x5t;
   if (typeof x !== 'string') return null;
   try { return Array.from(b64url(x), (b) => b.toString(16).padStart(2, '0').toUpperCase()).join(':'); } catch { return null; }
+}
+
+/** What the e-invoice's signature check says. `key` = the key that verified it (whoSignedJwt), or null. */
+export function verdictInvoice(j: Jwt, key: Key | null, keys: Key[]): Verdict {
+  const tp = thumbprint(j), iss = typeof j.payload.iss === 'string' ? j.payload.iss : '';
+  const named = tp ? keys.find((k) => k.sha1 === tp) : undefined;
+  if (j.header.alg !== 'RS256') {
+    return { level: 'warn', title: 'Not checked: the token is not signed the way e-invoices are', lines: [`It says it is signed with ${String(j.header.alg || 'nothing')}; the IRPs sign with RS256 (RSA, SHA-256).`] };
+  }
+  if (key) {
+    const lines = [`Checked with ${keyLine(key)}.`];
+    if (tp && key.sha1 === tp) lines.push('It is the certificate the QR names (its thumbprint).');
+    return { level: 'ok', title: `Signed by the key you added — unchanged since ${key.cn} signed it`, lines };
+  }
+  const added = keys.filter((k) => k.source !== 'uidai');
+  if (!added.length) {
+    return { level: 'warn', title: 'Not checked: the e-invoice portal’s key is not in this page',
+      lines: [`The invoice registration portal${iss ? ` that made it (it says “${iss}”)` : ''} publishes the certificate it signs with; add it below to check the signature. Until then, compare the details below with the invoice in hand.`] };
+  }
+  return { level: 'err', title: 'The signature does not match the keys you added',
+    lines: [`The QR was changed, or another key signed it${tp && !named ? ` — it names the certificate with the thumbprint ${tp}, and none you added is that one` : ''}.`] };
+}
+
+/** The photo as a JP2 file: UIDAI stores a bare JPEG 2000 codestream, which says nothing of its colours, so MuPDF warns
+ *  "unknown JPX colorspace" while it draws it; the codestream is put in JP2's boxes with its size (from the SIZ marker)
+ *  and the colour space a card's photo has (sRGB; grey for one component). Anything else is returned as it is. */
+export function jp2Of(p: Uint8Array): Uint8Array {
+  if (!(p[0] === 0xff && p[1] === 0x4f && p[2] === 0xff && p[3] === 0x51) || p.length < 47) return p;
+  const v = new DataView(p.buffer, p.byteOffset, p.byteLength);
+  const xs = v.getUint32(8), ys = v.getUint32(12), xo = v.getUint32(16), yo = v.getUint32(20), nc = v.getUint16(40);
+  if (!nc || nc > 4 || 42 + nc * 3 > p.length) return p;
+  const bpc = p[42], w = xs - xo, hgt = ys - yo;
+  const box = (type: string, body: Uint8Array) => {
+    const b = new Uint8Array(8 + body.length), d = new DataView(b.buffer);
+    d.setUint32(0, b.length); for (let i = 0; i < 4; i++) b[4 + i] = type.charCodeAt(i);
+    b.set(body, 8); return b;
+  };
+  const cat = (...xs: Uint8Array[]) => { const o = new Uint8Array(xs.reduce((n, x) => n + x.length, 0)); let at = 0; for (const x of xs) { o.set(x, at); at += x.length; } return o; };
+  const ihdr = new Uint8Array(14), id = new DataView(ihdr.buffer);
+  id.setUint32(0, hgt); id.setUint32(4, w); id.setUint16(8, nc); ihdr[10] = bpc; ihdr[11] = 7; ihdr[12] = 0; ihdr[13] = 0;
+  const colr = new Uint8Array(7); colr[0] = 1; new DataView(colr.buffer).setUint32(3, nc >= 3 ? 16 : 17);
+  const ftyp = new Uint8Array(12); ftyp.set([0x6a, 0x70, 0x32, 0x20, 0, 0, 0, 0, 0x6a, 0x70, 0x32, 0x20]);
+  return cat(box('jP  ', new Uint8Array([0x0d, 0x0a, 0x87, 0x0a])), box('ftyp', ftyp), box('jp2h', cat(box('ihdr', ihdr), box('colr', colr))), box('jp2c', p));
 }

@@ -66,6 +66,23 @@ export function signatureCount(doc: any): number {
   if (fields.isArray()) fields.forEach((f: any) => walk(f, '', 0));
   return n;
 }
+/** The /Contents of every signature of the PDF — a PKCS #7 (CMS) with zeros after it, which holds the signer's
+ *  certificates (the Aadhaar & e-Invoice QR Verifier looks there for UIDAI's). Not a check of the signature. */
+export function signatureContents(doc: any): Uint8Array[] {
+  const out: Uint8Array[] = [];
+  const af = doc.getTrailer().get('Root').get('AcroForm');
+  if (!af.isDictionary()) return out;
+  const walk = (f: any, ft: string, depth: number) => {
+    if (depth > 32 || !f.isDictionary()) return;
+    const t = f.get('FT').isName() ? f.get('FT').asName() : ft;
+    if (t === 'Sig' && f.get('V').isDictionary()) { const c = f.get('V').get('Contents'); if (c.isString()) out.push(c.asByteString()); }
+    const kids = f.get('Kids');
+    if (kids.isArray()) kids.forEach((k: any) => walk(k, t, depth + 1));
+  };
+  const fields = af.get('Fields');
+  if (fields.isArray()) fields.forEach((f: any) => walk(f, '', 0));
+  return out;
+}
 /** Serialise. `encrypt=none` writes without encryption (only after a successful authenticatePassword). */
 export const savePdf = (doc: MDoc, extra = '') => doc.saveToBuffer(['compress', 'garbage', extra].filter(Boolean).join(',')).asUint8Array().slice();
 

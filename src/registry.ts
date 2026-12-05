@@ -277,6 +277,7 @@ export const TOOLS: Tool[] = [
   t('visitcard', 'Visiting Card → Contact', 'Photograph a business card: its name, numbers, e-mail and address made into a contact to save, or its QR code.', 'codes', 'Contact', () => import('./tools/visitcard').then((m) => m.mount)),
   t('wifiqr', 'Router Sticker → Wi-Fi QR', 'Photograph the label under your router: its network name and password read, and a Wi-Fi QR code made for guests.', 'codes', 'Wifi', () => import('./tools/wifiqr').then((m) => m.mount)),
   t('numcheck', 'Number Detective', 'Paste any number or code: what it is and whether it is valid — Aadhaar, PAN, GSTIN, IFSC, UPI, PIN, phone, IMEI, card, ISBN, IBAN …', 'codes', 'SearchCheck', () => import('./tools/numcheck').then((m) => m.mount)),
+  t('idqr', 'Aadhaar & e-Invoice QR Verifier', 'Scan the Secure QR of an Aadhaar card or e-Aadhaar, or a GST e-invoice’s QR: what it holds, the photo, and whether UIDAI’s signature is genuine — offline.', 'codes', 'IdCard', () => import('./tools/idqr').then((m) => m.mount)),
   t('zip', 'Create Zip', 'Zip files, optionally with a password.', 'codes', 'FileArchive', () => files().then((m) => m.zip)),
   t('unzip', 'Extract Archive', 'Open zip, 7z, rar, tar, gz files.', 'codes', 'PackageOpen', () => files().then((m) => m.unzip)),
 
