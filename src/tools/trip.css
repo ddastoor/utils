@@ -1,0 +1,62 @@
+/* trip.ts's own styles (Trip Settle-Up), loaded with its tab */
+.tr-tools { justify-content: flex-end; gap: 6px; }
+.tr-sub { margin: 4px 0 0; font-size: 15px; }
+.tr-people { display: flex; flex-direction: column; gap: 8px; }
+.tr-person { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: 8px; align-items: center; }
+.tr-removed:empty { display: none; }
+.tr-removed-row { align-items: center; gap: 8px; }
+.tr-exphead { margin: 0; }
+.tr-exphead:empty { display: none; }
+.tr-exps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.tr-exp { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.tr-exp-row { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.1fr) auto; gap: 8px 10px; align-items: end; }
+.tr-exp-row > .btn { margin-bottom: 4px; }
+.tr-exp .field { margin: 0; }
+.tr-split-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.tr-split-row > .field { flex: 0 1 220px; }
+.tr-split { flex: 1 1 300px; min-width: 0; }
+.tr-split:empty { display: none; }
+.tr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.tr-chip[aria-pressed="false"] { color: var(--hint); }
+.tr-vals { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.tr-shares { margin: 0; color: var(--hint); overflow-wrap: anywhere; }
+.tr-shares:empty { display: none; }
+.tr-shares[data-kind="err"] { color: var(--err); }
+.tr-amt { font-variant-numeric: tabular-nums; }
+.tr-total { margin: 0; font-size: 17px; }
+.tr-tablewrap { overflow-x: auto; }
+.tr-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tr-table th, .tr-table td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.tr-table th:first-child { text-align: left; white-space: normal; overflow-wrap: break-word; min-width: 5em; }
+.tr-bamt { white-space: nowrap; }
+.tr-table thead th { font-size: 13px; color: var(--hint); font-weight: 600; }
+.tr-gets { color: var(--ok); font-weight: 600; }
+.tr-owes { color: var(--err); font-weight: 600; }
+.tr-payhead { margin: 6px 0 0; font-size: 16px; }
+.tr-pays { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.tr-pay { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.tr-payline { margin: 0; font-size: 16px; }
+.tr-payamt { font-variant-numeric: tabular-nums; }
+.tr-paybody { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 14px; align-items: start; }
+.tr-paybody > .stack { align-items: flex-start; }
+.tr-code { width: 170px; aspect-ratio: 1; background: #fff; border-radius: var(--radius-sm); padding: 6px; box-sizing: border-box; }
+.tr-code svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 720px) {
+  .tr-people { gap: 14px; }
+  .tr-person { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .tr-person:last-child { padding-bottom: 0; border-bottom: 0; }
+  .tr-table th, .tr-table td { padding: 7px 4px; font-size: 14px; }
+  .tr-table td { white-space: normal; }
+  .tr-bword { display: block; font-size: 13px; }
+  .tr-person .tr-upi { grid-column: 1 / 2; grid-row: 2; }
+  .tr-person > .btn { grid-row: 1 / 3; grid-column: 2; align-self: center; }
+  .tr-exp-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tr-exp-row > .field:first-child { grid-column: 1 / -1; }
+  .tr-exp-row > .btn { grid-column: 2; justify-self: end; }
+  .tr-split-row > .field { flex: 1 1 100%; }
+  .tr-paybody { grid-template-columns: 1fr; justify-items: center; }
+  .tr-paybody > .stack { align-items: stretch; }
+  .tr-code { width: 220px; }
+  .tr-chip, .tr-exp .btn, .tr-person .btn { min-height: 44px; min-width: 44px; }
+}
