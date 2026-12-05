@@ -1,0 +1,12 @@
+[package]
+name = "earshot-ref"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "The native reference of Subtitle Sync's voice detector: Earshot 2.0.0 built for this machine (its own SIMD), scores of 16-kHz sound"
+
+[dependencies]
+earshot = "=2.0.0"
+
+[profile.release]
+opt-level = 3

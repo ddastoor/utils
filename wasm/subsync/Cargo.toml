@@ -1,0 +1,24 @@
+[package]
+name = "subsync"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "SuperUtils subtitle engine for wasm32: subtitle files read and their times rewritten without touching anything else (SRT, WebVTT, ASS/SSA, SBV, MicroDVD), ffsubsync's alignment of subtitles to speech, and a streaming resampler"
+
+[lib]
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+realfft = "3.5.1"
+chardetng = "1.0.0"
+encoding_rs = "0.8"
+# the voice detector: a small neural network in pure Rust (pykeio); its WebAssembly SIMD path needs +simd128 (build.sh)
+earshot = { version = "2.0.0", default-features = false, features = ["std"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

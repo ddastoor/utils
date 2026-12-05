@@ -1,0 +1,416 @@
+{
+ "note": "times in seconds; \"cues\" are the true times of every cue of episode.srt in order (speech: a line of dialogue)",
+ "duration": 196.173,
+ "cutDuration": 215.173,
+ "advert": [
+  113.131,
+  18.0
+ ],
+ "cut": {
+  "shift": 19.0,
+  "firstCueAfter": 16,
+  "note": "episode-cut.m4a: every cue from firstCueAfter on is shift s later than in episode.srt"
+ },
+ "cues": [
+  {
+   "start": 0.6,
+   "end": 8.4,
+   "speech": false,
+   "text": [
+    "[Music]"
+   ]
+  },
+  {
+   "start": 13.308,
+   "end": 18.506,
+   "speech": true,
+   "text": [
+    "Mister quilter is the apostle of the",
+    "middle classes and we are glad to welcome his gospel."
+   ]
+  },
+  {
+   "start": 20.762,
+   "end": 24.999,
+   "speech": true,
+   "text": [
+    "Nor is mister quilter's manner less",
+    "interesting than his matter."
+   ]
+  },
+  {
+   "start": 28.487,
+   "end": 34.581,
+   "speech": true,
+   "text": [
+    "He tells us that at this festive season of",
+    "the year with christmas and roast beef looming"
+   ]
+  },
+  {
+   "start": 34.701,
+   "end": 40.557,
+   "speech": true,
+   "text": [
+    "before us similes drawn from eating and",
+    "its results occur most readily to the mind."
+   ]
+  },
+  {
+   "start": 42.29,
+   "end": 46.765,
+   "speech": true,
+   "text": [
+    "He has grave doubts whether sir frederick",
+    "leighton's work is really"
+   ]
+  },
+  {
+   "start": 46.885,
+   "end": 51.581,
+   "speech": true,
+   "text": [
+    "greek after all and can discover in it but",
+    "little of rocky ithaca."
+   ]
+  },
+  {
+   "start": 54.703,
+   "end": 59.092,
+   "speech": true,
+   "text": [
+    "It is obviously unnecessary for us to",
+    "point out how luminous"
+   ]
+  },
+  {
+   "start": 59.212,
+   "end": 63.158,
+   "speech": true,
+   "text": [
+    "these criticisms are how delicate in",
+    "expression."
+   ]
+  },
+  {
+   "start": 63.508,
+   "end": 64.608,
+   "speech": false,
+   "text": [
+    "[Door slams]"
+   ]
+  },
+  {
+   "start": 66.833,
+   "end": 72.429,
+   "speech": true,
+   "text": [
+    "On the general principles of art mister",
+    "quilter writes with equal lucidity."
+   ]
+  },
+  {
+   "start": 74.967,
+   "end": 79.043,
+   "speech": true,
+   "text": [
+    "Painting he tells us is of a different",
+    "quality to"
+   ]
+  },
+  {
+   "start": 79.163,
+   "end": 83.596,
+   "speech": true,
+   "text": [
+    "mathematics and finish in art is adding",
+    "more fact."
+   ]
+  },
+  {
+   "start": 85.254,
+   "end": 94.754,
+   "speech": false,
+   "text": [
+    "♪ ♪"
+   ]
+  },
+  {
+   "start": 98.509,
+   "end": 103.269,
+   "speech": true,
+   "text": [
+    "As for etchings they are of two kinds",
+    "british and foreign."
+   ]
+  },
+  {
+   "start": 106.658,
+   "end": 111.932,
+   "speech": true,
+   "text": [
+    "Near the fire and the ornaments fred",
+    "brought home from india on the mantel board."
+   ]
+  },
+  {
+   "start": 113.02,
+   "end": 118.415,
+   "speech": true,
+   "text": [
+    "Only unfortunately his own work never does",
+    "get good."
+   ]
+  },
+  {
+   "start": 121.632,
+   "end": 128.449,
+   "speech": true,
+   "text": [
+    "Mister quilter has missed his chance for",
+    "he has failed even to make himself the tupper of painting."
+   ]
+  },
+  {
+   "start": 130.903,
+   "end": 136.044,
+   "speech": true,
+   "text": [
+    "Because you were sleeping instead of",
+    "conquering the lovely rose princess has"
+   ]
+  },
+  {
+   "start": 136.164,
+   "end": 141.311,
+   "speech": true,
+   "text": [
+    "become a fiddle without a bow while poor",
+    "shaggy sits there a cooing dove."
+   ]
+  },
+  {
+   "start": 142.867,
+   "end": 148.367,
+   "speech": true,
+   "text": [
+    "He has gone and gone for good answered",
+    "polychrome who had managed to squeeze into"
+   ]
+  },
+  {
+   "start": 148.487,
+   "end": 154.251,
+   "speech": true,
+   "text": [
+    "the room beside the dragon and had",
+    "witnessed the occurrences with much interest."
+   ]
+  },
+  {
+   "start": 156.814,
+   "end": 162.916,
+   "speech": true,
+   "text": [
+    "I have remained a prisoner only because I",
+    "wished to be one and with this he stepped"
+   ]
+  },
+  {
+   "start": 163.036,
+   "end": 168.808,
+   "speech": true,
+   "text": [
+    "forward and burst the stout chains as",
+    "easily as if they had been threads."
+   ]
+  },
+  {
+   "start": 169.318,
+   "end": 174.421,
+   "speech": true,
+   "text": [
+    "The little girl had been asleep but she",
+    "heard the raps and opened the door."
+   ]
+  },
+  {
+   "start": 175.028,
+   "end": 179.655,
+   "speech": true,
+   "text": [
+    "The king has fled in disgrace and your",
+    "friends are asking for you."
+   ]
+  },
+  {
+   "start": 180.77,
+   "end": 185.432,
+   "speech": true,
+   "text": [
+    "I begged ruggedo long ago to send him away",
+    "but he would not do so."
+   ]
+  },
+  {
+   "start": 187.173,
+   "end": 192.673,
+   "speech": false,
+   "text": [
+    "Subtitles by SuperUtils - superutils.example"
+   ]
+  }
+ ],
+ "utterances": [
+  {
+   "id": "1272-128104-0000",
+   "speech": [
+    13.41,
+    18.29
+   ]
+  },
+  {
+   "id": "1272-128104-0001",
+   "speech": [
+    20.898,
+    24.778
+   ]
+  },
+  {
+   "id": "1272-128104-0002",
+   "speech": [
+    28.599,
+    40.319
+   ]
+  },
+  {
+   "id": "1272-128104-0003",
+   "speech": [
+    42.382,
+    51.242
+   ]
+  },
+  {
+   "id": "1272-128104-0005",
+   "speech": [
+    54.758,
+    62.718
+   ]
+  },
+  {
+   "id": "1272-128104-0006",
+   "speech": [
+    66.933,
+    72.033
+   ]
+  },
+  {
+   "id": "1272-128104-0007",
+   "speech": [
+    75.074,
+    83.254
+   ]
+  },
+  {
+   "id": "1272-128104-0008",
+   "speech": [
+    98.642,
+    103.062
+   ]
+  },
+  {
+   "id": "1272-128104-0010",
+   "speech": [
+    106.711,
+    111.611
+   ]
+  },
+  {
+   "id": "1272-128104-0012",
+   "speech": [
+    113.155,
+    118.155
+   ]
+  },
+  {
+   "id": "1272-128104-0013",
+   "speech": [
+    121.686,
+    128.106
+   ]
+  },
+  {
+   "id": "1272-135031-0000",
+   "speech": [
+    131.045,
+    141.005
+   ]
+  },
+  {
+   "id": "1272-135031-0001",
+   "speech": [
+    142.964,
+    153.864
+   ]
+  },
+  {
+   "id": "1272-135031-0002",
+   "speech": [
+    156.903,
+    168.363
+   ]
+  },
+  {
+   "id": "1272-135031-0003",
+   "speech": [
+    169.448,
+    174.188
+   ]
+  },
+  {
+   "id": "1272-135031-0004",
+   "speech": [
+    175.17,
+    179.37
+   ]
+  },
+  {
+   "id": "1272-135031-0005",
+   "speech": [
+    180.848,
+    185.088
+   ]
+  }
+ ],
+ "variants": {
+  "late.srt": {
+   "scale": 1,
+   "offset": 4.25
+  },
+  "pal.srt": {
+   "scale": 1.0427093760427095,
+   "offset": 0.8
+  },
+  "early-cp1252.srt": {
+   "scale": 1,
+   "offset": -3.1,
+   "encoding": "windows-1252",
+   "eol": "crlf"
+  },
+  "utf16.srt": {
+   "scale": 1,
+   "offset": 1.5,
+   "encoding": "utf-16le"
+  },
+  "fr.srt": {
+   "scale": 1,
+   "offset": 0
+  },
+  "episode.sub": {
+   "fps": 23.976
+  },
+  "episode.ass": {
+   "precision": "centiseconds"
+  }
+ }
+}

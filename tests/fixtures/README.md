@@ -347,3 +347,14 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   slides on the left, the speaker in a band on the right moving now and then with a webcam's grain, black bars above and below), `cutaway.mp4` (30 s:
   4 : 3 dark slides between black bars, the camera on the speaker from 8 to 18 s), `talking.mp4` (8 s: the speaker alone); `truth.json` — which slide is
   shown when and what each says; `slides/<id>.png` — each slide as drawn (640 px wide, in its video's shape). CC0 (own work; the portrait public domain).
+- `subsync/` — the test material of Subtitle Sync, made by `python3 scripts/make-subsync-fixtures.py` (NumPy, pyarrow, the native FFmpeg) from real
+  speech: LibriSpeech's utterances (CC BY 4.0 — Hugging Face's `librispeech_asr_dummy` test sample, one narrator; the parquet fetched at a pinned
+  revision and checked by SHA-256) placed at known times in an "episode" with title music, a music bed, a montage without speech, a door slamming,
+  room tone and closing music. `episode.mp4` (320 × 180 at 5 fps — a slate —, AAC mono at 48 kHz, 3 min 16 s), `episode-cut.m4a` (AAC at 44.1 kHz:
+  an 18-s advert and a second before it put in after the ninth utterance — subtitles made for the episode are 19 s early from there on);
+  `episode.srt`, `.vtt`, `.ass`, `.sbv`, `.sub` (MicroDVD at 23.976 fps) at the true times with each format's markup; `late.srt` (4.25 s late),
+  `pal.srt` (× 25 / 23.976 and 0.8 s late), `early-cp1252.srt` (3.1 s early, Windows-1252 with CRLF), `utf16.srt` (1.5 s late, UTF-16 LE with its
+  mark), `fr.srt` (the true times, other words); `truth.json` — every cue's true time and every utterance's speech. Made by
+  `scripts/make-subsync-reference.py` (ffsubsync 0.5.1, pysubs2 1.9.1, a native build of Earshot 2.0.0 — `scripts/earshot-ref`): `voice-episode.u8`,
+  `voice-cut.u8` (the voice detector's signal, a byte every 10 ms), `clip16k.wav` (10 s of the episode at 16 kHz) and `reference.json` (pysubs2's
+  reading of every file, the native detector's scores of the clip, ffsubsync's own aligners on the signals). CC BY 4.0 (derived from LibriSpeech).

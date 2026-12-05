@@ -15,7 +15,24 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Lecture Video → Slides (#85) BUILT; next: Subtitle Sync (#64)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Subtitle Sync (#64): the engine pushed, in progress: the tab
+
+- **Pushed with this line (in progress):** the engine `wasm/subsync` → `src/wasm/bin/subsync.wasm` (0.63 MB; binding `src/wasm/subsync.ts`, helpers
+  `src/lib/subtitles.ts`): subtitle files read and their times rewritten in place (SRT, WebVTT, ASS / SSA, SBV, MicroDVD; Windows-1252 and other legacy
+  encodings by chardetng, UTF-16; every other byte kept, an unchanged time keeps its bytes); ffsubsync 0.5.1's alignment ported (FFT over its frame-rate
+  ratios, its split for cuts) — **held offset for offset and score for score to ffsubsync's own aligners** on the same signals; ours beside it: a
+  frame-rate ratio only where it moves the dialogue by 0.5 s and more (ffsubsync takes ×1.001 on 3 minutes of a cut episode), the middle of a run of
+  tied offsets; **the voice detector is Earshot 2.0** (pykeio, pure Rust, a 19-KB network; compiled in with WebAssembly SIMD) — measured against
+  RNNoise (on the site, the owner's row named it): 14× faster (196 s of sound in 0.9 s here), hears more of the speech with fewer false alarms, and with
+  it the cut episode's split comes out right (RNNoise heard the advert's music as speech) — to be written into WASM-AUDIT 222. Fixtures
+  `tests/fixtures/subsync/` (LibriSpeech; `python3 scripts/make-subsync-fixtures.py`), reference `scripts/make-subsync-reference.py` (ffsubsync's venv,
+  `scripts/earshot-ref` native Earshot). Unit `subsync` 164.
+- **Next:** the worker (mediabunny's AudioSampleSink → the detector → align) and the tab `subsync` (Media, PC + mobile): subtitles in; by the video's
+  speech / by other subtitles / by hand (shift, two points, frame rate); fine-tune; a timeline; the cue list; a preview with the track; download in the
+  same format; then the e2e suite and sweeps, docs (CLAUDE.md §2 / §3 / §3a / §6, TOOLS.md, WASM-AUDIT 222, BUGHUNT, potentials #64), the size
+  (≈ 0.6 MB). Then 6 GIF Maker (≈ 0.7 MB — gifski), then groups 5 – 7.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — Lecture Video → Slides (#85) BUILT; next: Subtitle Sync (#64)
 
 - **Pushed with this line:** the tab `lecture` (Media, **PC only**; `src/tools/lecture.ts` + `.css`, `src/lib/slides.ts`, imgproc's `p_slide_*` and
   `p_trim_dark` in `wasm/imgproc/video.c` — pushed before with the finder) — CLAUDE.md §3 "Lecture Video → Slides": a video → its frames twice a second

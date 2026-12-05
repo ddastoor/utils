@@ -1,0 +1,112 @@
+1
+00:00:00,600 --> 00:00:08,400
+[Music]
+
+2
+00:00:13,308 --> 00:00:18,506
+Réplique 2 : la traduction
+
+3
+00:00:20,762 --> 00:00:24,999
+Réplique 3 : la traduction
+
+4
+00:00:28,487 --> 00:00:34,581
+<i>Réplique 4 : la traduction</i>
+
+5
+00:00:34,701 --> 00:00:40,557
+Réplique 5 : la traduction
+
+6
+00:00:42,290 --> 00:00:46,765
+Réplique 6 : la traduction
+
+7
+00:00:46,885 --> 00:00:51,581
+<font color="#ffff00">Réplique 7 : la traduction</font>
+
+8
+00:00:54,703 --> 00:00:59,092
+Réplique 8 : la traduction
+
+9
+00:00:59,212 --> 00:01:03,158
+Réplique 9 : la traduction
+
+10
+00:01:03,508 --> 00:01:04,608
+[Door slams]
+
+11
+00:01:06,833 --> 00:01:12,429
+Réplique 11 : la traduction
+
+12
+00:01:14,967 --> 00:01:19,043
+Réplique 12 : la traduction
+
+13
+00:01:19,163 --> 00:01:23,596
+Réplique 13 : la traduction
+
+14
+00:01:25,254 --> 00:01:34,754
+♪ ♪
+
+15
+00:01:38,509 --> 00:01:43,269
+Réplique 15 : la traduction
+
+16
+00:01:46,658 --> 00:01:51,932
+Réplique 16 : la traduction
+
+17
+00:01:53,020 --> 00:01:58,415
+Réplique 17 : la traduction
+
+18
+00:02:01,632 --> 00:02:08,449
+Réplique 18 : la traduction
+
+19
+00:02:10,903 --> 00:02:16,044
+Réplique 19 : la traduction
+
+20
+00:02:16,164 --> 00:02:21,311
+Réplique 20 : la traduction
+
+21
+00:02:22,867 --> 00:02:28,367
+Réplique 21 : la traduction
+
+22
+00:02:28,487 --> 00:02:34,251
+Réplique 22 : la traduction
+
+23
+00:02:36,814 --> 00:02:42,916
+Réplique 23 : la traduction
+
+24
+00:02:43,036 --> 00:02:48,808
+Réplique 24 : la traduction
+
+25
+00:02:49,318 --> 00:02:54,421
+Réplique 25 : la traduction
+
+26
+00:02:55,028 --> 00:02:59,655
+Réplique 26 : la traduction
+
+27
+00:03:00,770 --> 00:03:05,432
+Réplique 27 : la traduction
+
+28
+00:03:07,173 --> 00:03:12,673
+Subtitles by SuperUtils - superutils.example
+

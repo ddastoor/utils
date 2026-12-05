@@ -1,0 +1,44 @@
+[Script Info]
+; made by scripts/make-subsync-fixtures.py
+Title: Episode
+ScriptType: v4.00+
+PlayResX: 640
+PlayResY: 360
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,22,&H00FFFFFF,&H000000FF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,1.5,0.5,2,20,20,18,1
+Style: Sign,Arial,18,&H0000FFFF,&H000000FF,&H00000000,&H64000000,1,0,0,0,100,100,0,0,1,1,0,8,20,20,18,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.60,0:00:08.40,Sign,,0,0,0,,[Music]
+Dialogue: 0,0:00:13.31,0:00:18.51,Default,Narrator,0,0,0,,Mister quilter is the apostle of the\Nmiddle classes and we are glad to welcome his gospel.
+Dialogue: 0,0:00:20.76,0:00:25.00,Default,Narrator,0,0,0,,Nor is mister quilter's manner less\Ninteresting than his matter.
+Dialogue: 0,0:00:28.49,0:00:34.58,Default,Narrator,0,0,0,,{\i1}He tells us that at this festive season of\Nthe year with christmas and roast beef looming{\i0}
+Comment: 0,0:00:00.00,0:00:00.00,Default,,0,0,0,,a comment line is not shown
+Dialogue: 0,0:00:34.70,0:00:40.56,Default,Narrator,0,0,0,,before us similes drawn from eating and\Nits results occur most readily to the mind.
+Dialogue: 0,0:00:42.29,0:00:46.76,Default,Narrator,0,0,0,,He has grave doubts whether sir frederick\Nleighton's work is really
+Dialogue: 0,0:00:46.88,0:00:51.58,Default,Narrator,0,0,0,,greek after all and can discover in it but\Nlittle of rocky ithaca.
+Dialogue: 0,0:00:54.70,0:00:59.09,Default,Narrator,0,0,0,,It is obviously unnecessary for us to\Npoint out how luminous
+Dialogue: 0,0:00:59.21,0:01:03.16,Default,Narrator,0,0,0,,these criticisms are how delicate in\Nexpression.
+Dialogue: 0,0:01:03.51,0:01:04.61,Sign,,0,0,0,,[Door slams]
+Dialogue: 0,0:01:06.83,0:01:12.43,Default,Narrator,0,0,0,,On the general principles of art mister\Nquilter writes with equal lucidity.
+Dialogue: 0,0:01:14.97,0:01:19.04,Default,Narrator,0,0,0,,Painting he tells us is of a different\Nquality to
+Dialogue: 0,0:01:19.16,0:01:23.60,Default,Narrator,0,0,0,,mathematics and finish in art is adding\Nmore fact.
+Dialogue: 0,0:01:25.25,0:01:34.75,Sign,,0,0,0,,♪ ♪
+Dialogue: 0,0:01:38.51,0:01:43.27,Default,Narrator,0,0,0,,As for etchings they are of two kinds\Nbritish and foreign.
+Dialogue: 0,0:01:46.66,0:01:51.93,Default,Narrator,0,0,0,,Near the fire and the ornaments fred\Nbrought home from india on the mantel board.
+Dialogue: 0,0:01:53.02,0:01:58.41,Default,Narrator,0,0,0,,Only unfortunately his own work never does\Nget good.
+Dialogue: 0,0:02:01.63,0:02:08.45,Default,Narrator,0,0,0,,Mister quilter has missed his chance for\Nhe has failed even to make himself the tupper of painting.
+Dialogue: 0,0:02:10.90,0:02:16.04,Default,Narrator,0,0,0,,Because you were sleeping instead of\Nconquering the lovely rose princess has
+Dialogue: 0,0:02:16.16,0:02:21.31,Default,Narrator,0,0,0,,become a fiddle without a bow while poor\Nshaggy sits there a cooing dove.
+Dialogue: 0,0:02:22.87,0:02:28.37,Default,Narrator,0,0,0,,He has gone and gone for good answered\Npolychrome who had managed to squeeze into
+Dialogue: 0,0:02:28.49,0:02:34.25,Default,Narrator,0,0,0,,the room beside the dragon and had\Nwitnessed the occurrences with much interest.
+Dialogue: 0,0:02:36.81,0:02:42.92,Default,Narrator,0,0,0,,I have remained a prisoner only because I\Nwished to be one and with this he stepped
+Dialogue: 0,0:02:43.04,0:02:48.81,Default,Narrator,0,0,0,,forward and burst the stout chains as\Neasily as if they had been threads.
+Dialogue: 0,0:02:49.32,0:02:54.42,Default,Narrator,0,0,0,,The little girl had been asleep but she\Nheard the raps and opened the door.
+Dialogue: 0,0:02:55.03,0:02:59.66,Default,Narrator,0,0,0,,The king has fled in disgrace and your\Nfriends are asking for you.
+Dialogue: 0,0:03:00.77,0:03:05.43,Default,Narrator,0,0,0,,I begged ruggedo long ago to send him away\Nbut he would not do so.
+Dialogue: 0,0:03:07.17,0:03:12.67,Sign,,0,0,0,,Subtitles by SuperUtils - superutils.example
