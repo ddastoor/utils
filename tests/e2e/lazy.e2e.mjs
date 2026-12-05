@@ -49,6 +49,7 @@ const AT_OPEN = {
   jsonschema: [/formats-schema/, 'the sample is validated at once (formats-schema, 2.7 MB)'],
   mermaid: [/mermaid|cytoscape|katex|dagre|elk/i, 'the sample diagram is the main view (Mermaid, loaded as JS chunks)'],
   labels: [/NotoSans/, 'the sample labels are the first view: their words in Noto Sans (1.3 MB, shared with Printable Paper and the document generators)'],
+  emergency: [/NotoSans/, 'the example card is the first view: its words in Noto Sans (shared with the label sheets and Printable Paper); its QR code a dashed square — zint comes with the first details'],
   diagram: [/(^|\/)drawio\//, 'the editor is the main view: draw.io 32.7.7 in its own page (a frame), served from this site — about 22 MB, 6 MB over the wire'],
 };
 const HEAVY = /\.wasm$|(^|\/)(vendor|models|data)\/|\.(ttf|otf|woff2?)$/; // URLs are relative to the site (no leading slash): the folders at the root are matched too (they were not)

@@ -15,7 +15,28 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Label & Sticker Sheets (#18) BUILT; next: 90 Family Emergency Card
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Family Emergency Card (#90) BUILT; next: 91 PDF Library Search
+
+- **Pushed with this line:** the tab `emergency` (Documents, PC + mobile; `src/tools/emergency.ts` + `.css` on `src/lib/ice.ts`, pushed before it) —
+  CLAUDE.md §3 "Family Emergency Card": each of the family's details (blood group with the Bombay group said in words, allergies, conditions, medicines,
+  notes, weight, organ donor, languages, three contacts, doctor, insurance, address); a fold-over wallet card the size of a bank card (front: the band,
+  name, blood-group badge, allergies in red, the first contact to call; back: every contact, doctor, insurance, notes, address, and a QR code of every
+  detail), four a page on A4 or US Letter, copies; stickers on the label tab's sheets (no address; the name off leaves it out of the code too); a
+  lock-screen picture at the phone's own pixels; Save details / Load details as a JSON file (nothing kept in the browser); people removed and brought
+  back. The example card's code is a dashed square (no code of made-up details; zint comes with the first details). **QR codes beyond ASCII in UTF-8
+  (ECI 26)** — the Label & Sticker Sheets tab had the same fault, mended with it. Unit `emergency` 68, `labels` 131 (with the UTF-8 codes), e2e
+  `emergency` 71 (the preview against MuPDF's drawing of the saved cards, every code read back by zbar, the lock screen's PNG, the details file, the
+  phone, axe in both themes). **Found and fixed** (docs/BUGHUNT.md): the codes' encoding, a phone number broken over two lines, the name in a nameless
+  sticker's code, the cards tiny in the preview, "For" not following typed names, an always-false "nothing typed" test. Size: **673.6 MB** (+39 KB);
+  docs/TOOLS.md **221 tabs**; potentials #90 built; docs/WASM-AUDIT.md 227.
+- **The sweeps on this build:** shell 72, every-tab 7, lazy 1,083, no-external 45, touch-targets 4, a11y 6, scroll-focus 10, engine-download 8, os 17,
+  other-device 36, applist 20, camera 59, labels 54, paper 83, emergency 71 passed; junk-files was still running at this push (its result in the next).
+- **The disk allowance filled up during the sweeps** (130 MB left: the test browser crashed at start). Freed 1.7 GB of my own old scratch builds and
+  measurement outputs (dist-labels, dist-ss, gifm, ocr3out/4out, rcpng, rceval-out*.json) — the PDF regression corpus (`scratchpad/mc`, `dl4`) kept.
+- **Next:** group 5's last — **91 PDF Library Search**; then 6 (111, 30, 31, 34) and 7 (102, 112, 20, 63). The PDF → EPUB long tail (to-do #42) stays
+  open beside them (owner, 5 Dec 2026: "we'll come back to the PDF to EPUB thing later").
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — Label & Sticker Sheets (#18) BUILT; next: 90 Family Emergency Card
 
 - **Pushed with this line:** the tab `labels` (Documents, PC + mobile; `src/tools/labels.ts` + `.css`, `src/lib/labels.ts`, the sheets
   `src/lib/labelsheets.json` by `scripts/make-label-sheets.py`) — CLAUDE.md §3 "Label & Sticker Sheets": 31 of Avery's layouts (18 A4 — L7160 … L7656,

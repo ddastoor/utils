@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**220 tabs** in 11 categories — 150 PC + mobile, 67 PC only, 3 mobile only.
+**221 tabs** in 11 categories — 151 PC + mobile, 67 PC only, 3 mobile only.
 
 ## Images (26)
 
@@ -35,7 +35,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `ocr` | OCR | PC + mobile | Extract text from an image (English, French, Spanish, German). | copy text from image, copy text from photo, extract text from image, text from photo, extract text from photo, handwriting, ocr, text recognition, … |
 | `signature` | Signature Maker | PC + mobile | Draw your signature and save a transparent PNG. | signature, sign, draw signature, transparent signature, signature png, autograph, handwritten, e signature image |
 
-## Documents (33)
+## Documents (34)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -72,6 +72,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `resume` | Resume Builder | PC + mobile | Fill a form and get a clean PDF resume. | resume, cv, cv maker, resume maker, curriculum vitae, biodata, job application, pdf resume |
 | `paper` | Printable Paper | PC + mobile | Graph, dot, lined and isometric paper, music staves, handwriting and calligraphy guides, letter tracing and planners — a PDF at the exact size, to print. | printable paper, printable, print paper, paper template, graph paper, grid paper, squared paper, square paper, … |
 | `labels` | Label & Sticker Sheets | PC + mobile | Addresses, names, QR codes and barcodes laid out on a standard sheet of labels (A4 and US Letter, Avery's layouts) or a sheet of your own — a PDF at the exact size, to print. | labels, label, label sheet, label sheets, sticker, stickers, sticker sheet, label maker, … |
+| `emergency` | Family Emergency Card | PC + mobile | A wallet card, bag stickers and a lock-screen picture for each of the family: blood group, allergies, medicines and emergency numbers, as text and a QR code any phone reads without the internet. | emergency card, emergency, in case of emergency, ice, ice card, ice contact, medical card, medical id, … |
 
 ## Security (9)
 

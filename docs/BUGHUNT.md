@@ -4041,6 +4041,27 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Family Emergency Card (5 Dec 2026; built — potentials #90)
+Found while building it (unit `emergency` 68 — the QR text's known answers, every card's, sticker's and lock screen's words inside their place, every code
+read back by zbar; e2e `emergency` 71 — the preview held to MuPDF's drawing of the saved file, the codes read back from the PDFs and the PNG):
+- **QR codes with text beyond ASCII were read wrong — here and in the Label & Sticker Sheets tab:** zint, given no ECI, encodes such text in Windows-1252 or
+  ISO-8859-1 and says nothing; zbar read "Type 1 diabetes — give sugar" with U+0097 for the em dash, and a Devanagari note as mojibake. Every QR code of
+  text beyond ASCII is written in UTF-8 with ECI 26 now (`utf8Opts` in `src/lib/labels.ts`, used by both tabs); the label suite's codes include "Café
+  Müller — Straße 5" and "नमस्ते ₹500" and fail without it. zbar's XML gives such text as Base64 of garbled bytes: `tests/lib/labelcodes.mjs` reads it
+  again with `--raw`.
+- **A phone number was broken across two lines on the card's back:** "+91 98450" / "12345". The spaces inside a number are kept (`wrapKeep`), a masked
+  one too ("+91 98XXX XXXXX" of the example).
+- **A sticker "without the name" still had the name in its QR code** — anyone can scan a code on a school bag: switching the name off leaves it out of the
+  code too (unit: the code read back by zbar has no name).
+- **The cards were tiny in the preview:** two cards on a whole Letter page. The preview shows the cards' part of the page ("The cards"), and close up at
+  6 px a millimetre; the e2e suite compares that part with MuPDF's drawing of the same part of the saved page.
+- **"For" (whose cards are made) did not follow the names as they were typed:** a second person's name typed, no "For" chips appeared until something else
+  was changed (the e2e suite timed out looking for them). They follow each keystroke now; the chips' group had its name twice (a group inside a group).
+- **"Bring back" never replaced the empty person left in place of the last one removed, and Save details refused a person with only a name:** both asked
+  whether the QR text had more than one line, and it always has (its heading and the name). One test now: nothing typed for the person.
+- **The example card would have needed zint at open, and a code of made-up details would scan:** the example's code is a dashed square "QR code" (`SAMPLE`);
+  zint comes with the first details.
+
 ## Label & Sticker Sheets (5 Dec 2026; built — potentials #18)
 Found while building it (unit `labels` 131 — every sheet, the text fitted, zint's rectangles against its module matrix, the PDFs read back by MuPDF and
 pdfplumber, the codes by zbar and zxing-cpp; e2e `labels` 54 — the preview held to MuPDF's drawing of the saved file):

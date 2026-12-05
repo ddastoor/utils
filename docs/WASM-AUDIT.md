@@ -2466,3 +2466,19 @@ Looked at first (STANDING RULE #1):
   label inside its page and the margins equal); our TypeScript for the layout (`src/lib/labels.ts`). Found on the way: zbar, the independent reader of the
   suites, misses some QR codes of a whole sheet of 21 in one picture though it reads each label's own — the suites read the codes label by label, as a
   scanner reads a label (`tests/lib/labelcodes.mjs`), and zxing-cpp reads all 21 on the page.
+
+### 227. `emergency` — Family Emergency Card (5 Dec 2026; potentials #90)
+- **What it needs:** a person's medical details and emergency numbers as text and as a QR code any phone reads without the internet, on a wallet card the
+  size of a bank card, on stickers and on a lock-screen picture — printed at the exact size, with a preview that is the print.
+- **Existing:** **zint** for the QR code (on the site, zxing-wasm 3.1.7); **MuPDF** and **Noto Sans** for the PDF (on the site); the canvas for the
+  picture. **An emergency-card engine in WebAssembly:** none — the medical-ID apps and card makers online lay out with their own code, and the phones'
+  own medical IDs (iPhone's Health, Android's Safety) live in the system. What is to compute is a few lines of text placed and fitted — nothing an engine
+  would speed up or check better.
+- **The QR code's contents:** plain text, a line a detail — not a vCard or MECARD: a phone's camera offers to save a contact card and shows little of the
+  medical lines, while plain text is shown as it is by every reader. **In UTF-8 with ECI 26:** without an ECI zint chooses Windows-1252 or ISO-8859-1 for
+  text beyond ASCII, which readers take for other characters (zbar read an em dash as U+0097); the Label & Sticker Sheets tab had the same fault (mended
+  with it).
+- **Decision:** zint as it is (its SVG read back as rectangles by the label tab's `codeFromSvg`, written as vectors); MuPDF and Noto Sans through
+  `src/lib/vecpage.ts` (the Printable Paper and label tabs' page writer — one list of lines, shapes and words drawn by the canvas and written by MuPDF, so
+  the preview is the PDF; filled rounded shapes added for the cards' bands, badge and foot); the lock screen drawn by the canvas from the same page; our
+  TypeScript for the layout and the details file (`src/lib/ice.ts`).

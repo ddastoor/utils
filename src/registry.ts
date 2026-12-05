@@ -124,6 +124,7 @@ export const TOOLS: Tool[] = [
   t('resume', 'Resume Builder', 'Fill a form and get a clean PDF resume.', 'documents', 'FileUser', () => docgen().then((m) => m.resume)),
   t('paper', 'Printable Paper', 'Graph, dot, lined and isometric paper, music staves, handwriting and calligraphy guides, letter tracing and planners — a PDF at the exact size, to print.', 'documents', 'Printer', () => import('./tools/paper').then((m) => m.mount)),
   t('labels', 'Label & Sticker Sheets', 'Addresses, names, QR codes and barcodes laid out on a standard sheet of labels (A4 and US Letter, Avery\'s layouts) or a sheet of your own — a PDF at the exact size, to print.', 'documents', 'Tags', () => import('./tools/labels').then((m) => m.mount)),
+  t('emergency', 'Family Emergency Card', 'A wallet card, bag stickers and a lock-screen picture for each of the family: blood group, allergies, medicines and emergency numbers, as text and a QR code any phone reads without the internet.', 'documents', 'HeartPulse', () => import('./tools/emergency').then((m) => m.mount)),
 
   // ---------------------------------------------------------------- Security
   t('pgp', 'OpenPGP', 'Keys, encrypt, decrypt, sign and verify (GnuPG compatible).', 'security', 'KeyRound', () => import('./tools/pgp').then((m) => m.mount)),

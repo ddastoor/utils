@@ -78,9 +78,11 @@ const doctorText = (p: Person) => [p.doctor.trim(), p.doctorPhone.trim()].filter
 const insuranceText = (p: Person) => [p.insurer.trim(), p.policy.trim(), p.insPhone.trim() ? `helpline ${p.insPhone.trim()}` : ''].filter(Boolean).join(' · ');
 
 /** What the QR code holds: every detail as plain text, a line each — a phone's camera shows it as it is, without the internet. The
- *  address only where `address` (the wallet card: the stickers and the lock screen are seen by strangers). */
-export function qrText(p: Person, today: string, o: { address: boolean }): string {
-  const L: string[] = ['IN CASE OF EMERGENCY', `Name: ${p.name.trim()}`];
+ *  address only where `address` (the wallet card: the stickers and the lock screen are seen by strangers); the name left out where
+ *  `name` is false (a sticker without the name — anyone can scan a code). */
+export function qrText(p: Person, today: string, o: { address: boolean; name?: boolean }): string {
+  const L: string[] = ['IN CASE OF EMERGENCY'];
+  if (o.name !== false) L.push(`Name: ${p.name.trim()}`);
   const born = dateText(p.dob, false), b = bloodOf(p.blood);
   if (born) L.push(`Born: ${born}`);
   if (b) L.push(`Blood group: ${b[1].replace('–', '-')} (${b[2]})`);
@@ -101,9 +103,10 @@ export function qrText(p: Person, today: string, o: { address: boolean }): strin
 // ---------------------------------------------------------------- fitting labelled fields in a box
 const KEEP = '\u00a0';
 /** A line broken into lines of `width` mm at `size` pt — between words, never inside a phone number (the spaces between its digits are
- *  kept: "+91 98450 12345" moves to the next line whole); a word or number wider than the line is cut between characters. */
+ *  kept: "+91 98450 12345" — or "+91 98XXX XXXXX" — moves to the next line whole); a word or number wider than the line is cut between
+ *  characters. */
 export function wrapKeep(line: string, width: number, size: number, bold: boolean): string[] {
-  const kept = line.replace(/(?<=[\d+()]) (?=[\d(])/g, KEEP);
+  const kept = line.replace(/(?<=[\d+()]|[\dX]X) (?=[\d(]|X[\dX])/g, KEEP); // a masked number ("+91 98XXX XXXXX") is kept whole too
   const fits = (t: string) => textWidth(t, size, bold) <= width + 1e-9;
   const out: string[] = [];
   let cur = '';
@@ -204,8 +207,17 @@ function badge(d: Drawn, b: [string, string, string], x: number, y: number, w: n
   const big = fitLine(b[1], w - 2.4, h * 1.75, 6, true);
   d.words.push({ x: x + w / 2, y: y + h * 0.84, size: big.size, text: big.text, bold: true, color: WHITE, align: 'c' });
 }
+/** The example's code: no QR code is made of made-up details (one that scans would mislead) — a dashed square says where it goes */
+export const SAMPLE: Code = { w: 0, h: 0, rects: [], texts: [], quiet: 0 };
 /** A QR code in a square, with its quiet zone (zint's); the size of a module in mm is returned */
 function qr(d: Drawn, code: Code, x: number, y: number, side: number) {
+  if (code === SAMPLE) {
+    const m = side * 0.06;
+    d.layers.push({ color: GREY, width: 0.3, dash: [1.2, 0.9], polys: [roundRectPoly(x + m, y + m, side - 2 * m, side - 2 * m, Math.min(2, side * 0.06))] });
+    const t = fitLine('QR code', side * 0.76, Math.min(10, side * 0.32), 4, true);
+    d.words.push({ x: x + side / 2, y: y + side / 2 + CAP * t.size / MM / 2, size: t.size, text: t.text, bold: true, color: GREY, align: 'c' });
+    return Infinity;
+  }
   const pg: Page = { w: 0, h: 0, layers: [], words: [] };
   drawCode(pg, code, x, y, side / code.w, side / code.h);
   d.layers.push(...pg.layers);
@@ -289,7 +301,7 @@ export function cardBack(p: Person, x: number, y: number, code: Code | null, tod
 }
 
 // ---------------------------------------------------------------- pages
-export interface Built { pages: Page[]; title: string; file: string; notes: string[]; count: number }
+export interface Built { pages: Page[]; title: string; file: string; notes: string[]; count: number; /** wallet cards: the cards' part of each page (x, y, w, h), which the preview shows */ areas?: Array<[number, number, number, number]> }
 const slug = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 const nameList = (n: string[]) => (n.length > 2 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : n.join(' and '));
 const names = (ps: Person[]) => nameList(ps.map((p) => p.name.trim()));
@@ -320,10 +332,12 @@ export function walletPages(people: Person[], codes: Map<string, Code | Error>, 
   const who = people.filter((p) => p.name.trim()), drawn = new Map<Person, Drawn[]>();
   const seq: Person[] = [];
   for (const p of who) for (let k = 0; k < Math.max(1, Math.min(20, Math.round(o.copies))); k++) seq.push(p);
-  const pages: Page[] = [];
+  const pages: Page[] = [], areas: Array<[number, number, number, number]> = [];
   const text = (p: Person) => qrText(p, o.today, { address: true });
   seq.forEach((p, i) => {
     const slot = i % per;
+    if (!slot) areas.push([x - 3, top - 5.5, pw + 6, 0]);
+    areas[areas.length - 1][3] = slot * (CARD.h + gap) + CARD.h + 9; // to the last card's foot and its fold line
     if (!slot) {
       const pg: Page = { w: P.w, h: P.h, layers: [], words: [] };
       const lines = wrapKeep('Cut each card out along its grey line, fold it in the middle along the dashes (the printed sides out) and glue the halves back to back — then laminate it or keep it in a card sleeve, in your wallet.', pw, 7, false);
@@ -344,7 +358,7 @@ export function walletPages(people: Person[], codes: Map<string, Code | Error>, 
   const notes = who.length ? notesOf(who, drawn, codes, text, o.qr, 'card') : ['Type a name to make a card.'];
   if (people.length > who.length && who.length) notes.push(`${people.length - who.length === 1 ? 'A person' : `${people.length - who.length} people`} without a name ${people.length - who.length === 1 ? 'is' : 'are'} left out.`);
   return {
-    pages, notes, count: seq.length,
+    pages, notes, count: seq.length, areas,
     title: `Emergency card${who.length === 1 ? '' : 's'}${who.length ? ` — ${names(who)}` : ''}`,
     file: who.length === 1 ? `emergency-card-${slug(who[0].name) || 'card'}.pdf` : 'emergency-cards.pdf',
   };
@@ -397,7 +411,7 @@ export function stickerPages(people: Person[], codes: Map<string, Code | Error>,
   for (const p of who) for (let k = 0; k < Math.max(1, Math.min(per * 10, Math.round(o.copies))); k++) seq.push(p);
   const start = Math.max(0, Math.min(per - 1, Math.round(o.start)));
   const pages: Page[] = [];
-  const text = (p: Person) => qrText(p, o.today, { address: false });
+  const text = (p: Person) => qrText(p, o.today, { address: false, name: o.name });
   seq.forEach((p, i) => {
     const slot = (start + i) % per;
     if (!pages.length || slot === 0 && i > 0) {

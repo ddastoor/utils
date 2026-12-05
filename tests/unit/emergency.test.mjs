@@ -168,6 +168,16 @@ export default async (t, { load, root }) => {
     t.ok(!b.pages[0].words.some((w) => /Iyer$/.test(w.text) && w.bold) && !codeBoxes(b.pages[0]).length && !b.pages[0].layers.some((l) => l.dash) && b.file === 'emergency-stickers-avery-l7173.pdf',
       'stickers without the name, without a code, without outlines; the file named after the sheet');
   }
+  {
+    // without the name, the code leaves it out too (anyone can scan a code on a school bag)
+    const s = L.sheetById('l7173'), anon = I.qrText(kavya, today, { address: false, name: false });
+    t.ok(!/Name:|Kavya/.test(anon) && /^IN CASE OF EMERGENCY\nBorn: 2 July 2018\nBlood group: O- \(O negative\)/.test(anon), `the sticker's code without the name (${JSON.stringify(anon.slice(0, 80))})`);
+    await make([anon]);
+    const b = I.stickerPages([kavya], codes, { sheet: s, copies: 1, start: 0, name: false, qr: true, outline: false, today });
+    t.ok(codeBoxes(b.pages[0]).length === 1 && !b.pages[0].words.some((w) => /Kavya/.test(w.text)), 'a sticker without the name: its code is the one without the name, and the name is nowhere on it');
+    const read = readLabelCodes(m, pdfOf(b.pages, b.title), 0, L.labelBoxes(s).slice(0, 1), tdir, 400);
+    if (read) t.ok(read[0].length === 1 && read[0][0] === anon, 'read back by zbar: no name in the code');
+  }
 
   // ---------------------------------------------------------------- the lock screen
   for (const [w, h] of [[1080, 2400], [750, 1334]]) {
@@ -215,6 +225,10 @@ export default async (t, { load, root }) => {
     t.ok(!bad && cutAtMin === cutTotal, `500 random fields in boxes: every word inside, the text whole and in order, cut only at the smallest size (${cutTotal} cut)${why ? ` — ${why}` : ''}`);
     const keep = I.wrapKeep('Rahul Iyer · +91 98450 12345', 30, 7, false);
     t.ok(keep.some((l) => l.includes('+91 98450 12345')), `a phone number is never broken (${JSON.stringify(keep)})`);
+    const masked = I.wrapKeep('Rahul Iyer · +91 98XXX XXXXX', 30, 7, false);
+    t.ok(masked.some((l) => l.includes('+91 98XXX XXXXX')), `a masked number is kept whole too (${JSON.stringify(masked)})`);
+    const prose = I.wrapKeep('TAXI to the hospital at 5 pm, call 108', 22, 7, false);
+    t.ok(prose.join(' ') === 'TAXI to the hospital at 5 pm, call 108' && prose.length > 1, `words around numbers still wrap as words (${JSON.stringify(prose)})`);
   }
 
   // ---------------------------------------------------------------- notes
@@ -231,6 +245,24 @@ export default async (t, { load, root }) => {
     t.ok(b.notes.some((n) => /No QR code for Huge: too much for one QR code/.test(n)), 'too much for a QR code: said');
     const read = readLabelCodes(m, pdfOf(b.pages, b.title), 0, [[(210 - 171.2) / 2 + 85.6, 21, 85.6, 54]], tdir, 400);
     if (read) t.ok(read[0][0] === I.qrText(devanagari, today, { address: true }), `the QR code holds Devanagari as typed (UTF-8), read back by zbar (${JSON.stringify(read[0][0]?.slice(-80))})`);
+  }
+
+  // ---------------------------------------------------------------- the example: where the QR code goes, no code of made-up details
+  {
+    const x0 = (210 - 171.2) / 2, back = [x0 + 85.6, 21, 85.6, 54];
+    const map = new Map([[I.qrText(I.EXAMPLE, today, { address: true }), I.SAMPLE]]);
+    const b = I.walletPages([I.EXAMPLE], map, { paper: 'a4', copies: 1, qr: true, today });
+    const pg = b.pages[0], inBack = (x, y) => x >= back[0] && x <= back[0] + back[2] && y >= back[1] && y <= back[1] + back[3];
+    const qrWord = pg.words.find((w) => w.text === 'QR code');
+    t.ok(qrWord && inBack(qrWord.x, qrWord.y), 'the example card: "QR code" said where its code goes, on the back');
+    t.ok(!pg.layers.some((l) => l.rects?.length && l.color === '#000000'), 'the example card: no QR code drawn');
+    const dashed = pg.layers.find((l) => l.dash && l.polys?.length === 1 && l.polys[0].every((v, i) => (i % 2 ? v >= back[1] && v <= back[1] + back[3] : v >= back[0] && v <= back[0] + back[2])));
+    t.ok(dashed, 'the example card: a dashed square on the back where the code goes');
+    t.ok(!b.notes.some((n) => /QR/.test(n)), `the example: nothing said about its code (${b.notes.join(' | ')})`);
+    const st = I.stickerPages([I.EXAMPLE], new Map([[I.qrText(I.EXAMPLE, today, { address: false }), I.SAMPLE]]), { sheet: L.sheetById('l7173'), copies: 1, start: 0, name: true, qr: true, outline: false, today });
+    t.ok(st.pages[0].words.some((w) => w.text === 'QR code'), 'the example sticker: "QR code" where its code goes');
+    const lk = I.lockPage(I.EXAMPLE, I.SAMPLE, { w: 1080, h: 2400, today });
+    t.ok(lk.pages[0].words.some((w) => w.text === 'QR code') && lk.module === Infinity, 'the example lock screen: "QR code" where its code goes');
   }
 
   // ---------------------------------------------------------------- the details file
