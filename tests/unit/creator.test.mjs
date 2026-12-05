@@ -18,6 +18,8 @@ const jar = process.env.EPUBCHECK || ['/opt/epubcheck', '/opt/epubcheck-dl'].fla
 const have = (c, a = ['-v']) => { try { execFileSync(c, a, { stdio: 'ignore' }); return true; } catch { return false; } };
 const java = have('java', ['-version']);
 const pypdf = have('python3', ['-c', 'import pypdf']);
+// poppler's pdffonts and pdftotext (apt install poppler-utils) — GitHub's runner has neither: their readings are skipped there with a note
+const poppler = have('pdffonts', ['-v']) && have('pdftotext', ['-v']);
 
 /** Is it well-formed XML (balanced tags, quoted attributes, no stray & or <)? */
 function wellFormed(x) {
@@ -166,14 +168,16 @@ export default async (t, { load, root }) => {
   t.eq(ol(out.loadOutline()), [['The garden report', 0, [['Roses', 0]]], ['Appendix', 1, [['federal-register-3p.pdf (2 pages)', 2], ['Notes', notes, [['aes256-asdfzxcv.pdf', last]]]]]],
     'the bookmarks: the headings nested by level, an embedded PDF under the heading before it, each opening its page');
   // the faces: Literata, subset, bold italic where used
-  const ff = execFileSync('pdffonts', [writeTo('report.pdf', made.bytes)]).toString();
-  t.ok(['Regular', 'Bold', 'Italic', 'Bold Italic'].every((f) => new RegExp(`[A-Z]{6}\\+Literata ${f}\\s+CID TrueType\\s+Identity-H\\s+yes\\s+yes\\s+yes`).test(ff)), `the four faces of Literata, embedded and subset, with their Unicode (pdffonts)\n${ff}`);
+  if (poppler) {
+    const ff = execFileSync('pdffonts', [writeTo('report.pdf', made.bytes)]).toString();
+    t.ok(['Regular', 'Bold', 'Italic', 'Bold Italic'].every((f) => new RegExp(`[A-Z]{6}\\+Literata ${f}\\s+CID TrueType\\s+Identity-H\\s+yes\\s+yes\\s+yes`).test(ff)), `the four faces of Literata, embedded and subset, with their Unicode (pdffonts)\n${ff}`);
+  } else t.ok(true, 'poppler-utils is not installed — pdffonts and pdftotext skipped (apt install poppler-utils)');
   const spans = JSON.parse(out.loadPage(0).toStructuredText('preserve-spans').asJSON()).blocks.flatMap((b) => b.lines || []);
   const fontAt = (s) => spans.find((l) => l.text.includes(s))?.font;
   t.ok(fontAt('both')?.weight === 'bold' && fontAt('both')?.style === 'italic' && fontAt('italic')?.weight === 'normal' && fontAt('bold')?.weight === 'bold', 'bold italic text in the bold italic face');
   // poppler reads the text in its order; pypdf the bookmarks and the information
-  const pt = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-layout', writeTo('report.pdf', made.bytes), '-']).toString().replace(/\s+/g, ' ');
-  t.ok(/The garden report Plain, bold, italic, both, under \(the office's fluffy affix\), struck, x\s?2, code\(\); see the garden site or write\. .*Roses .*Red .*Dark red .*White .*Plant .*Count .*All: 42/.test(pt), `poppler reads the first page in its order, every word as typed: ${pt.slice(0, 200)}`);
+  const pt = poppler ? execFileSync('pdftotext', ['-f', '1', '-l', '1', '-layout', writeTo('report.pdf', made.bytes), '-']).toString().replace(/\s+/g, ' ') : '';
+  if (poppler) t.ok(/The garden report Plain, bold, italic, both, under \(the office's fluffy affix\), struck, x\s?2, code\(\); see the garden site or write\. .*Roses .*Red .*Dark red .*White .*Plant .*Count .*All: 42/.test(pt), `poppler reads the first page in its order, every word as typed: ${pt.slice(0, 200)}`);
   if (pypdf) {
     const py = execFileSync('python3', ['-c', `import sys, json, pypdf
 r = pypdf.PdfReader(sys.argv[1])
@@ -194,8 +198,11 @@ print(json.dumps({'outline': walk(r.outline), 'title': r.metadata.title, 'author
   const sansBlocks = R.docBlocks(body('<h2>Sans</h2><p><em>a <strong>b</strong></em> c</p><div class="cr-break"></div><p>Second page</p>'));
   const sans = await D.makePdf(sansBlocks, new Map(), new Map(), { font: 'sans', size: 'letter', numbers: 'of', margin: 'narrow' }, fonts);
   const sd = m.Document.openDocument(sans.bytes, 'application/pdf');
-  const sff = execFileSync('pdffonts', [writeTo('sans.pdf', sans.bytes)]).toString();
-  t.ok(sd.countPages() === 2 && /\+Noto Sans Bold Italic\s/.test(sff) && /\+Noto Sans Italic\s/.test(sff) && textOf(sd, 1).includes('Page 2 of 2') && box(sd, 0)[2] === 612, `Noto Sans with its bold italic, US Letter, "Page 2 of 2"\n${sff}`);
+  t.ok(sd.countPages() === 2 && textOf(sd, 1).includes('Page 2 of 2') && box(sd, 0)[2] === 612, 'US Letter, "Page 2 of 2"');
+  if (poppler) {
+    const sff = execFileSync('pdffonts', [writeTo('sans.pdf', sans.bytes)]).toString();
+    t.ok(/\+Noto Sans Bold Italic\s/.test(sff) && /\+Noto Sans Italic\s/.test(sff), `Noto Sans with its bold italic (pdffonts)\n${sff}`);
+  }
   const only = await D.makePdf(R.docBlocks(body('<div class="cr-pdf" data-pdf="e1"></div>')), new Map(), embeds, {}, fonts);
   const od = m.Document.openDocument(only.bytes, 'application/pdf');
   t.ok(od.countPages() === 2 && textOf(od, 0) === textOf(frd, 2) && only.ownPages === 0, 'a document of an embedded PDF alone: its pages, nothing added');

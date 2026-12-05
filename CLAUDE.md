@@ -2693,7 +2693,7 @@ be there for the end result".
 ### PDF / EPUB Creator (PC) — BUILT (potentials #72; owner, 21 Nov 2026; built 5 Dec 2026 — the first of group 5 of the suggested order)
 (`creator` in `src/tools/creator.ts` + `.css`, the document's walker `src/lib/richtext.ts` (no DOM: a tree of tags, attributes and children — the browser's
 DOM in the tab, parse5's in the unit suite), the PDF and the EPUB `src/lib/docmake.ts`, Literata's ligatures `src/lib/fontfix.ts`; unit
-`tests/unit/creator.test.mjs` 54, e2e `tests/e2e/creator.e2e.mjs` 80 (+ the camera sweep's entry); fixtures `tests/fixtures/creator/` — what Word 365, Google
+`tests/unit/creator.test.mjs` 55, e2e `tests/e2e/creator.e2e.mjs` 80 (+ the camera sweep's entry); fixtures `tests/fixtures/creator/` — what Word 365, Google
 Docs and a web page put on the clipboard, written by hand in their shapes, and LibreOffice's HTML of a document made by python-docx (`python3
 scripts/make-creator-fixtures.py`).) The owner's words (potentials #72): "kind of like a rich text editor where the user can either type, copy, paste, and
 even embed another PDF and copy paste pictures, insert pictures, and finally there should be an option to convert to either PDF or EPUB. Use all the

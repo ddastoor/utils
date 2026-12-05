@@ -4041,6 +4041,11 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## The site stopped deploying after the PDF / EPUB Creator (5 Dec 2026)
+- **GitHub's runner has no poppler:** the Creator's unit suite called `pdffonts` and `pdftotext` without asking whether they were there, crashed on the
+  runner ("spawnSync pdffonts ENOENT"), and with it every deploy from af545a8 to 688b55a (the live site stayed at 887b44d). Its poppler readings are
+  skipped with a note where poppler-utils is missing, as the other suites do (checked here with stand-ins that refuse); every other check still runs.
+
 ## Printable Paper (5 Dec 2026; built — potentials #97)
 Found while building it (unit `paper` 60 — the PDFs read by pdfplumber, the planners by Python's calendar, the letters by hersheytext's SVG and Tesseract;
 e2e `paper` 83 — the preview held to MuPDF's drawing of the saved file):
@@ -4055,7 +4060,7 @@ e2e `paper` 83 — the preview held to MuPDF's drawing of the saved file):
   to the window's height there.
 
 ## PDF / EPUB Creator (5 Dec 2026; built — potentials #72)
-Found while building it (unit `creator` 54, e2e `creator` 80; every PDF read back by MuPDF, poppler and pypdf, every EPUB by epubcheck):
+Found while building it (unit `creator` 55, e2e `creator` 80; every PDF read back by MuPDF, poppler and pypdf, every EPUB by epubcheck):
 - **"the office" read "the o□ce" in the PDF** (to a search and a copy): MuPDF's PDF writer gives Literata's ligature glyphs (Th, ff, ffi, ffl, ft) no
   Unicode. Literata's GSUB feature `liga` is renamed before MuPDF sees the font (`src/lib/fontfix.ts`; unit: no U+FFFD in the text, "fluffy affix" read
   back whole).
