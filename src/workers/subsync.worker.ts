@@ -55,7 +55,12 @@ async function listen(id: number, file: Blob) {
           fed += n;
         } finally { sample.close(); }
         const now = Date.now();
-        if (now - last > 250) { last = now; post({ id, op: 'progress', heard, duration }); }
+        if (now - last > 250) {
+          last = now; post({ id, op: 'progress', heard, duration });
+          // a sound decoded without WebCodecs (PCM: a WAV, an AIFF) comes through promises alone, which never let a message in: a pause
+          // here lets Stop through
+          await new Promise((r) => setTimeout(r, 0));
+        }
       }
       if (!v) return post({ id, op: 'listen', error: 'The sound could not be read: no part of it decoded.' });
       heard = v.push(new Float32Array(0), 0, ch, true);
@@ -86,7 +91,7 @@ self.onmessage = async (ev: MessageEvent<any>) => {
       const sig = v.signal(VOICE_LAG); v.free(); feeds.delete(id);
       signals.set(id, sig);
       const copy = sig.slice();
-      return post({ id, op: 'listen', result: { signal: copy, heard, duration: ev.data.duration || heard, rate: ev.data.rate, channels, codec: ev.data.codec || '', stopped: false } }, [copy.buffer]);
+      return post({ id, op: 'listen', result: { signal: copy, heard, duration: ev.data.duration || heard, rate: ev.data.rate, channels, codec: ev.data.codec || '', stopped: !!ev.data.stopped } }, [copy.buffer]);
     }
     if (op === 'align') {
       const s = await ss();

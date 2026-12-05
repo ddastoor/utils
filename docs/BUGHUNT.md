@@ -4041,6 +4041,35 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Subtitle Sync (5 Dec 2026; built — potentials #64)
+Found while building it (unit `subsync` 164, e2e `subsync` 75; on the fixtures of `scripts/make-subsync-fixtures.py`; screenshots on a PC and a phone):
+- **RNNoise heard the advert's music as speech:** with the voice detector the owner's row named (RNNoise, on the site) the cut episode's split put lines 16 –
+  17 on the wrong side of the advert, and it took 10 – 12 s for 196 s of sound (a film: 6 – 7 minutes). Earshot 2.0 hears 88.5 % of the speech against
+  79.2 %, the advert's music 61 % of its time against 78 %, 11 – 14 × faster; the split is right with it (docs/WASM-AUDIT.md 222; unit: the split
+  against the truth from the pipeline's own signal).
+- **× 1.001 for nothing:** on three minutes of a cut episode ffsubsync's FFT took the 24 / 23.976 ratio (a 0.2-s stretch over the whole) over no
+  stretch; a ratio is taken only where it moves the dialogue by 0.5 s and more (unit: × 1 and the offset, against ffsubsync's × 1.001).
+- **One sample off ffsubsync:** our 100-Hz signal of the subtitles rounded the times as doubles; ffsubsync's are timedeltas, to the microsecond with
+  half-even rounding — the port does the same (`us_times`), and the signals and scores are ffsubsync's exactly (unit).
+- **Ties:** where several offsets in a row score alike (against subtitles: whole numbers), ffsubsync takes the first; the middle of the run is taken
+  (unit: the same score, the offset within the run).
+- **The moved times invisible:** the table's "Now" column was written in `--accent-ink` (white on the light theme's white). It is the accent colour
+  now (screenshot).
+- **A phone's table cut off:** its text column had a minimum width of 12 em, wider than a phone leaves it; gone (screenshot: the phone's table inside the
+  screen).
+- **"By hand" lined them up anyway:** the mode change ran an alignment, against reference subtitles that were not there — a raw TypeError could show in
+  the status line. No alignment by hand (test: nothing said in that line by hand).
+- **"Moved not moved":** a shift under half a millisecond is "not moved" in words, and the summaries put "moved" before it ("Lined up …: moved not
+  moved", "Lines 1–16: moved not moved", by hand "Moved not moved."). "Not moved" is said on its own now ("they were in time already"), and by hand
+  before a shift "Not moved yet: type how far, or use the buttons." (tests).
+- **A stale shift:** new subtitles reset the shift to 0 but the box kept the old number; the box is reset with it (test: a format moved after another).
+- **Stop did nothing on a WAV:** PCM sound comes through mediabunny's promises alone, which never let a message into the worker — Stop arrived after
+  the whole file was heard. The worker pauses a moment with each progress report now (test: 25 minutes of a WAV, stopped at 3:35). Stop did not end the
+  page's own decoding either (the whole-file path for Safari and Firefox); it does now.
+- **The table's scroll box out of keyboard reach** (axe-core: scrollable-region-focusable): it is a named region in the tab order now.
+- **The suite's own:** a timeline click below the window's fold clicked nothing (the locator clicks now); a file from the test's temporary folder was
+  looked for among the fixtures.
+
 ## Lecture Video → Slides (5 Dec 2026; built — potentials #85)
 Found while building it (unit `slides` 92, e2e `lecture` 112; on the four test videos of `scripts/make-lecture-videos.py`):
 - **A cell changed with its neighbour:** a cell's detail counted the steps across its edges too, so a cell beside a changing one changed with it — the

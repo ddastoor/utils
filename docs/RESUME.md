@@ -15,31 +15,23 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Subtitle Sync (#64): the engine and the tab pushed, in progress: the e2e suite
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Subtitle Sync (#64) BUILT; next: GIF Maker (#6)
 
-- **Pushed with this line (in progress):** the engine `wasm/subsync` → `src/wasm/bin/subsync.wasm` (0.63 MB; binding `src/wasm/subsync.ts`, helpers
-  `src/lib/subtitles.ts`): subtitle files read and their times rewritten in place (SRT, WebVTT, ASS / SSA, SBV, MicroDVD; Windows-1252 and other legacy
-  encodings by chardetng, UTF-16; every other byte kept, an unchanged time keeps its bytes); ffsubsync 0.5.1's alignment ported (FFT over its frame-rate
-  ratios, its split for cuts) — **held offset for offset and score for score to ffsubsync's own aligners** on the same signals; ours beside it: a
-  frame-rate ratio only where it moves the dialogue by 0.5 s and more (ffsubsync takes ×1.001 on 3 minutes of a cut episode), the middle of a run of
-  tied offsets; **the voice detector is Earshot 2.0** (pykeio, pure Rust, a 19-KB network; compiled in with WebAssembly SIMD) — measured against
-  RNNoise (on the site, the owner's row named it): 14× faster (196 s of sound in 0.9 s here), hears more of the speech with fewer false alarms, and with
-  it the cut episode's split comes out right (RNNoise heard the advert's music as speech) — to be written into WASM-AUDIT 222. Fixtures
-  `tests/fixtures/subsync/` (LibriSpeech; `python3 scripts/make-subsync-fixtures.py`), reference `scripts/make-subsync-reference.py` (ffsubsync's venv,
-  `scripts/earshot-ref` native Earshot). Unit `subsync` 164.
-- **Pushed next (in progress):** the worker `src/workers/subsync.worker.ts` (mediabunny's AudioSampleSink → WebCodecs → Earshot, the signal kept by id;
-  the alignment; where the browser cannot decode the sound in pieces, the page decodes it whole at 16 kHz and feeds it) and the tab `subsync` (Media,
-  PC + mobile; `src/tools/subsync.ts` + `.css`, registry, keywords, search cases, icons): subtitles in (their format, encoding, lines, warnings; a
-  MicroDVD's frame rate asked for); **by the video's speech** (a video or its sound; Stop; "Try frame-rate changes too", "The video has cuts …", how far
-  off) / **by other subtitles** / **by hand** (move them all, by two lines with "Use the player's time", frame rate); the result in words (the move, the
-  share of the dialogue on speech before → after, unsure results said); fine-tune ±0.5 / ±0.1 s; a timeline (speech, the lines as they were and as they
-  will be, times under it; a click plays from there); the lines before and after; a preview with the new or old timing as a track; Download in the same
-  format and encoding (named after the video, so a player finds it). Checked in the browser (PC and phone): late.srt with episode.mp4 lined up in
-  under 2 s, "moved 4.23 s earlier", 56 → 84 % of the dialogue on speech, no console errors.
-- **Next:** `tests/e2e/subsync.e2e.mjs` against `tests/fixtures/subsync/truth.json` (late, PAL, cp1252, UTF-16, the cut episode with "cuts", fr.srt as
-  the reference, by hand — shift, two lines, frame rate —, the download's bytes and name, the preview's cues, MicroDVD, Stop, blob release, phone, axe)
-  and the sweeps; docs (CLAUDE.md §2 / §3 / §3a / §6, TOOLS.md, WASM-AUDIT 222, BUGHUNT, potentials #64), the size (≈ 0.63 MB). Then 6 GIF Maker
-  (≈ 0.7 MB — gifski), then groups 5 – 7.
+- **Pushed with this line:** the tab `subsync` (Media, PC + mobile) — CLAUDE.md §3 "Subtitle Sync", §5.1x (the engine `wasm/subsync` → subsync.wasm,
+  0.63 MB: the five subtitle formats read and their times written back in place, chardetng for legacy encodings, ffsubsync 0.5.1's alignment ported
+  and held to ffsubsync's own aligners, Earshot 2.0 as the voice detector, a streaming resampler); its worker reads a video's sound a piece at a time
+  (mediabunny + WebCodecs; the page decodes it whole where a browser cannot, `#/subsync?decode=whole`); by the video's speech / by other subtitles / by
+  hand (shift, two lines, frame rate); fine-tune; a timeline; the lines before and after; a preview with the track; Download in the same format and
+  encoding, named after the video. **Earshot over RNNoise** (the owner's row named RNNoise, which is on the site) — measured: 88.5 against 79.2 % of the
+  speech heard, the advert's music taken for speech 61 against 78 %, 11 – 14 × faster, the cut episode split right (docs/WASM-AUDIT.md 222). Unit
+  `subsync` 164, e2e `subsync` 75 (every saved file read back: lines within 20 ms of where they belong; the advert's 19 s found, lines within 70 ms;
+  exact against subtitles in time; every format moved with nothing but its times changed); the sweeps (lazy, every-tab, no-external, shell, a11y,
+  touch-targets, camera, other-device, scroll-focus, junk-files, engine-download, os, applist) on the build. Found and fixed while testing
+  (docs/BUGHUNT.md): Stop did nothing on a WAV (the worker never let the message in), "By hand" ran an alignment against missing subtitles, "moved not
+  moved", a stale shift box, the moved times invisible, the phone's table cut off, the table out of keyboard reach. Size: **672.3 MB** (+1.05 MB with
+  the worker's own copy of mediabunny); docs/TOOLS.md 216 tabs; potentials #64 marked built.
+- **Next:** **#6 GIF Maker** (≈ 0.7 MB — gifski; the size check is in potentials.md's row), then groups 5 – 7 (5: 72, 97, 18, 90, 91; 6: 111, 30, 31,
+  34; 7: 102, 112, 20, 63). The PDF → EPUB long tail (to-do #42) stays open beside them.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — Lecture Video → Slides (#85) BUILT; next: Subtitle Sync (#64)
 

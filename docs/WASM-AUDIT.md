@@ -2361,3 +2361,32 @@ Looked at first (STANDING RULE #1):
   speaker's box), `p_slide_area` (the slides' rectangle), `p_trim_dark` (a bar left inside a cell, at full size) — 6 KB of imgproc.wasm. TypeScript
   (`src/lib/slides.ts`) keeps the books: runs, pieces, build-ups, repeats, times.
 
+
+### 222. `subsync` — Subtitle Sync (5 Dec 2026; potentials #64)
+- **What it needs:** subtitle files read and written back with nothing but their times changed — SRT, WebVTT, ASS / SSA, SBV, MicroDVD, in their own
+  encoding (Windows-1252 and other legacy ones, UTF-16); a video's sound heard for speech, from a two-hour film too (a piece at a time, not the whole
+  sound in memory); the subtitles lined up with that speech the way ffsubsync does it (the owner's row: "ffsubsync's method, MIT") — a shift, a
+  frame-rate stretch, the cuts —, or with other subtitles; moves by hand.
+- **Existing:** **ffsubsync** 0.5.1 (MIT) is Python (NumPy's FFT, auditok / webrtcvad, FFmpeg as a program): no WebAssembly build, and it could not
+  run in a page as it is — its method is what is ported, and its own aligners are what the port is held to (`scripts/make-subsync-reference.py`).
+  **alass** 2.0 (Rust, GPL-3.0) aligns by another method (the overlap of time spans, with splits) and is published as a command-line program; it was
+  not asked for. **pysubs2** (Python) and **subsrt / subtitle.js** (JavaScript) parse subtitles into their own model and write them out again — the
+  file's styles, positions, comments, line ends and encoding are not kept byte for byte, and none of them is WebAssembly. **The voice detector:**
+  **RNNoise 0.2** (Jitsi's build, on the site — the owner's row named it), **WebRTC's VAD** (libfvad, ffsubsync's own default; builds on npm:
+  @echogarden/fvad-wasm 0.2.0, @ozymandiasthegreat/vad 2.0.7 — a Gaussian mixture model of 2011), **Silero VAD** (an ONNX network, 2.2 MB, on ONNX
+  Runtime Web — the runtime again in the worker), **Earshot 2.0.0** (pykeio, MIT OR Apache-2.0: a 19-KB network in pure Rust, with a WebAssembly
+  SIMD path). Measured on the fixtures' episode and its copy with an advert (`truth.json`: where every utterance is), each 10 ms called speech at
+  ½ and above: **Earshot heard 88.5 % of the speech, RNNoise 79.2 %**; of the rest Earshot took 28.5 % for speech, RNNoise 31.2 % (the cut copy:
+  34.9 against 39.2 %); **the advert's music 60.9 % against 78.1 %** — and with RNNoise's signal the cut episode's split put lines 16 – 17 on the wrong
+  side of the advert, with Earshot's every line on its side; **speed: Earshot 196 s of sound in 0.9 s, RNNoise in 9.9 – 12 s** (11 – 14 × slower;
+  a two-hour film would take RNNoise 6 – 7 minutes here). Silero would have meant a 2.2-MB model and a second ONNX Runtime; WebRTC's VAD is the
+  older model (a Gaussian mixture of 2011) and was not measured once Earshot did this well.
+- **Decision:** **ours, `wasm/subsync` → subsync.wasm** (Rust, 0.63 MB): **Earshot 2.0** compiled in (WebAssembly SIMD), **chardetng 1.0** +
+  **encoding_rs 0.8** (Firefox's encoding detector and decoders: a subtitle file's legacy encoding), **realfft 3.5 / rustfft 6.4** (the
+  cross-correlation), and our own — the five formats read and their times written back in place (`formats.rs`), ffsubsync 0.5.1's alignment ported
+  (`align.rs`: the 100-Hz signals, the FFT over its frame-rate ratios, its split; times to the microsecond as its timedeltas; held offset for offset
+  and score for score to ffsubsync's FFTAligner and `compute_split_offsets` on the same signals) with a guard of ours (a frame-rate ratio only where
+  it moves the dialogue by 0.5 s and more — ffsubsync takes × 1.001 on a short episode with a cut), a streaming resampler (audio.wasm's windowed-sinc
+  kernel, fed in pieces; bit for bit audio.wasm's `a_resample`). The sound is read by **mediabunny** + **WebCodecs** (on the site) in the worker; a
+  browser that cannot decode a codec in pieces has the page decode it whole at 16 kHz (`decodeAudioData`). TypeScript (`src/lib/subtitles.ts`, the
+  tab) keeps a cue's text without its markup, ffsubsync's rule for a line that is no dialogue, the moves by hand, and the page.

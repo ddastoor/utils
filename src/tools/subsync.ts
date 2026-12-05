@@ -23,6 +23,10 @@ const MEDIA_ACCEPT = 'video/*,audio/*,.mkv,.mka,.mp4,.m4v,.m4a,.mov,.webm,.mp3,.
 /** a browser that cannot decode a sound in pieces: the page decodes it whole — up to this size */
 const WHOLE_MAX = 400e6;
 const pct = (x: number) => `${Math.round(x * 100)} %`;
+/** a shift as a move: "moved 4.25 s earlier", or "not moved" */
+const moveWords = (o: number) => { const w = T.shiftWords(o); return w === 'not moved' ? w : `moved ${w}`; };
+/** ?decode=whole (diagnostic): the sound decoded whole by the page, as where the browser cannot decode it in pieces (Safari, Firefox) */
+const forceWhole = () => /[?&]decode=whole\b/.test(location.hash);
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
 
 /** WebVTT for the preview's track: each shown line at its time (times before 0:00 held at 0:00) */
@@ -47,6 +51,9 @@ export const mount: Mount = (root) => {
   let subs: Subs | null = null, refSubs: Subs | null = null, media: File | null = null, heard: Heard | null = null;
   let speechRes: AlignResult | null = null, subsRes: AlignResult | null = null, extra = 0;
   let subSeq = 0, refSeq = 0, mediaSeq = 0, alignSeq = 0, listening = 0;
+  /** counts in data attributes (subtitles read, sound heard, alignments done): what the e2e suite waits on */
+  const bump = (el: HTMLElement, k: string) => { el.dataset[k] = String(+(el.dataset[k] || 0) + 1); };
+  const halted = new Set<number>();
   const urls = new Set<string>();
   const url = (b: Blob) => { const u = URL.createObjectURL(b); urls.add(u); return u; };
   const drop = (u: string) => { if (u) { URL.revokeObjectURL(u); urls.delete(u); } };
@@ -97,13 +104,14 @@ export const mount: Mount = (root) => {
     let s: Subs;
     try { s = await parse(f, fpsF.hidden ? 0 : +fpsS.value); } catch (e) {
       if (my !== subSeq || !alive) return;
-      subs = null; clear(subInfo).append(note(`${f.name}: ${errMsg(e)}`, 'err')); fpsF.hidden = true; refresh(); return;
+      subs = null; clear(subInfo).append(note(`${f.name}: ${errMsg(e)}`, 'err')); fpsF.hidden = true; bump(subInfo, 'read'); refresh(); return;
     }
     if (my !== subSeq || !alive) return;
     const mdvd = s.info.format === 'sub' && !s.info.fpsDeclared;
     if (mdvd && fpsF.hidden) { fpsF.hidden = false; fpsS.value = String(s.info.fps); }
     if (!mdvd) fpsF.hidden = true;
     subs = s; extra = 0; speechRes = null; subsRes = null;
+    shiftIn.value = '0'; shiftWords.textContent = 'not moved';
     const dia = s.cues.map((c, i) => [c, i] as const).filter(([c]) => c.speech);
     if (dia.length) {
       p1.line.value = String(dia[0][1] + 1); p1.at.value = T.clock(dia[0][0].start);
@@ -114,6 +122,7 @@ export const mount: Mount = (root) => {
       h('p', { class: 'ss-file' }, h('strong', null, f.name), ' — ', describe(s)),
       ...s.info.warnings.filter((x) => !mdvd || !/MicroDVD/.test(x)).slice(0, 5).map((x) => note(x[0].toUpperCase() + x.slice(1) + '.', 'warn')),
       s.cues.some((c) => c.speech) ? '' : note('Every line of these subtitles is a sound or music ([Door slams], ♪) — there is no dialogue to line up with speech; move them by hand.', 'warn'));
+    bump(subInfo, 'read');
     autoAlign();
     refresh();
   };
@@ -122,7 +131,7 @@ export const mount: Mount = (root) => {
   // ---------------------------------------------------------------- the video's speech
   const mediaInfo = h('p', { class: 'small ss-status', role: 'status', 'aria-live': 'polite' });
   const bar = progress();
-  const stopB = button('Stop', () => { if (listening) { w().postMessage({ op: 'stop', id: listening }); } }, { icon: 'Square', small: true });
+  const stopB = button('Stop', () => { if (listening) { halted.add(listening); w().postMessage({ op: 'stop', id: listening }); } }, { icon: 'Square', small: true });
   stopB.hidden = true;
   const listen = async (f: File) => {
     const my = ++mediaSeq;
@@ -140,7 +149,10 @@ export const mount: Mount = (root) => {
     };
     try {
       let r: { signal: Float32Array; heard: number; duration: number; stopped: boolean; codec: string };
-      try { r = await call({ op: 'listen', file: f }, [], onProg, id); } catch (e: any) {
+      try {
+        if (forceWhole()) throw Object.assign(new Error('(?decode=whole)'), { cannotDecode: true });
+        r = await call({ op: 'listen', file: f }, [], onProg, id);
+      } catch (e: any) {
         if (!e?.cannotDecode) throw e;
         r = await whole(f, id, onProg, my, e.message);
       }
@@ -155,7 +167,8 @@ export const mount: Mount = (root) => {
       if (/^Stopped$/.test(errMsg(e))) return;
       heard = null; mediaInfo.textContent = `${f.name}: ${errMsg(e)}`;
     } finally {
-      if (my === mediaSeq) { bar.done(); stopB.hidden = true; listening = 0; }
+      halted.delete(id);
+      if (my === mediaSeq) { bar.done(); stopB.hidden = true; listening = 0; bump(mediaInfo, 'heard'); }
       refresh();
     }
   };
@@ -171,8 +184,8 @@ export const mount: Mount = (root) => {
       if (my !== mediaSeq) throw new Error('Stopped');
       const k = Math.min(step, n - i), pcm = new Float32Array(k * ch);
       for (let c = 0; c < ch; c++) pcm.set(ab.getChannelData(c).subarray(i, i + k), c * k);
-      const last = i + k >= n;
-      const msg = { op: 'feed', rate: 16000, pcm, frames: k, channels: ch, last, duration: ab.duration };
+      const stopped = halted.has(id), last = stopped || i + k >= n;
+      const msg = { op: 'feed', rate: 16000, pcm, frames: k, channels: ch, last, stopped, duration: ab.duration };
       if (last) return await call<any>(msg, [pcm.buffer], onProg, id);
       w().postMessage({ ...msg, id }, [pcm.buffer]);
       onProg({ heard: (i + k) / 16000, duration: ab.duration });
@@ -211,8 +224,8 @@ export const mount: Mount = (root) => {
   const alignStatus = h('p', { class: 'small ss-status', role: 'status', 'aria-live': 'polite' });
   const autoAlign = async () => {
     const my = ++alignSeq;
-    if (!subs || !subs.cues.some((c) => c.speech)) return;
     const mode = opts.mode;
+    if (mode === 'hand' || !subs || !subs.cues.some((c) => c.speech)) { alignStatus.textContent = ''; return; }
     if (mode === 'speech' && !heard) return;
     if (mode === 'subs' && !refSubs) return;
     const cues = subs.cues.map((c) => ({ start: c.start, end: c.end, speech: c.speech }));
@@ -230,6 +243,7 @@ export const mount: Mount = (root) => {
       alignStatus.textContent = /^Stopped$/.test(errMsg(e)) ? '' : errMsg(e);
     }
     refresh();
+    bump(alignStatus, 'aligned');
   };
 
   // ---------------------------------------------------------------- by hand
@@ -263,8 +277,8 @@ export const mount: Mount = (root) => {
     if (!a || !b || t1 == null || t2 == null) { pointsWords.textContent = 'Give both lines a number and a time.'; return null; }
     const m = T.twoPoints(a.start, t1, b.start, t2);
     if (!m) { pointsWords.textContent = 'Those two cannot both fit: pick two lines that start at different times, and times in the same order.'; return null; }
-    const r = T.ratioName(m.scale);
-    pointsWords.textContent = `Every line moved ${T.shiftWords(a.start * m.scale + m.offset - a.start)} at line ${+p1.line.value}, and the times stretched × ${m.scale.toFixed(5)}${r ? ` (${r})` : ''}.`;
+    const r = T.ratioName(m.scale), d = a.start * m.scale + m.offset - a.start;
+    pointsWords.textContent = Math.abs(m.scale - 1) < 1e-9 ? `Every line ${moveWords(d)}.` : `Line ${+p1.line.value} ${moveWords(d)}, and the times stretched × ${m.scale.toFixed(5)}${r ? ` (${r})` : ''}.`;
     return m;
   };
   const fpsOpts = T.FPS.map((f) => [String(f), String(f)] as [string, string]);
@@ -319,7 +333,7 @@ export const mount: Mount = (root) => {
   const legend = h('p', { class: 'small ss-legend' },
     h('span', { class: 'ss-key ss-k-speech' }), ' speech heard ', h('span', { class: 'ss-key ss-k-old' }), ' the lines as they were ', h('span', { class: 'ss-key ss-k-new' }), ' as they will be — a click plays the video from there');
   const tableBox = h('div', { class: 'ss-table' });
-  const clampNote = h('p', { class: 'small', role: 'status' });
+  const clampNote = h('p', { class: 'small ss-clamp', role: 'status' });
   const resultCard = card('The result', summary, fineCard, canvas, legend, h('details', { class: 'ss-lines', open: true }, h('summary', null, 'The lines, before and after'), tableBox), clampNote);
   resultCard.hidden = true;
 
@@ -332,23 +346,24 @@ export const mount: Mount = (root) => {
       if (opts.cuts && r.split) {
         const segs = T.segments(r.split.offsets);
         const stretch = r.split.ratio !== 1 ? ` and stretched ${T.ratioName(r.split.ratio) ?? `× ${r.split.ratio.toFixed(5)}`}` : '';
-        if (segs.length === 1) lines.push(h('p', null, h('strong', null, `Lined up with ${by}: moved ${T.shiftWords(segs[0][2])}${stretch}`), ' — no cut found: one move fits every line.'));
+        if (segs.length === 1) lines.push(h('p', null, h('strong', null, `Lined up with ${by}: ${moveWords(segs[0][2])}${stretch}`), ' — no cut found: one move fits every line.'));
         else {
           lines.push(h('p', null, h('strong', null, `Lined up with ${by} in ${segs.length} parts${stretch}:`)));
-          lines.push(h('ul', { class: 'ss-segs' }, ...segs.map(([a, b, o]) => h('li', null, `Lines ${a + 1}–${b + 1}: moved ${T.shiftWords(o)}`))));
+          lines.push(h('ul', { class: 'ss-segs' }, ...segs.map(([a, b, o]) => h('li', null, `${a === b ? `Line ${a + 1}` : `Lines ${a + 1}–${b + 1}`}: ${moveWords(o)}`))));
         }
         lines.push(h('p', { class: 'small' }, `${pct(r.split.after)} of the dialogue’s time now falls on ${opts.mode === 'speech' ? 'speech' : 'their lines'} (as they were: ${pct(r.before)}).`));
       } else {
         const stretch = r.ratio !== 1 ? ` and stretched ${T.ratioName(r.ratio) ?? `× ${r.ratio.toFixed(5)}`}` : '';
-        lines.push(h('p', null, h('strong', null, `Lined up with ${by}: moved ${T.shiftWords(r.offset)}${stretch}.`)));
+        lines.push(h('p', null, h('strong', null, `Lined up with ${by}: ${moveWords(r.offset)}${stretch}${!stretch && moveWords(r.offset) === 'not moved' ? ' — they were in time already' : ''}.`)));
         lines.push(h('p', { class: 'small' }, `${pct(r.after)} of the dialogue’s time now falls on ${opts.mode === 'speech' ? 'speech' : 'their lines'} (as they were: ${pct(r.before)}).`));
         if (r.split && T.segments(r.split.offsets).length > 1 && r.split.after > r.after + 0.05) lines.push(note(`The fit is better in parts (${pct(r.split.after)}): if the video has a cut or an advert the subtitles do not, switch on “The video has cuts…” above.`, 'info'));
       }
       const after = opts.cuts && r.split ? r.split.after : r.after;
       if (r.score < 0 || after < 0.45) lines.push(note('The fit is uncertain — watch the preview. If the lines are off, try “The video has cuts…”, a longer “How far off they may be”, or line them up by hand.', 'warn'));
     } else if (opts.mode === 'hand') {
-      const d = opts.hand === 'fps' ? `Stretched from ${opts.fpsFrom} to ${opts.fpsTo} frames a second (× ${(+opts.fpsFrom / +opts.fpsTo).toFixed(5)})` : opts.hand === 'points' ? 'Moved and stretched to the two lines’ times' : 'Moved';
-      lines.push(h('p', null, h('strong', null, `${d}${opts.hand === 'shift' ? ` ${T.shiftWords(extra)}` : ''}.`)));
+      const d = opts.hand === 'fps' ? `Stretched from ${opts.fpsFrom} to ${opts.fpsTo} frames a second (× ${(+opts.fpsFrom / +opts.fpsTo).toFixed(5)}).`
+        : opts.hand === 'points' ? 'Moved and stretched to the two lines’ times.' : extra ? `Every line ${moveWords(extra)}.` : 'Not moved yet: type how far, or use the buttons.';
+      lines.push(h('p', null, h('strong', null, d)));
     }
     if (extra && !(opts.mode === 'hand' && opts.hand === 'shift')) lines.push(h('p', { class: 'small' }, `And ${T.shiftWords(extra)} on top.`));
     summary.append(...lines);
@@ -430,7 +445,7 @@ export const mount: Mount = (root) => {
         h('td', { class: 'ss-text' }, c.text.replace(/\n/g, ' / ') || '—')));
     });
     const shown = subs.cues.filter((c) => c.shown).length;
-    clear(tableBox).append(h('div', { class: 'ss-scroll' }, h('table', { class: 'tbl' },
+    clear(tableBox).append(h('div', { class: 'ss-scroll', tabindex: '0', role: 'region', 'aria-label': 'The lines, before and after' }, h('table', { class: 'tbl' },
       h('caption', { class: 'sr-only' }, 'Each line: its number, when it started, when it will start, its text'),
       h('thead', null, h('tr', null, h('th', { class: 'num', scope: 'col' }, '#'), h('th', { class: 'num', scope: 'col' }, 'Was'), h('th', { class: 'num', scope: 'col' }, 'Now'), h('th', { scope: 'col' }, 'Text'))),
       h('tbody', null, rows))),

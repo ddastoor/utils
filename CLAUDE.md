@@ -97,7 +97,9 @@ that affects it.
 >    **671.2 MB**; with Best Shot from a Video (17 KB — the tab 14 KB, its styles 1 KB, its sharpness 1 KB of imgproc.wasm; mediabunny, MediaPipe's
 >    Face Landmarker, MozJPEG and fflate already on the site): **671.2 MB**; with Video Face Blur (20 KB — the tab 18 KB, its styles 1 KB, its covers 1 KB of
 >    imgproc.wasm; mediabunny, BlazeFace and the AAC encoder already on the site): **671.2 MB**; with Lecture Video → Slides (25 KB — the tab 18 KB, its
->    styles 1 KB, its slide signatures 6 KB of imgproc.wasm; mediabunny, Tesseract, MuPDF and fflate already on the site): **671.3 MB**.
+>    styles 1 KB, its slide signatures 6 KB of imgproc.wasm; mediabunny, Tesseract, MuPDF and fflate already on the site): **671.3 MB**; with Subtitle
+>    Sync (1.05 MB — subsync.wasm 0.63 MB with Earshot's voice detector inside; a copy of mediabunny for its worker 0.38 MB, a worker being bundled
+>    apart; the tab 28 KB, its styles 2 KB, its worker 8 KB): **672.3 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -401,7 +403,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **215 tabs in 11 categories — 146 PC + mobile, 66 PC only, 3 Mobile only** (regenerate with
+Current total: **216 tabs in 11 categories — 147 PC + mobile, 66 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -544,6 +546,7 @@ Screenshot Real?": a payment screenshot or a photo checked for signs of editing;
 `faceblur` Video Face Blur (both, **BUILT** 4 Dec 2026, potentials #17 — §3 "Video Face Blur") ·
 `bestshot` Best Shot from a Video (both, **BUILT** 4 Dec 2026, potentials #99 — §3 "Best Shot from a Video") ·
 `lecture` Lecture Video → Slides (**PC**, **BUILT** 5 Dec 2026, potentials #85 — §3 "Lecture Video → Slides") ·
+`subsync` Subtitle Sync (both, **BUILT** 5 Dec 2026, potentials #64 — §3 "Subtitle Sync") ·
 `ffmpeg` FFmpeg (**PC**, **BUILT**) · `screencast` Screencast (**PC**, **BUILT**) · `screenshot` Screenshot (**PC**, **BUILT**) ·
 `youtube` YouTube Clip (**PC**, **BUILT**)
 
@@ -3437,6 +3440,55 @@ or webinar → each slide caught once when it changes → a searchable PDF of th
   read; the PDF read back by MuPDF (6 pages of 960 × 540 pt, each page's text its slide's, a bookmark a slide leading to its page); the 70-s lecture
   looked at, pictured and read in about 21 s here (one thread of a headless browser).
 
+### Subtitle Sync — BUILT (potentials #64; owner, 21 Nov 2026; built 5 Dec 2026 — the fourth of group 4 of the suggested order)
+(`subsync` in `src/tools/subsync.ts` + `.css`, its worker `src/workers/subsync.worker.ts`, its helpers `src/lib/subtitles.ts` (no DOM), the engine
+`wasm/subsync` → **subsync.wasm** (Rust, 0.63 MB; binding `src/wasm/subsync.ts` — §5.1x); unit `tests/unit/subsync.test.mjs` 164, e2e
+`tests/e2e/subsync.e2e.mjs` 75; fixtures `tests/fixtures/subsync/` — three minutes of LibriSpeech readings made an "episode" (a video with its sound, and its
+sound alone with an 18-s advert put in) with its subtitles in five formats; the same subtitles 4.25 s late, at PAL speed, 3.1 s early in Windows-1252 with
+CRLF, in UTF-16, and a French translation in time; `truth.json` says where every line belongs — made by `python3 scripts/make-subsync-fixtures.py`; the
+references `scripts/make-subsync-reference.py` (ffsubsync 0.5.1 and pysubs2 1.9.1 in a venv of their own) and `scripts/earshot-ref` (Earshot built
+natively).) The owner's words (potentials #64): "shift or stretch an .srt to match a video, or line it up with the speech automatically (ffsubsync's method,
+MIT)".
+- **The subtitles** (`ss_parse` / `ss_write`): **SRT, WebVTT, ASS / SSA, SBV (YouTube) and MicroDVD**, told apart by their content; the encoding by its
+  byte-order mark (UTF-16 LE / BE), UTF-8 when the bytes are, else **chardetng** (Firefox's detector) for a legacy one — **written back in place: only the
+  times change**, every other byte as it was (numbers, styles, positions, notes, line ends, the encoding; WebVTT's times inside a cue moved with it); each
+  time in the file's own form (SRT's comma, WebVTT's short form under an hour, ASS's centiseconds, MicroDVD's frames at its rate), an unchanged time with
+  its own bytes; a time that would come before 0:00 written as 0:00, and said. A MicroDVD that does not say its frame rate: asked for (read at 23.976
+  meanwhile). A file with no subtitle time in it, and subtitles without a line of dialogue (only [Music], ♪ — ffsubsync's `_is_metadata`), are said.
+- **By the video's speech** (a video or its sound — MP4, MKV, WebM, MOV, MP3, M4A, WAV, OGG, FLAC …): in the worker **mediabunny** takes the file apart and
+  the browser's **WebCodecs** decode its sound a piece at a time — a film's sound is never in memory whole —, resampled to 16 kHz (audio.wasm's
+  windowed-sinc kernel, streamed) and heard by **Earshot 2.0** (pykeio's voice detector, a 19-KB network, compiled in with WebAssembly SIMD): a voice's
+  probability every 16 ms, made **ffsubsync's signal** (100 values a second). Where a browser cannot decode the sound in pieces (Safari, Firefox for some
+  codecs) the page decodes it whole at 16 kHz (up to 400 MB; `#/subsync?decode=whole` forces it). **Stop** keeps what was heard. Measured on the fixtures:
+  196 s of sound heard in 0.9 s here (in the browser, the video read and heard in about 2 s).
+- **The alignment is ffsubsync 0.5.1's, ported** (`wasm/subsync/src/align.rs`): the subtitles' signal (a line of dialogue 1, the rest −1; a line at most
+  10 s) cross-correlated with the speech's by FFT at each frame-rate ratio ffsubsync tries (24 / 23.976, 25 / 23.976, 25 / 24 and their inverses; against
+  subtitles also the ratio of the two spans), the best score kept; with **"The video has cuts or adverts …"** its split (`compute_split_offsets`: an
+  offset a run of lines, a penalty for each change). Ours beside it: a frame-rate ratio only where it moves the dialogue by 0.5 s and more; where several
+  offsets in a row score alike, the middle one; times to the microsecond as ffsubsync's timedeltas. "Try frame-rate changes too" (on), "How far off they
+  may be" (30 s – 10 min; 1 minute at first).
+- **By other subtitles** that are in time (the same video's, in any language): their lines of dialogue are the signal.
+- **By hand:** move them all (seconds or a time — 2.5, −1.2, 1:02.5 — and −1 / −0.1 / +0.1 / +1 s); **by two lines** (a line near the start and one near the
+  end, and when each should start — "Use the player's time" takes it from the preview —: a line through both, a stretch of ½ – 2×); **a frame rate**
+  (made for 23.976 – 60, the video at 23.976 – 60: the times × from / to).
+- **The result:** in words — "Lined up with the video's speech: moved 0.75 s earlier and stretched 23.976 → 25 fps.", the share of the dialogue's time on
+  speech before → after; an uncertain fit said (a score below 0, or under 45 % on speech) with what to try; a better fit in parts said ("switch on The
+  video has cuts…"); with cuts each run of lines and its move ("Lines 17–28: moved 19.1 s later"). Fine-tuning ±0.5 / ±0.1 s and Reset. **A timeline**
+  (the speech heard — or the other subtitles' lines —, the lines as they were and as they will be, the times under it; a click plays from there). **The
+  lines before and after** (number, was, now, the text without its markup; the first 3,000). **A preview:** the video — or the sound, the line being
+  said written under the player — with the subtitles as a track, at the new timing or as they were. **Download** in the same format and encoding, named
+  after the video (`episode.srt` beside `episode.mp4`: a player finds it by itself), else `<subtitles>-synced.<ext>`; phones: the fixed bar (and Share).
+  The choices are kept while the page is open; nothing is stored or sent.
+- **Lazy:** at open the tab's code (28 KB, 2 KB of styles); subsync.wasm with the first subtitles; the worker (8 KB) and its mediabunny (0.38 MB) with the
+  first video. Leaving the tab ends the worker and lets the video and the track go.
+- **Measured** (unit: the engine against ffsubsync's own aligners, pysubs2 and native Earshot; e2e: the tab, every saved file read back by the suite's own
+  reader of each format): the voice detector score for score as native Earshot (within 6 of 32,768, every frame on the same side of ½); the alignment
+  offset for offset and score for score as ffsubsync's FFTAligner and split on the same signals; every line of dialogue within 20 ms of where it belongs
+  for the late, PAL-speed, early Windows-1252 and UTF-16 subtitles, the advert found where it is (19 s, lines within 70 ms), exact against subtitles in
+  time, within 1 ms from two lines' times; every format moved by hand with nothing but its times changed. Earshot measured against RNNoise (on the site; the
+  owner's row named it): 88.5 against 79.2 % of the speech heard, the advert's music taken for speech 61 against 78 % of its time, 11 – 14 × faster —
+  docs/WASM-AUDIT.md 222.
+
 ### Noise Remover — BUILT (`src/tools/noise.ts`, worker `src/workers/noise.worker.ts`; e2e `tests/e2e/noise.e2e.mjs` 25, `noise-studio.e2e.mjs` 28)
 "Kind of cleaning", chosen above the file picker: **Remove noise** (RNNoise, as below — the default, unchanged) or **Studio
 voice** (to-do #20, below).
@@ -6027,6 +6079,7 @@ difference over its detail, the overlap's pixels), **a mosaic that leaves nothin
 | Signalsmith Stretch 1.3.2 (tempo and pitch, polyphonic) | C++ | Signalsmith Audio (official `signalsmith-stretch`, WebAssembly in an AudioWorklet) — rendered offline by `src/lib/stretch.ts` | pitch (replaced our WSOLA in Nov 2026: `docs/WASM-AUDIT.md`, tab 145) |
 | espeak: **eSpeak NG 1.52.0** (+ English phoneme tables and dictionary compiled from the same release, linked in, served to its fopen/stat from memory) + glue (IPA for Kokoro, piper-phonemize-style sentences) | C | **us** (`wasm/espeak`) | tts, audiobook, camreader |
 | geo: Charles Karney's **geodesic.c 2.2** (GeographicLib's geodesic routines in C, MIT; the two files unmodified from the PROJ 9.9.0 release) + glue (inverse problem on WGS-84, half-way point, the haversine great circle for comparison) | C | **us** (`wasm/geo`, 36 KB, loaded by the Coordinates tab only; no tried-and-tested WebAssembly geodesic module exists: `docs/WASM-AUDIT.md`, tab 82) | coords |
+| subsync: **Earshot 2.0** (pykeio's voice detector — a 19-KB network in pure Rust, with WebAssembly SIMD), **chardetng 1.0 / encoding_rs** (a subtitle file's legacy encoding), **realfft / rustfft** (the cross-correlation) + ours: the five subtitle formats read and their times written back in place, **ffsubsync 0.5.1's alignment ported** (its FFT over frame-rate ratios, its split for cuts — held to ffsubsync's own aligners), a streaming resampler (audio.wasm's kernel) | Rust | **us** (`wasm/subsync`, 0.63 MB — §5.1x; ffsubsync is Python, and RNNoise — on the site — heard less speech and more music, 11 – 14 × slower: `docs/WASM-AUDIT.md`, tab 222) | subsync |
 | textcore: tool-search ranking, rare-word ranking (tokeniser, lemmatiser, wordfreq hash table), XY-cut reading order (columns numbered only where they are real: `minh`), **the Screenshot Finder's index** (`find.c`: pictures' words, a query's words the same, a prefix or inside, read apart or together, the OCR's slips, one slip of the keyboard, the words that matched), **the tables of a page** (`table.c`, `t_tables`: ruled grids and columns that line up — Tabula's and Camelot's two ways; MuPDF's own `table-hunt` loses columns: docs/WASM-AUDIT.md 191) | C (own code) | **us** (`wasm/textcore`) | search box, emoji (search), photodict, epub, clipper (the order of a story's parts), kindlepdf (a page's regions), pdf-tables, worldclock (the city search), finder (the search of the pictures' words) |
 | textkit: **unicode-segmentation 1.13.3** (the Rust ecosystem's UAX #29 implementation, Unicode 17.0, MIT / Apache-2.0: extended grapheme clusters, sentence boundaries) + our counting rules: words as a word limit counts them, abbreviations and initials, lines and paragraphs, keywords (Snowball's stop words); **the Case Converter's thirteen conversions** (`case.rs`: Title Case is a port of the Python package `titlecase` 2.4.1 — Gruber's rules, MIT; the code cases cut words as npm's `change-case` does; case mapping by Rust's standard library) | Rust | **us** (`wasm/textkit`, crates.io via `Cargo.lock`, two modules by Cargo features: **textkit.wasm** 217 KB — fetched with the Word Counter's first text, with the Case Converter, and with the first Fancy Text that has an emoji or another script — and **textkit-diff.wasm** 0.71 MB = the **`similar` crate 3.2.1** (Apache-2.0: Myers in linear space with a time limit, line / word / grapheme diffs, inline changes, unified diffs) + our glue and our pairing of a change's lines side by side (`pair_lines`: likeness by a bounded Myers search, the best order-keeping pairing by dynamic programming — to-do #35), fetched by the Text Diff only; and **textkit-lorem.wasm** 0.13 MB = the **`lipsum` crate 0.9.1** (MIT: a Markov chain over the classic passage and Cicero's *De finibus*, with rand 0.8 / rand_chacha 0.3) + our glue (cleaned texts learned as circles, exact counts), fetched by the Lorem Ipsum tab; and **textkit-tokens.wasm** 0.20 MB = the same `similar` crate's **patience algorithm** on two documents' tokens + ours (`tokens.rs`: runs that are only added or removed slid to where they read best, short equal runs taken into the changes round them, moves), fetched by PDF Compare's first Compare; the existing module — ICU4X's official build — is one file of 20 MB: `docs/WASM-AUDIT.md`, tab 90) | wordcount, case, lines ("By length"), fancy (characters); diff (textkit-diff); lorem (textkit-lorem); pdf-compare (textkit-tokens) |
 | Hunspell 1.7.6 (the spell checker of LibreOffice, Firefox and Chrome) **+ ours**: its time limits ten times as long (a WebAssembly build — and a phone — is slower than the desktop), its file streams read through C's stdio from memory (`stdio_stream.hxx`), and our order of the suggestions (`rank.hxx`: wordfreq's frequencies, a weighted edit distance, the dictionary's table of misspellings) | C++ | **us** (`wasm/hunspell`, 0.66 MB; the existing builds — hunspell-asm 4.0.2, hunspell-wasm 0.3.0 — give other suggestions than Hunspell 1.7.6 or cut them short: `docs/WASM-AUDIT.md`, tab 198) | spell |
@@ -6077,7 +6130,7 @@ JavaScript-only components (no C/C++ equivalent exists for the job):
 | Prettier 3 standalone (MIT) | Markdown: both WebAssembly Markdown formatters (Biome's, dprint's) change what a document renders to (`docs/WASM-AUDIT.md`, tab 54). And the fallback for text the WebAssembly engines of the other nine languages cannot read (owner's tweak: (b) an existing JS library for what the module does not cover); each parser is fetched only then | prettier |
 | TensorFlow.js (Apache-2.0) | runs the Magenta style-transfer graph on the GPU via WebGL; its **wasm backend** (XNNPACK, C++ → wasm, tier 2 official build) is the CPU path | cartoon (neural) |
 | zip.js (BSD-3) | zips larger than 7-Zip can hold in the browser's memory (above 1.5 GB of input, 256 MB on phones): zip.js streams; 7-Zip (7z-wasm) makes every other archive (`docs/WASM-AUDIT.md`, tab 107) | zip (large zips) |
-| mediabunny (MPL-2.0) | MP4 muxing around the browser's hardware WebCodecs encoders; cutting audio without re-encoding (packet copy); a video's frames drawn upright around WebCodecs' decoders (CanvasSink); a video made again frame by frame (Conversion with its `process`) | video, audio, bestshot, faceblur, lecture |
+| mediabunny (MPL-2.0) | MP4 muxing around the browser's hardware WebCodecs encoders; cutting audio without re-encoding (packet copy); a video's frames drawn upright around WebCodecs' decoders (CanvasSink); a video made again frame by frame (Conversion with its `process`); a video's sound read a piece at a time (AudioSampleSink, in Subtitle Sync's worker) | video, audio, bestshot, faceblur, lecture, subsync |
 | — beside it, WebAssembly: @mediabunny/aac-encoder (libavcodec's AAC-LC) | the AAC encoder browsers without one lack (Linux Chromium, Firefox); fetched only then (`src/lib/aac.ts`) | video, slideshow, screencast, youtube |
 
 **Audit of handwritten WebAssembly against existing modules (owner, 18 Nov 2026): `docs/WASM-AUDIT.md`** — per tab: our
@@ -6162,6 +6215,9 @@ Nov 2026 (Paper Deadlines → Calendar, potentials #77): `src/lib/deadlines.ts` 
 paper's lines made into sentences, dates counted on with the browser's Date in UTC, the iCalendar file written as text: string glue
 around the readers' output (`docs/WASM-AUDIT.md`, tab 194).
 Nov 2026 (the Settings page, to-do #39): `src/settings.ts`, `src/lib/settingsfile.ts` — values checked by a comparison or two, the browser's JSON, localStorage, IndexedDB and File System Access: nothing for an engine to do (`docs/WASM-AUDIT.md`, 201).
+Dec 2026 (Subtitle Sync, potentials #64): `src/lib/subtitles.ts` — a cue's text without its markup (regular expressions), ffsubsync's rule for a
+line that is no dialogue, the moves by hand (a few multiplications); the tab draws the timeline on a canvas; the formats, the encodings, the voice detector
+and the alignment are subsync.wasm's, the sound mediabunny's and WebCodecs' (`docs/WASM-AUDIT.md`, tab 222).
 Dec 2026 (Lecture Video → Slides, potentials #85): `src/lib/slides.ts` — where a run of frames begins and ends (a comparison of counts a frame),
 pieces joined, build-ups and repeats told apart (a few comparisons of looks a piece), the times worked out; every cell of every frame is compared by
 imgproc.wasm (`p_slide_*`), the frames read by mediabunny and WebCodecs, the text by Tesseract, the PDF by MuPDF (`docs/WASM-AUDIT.md`, tab 221).
@@ -6848,6 +6904,22 @@ the same coefficients from a baseline and a progressive file (Pillow), libjpeg-t
 damaged and a cut file. **To update:** a newer release in build.sh (URL + SHA-256 from its .dsc), build, `node tests/unit.mjs realcheck`, `node
 scripts/measure-realcheck.mjs OUT` on `python3 scripts/make-realcheck-eval.py OUT` (the numbers of §3).
 
+### 5.1x subsync → `src/wasm/bin/subsync.wasm` (Rust)
+`bash wasm/subsync/build.sh` = `RUSTFLAGS="-C target-feature=+simd128" cargo build --release --locked --target wasm32-wasip1` at opt-level s (no zig;
+`rustup target add wasm32-wasip1`): **Earshot 2.0.0** (MIT OR Apache-2.0; default features off, `std`: its WebAssembly SIMD path needs +simd128),
+**chardetng 1.0.0** + **encoding_rs 0.8** (MIT OR Apache-2.0; WHATWG's index data BSD-3-Clause), **realfft 3.5.1** / **rustfft 6.4.1** (MIT OR Apache-2.0),
+pinned by `Cargo.lock`, and ours — `formats.rs` (the five formats read, their times written back in place), `align.rs` (ffsubsync's alignment), `resample.rs`
+(audio.wasm's windowed-sinc kernel, streamed), `vad.rs` (Earshot at 16 kHz: 256-sample frames → the 100-Hz signal), `json.rs`. Exports: `ss_parse(buf, len,
+fps)` / `ss_write(buf, len, times, n, fps)` (the file's cues, encoding, warnings; the file with new times, `ss_clamped`), `ss_align(reference, n, cues, opts)`
+(the offset, ratio, scores, every ratio tried, the split), `ss_ref_signal` (other subtitles as a signal), `ss_vad_new(rate)` / `ss_vad_push(h, pcm, frames,
+channels, last)` / `ss_vad_signal(h, lag)` / `ss_vad_scores` / `ss_vad_free` (the voice detector fed in pieces), `ss_vad_frames` (16-kHz frames scored at
+once, for the tests), `ss_rs_*` (the resampler alone), `ss_alloc` / `ss_free` and the out-buffer getters. 0.63 MB. **The references:** `scripts/earshot-ref`
+(the same Earshot built natively: `cargo build --release --manifest-path scripts/earshot-ref/Cargo.toml`, its scores of `clip16k.wav`), and
+`scripts/make-subsync-reference.py` in a venv of its own (`python3 -m venv $V && $V/bin/pip install ffsubsync==0.5.1 pysubs2==1.9.1`; run with
+`$V/bin/python -I scripts/make-subsync-reference.py`: pysubs2's reading of every fixture, Earshot's signals through FFmpeg's resampler, ffsubsync's own
+aligners on them → `tests/fixtures/subsync/reference.json`, `voice-*.u8`). **To update:** bump a crate in `Cargo.toml`, `cargo update -p <crate>`,
+build.sh, the two references if Earshot changed, `node tests/unit.mjs subsync`, `node tests/e2e.mjs subsync`.
+
 ### 5.1e markdown → `src/wasm/bin/markdown.wasm`
 `ZIG=… wasm/markdown/build.sh`: downloads the `cmarkgfm` 2025.10.22 sdist from PyPI (SHA-256 `5bec6100…`), which vendors
 cmark-gfm 0.29.0.gfm.13 (latest upstream) plus its CMake-generated headers (`generated/unix`), and links all of
@@ -6909,6 +6981,8 @@ npm packages (pinned in `package-lock.json`) are bundled by Vite or copied to `p
 | @jitsi/rnnoise-wasm 0.2.1 (RNNoise 0.2 compiled to WebAssembly by Jitsi) | Apache-2.0 (RNNoise: BSD-3-Clause) | Noise Remover |
 | signalsmith-stretch 1.3.2 (Signalsmith Stretch, WebAssembly + AudioWorklet) | MIT | Pitch & Speed |
 | lcms-wasm 1.0.5 (Little CMS 2.16) | MIT | HEIC colours (Display P3 → sRGB) |
+| *built in:* earshot 2.0.0 (pykeio's voice activity detector and its network), chardetng 1.0.0, encoding_rs 0.8.44, realfft 3.5.1, rustfft 6.4.1 in subsync.wasm | MIT OR Apache-2.0 (encoding_rs: also WHATWG's index data, BSD-3-Clause) | Subtitle Sync |
+| *test only (pip, in a venv of its own):* ffsubsync 0.5.1, pysubs2 1.9.1 | MIT | the references of `tests/unit/subsync.test.mjs` (`scripts/make-subsync-reference.py`) |
 | *built in:* libjpeg-turbo 3.1.3 (its decoder as far as the coefficients) in jpegcoef.wasm | IJG License AND BSD-3-Clause (its zlib-licensed SIMD code is not built) | Is This Screenshot Real? |
 | *test only:* libjpeg-turbo's test images testorig.jpg and testimgari.jpg (`tests/fixtures/realcheck/`) | IJG License | the jpegcoef suite |
 | *built in:* url 2.5.9, idna 1.1.0, psl 2.1.266 (with the Public Suffix List), unicode-security 0.1.3 (with Unicode's confusables), unicode-script 0.5.9, linkify 0.12.0, regex-lite 0.1.9 in devcore-links.wasm | MIT OR Apache-2.0 (the Public Suffix List: MPL-2.0; Unicode's data: Unicode-3.0) | Scam & QR Check, Clean Link |
