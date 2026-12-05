@@ -15,7 +15,19 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — PDF Library Search (#91) BUILT — group 5 done; next: group 6
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Trip Settle-Up (#111) BUILT — group 6 begun
+- **Built:** `trip` (CLAUDE.md §3 "Trip Settle-Up"; docs/WASM-AUDIT.md 229; docs/BUGHUNT.md "Trip Settle-Up"): people with UPI IDs, expenses shared
+  by everyone, some of them, shares, percentages or exact amounts (a refund below zero) → each one's share in whole paise (mathcore's new
+  `m_trip_split`: exact fractions in __int128, cumulative largest-remainder rounding) and the fewest payments (`m_settle`: a search over every subset
+  for up to 20 with a balance), each payment with the payee's UPI code (zxing via the QR tab's `upi()`), Copy / Share the settle-up, Save / Load
+  details as a file, New trip and Bring back. **Fixed for the whole site:** the green and red toasts were unreadable in the dark theme (white on light
+  green 1.74 : 1) — `--on-ok` / `--on-err`; the accessibility sweep now checks each kind of toast in both themes. "Splitwise" / "settle up" find this
+  tab. Size 27 KB → **673.9 MB**. 223 tabs (153 PC + mobile, 67 PC only, 3 mobile only). Unit `trip` 38, e2e `trip` 65; sweeps on the build: shell,
+  every-tab, lazy, no-external, touch-targets, a11y (+ the toasts), scroll-focus, engine-download, os, other-device, applist, junk-files.
+- **Next:** group 6 goes on — **30 Aadhaar & e-Invoice QR Verifier** · 31 DIGIPIN & Plus Codes · 34 Calendar Converter; then 7 (102, 112, 20, 63).
+  The PDF → EPUB long tail (to-do #42) stays for later at the owner's word.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — PDF Library Search (#91) BUILT — group 5 done; next: group 6
 
 - **Built:** `library` (CLAUDE.md §3 "PDF Library Search"; docs/WASM-AUDIT.md 228; docs/BUGHUNT.md "PDF Library Search"): files or a folder read by
   MuPDF in a worker into SQLite's FTS5 (on the site), searched as it is typed; each file's best pages with a snippet and a small picture with the

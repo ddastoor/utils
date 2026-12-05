@@ -16,6 +16,8 @@
   --accent-soft: #eef0ff;
   --ok: #15803d;
   --ok-soft: #e8f6ee;
+  --on-ok: #ffffff; /* text on a fill of --ok (a toast): 5.0 : 1 */
+  --on-err: #ffffff; /* text on a fill of --err: 5.7 : 1 */
   --warn: #b45309;
   --warn-soft: #fdf3e3;
   --err: #c81e1e;
@@ -47,6 +49,8 @@
     --accent-soft: #23264a;
     --ok: #4ade80;
     --ok-soft: #12291c;
+    --on-ok: #0e1015; /* white on the dark theme's light green was 1.74 : 1; this is 10.9 : 1 */
+    --on-err: #0e1015; /* white on #f87171 was 2.8 : 1; this is 6.9 : 1 */
     --warn: #fbbf24;
     --warn-soft: #2d2410;
     --err: #f87171;
@@ -287,8 +291,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 
 .toasts { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 .toast { background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg); animation: toastin .2s ease-out; max-width: 92vw; }
-.toast-err { background: var(--err); color: #fff; }
-.toast-ok { background: var(--ok); color: #fff; }
+.toast-err { background: var(--err); color: var(--on-err); }
+.toast-ok { background: var(--ok); color: var(--on-ok); }
 .toast.out { opacity: 0; transition: opacity .3s; }
 @keyframes toastin { from { transform: translateY(8px); opacity: 0; } }
 

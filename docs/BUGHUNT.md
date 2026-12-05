@@ -4041,6 +4041,21 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Trip Settle-Up (5 Dec 2026; built — potentials #111)
+Found while building it (unit `trip` 38 — 3,000 random trips against an exact reckoning in BigInt fractions, 2,500 sets of balances against a search
+over every partition; e2e `trip` 65 — every kind of split, the payments' codes read back by zbar, a details file in another page, 25 people, the phone,
+WCAG 2.2 in both themes):
+- **The green and red toasts of the whole site were unreadable in the dark theme** — white text on the dark theme's light green, 1.74 : 1, and on its
+  light red, 2.77 : 1 (WCAG asks 4.5): `--on-ok` and `--on-err` (white in the light theme, near-black in the dark: 10.9 : 1 and 6.9 : 1). The
+  accessibility sweep never met a toast — they show for a moment after an action —; it now puts each kind on the page in both themes and checks them
+  (it fails on the old colours). Found by this tab's axe check right after "Details loaded".
+- **On a phone the balances' table squeezed the names to a letter a line** ("A / s / h / a") and cut the balance off at the screen's edge: the names
+  break only between words (`overflow-wrap: break-word`, at least 5 em), the cells' padding is smaller and "gets back" / "owes" stand above the amount
+  (e2e: the table within the screen, the names at least 40 px).
+- **The people's rows ran together on a phone** (a name, a UPI ID, the next name …): a line and room between people.
+- **"Splitwise" and "settle up" found the Bill Splitter** (they were among its keywords): they are this tab's now (search cases).
+- **The details file was named "goa,-december-settle-up.json"**: the trip's name made letters, digits and hyphens only.
+
 ## PDF Library Search (5 Dec 2026; built — potentials #91)
 Found while building it (unit `library` 102 — every test word on exactly its pages, every word poppler reads on a page found on that page, every word of
 four e-books, the marks where MuPDF's own search finds the words; e2e `library` 82 — the tab's searches, the page large, a PDF opened at its page, a book

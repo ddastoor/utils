@@ -2507,3 +2507,21 @@ Looked at first (STANDING RULE #1):
   FTS5 marked, from MuPDF's characters; files ordered by their three best pages.
 - **Decision:** SQLite's FTS5 and MuPDF as they are; our TypeScript for the glue above. The worker bundles SQLite's JavaScript (its own copy, as the SQLite
   Playground's worker does: 249 KB with the glue); the WebAssembly file is the one already on the site.
+
+### 229. `trip` — Trip Settle-Up (5 Dec 2026; potentials #111)
+- **What it computes:** each one's share of a trip's expenses in whole paise (everyone equally, some of them, by shares, by percentages, by exact
+  amounts; refunds below zero) so that every total is within a paisa of the exact share and everything adds up; then the fewest payments that settle
+  the balances, each with a UPI code.
+- **Existing modules:** none splits expenses or settles debts. The problem behind the fewest payments is the "minimum number of transactions" (a
+  partition of the balances into the most groups that add up to zero — NP-hard in general); what is published for it is JavaScript or Python (npm
+  `debt-simplify` and the like: the greedy rule only, which can take more payments than needed; Splitwise's own "simplify debts" is not published).
+  Rounding shares to whole paise so that each person's total stays within a paisa of the exact share is our rule (the Bill Splitter's, §5.1b).
+- **Decision:** own C in mathcore (rule #2: our own WebAssembly), next to the Bill Splitter's `m_bill_split` and its 128-bit fractions —
+  `m_trip_split` (exact shares over one denominator in __int128, the columns rounded cumulatively by the largest remainder; double precision beyond)
+  and `m_settle` (a search over every subset for up to 20 people with a balance — the most zero-sum groups, then the groups read back; beyond 20,
+  cancelling pairs and one group; the largest debtor pays the largest creditor in each). mathcore 159.5 → 165.0 KB. The codes: zxing-cpp through
+  the QR tab's `upi()` (on the site).
+- **Our TypeScript** (`src/lib/trip.ts`): the splits as typed (hundredths of shares and percentages, amounts in paise — a regular expression and a sum
+  a field), the error in words, the summary text, the details file checked value by value — glue around the engine.
+- **Measured:** 3,000 random trips against an exact reckoning in BigInt fractions (304,015 cells); 2,500 sets of balances against a search over every
+  partition (the fewest each time); 20 people with balances in 13 ms.

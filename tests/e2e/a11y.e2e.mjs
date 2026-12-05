@@ -31,4 +31,21 @@ export default async (ctx) => {
   await pass('desktop, light', { viewport: { width: 1366, height: 900 }, colorScheme: 'light' });
   await pass('desktop, dark', { viewport: { width: 1366, height: 900 }, colorScheme: 'dark' });
   await pass('phone, dark', { ...devices['iPhone 13'], colorScheme: 'dark' });
+  // the toasts — shown for a moment after an action, so the passes above seldom meet one (white on the dark theme's light green
+  // was 1.74 : 1, found by the Trip Settle-Up suite, 5 Dec 2026): each kind in both themes
+  for (const scheme of ['light', 'dark']) {
+    const pg = await newPage({ viewport: { width: 1366, height: 900 }, colorScheme: scheme, bypassCSP: true });
+    await pg.goto(base); await pg.waitForSelector('.tile');
+    await pg.evaluate(() => {
+      const host = document.createElement('div'); host.className = 'toasts';
+      for (const k of ['', 'toast-ok', 'toast-err']) { const t = document.createElement('div'); t.className = `toast ${k}`.trim(); t.textContent = `Details saved (${k || 'plain'})`; host.append(t); }
+      document.body.append(host);
+    });
+    await pg.waitForTimeout(400); // their fade-in
+    await pg.addScriptTag({ content: AXE });
+    const v = await pg.evaluate(async (tags) => (await window.axe.run('.toasts', { runOnly: { type: 'tag', values: tags } })).violations
+      .map((x) => `${x.id}: ${x.nodes.map((n) => `${n.target.join(' ')} ${String(n.failureSummary).replace(/\s+/g, ' ').slice(0, 160)}`).join(', ')}`), TAGS);
+    ok(!v.length, `the toasts (plain, done, failed), ${scheme}: no WCAG 2.2 A / AA violation ${v.join('; ')}`);
+    await pg.close();
+  }
 };

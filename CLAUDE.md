@@ -107,7 +107,8 @@ that affects it.
 >    Label & Sticker Sheets (42 KB — the tab 38 KB with its 31 sheets, its styles 2 KB, the page drawing it shares with Printable Paper 7 KB; zint,
 >    MuPDF, sheet.wasm and Noto Sans already on the site): **673.5 MB**; with the Family Emergency Card (39 KB — the tab 37 KB with its cards, stickers and
 >    lock screen, its styles 2 KB; zint, MuPDF and Noto Sans already on the site): **673.6 MB**; with PDF Library Search (0.28 MB — the tab 24 KB, its styles 4 KB, its worker 249 KB with
->    SQLite's JavaScript; MuPDF and SQLite's WebAssembly already on the site): **673.8 MB**.
+>    SQLite's JavaScript; MuPDF and SQLite's WebAssembly already on the site): **673.8 MB**; with Trip Settle-Up (27 KB — the tab 19 KB, its styles
+>    3 KB, mathcore 5.6 KB more for the split and the settling; zxing-cpp already on the site): **673.9 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -411,7 +412,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **222 tabs in 11 categories — 152 PC + mobile, 67 PC only, 3 Mobile only** (regenerate with
+Current total: **223 tabs in 11 categories — 153 PC + mobile, 67 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -568,7 +569,7 @@ Screenshot Real?": a payment screenshot or a photo checked for signs of editing;
 `emi` EMI · `gst` GST · `sip` SIP · `fd` FD / RD · `percent` Percentage · `words` Number to Words ·
 `timezone` Time Zone Converter · `bmi` BMI · `calories` Calorie (BMR/TDEE) · `duedate` Pregnancy Due Date ·
 `tip` Tip & Bill Splitter · `billsplit` Bill Splitter by Photo (**BUILT** 28 Nov 2026, potentials #78 — §3 "Bill Splitter by
-Photo") · `fuel` Fuel Cost · `gpa` GPA · `base` Number Base Converter · `roman` Roman Numerals
+Photo") · `trip` Trip Settle-Up (**BUILT** 5 Dec 2026, potentials #111 — §3 "Trip Settle-Up") · `fuel` Fuel Cost · `gpa` GPA · `base` Number Base Converter · `roman` Roman Numerals
 
 **Text** (all both): `wordcount` Word Counter · `case` Case Converter · `lines` Line Tools · `replace` Find &
 Replace · `diff` Text Diff · `fancy` Fancy Text · `emoji` Emoji & Symbols · `morse` Morse Code · `lorem` Lorem Ipsum ·
@@ -2170,6 +2171,52 @@ UPI QR for each to pay the one who paid".
   2.5 %, a round-off of −0.32, ₹1,907.00) read whole in Node and in the browser — every item, every charge, the total, "the bill adds
   up"; the split held to an exact reckoning in BigInt fractions (in the unit suite) over 3,000 random bills, and a bill of 60 people
   beyond __int128; a share's code read back by zbar — pay me@ybl exactly that share.
+
+### Trip Settle-Up — BUILT (potentials #111; owner, 21 Nov 2026; built 5 Dec 2026 — the first of group 6 of the suggested order)
+(`trip` in `src/tools/trip.ts` + `.css`, the splits, the reckoning, the summary and the details file `src/lib/trip.ts` (no DOM), the engine mathcore's
+`m_trip_split` and `m_settle` (own C — §5.1b); unit `tests/unit/trip.test.mjs` 38, e2e `tests/e2e/trip.e2e.mjs` 65.) The owner's row (potentials #111):
+"every expense of a trip or a shared flat's month — who paid, how much, for whom (everyone, some of them, or unequal shares) → each person's balance in
+whole paise and the fewest payments that settle everyone … each payment with a UPI QR and link for the exact amount to the payee's UPI ID, and a summary
+to share on WhatsApp; 'Save details / Load details' as a file of one's own".
+- **The people** (up to 60): a name ("Person 3" while empty) and a UPI ID — needed only by those who get money back; added, removed — one who paid an
+  expense is refused ("Ravi paid 3 expenses: change who paid them first.") —, **Bring back** after a removal (until the next change).
+- **The expenses** (up to 2,000): what, the amount (₹; Indian or plain grouping; **below zero a refund**), who paid, the date (kept in the file), and how it
+  was shared — **Everyone equally**, **Some of them equally** (a button a person, pressed or not), **By shares** (2 : 1 : 1, to two decimals), **By
+  percentages** (adding up to 100 %, to two decimals), **By exact amounts** (to the paisa, adding up to the expense). A split chosen anew starts from one
+  share each, percentages that add up to 100 (33.34, 33.33, 33.33) or amounts that add up to the expense. Each expense's line gives each one's share, or
+  why it cannot be shared ("The percentages of “Fuel” add up to 116.66 %, not 100 %.", "The amounts of “Groceries” add up to ₹966.66; the expense is
+  ₹999.99.", no one chosen) — that expense left out of the reckoning until put right, said in the settle-up too. A person added is taken in by every expense
+  shared by everyone, not by "some of them" until chosen (nor given shares, a percentage or an amount). Removed: Bring back.
+- **Each one's share** (`m_trip_split`): each expense's weights — 1 each, hundredths of shares, basis points, or each one's paise for exact amounts —;
+  the exact shares as fractions over one denominator (the least common multiple of the expenses' weight sums, below 2¹⁰⁰) in __int128, the columns
+  rounded cumulatively — the shares of the first expense, of the first two … — each by the largest remainder (ties to the earlier person), a cell the
+  difference of two: **every person's total within a paisa of the exact share, every cell within two, exact amounts kept, each expense adding up to its
+  amount and the totals to what was spent**. Beyond __int128, the same in double precision (said: a share may be a paisa off). ₹9,000.01 among three is
+  3,000.01 + 3,000.00 + 3,000.00.
+- **The fewest payments** (`m_settle`): the balances (paid − share); with k people not settled the fewest payments are k − g, g the most groups into
+  which they can be cut whose balances each add up to zero (a group settles in one payment fewer than its people, and no fewer). **For up to 20 with a
+  balance a search over every subset finds g** (each subset's sum, and the most groups of a subset — the most of the subset without one of its people,
+  one more when the subset adds up to zero: 9 MB for 20) and the groups are read back from it; beyond 20, pairs whose balances cancel pay each other and
+  the rest are one group — never more than k − 1 payments (said). In each group its largest debtor pays its largest creditor until all are settled:
+  every payment goes from one who owes to one who is owed.
+- **The settle-up:** "₹27,000.00 spent in 7 expenses · 3 people"; a table — Person, Paid, Share, Balance ("gets back", "owes", "settled"; on phones the
+  words above the amounts); "2 payments settle everyone" — "The fewest possible — no other way settles everyone in fewer payments" —, each "Meera pays Ravi
+  ₹3,758.35" with **the payee's UPI code for exactly that amount** (the QR tab's `upi()`: `pa`, `pn`, `am` with two decimals, `cu=INR`, `tn` "Goa,
+  December — settle-up from Meera", at most 50 characters; drawn by zxing-cpp), **Save QR (PNG)** (`Meera-pays-Ravi.png`), on phones **"Pay ₹3,758.35 with a
+  UPI app"** (the upi:// link); a payee without a UPI ID: "Type Ravi’s UPI ID above for a code to scan." **Copy the settle-up** (and Share on phones):
+  the trip's name, what was spent, each payment with the payee's UPI ID, each one's paid, share and balance — to paste into WhatsApp.
+- **Save details / Load details:** a JSON file of one's own (`goa-december-2026-settle-up.json`: SuperUtils, the kind `trip-settle-up`, format 1, the
+  trip); read back value by value — a payer not of the trip becomes the first person, a split this tab does not know everyone equally, an expense that
+  cannot be read is left out, beyond 60 people or 2,000 expenses the first are read: each said —; a file that is not JSON, holds other details or is of a
+  newer format refused in words. **New trip** (Bring back). The trip is kept while the page is open; nothing is stored or sent.
+- **Lazy:** at open the tab's code (19 KB, 3 KB of styles) and mathcore (a small engine, 165 KB: the settle-up as it is typed); zxing-cpp with the first
+  code.
+- **Measured:** unit — 3,000 random trips (every kind of split, refunds) against an exact reckoning in BigInt fractions (304,015 cells: each expense adds
+  up, exact amounts kept, every cell within two paise, every total within one), a trip beyond __int128; 2,500 random sets of balances against a search
+  over every partition (9,917 payments — the fewest each time), 20 people with balances proven in 13 ms, 32 settled by the greedy rule; e2e — a trip of
+  every kind of split, each share within a paisa of the exact one worked out in the test, the payments the fewest by a subset search written in the
+  test, each payment's code read back by **zbar** (the payee, the amount, INR, the note), a details file in another page, 25 people (24 payments, the
+  note), WCAG 2.2 A / AA in both themes, the phone.
 
 ### Text & Dev
 Word/char/line/reading-time counts; case conversion (UPPER, lower, Title, Sentence, camel, snake, kebab);
@@ -6548,6 +6595,9 @@ Nov 2026 (Paper Deadlines → Calendar, potentials #77): `src/lib/deadlines.ts` 
 paper's lines made into sentences, dates counted on with the browser's Date in UTC, the iCalendar file written as text: string glue
 around the readers' output (`docs/WASM-AUDIT.md`, tab 194).
 Nov 2026 (the Settings page, to-do #39): `src/settings.ts`, `src/lib/settingsfile.ts` — values checked by a comparison or two, the browser's JSON, localStorage, IndexedDB and File System Access: nothing for an engine to do (`docs/WASM-AUDIT.md`, 201).
+Dec 2026 (Trip Settle-Up, potentials #111): `src/lib/trip.ts` — the splits as typed (a regular expression and a sum a field), the reckoning handed
+to mathcore and its answer named, the summary as text, the details file checked value by value; the shares and the payments are mathcore's
+(`m_trip_split`, `m_settle` — own C; `docs/WASM-AUDIT.md`, tab 229).
 Dec 2026 (PDF Library Search, potentials #91): `src/lib/library.ts` — a typed search made FTS5's query (a regular expression a term), words broken at a
 line's end made whole (one regular expression a page, a look-up in the document's words), the page's words from MuPDF's characters and the boxes of the
 words FTS5 marked (a comparison a character), files ordered by their three best pages (a sort); the index, its ranking, snippets and marks are SQLite's
@@ -6782,7 +6832,7 @@ Owner: "make the full site faster, more responsive and memory efficient — load
 2. **Opening a tab loads only that tab's code** (its dynamic-import chunk, < 400 KB). Engines, models, data files,
    fonts and workers load on **first use** — a file chosen, a button pressed, the first Enter — never at module
    load and never at mount, except where the tab's first view needs them. Allowed at open (listed with the reason
-   in `AT_OPEN` in the test): our three small engines (mathcore/crypto/textcore ≤ 160 KB: live results as you
+   in `AT_OPEN` in the test): our three small engines (mathcore/crypto/textcore ≤ 170 KB: live results as you
    type), invoice/rent/resume (MuPDF + Noto Sans: the live PDF preview is the main view), markdown (cmark-gfm,
    sample preview), terminal (BusyBox: the shell is ready at once), qr/barcode (zxing-cpp: drawn as you type),
    caption/watermark (fonts of the first preview), coords (geo.wasm, 36 KB: the sample distance), password, passphrase and dice (libsodium.js, 0.53 MB: the first passwords, the first roll; the EFF word list, 62 KB), case
@@ -6897,6 +6947,11 @@ Photo"); beyond __int128 the same in double precision (returns 1). The module is
 `m_sun(y, mo, d, lat, lon, out[3])` (the World Clock, 28 Nov 2026): sunrise, sunset and solar noon in minutes after 0 h UTC of that UTC date —
 NOAA's equations exactly as astral 3.2 has them (two passes of the hour angle, zenith 90° + 32′ + the refraction at it, latitude held within
 ±89.8°); NaN for an event that does not happen, and the return value says whether the sun stays up (1) or down (−1). 159.5 KB with it.
+`m_trip_split(ne, np, amount, w, exact, out)` and `m_settle(n, bal, out, info)` (Trip Settle-Up, 5 Dec 2026): each one's share of a trip's expenses in
+whole paise — the exact shares over one denominator in __int128, the columns rounded cumulatively by the largest remainder (each total within a paisa
+of the exact share, each cell within two, exact amounts kept), double precision beyond __int128 (returns 1) —; and the fewest payments that settle the
+balances — k − g, g found by a search over every subset for up to 20 with a balance (info[0] 1: proven), else cancelling pairs and one group; in each
+group the largest debtor pays the largest creditor (§3 "Trip Settle-Up"). 165.0 KB with them.
 `wasm/mathcore/build.sh` (exports every `API m_*` function). Expression engine since Nov 2026 (details in §3
 "Scientific Calculator as built"): names without regard to case, one decimal point per number, no implicit product of
 two numbers, nesting limit 100, exact trigonometry at round angles (`sind` / `cosd`, the "gap" rule in radians),

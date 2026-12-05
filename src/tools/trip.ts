@@ -244,7 +244,7 @@ export const mount: Mount = (root, ctx) => {
   const saveDetails = () => {
     const t = trip();
     if (!t.expenses.some((e) => e.paise) && !t.people.some((p) => p.name.trim())) { toast('Type the people and an expense first.', 'err'); return; }
-    const base = (t.name.trim() || 'trip').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '-').toLowerCase().slice(0, 60) || 'trip';
+    const base = t.name.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'trip';
     downloadBlob(new Blob([T.detailsFile(t)], { type: 'application/json' }), `${base}-settle-up.json`);
     toast('Details saved as a file on this device', 'ok');
   };
