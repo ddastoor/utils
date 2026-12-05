@@ -24,7 +24,8 @@ const copies = [
   ...['eng', 'fra', 'spa', 'deu'].map((l) => [['@tesseract.js-data', l, '4.0.0_best_int', `${l}.traineddata.gz`], ['tesseract', 'lang', `${l}.traineddata.gz`]]),
   // Noto Sans (OFL; Latin, Greek, Cyrillic, Devanagari, ₹) TTFs for documents made by MuPDF (invoice, rent receipt,
   // resume): MuPDF's FreeType reads TTF, not WOFF
-  ...[['400Regular', 'NotoSans_400Regular'], ['700Bold', 'NotoSans_700Bold'], ['400Regular_Italic', 'NotoSans_400Regular_Italic']]
+  // (bold italic since the PDF / EPUB Creator: without its face MuPDF sets bold italic text in the italic one)
+  ...[['400Regular', 'NotoSans_400Regular'], ['700Bold', 'NotoSans_700Bold'], ['400Regular_Italic', 'NotoSans_400Regular_Italic'], ['700Bold_Italic', 'NotoSans_700Bold_Italic']]
     .map(([dir, f]) => [['@expo-google-fonts', 'noto-sans', dir, `${f}.ttf`], ['fonts', `${f}.ttf`]]),
   // Literata (OFL) TTFs: the EPUB Reader's text font, laid out by MuPDF in its worker (MuPDF's FreeType reads no WOFF, so the
   // WOFF files of @fontsource/literata the Photo Dictionary uses cannot serve)
