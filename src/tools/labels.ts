@@ -54,7 +54,7 @@ async function makeCodes(kind: L.CodeKind, texts: Set<string>, alive: () => bool
     let value = text, err = '';
     if (!L.TWO_D.includes(kind)) { const c = checkBarcode(kind, text); if (c.error) err = c.error; else value = c.value; }
     if (err) { codeCache.set(L.codeKey(kind, text), new Error(err)); continue; }
-    const r = await z.writeBarcode(value, { format: kind, scale: 1, withHRT: true, ...(kind === 'QRCode' ? { ecLevel: 'M' } : {}) } as any);
+    const r = await z.writeBarcode(value, { format: kind, scale: 1, withHRT: true, options: L.TWO_D.includes(kind) ? L.utf8Opts(value) : '', ...(kind === 'QRCode' ? { ecLevel: 'M' } : {}) } as any);
     codeCache.set(L.codeKey(kind, text), r.error ? new Error(/too long|capacity|exceeds/i.test(r.error) ? `too much for one ${CODE_NAME[kind]}` : zintError(r.error)) : L.codeFromSvg(r.svg));
   }
 }

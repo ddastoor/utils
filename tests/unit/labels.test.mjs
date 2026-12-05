@@ -40,7 +40,7 @@ export default async (t, { load, root }) => {
       if (!it.code || codes.has(L.codeKey(kind, it.code))) continue;
       let value = it.code;
       if (!L.TWO_D.includes(kind)) { const c = B.checkBarcode(kind, it.code); if (c.error) { codes.set(L.codeKey(kind, it.code), new Error(c.error)); continue; } value = c.value; }
-      const r = await z.writeBarcode(value, { format: kind, scale: 1, withHRT: true, ...(kind === 'QRCode' ? { ecLevel: 'M' } : {}) });
+      const r = await z.writeBarcode(value, { format: kind, scale: 1, withHRT: true, options: L.TWO_D.includes(kind) ? L.utf8Opts(value) : '', ...(kind === 'QRCode' ? { ecLevel: 'M' } : {}) });
       codes.set(L.codeKey(kind, it.code), r.error ? new Error(r.error) : L.codeFromSvg(r.svg));
     }
   };
@@ -269,7 +269,10 @@ export default async (t, { load, root }) => {
   }
   // every code read back from MuPDF's drawing of the page
   for (const [kind, texts, reader] of [
-    ['QRCode', ['https://example.com/asset/0001', 'Ananya Iyer\n12, 4th Cross, Indiranagar\nBengaluru 560038', 'WIFI:S:Home;T:WPA;P:secret;;'], 'zbar'],
+    ['QRCode', ['https://example.com/asset/0001', 'Ananya Iyer\n12, 4th Cross, Indiranagar\nBengaluru 560038', 'WIFI:S:Home;T:WPA;P:secret;;',
+      // not plain ASCII: written as UTF-8 under ECI 26 — without it zint wrote "—" in Windows-1252 (ECI 22) and "é" in ISO-8859-1, which
+      // zbar read as U+0097 and readers that assume UTF-8 read wrong
+      'Café Müller — Straße 5', 'नमस्ते ₹500'], 'zbar'],
     ['Code128', ['ABC-123', 'INV-2026-0042'], 'zbar'], ['EAN13', ['4006381333931', '890123456789'], 'zbar'], ['UPCA', ['036000291452'], 'zbar'],
     ['Code39', ['ASSET 7'], 'zbar'], ['ITF', ['12345678'], 'zbar'], ['DataMatrix', ['ASSET-0001', 'Rack 7, shelf B'], 'zxing'],
   ]) {

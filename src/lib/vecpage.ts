@@ -13,9 +13,9 @@ export interface Layer {
   width: number; // mm: a line's width, a dot's diameter
   dash?: number[]; // mm, on and off
   round?: boolean; // round ends and joins (dots and dotted lines need them)
-  fill?: boolean; // rects and circles filled, not outlined
+  fill?: boolean; // rects, circles and polylines filled (a polyline closed), not outlined
   lines?: number[]; // x1 y1 x2 y2 …
-  polys?: number[][]; // open polylines: x0 y0 x1 y1 …
+  polys?: number[][]; // polylines: x0 y0 x1 y1 … (open, or closed and filled in a layer that fills)
   dots?: number[]; // x y …: round dots `width` across
   rects?: number[]; // x y w h …
   circles?: number[]; // cx cy r …
@@ -39,6 +39,20 @@ export function textWidth(text: string, size: number, bold = false) {
   return (s / 1000) * (size / MM);
 }
 
+/** A rectangle with rounded corners as a closed polyline (each corner a quarter circle in 6 steps; a radius of 0 a square corner):
+ *  `r` one radius, or [top left, top right, bottom right, bottom left]. */
+export function roundRectPoly(x: number, y: number, w: number, h: number, r: number | [number, number, number, number]): number[] {
+  const [tl, tr, br, bl] = (typeof r === 'number' ? [r, r, r, r] : r).map((v) => Math.max(0, Math.min(v, w / 2, h / 2)));
+  const p: number[] = [];
+  const arc = (cx: number, cy: number, rr: number, a0: number) => {
+    if (!rr) { p.push(cx, cy); return; }
+    for (let k = 0; k <= 6; k++) { const a = a0 + (k / 6) * (Math.PI / 2); p.push(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
+  };
+  arc(x + w - tr, y + tr, tr, -Math.PI / 2); arc(x + w - br, y + h - br, br, 0); arc(x + bl, y + h - bl, bl, Math.PI / 2); arc(x + tl, y + tl, tl, Math.PI);
+  p.push(p[0], p[1]);
+  return p;
+}
+
 // ---------------------------------------------------------------- the PDF
 const num = (v: number) => { const s = (Math.round(v * 1000) / 1000).toFixed(3).replace(/\.?0+$/, ''); return s === '-0' ? '0' : s; };
 const rgb = (hex: string) => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex) || ['', '00', '00', '00']; return [1, 2, 3].map((i) => num(parseInt(m[i], 16) / 255)).join(' '); };
@@ -50,14 +64,13 @@ export function pageOps(p: Page): string {
   for (const l of p.layers) {
     const c = rgb(l.color);
     out.push(`q ${c} RG ${c} rg ${L(l.width)} w ${l.round ? '1 J 1 j' : '0 J 0 j'}${l.dash ? ` [${l.dash.map(L).join(' ')}] 0 d` : ''}`);
-    const path: string[] = [];
+    const path: string[] = [], shapes: string[] = [];
     const v = l.lines || [];
     for (let i = 0; i + 3 < v.length; i += 4) path.push(`${X(v[i])} ${Y(v[i + 1])} m ${X(v[i + 2])} ${Y(v[i + 3])} l`);
-    for (const poly of l.polys || []) { let s = `${X(poly[0])} ${Y(poly[1])} m`; for (let i = 2; i + 1 < poly.length; i += 2) s += ` ${X(poly[i])} ${Y(poly[i + 1])} l`; path.push(s); }
+    for (const poly of l.polys || []) { let s = `${X(poly[0])} ${Y(poly[1])} m`; for (let i = 2; i + 1 < poly.length; i += 2) s += ` ${X(poly[i])} ${Y(poly[i + 1])} l`; (l.fill ? shapes : path).push(l.fill ? `${s} h` : s); }
     const d = l.dots || [];
     for (let i = 0; i + 1 < d.length; i += 2) path.push(`${X(d[i])} ${Y(d[i + 1])} m ${X(d[i])} ${Y(d[i + 1])} l`);
     if (path.length) out.push(path.join('\n'), 'S');
-    const shapes: string[] = [];
     const r = l.rects || [];
     for (let i = 0; i + 3 < r.length; i += 4) shapes.push(`${X(r[i])} ${Y(r[i + 1] + r[i + 3])} ${L(r[i + 2])} ${L(r[i + 3])} re`);
     const ci = l.circles || [];
@@ -118,9 +131,14 @@ export function paintPage(ctx: CanvasRenderingContext2D, pg: Page, s: number, fa
     ctx.beginPath();
     const v = l.lines || [];
     for (let i = 0; i + 3 < v.length; i += 4) { ctx.moveTo(v[i] * s, v[i + 1] * s); ctx.lineTo(v[i + 2] * s, v[i + 3] * s); }
-    for (const p of l.polys || []) { ctx.moveTo(p[0] * s, p[1] * s); for (let i = 2; i + 1 < p.length; i += 2) ctx.lineTo(p[i] * s, p[i + 1] * s); }
+    if (!l.fill) for (const p of l.polys || []) { ctx.moveTo(p[0] * s, p[1] * s); for (let i = 2; i + 1 < p.length; i += 2) ctx.lineTo(p[i] * s, p[i + 1] * s); }
     ctx.stroke();
     ctx.setLineDash([]);
+    if (l.fill && l.polys?.length) {
+      ctx.beginPath();
+      for (const p of l.polys) { ctx.moveTo(p[0] * s, p[1] * s); for (let i = 2; i + 1 < p.length; i += 2) ctx.lineTo(p[i] * s, p[i + 1] * s); ctx.closePath(); }
+      ctx.fill();
+    }
     if (l.dots?.length) {
       ctx.beginPath();
       const r = (l.width * s) / 2, d = l.dots;

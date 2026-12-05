@@ -23,7 +23,14 @@ export function readLabelCodes(mupdf, pdfBytes, pageNo, boxes, dir, dpi = 400) {
     const f = join(dir, `label-${process.pid}-${Date.now()}-${pageNo}-${i}.pgm`);
     writeFileSync(f, Buffer.concat([head, body]));
     const r = spawnSync('zbarimg', ['-q', '--xml', f], { encoding: 'utf8' });
-    return [...(r.stdout || '').matchAll(/<data[^>]*><!\[CDATA\[([\s\S]*?)\]\]><\/data>/g)].map((m) => m[1]);
+    const found = [...(r.stdout || '').matchAll(/<data([^>]*)><!\[CDATA\[([\s\S]*?)\]\]><\/data>/g)];
+    // text that is not plain ASCII (an em dash, Devanagari) comes in zbar's XML as Base64 of garbled bytes (each byte above 0x7f
+    // after 0xff 0xff); its --raw output gives the text right (as the code's ECI says): read again so where a label holds one code
+    if (found.length === 1 && /format='base64'/.test(found[0][1])) {
+      const raw = spawnSync('zbarimg', ['-q', '--raw', f], { encoding: 'utf8' });
+      return [(raw.stdout || '').replace(/\n$/, '')];
+    }
+    return found.map((m) => m[2]);
   });
 }
 export { K };

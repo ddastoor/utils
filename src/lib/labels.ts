@@ -58,6 +58,10 @@ export function codeFromSvg(svg: string): Code {
 
 export type CodeKind = 'none' | 'QRCode' | 'DataMatrix' | 'Code128' | 'EAN13' | 'EAN8' | 'UPCA' | 'Code39' | 'ITF';
 export const SQUARE: CodeKind[] = ['QRCode', 'DataMatrix'];
+/** zint's options for a 2-D code's text: UTF-8, said by ECI 26, wherever the text is not plain ASCII. Left to itself zint writes a
+ *  Latin letter or a dash in a single-byte character set (é in ISO-8859-1 with no ECI, — in Windows-1252 under ECI 22), which readers
+ *  that assume UTF-8 — or ignore an ECI — read wrong (zbar showed U+0097 for "—"); UTF-8 with its ECI is read right by them all. */
+export const utf8Opts = (text: string) => (/[^\x00-\x7f]/.test(text) ? 'eci=26' : '');
 export interface Opts {
   sheet: Sheet;
   /** labels of the sheet already used: the first label is printed at index `start` (0 = the top left) of the first page */
@@ -201,8 +205,8 @@ export function labelsOf(c: Content, s: Sheet, start: number, code: CodeKind): {
 }
 
 const MIN_SIZE = 5; // pt: below this, text is cut with "…" and said
-const LEAD = 1.18; // line height in sizes
-const ASC = 0.73, DESC = 0.27; // Noto Sans's cap-ish ascent and descent used to place a line inside its box (in sizes)
+export const LEAD = 1.18; // line height in sizes
+export const ASC = 0.73, DESC = 0.27; // Noto Sans's cap-ish ascent and descent used to place a line inside its box (in sizes)
 
 /** Labels' rectangles on a page, in reading order (left to right, top to bottom): x, y, w, h in mm (without the nudge) */
 export function labelBoxes(s: Sheet): Array<[number, number, number, number]> {
@@ -376,7 +380,7 @@ function roundRect(x: number, y: number, w: number, h: number, r: number): numbe
   return p;
 }
 /** A code's modules as filled rectangles, `kx` / `ky` mm a module; its human-readable text in Noto Sans where zint writes it */
-function drawCode(p: Page, c: Code, x: number, y: number, kx: number, ky: number) {
+export function drawCode(p: Page, c: Code, x: number, y: number, kx: number, ky: number) {
   const rects: number[] = [];
   for (let i = 0; i + 3 < c.rects.length; i += 4) rects.push(x + c.rects[i] * kx, y + c.rects[i + 1] * ky, c.rects[i + 2] * kx, c.rects[i + 3] * ky);
   p.layers.push({ color: '#000000', width: 0, fill: true, rects });
