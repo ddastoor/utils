@@ -22,4 +22,13 @@ export default async (t) => {
   const L = names(light), D = names(dark), colours = [...L].filter((v) => /#|rgb|hsl|color-mix/.test(new RegExp(`${v}\\s*:\\s*([^;]+)`).exec(light)?.[1] || ''));
   const notDark = colours.filter((v) => !D.has(v) && !['--code-bg'].includes(v));
   t.ok(D.size > 5 && !notDark.length, `every colour token of the light theme has a dark value (${D.size} in the dark theme) ${notDark.join(', ')}`);
+  // a primary button's text on its colour, and on its hover colour, at least 4.5 : 1 in both themes (WCAG 1.4.3) — the light theme's
+  // hover colour #6366f1 gave white text 4.47 : 1 (found by the GIF Maker's suite, the pointer resting on its Download button)
+  const hex = (block, v) => new RegExp(`${v}\\s*:\\s*(#[0-9a-f]{6})`, 'i').exec(block)?.[1];
+  const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const [theme, block] of [['light', light], ['dark', dark]]) {
+    const ink = hex(block, '--accent-ink'), pairs = ['--accent', '--accent-2'].map((v) => [v, hex(block, v), ink && hex(block, v) ? ratio(ink, hex(block, v)) : 0]);
+    t.ok(pairs.every(([, , r]) => r >= 4.5), `${theme}: a primary button's text (${ink}) on its colour and its hover colour, 4.5 : 1 and more (${pairs.map(([v, c, r]) => `${v} ${c} ${r.toFixed(2)}`).join(', ')})`);
+  }
 };

@@ -1,0 +1,33 @@
+/* GIF Maker (src/tools/gif.ts) */
+.gif-intro { margin: 0 0 4px; }
+.gif-info { display: flex; flex-direction: column; gap: 6px; }
+.gif-info:empty { display: none; }
+.gif-file { margin: 0; overflow-wrap: anywhere; }
+.gif-player { display: block; width: 100%; max-height: 50vh; background: #000; border-radius: var(--radius-sm); }
+.gif-span { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 16px; align-items: end; }
+.gif-time { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.gif-time .field { flex: 1; min-width: 130px; }
+.gif-words { margin: 0; color: var(--muted); }
+.gif-words:empty { display: none; }
+.gif-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; }
+.gif-row .field { flex: 1; min-width: 150px; }
+.gif-play { gap: 4px; }
+.gif-photos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.gif-photos:empty { display: none; }
+.gif-photo { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; }
+.gif-thumb { flex: none; width: 64px; height: 48px; border-radius: 4px; background: var(--surface-2); }
+.gif-photo-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gif-plan { margin: 0; }
+.gif-plan.gif-over { color: var(--err); font-weight: 600; }
+.gif-progress { align-items: center; gap: 10px; }
+.gif-progress .progress { flex: 1; min-width: 0; }
+.gif-status { margin: 0; overflow-wrap: anywhere; }
+.gif-status:empty { display: none; }
+.gif-out { display: block; max-width: 100%; height: auto; max-height: 70vh; margin-inline: auto; border-radius: var(--radius-sm);
+  background: repeating-conic-gradient(var(--surface-2) 0 25%, var(--surface) 0 50%) 50% / 16px 16px; }
+.gif-result-words { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .gif-photo .btn-sm { min-width: 44px; min-height: 44px; }
+  .gif-thumb { width: 56px; height: 42px; }
+  .gif-time .btn-sm { min-height: 44px; }
+}

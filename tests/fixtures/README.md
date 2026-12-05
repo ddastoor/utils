@@ -358,3 +358,8 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   `scripts/make-subsync-reference.py` (ffsubsync 0.5.1, pysubs2 1.9.1, a native build of Earshot 2.0.0 — `scripts/earshot-ref`): `voice-episode.u8`,
   `voice-cut.u8` (the voice detector's signal, a byte every 10 ms), `clip16k.wav` (10 s of the episode at 16 kHz) and `reference.json` (pysubs2's
   reading of every file, the native detector's scores of the clip, ffsubsync's own aligners on the signals). CC BY 4.0 (derived from LibriSpeech).
+- `gif/` — the test files of the GIF Maker, made by `python3 scripts/make-gif-fixtures.py` (NumPy, Pillow, the native FFmpeg's libx264):
+  `count30.mp4` (640 × 360, 30 frames a second, 4 s: a still background of colour bands, a ball moving across, each frame's number in eight blocks at
+  the bottom middle — inside every crop of the tab's shapes), `red.png` (800 × 600), `green.png` (600 × 800), `blue.jpg` (1000 × 500) — one colour
+  each —, `turned.jpg` (stored 800 × 400, yellow and purple halves, EXIF orientation 6: shown 400 × 800, yellow above purple); `truth.json` says what
+  is in them. Ours (CC0).

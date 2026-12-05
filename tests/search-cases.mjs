@@ -207,6 +207,7 @@ export default [
   ['resume', 'resume'], ['cv maker', 'resume'], ['biodata', 'resume'],
   ['noise removal', 'noise'], ['denoise audio', 'noise'], ['remove background noise', 'noise'], ['studio voice', 'noise'], ['enhance my voice', 'noise'], ['podcast voice', 'noise'], ['traffic noise', 'noise'],
   ['change pitch', 'pitch'], ['slow down song', 'pitch'], ['tempo', 'pitch'],
+  ['gif', 'gif'], ['gif maker', 'gif'], ['make a gif', 'gif'], ['video to gif', 'gif'], ['mp4 to gif', 'gif'], ['animated gif', 'gif'], ['photos to gif', 'gif'], ['boomerang', 'gif'], ['giff', 'gif'],
   ['slideshow', 'slideshow'], ['photos to video', 'slideshow'],
   ['prepayment', 'prepay'], ['loan part payment', 'prepay'],
   ['ppf', 'ppf'], ['public provident fund', 'ppf'],

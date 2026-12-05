@@ -74,8 +74,10 @@ Kindle, PDF and ID tools for India, the owner's larger asks, camera helpers) was
    blurred, pixelated or black —, the video made again by WebCodecs through mediabunny, its sound kept; 20 KB) · ~~85 Lecture Video → Slides~~ (**built
    5 Dec 2026** — CLAUDE.md §3 "Lecture Video → Slides"; the frames looked at twice a second, compared cell by cell by imgproc's p_slide_* — the
    speaker's picture and black bars left out, build-ups and slides shown again kept once —, each slide pictured at full size and read by Tesseract → a
-   searchable PDF, its text, its pictures; 25 KB) · 64
-   Subtitle Sync · 6 GIF Maker. Shared: WebCodecs + mediabunny reading frames, the faces, the OCR. ≈ 0.7 MB (gifski).
+   searchable PDF, its text, its pictures; 25 KB) · ~~64 Subtitle Sync~~ (**built 5 Dec 2026** — CLAUDE.md §3 "Subtitle Sync"; ffsubsync's
+   alignment ported to Rust with Earshot as the voice detector, the subtitles' times rewritten in place in five formats; 1.05 MB) · ~~6 GIF Maker~~
+   (**built 5 Dec 2026** — CLAUDE.md §3 "GIF Maker"; a video's span or a slideshow of photos made a GIF by gifski-wasm — 3.5 – 7 dB better than
+   FFmpeg's palette at the same size; 0.31 MB). Shared: WebCodecs + mediabunny reading frames, the faces, the OCR. **Group 4 built.**
 5. **Making documents** — 72 PDF / EPUB Creator · 97 Printable Paper · 18 Label & Sticker Sheet Maker · 90 Family Emergency Card ·
    91 PDF Library Search. Shared: MuPDF's layout and the Noto fonts, the EPUB writer, zxing's codes. ≈ 0 – 0.3 MB.
 6. **India first: money, IDs, places, dates** — 111 Trip Settle-Up (the Bill Splitter's engine; a UPI QR for each payment) · 30
@@ -148,7 +150,7 @@ from the sandbox (GitHub is not reachable there): measure it before building.
 ## Round 1 — also good fits
 | # | New tab | Project | Notes | Status |
 |---|---|---|---|---|
-| 6 | **GIF Maker**: video or photos → high-quality GIF | gifski (Rust) | best-quality GIF encoder | waiting |
+| 6 | **GIF Maker**: video or photos → high-quality GIF | gifski (Rust) | best-quality GIF encoder | **built 5 Dec 2026** — CLAUDE.md §3 "GIF Maker" (gifski-wasm, 0.31 MB on the site) |
 | 7 | **AVIF / JPEG XL Converter** | libavif, libjxl (C/C++) | smaller photos than JPEG/WebP | waiting |
 | 8 | **age Encrypt**: modern file encryption | age / rage format | files open with the standard `age` tool on any computer; can use our libsodium | waiting |
 | 9 | **Shamir Secret Split**: split a password into N parts, any K recover it | ssss-style, in our own C | small; good for family emergency info | waiting |

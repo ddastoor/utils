@@ -15,7 +15,30 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Subtitle Sync (#64) BUILT; next: GIF Maker (#6)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — GIF Maker (#6) BUILT — group 4 done; next: group 5 (#72 PDF / EPUB Creator)
+
+- **Pushed with this line:** the tab `gif` (Media, PC + mobile; `src/tools/gif.ts` + `.css`, the plan `src/lib/gifplan.ts`, the encoder
+  `src/workers/gif.worker.ts` on gifski-wasm 2.2.0) — CLAUDE.md §3 "GIF Maker": a video's span (typed or from the player; 0.25 – 4 ×; forward, backward,
+  boomerang) read by mediabunny + WebCodecs at the GIF's size, the shape cut from the middle, or photos (camera too; ordered, moved, removed; each 0.2 –
+  5 s, fades, whole on white or black bars or filling) → gifski: size 240 – 1,080 px, five shapes, 5 – 50 frames a second, quality, loop forever or once;
+  each frame's delay in whole centiseconds keeping time; repeated pictures merged; what a device can hold said (gifski holds 6.5 × the frames: 160 MB of
+  frames on a computer, 64 MB on a phone); Stop ends gifski's worker. **gifski over FFmpeg's palette** (docs/WASM-AUDIT.md 223): on the same frames
+  3.5 – 7 dB better (PSNR) than the FFmpeg tab's recipe at about the same size, and better than FFmpeg's best at 2.5 – 5 × less. Unit `gifplan` 22 (gifski
+  as the worker calls it, its GIFs read back by FFmpeg), e2e `gif` 75 (every GIF read back: each frame the video's frame of its moment by its number,
+  delays, crops against FFmpeg's, the phone's video upright, photos' order, bars, fades, EXIF, Stop, the phone and its share sheet), fixtures
+  `python3 scripts/make-gif-fixtures.py`; the camera sweep has its photos' camera; the sweeps on the build (1,380 checks in 14 suites; engine-download's Resume Builder
+  check failed once under the load of the batch and passed alone). **Found and fixed:** a primary button's hover
+  colour gave white text 4.47 : 1 on every tab (WCAG asks 4.5) — `--accent-2` #5f60ef now (4.77), held by the token test in both themes; a moment
+  worked out as 0.19999999 s gave the frame before (read 0.1 ms after it now); a photo removed or a video chosen while a GIF was made pulled
+  its picture from under it (each GIF made of what was there when Make was pressed); gifski merges identical frames (merged before it, the frames counted as the
+  GIF has them); gifski-wasm writes no loop count but forever (Loop forever / Play once only) — docs/BUGHUNT.md. Size: **672.6 MB** (+0.31 MB); docs/TOOLS.md
+  217 tabs; potentials #6 built, **group 4 built**.
+- **Next:** group 5 — **72 PDF / EPUB Creator** · 97 Printable Paper · 18 Label & Sticker Sheet Maker · 90 Family Emergency Card · 91 PDF Library
+  Search (≈ 0 – 0.3 MB; the size check was given with the order the owner agreed); then 6 (111, 30, 31, 34) and 7 (102, 112, 20, 63). The PDF → EPUB
+  long tail (to-do #42) stays open beside them. **Tell the owner:** a directory `/earshot` (a crate download and its unpacked folder) was made at the
+  filesystem root by a mistaken command while building Subtitle Sync; its removal was refused by the session's safety check — the owner can delete it.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — Subtitle Sync (#64) BUILT; next: GIF Maker (#6)
 
 - **Pushed with this line:** the tab `subsync` (Media, PC + mobile) — CLAUDE.md §3 "Subtitle Sync", §5.1x (the engine `wasm/subsync` → subsync.wasm,
   0.63 MB: the five subtitle formats read and their times written back in place, chardetng for legacy encodings, ffsubsync 0.5.1's alignment ported

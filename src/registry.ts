@@ -139,6 +139,7 @@ export const TOOLS: Tool[] = [
   t('tts', 'Text-to-Speech', 'Read text aloud with on-device voices.', 'media', 'AudioLines', () => import('./tools/tts').then((m) => m.mount)),
   t('noise', 'Noise Remover', 'Remove background noise from voice recordings.', 'media', 'AudioWaveform', () => import('./tools/noise').then((m) => m.mount)),
   t('pitch', 'Pitch & Speed', 'Change tempo or pitch of audio independently.', 'media', 'Gauge', () => import('./tools/pitch').then((m) => m.mount)),
+  t('gif', 'GIF Maker', 'A video or photos → a high-quality animated GIF: a span of a video (faster, slower, backwards or a boomerang) or a slideshow with fades, made by gifski — thousands of colours a frame.', 'media', 'SquarePlay', () => import('./tools/gif').then((m) => m.mount)),
   t('slideshow', 'Slideshow Maker', 'Photos + music → MP4 video.', 'media', 'GalleryHorizontal', () => import('./tools/slideshow').then((m) => m.mount)),
   t('faceblur', 'Video Face Blur', 'Every face in a video — or only the ones you choose — blurred, pixelated or blacked out through the whole video before you share it.', 'media', 'ScanFace', () => import('./tools/faceblur').then((m) => m.mount)),
   t('bestshot', 'Best Shot from a Video', 'A short video of kids, pets or a moment → its sharpest moments where every face has its eyes open, saved as full-size photos.', 'media', 'ImagePlay', () => import('./tools/bestshot').then((m) => m.mount)),

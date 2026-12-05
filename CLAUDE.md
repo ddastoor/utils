@@ -99,7 +99,8 @@ that affects it.
 >    imgproc.wasm; mediabunny, BlazeFace and the AAC encoder already on the site): **671.2 MB**; with Lecture Video → Slides (25 KB — the tab 18 KB, its
 >    styles 1 KB, its slide signatures 6 KB of imgproc.wasm; mediabunny, Tesseract, MuPDF and fflate already on the site): **671.3 MB**; with Subtitle
 >    Sync (1.05 MB — subsync.wasm 0.63 MB with Earshot's voice detector inside; a copy of mediabunny for its worker 0.38 MB, a worker being bundled
->    apart; the tab 28 KB, its styles 2 KB, its worker 8 KB): **672.3 MB**.
+>    apart; the tab 28 KB, its styles 2 KB, its worker 8 KB): **672.3 MB**; with the GIF Maker (0.31 MB — gifski_wasm_bg.wasm 0.29 MB; the tab 14 KB,
+>    its styles 2 KB, its worker 4 KB; mediabunny already on the site): **672.6 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -403,7 +404,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **216 tabs in 11 categories — 147 PC + mobile, 66 PC only, 3 Mobile only** (regenerate with
+Current total: **217 tabs in 11 categories — 148 PC + mobile, 66 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -547,6 +548,7 @@ Screenshot Real?": a payment screenshot or a photo checked for signs of editing;
 `bestshot` Best Shot from a Video (both, **BUILT** 4 Dec 2026, potentials #99 — §3 "Best Shot from a Video") ·
 `lecture` Lecture Video → Slides (**PC**, **BUILT** 5 Dec 2026, potentials #85 — §3 "Lecture Video → Slides") ·
 `subsync` Subtitle Sync (both, **BUILT** 5 Dec 2026, potentials #64 — §3 "Subtitle Sync") ·
+`gif` GIF Maker (both, **BUILT** 5 Dec 2026, potentials #6 — §3 "GIF Maker") ·
 `ffmpeg` FFmpeg (**PC**, **BUILT**) · `screencast` Screencast (**PC**, **BUILT**) · `screenshot` Screenshot (**PC**, **BUILT**) ·
 `youtube` YouTube Clip (**PC**, **BUILT**)
 
@@ -3489,6 +3491,50 @@ MIT)".
   owner's row named it): 88.5 against 79.2 % of the speech heard, the advert's music taken for speech 61 against 78 % of its time, 11 – 14 × faster —
   docs/WASM-AUDIT.md 222.
 
+### GIF Maker — BUILT (potentials #6; owner's pick of 28 Nov 2026; built 5 Dec 2026 — the last of group 4 of the suggested order)
+(`gif` in `src/tools/gif.ts` + `.css`, the plan `src/lib/gifplan.ts` (no DOM), the encoder `src/workers/gif.worker.ts` (gifski-wasm 2.2.0); unit
+`tests/unit/gifplan.test.mjs` 22, e2e `tests/e2e/gif.e2e.mjs` 75 (+ the camera sweep's entry); fixtures `tests/fixtures/gif/` — a 30-fps video whose every
+frame carries its number in eight blocks inside every crop of the tab's shapes, photos of one colour each in three shapes, a photo turned by its EXIF,
+`truth.json` — made by `python3 scripts/make-gif-fixtures.py`; Best Shot's 10-fps videos too.) The owner's words (potentials #6): "video or photos →
+high-quality GIF", with gifski, "the best-quality GIF encoder".
+- **The encoder: gifski** (jamsinclair's gifski-wasm, its single-thread build; 0.29 MB): a palette of its own for each frame, carried across frames, and
+  temporal dithering — thousands of colours a frame where an ordinary GIF has 256. **Measured** (`docs/WASM-AUDIT.md`, tab 223: the same 30 frames of
+  480 × 270, each GIF read back): at quality 90 against the FFmpeg tab's recipe (one palette, Bayer dither) at about the same size, 3.5 – 7 dB better
+  (PSNR 38.4 against 34.9 on a photo, 40.6 / 37.4 on a scene, 52.0 / 44.9 on graphics, 49.0 / 42.8 on slides); FFmpeg's best (a palette a frame,
+  Floyd–Steinberg) 1.5 – 3.4 dB below gifski at 2.5 – 5 × the size. gifski's call cannot be interrupted: **Stop** ends its worker.
+- **A video:** chosen or dropped (mediabunny and the browser's decoders — WebCodecs; refused in words: not a video, no video in it, a kind this browser
+  cannot decode); a player; **Start at / End at** typed as times (1.5, 0:01.5, 1:02), or **Use the player's time** (held inside the video — an end past
+  it said); **Speed** (0.25 – 4 ×), **Played** forward, backward or as a **boomerang** (forward, then back without the ends twice — it loops). The
+  moments (`videoPlan`): one a GIF frame at the GIF's frames a second, `speed / fps` seconds of the video apart, each read a tenth of a millisecond after
+  it (a moment worked out as 0.19999999 s gave the frame before the one at 0.2 s); each moment's frame drawn upright (a phone's rotation applied) at the
+  GIF's size by mediabunny's CanvasSink, **the shape cut from the middle** (`fit: 'cover'`). **A picture repeated** (a GIF faster than its video, a slow
+  motion) is one frame shown for all its time (`mergeRepeats` — gifski would merge them anyway; the GIF's line counts the frames it has).
+- **Photos:** chosen, dropped or taken with the camera (it stays open: every Snap a photo; HEIC and EXIF turns through the app's loader, `loadImg`), in
+  the order chosen — moved up and down, removed; **Each photo for** 0.2 – 5 s, **Fade into the next** none – 1 s (a looping GIF also fades from the last
+  photo back to the first; `photoPlan`: the fade's frames at the GIF's frames a second, `k / (n + 1)` of the next photo — drawn by the canvas's own
+  blending —, each photo still its seconds); a photo of another shape **whole** on white or black bars, or **filling** the frame (its edges cut). The
+  GIF takes the first photo's shape unless a shape is chosen. One photo: two frames (gifski needs two).
+- **The GIF:** **Size** 240 – 1,080 px wide (never wider than the picture), **Shape** as it is, square, 4 : 5, 9 : 16 (a story), 16 : 9 (`outSize`:
+  even sides), **Smoothness** 5 – 50 frames a second (a browser shows a delay under 2 centiseconds as 10 — 50 is the most), **Quality** 1 – 100 (90 at
+  first; lower — a smaller file), **Loop forever** or **Play once** (no loop block — gifski-wasm writes either; another count it cannot). **Each frame's
+  delay in whole centiseconds** (`centis`: 30 frames a second → 3, 4, 3 … — the whole keeps time; the GIF's delays exactly those). The plan says the
+  frames, the size, the length and about how long gifski takes; **what a device can hold** (`budget`: gifski holds about 6.5 × the frames it is handed —
+  92 MB of frames took 602 MB): the frames' pictures at most 160 MB on a computer, 64 MB on a phone — beyond it said ("That is 200 frames of 640 × 360 —
+  184 MB of pictures, more than this computer can turn into a GIF (160 MB): make it shorter, smaller or fewer frames a second.") and Make refused.
+- **Made:** the frames read (or drawn) one by one and handed to the worker, each picture once; gifski makes the GIF (the progress counts its seconds);
+  the GIF shown on a chequer, "131 KB · 480 × 270 · 60 frames · 4.0 s, looping · made in 3.6 s."; **Download the GIF** (`<video>.gif`,
+  `<first photo>-animated.gif`), **Share** on phones (the share sheet — Photos); phones: Make the GIF and Stop in the bar at the foot. **A GIF is made
+  of what was there when Make was pressed** (its settings, span and photos taken then — a photo removed meanwhile is let go when it is made); another
+  video chosen meanwhile stops it. The choices are kept while the page is open; nothing is stored or sent.
+- **Lazy:** at open the tab's code (14 KB, 2 KB of styles); mediabunny with the first video, the app's photo loader with the first photo, the worker
+  and gifski with the first GIF. Leaving the tab ends the worker, closes the video and lets every picture go.
+- **Measured** (e2e, every GIF read back by the native FFmpeg): 4 s of the 30-fps video at 15 a second — 60 frames, each the video's frame of its
+  moment (0, 2, 4 … 118 read back from their blocks), delays 7, 6, 7 … — 400 cs, its pixels within 3.5 of 255 of FFmpeg's decoding of that frame, made
+  in about 3.6 s here; twice as fast every fourth frame; backward; the boomerang's 118 frames; a span typed; the square and 9 : 16 cut from the middle as
+  FFmpeg's crop; once (no loop block); quality 30 a third of the size; a 10-fps video at 20 a second — its 40 frames once each, 10 cs; the phone's video
+  upright (480 × 854); photos in their order, on white and black bars and filling the frame, a fade's middle the mix of the two (124, 105, 45 against
+  125, 105, 45), the loop fading back to the first, a photo turned by its EXIF upright; Stop while gifski works, then a GIF again.
+
 ### Noise Remover — BUILT (`src/tools/noise.ts`, worker `src/workers/noise.worker.ts`; e2e `tests/e2e/noise.e2e.mjs` 25, `noise-studio.e2e.mjs` 28)
 "Kind of cleaning", chosen above the file picker: **Remove noise** (RNNoise, as below — the default, unchanged) or **Studio
 voice** (to-do #20, below).
@@ -4419,7 +4465,8 @@ the photo with a webcam if it's a PC app." No engine to fetch: the browser's get
   2026 — Router Sticker → Wi-Fi QR, Visiting Card → Contact, Paper Deadlines → Calendar, Bill Splitter by Photo, Camera Reader, the Screenshot Annotator (28 Nov 2026 — several pictures: the camera stays open, every Snap a picture of the guide), Measure
   from a Photo (29 Nov 2026), Handwriting Analysis and the Social Media Sizer (4 Dec 2026) (`camera: false` for Passport
   Photo, which has a camera of its own); `imagePicker` (a file picker with the camera, photos arriving as files) — Batch Images,
-  HEIC → JPG, Watermark (photos and the logo), Collage, Doc Scanner, Images → PDF, Slideshow (several photos each), Safe ID
+  HEIC → JPG, Watermark (photos and the logo), Collage, Doc Scanner, Images → PDF, Slideshow (several photos each), the GIF Maker's photos
+  (5 Dec 2026 — the camera stays open, every Snap a photo of the slideshow), Safe ID
   Copy (a card's sides), the Screenshot Finder (28 Nov 2026 — every Snap a picture to search; "Choose a folder" beside the camera on PCs), the
   Old Photo Album Scanner (29 Nov 2026 — shots of one print: the camera stays open, every Snap a shot; and a photo of several prints), the
   Cartoonizer's own style painting, the Background Remover's background photo, the logo / signature / photo of GST
@@ -6079,6 +6126,7 @@ difference over its detail, the overlap's pixels), **a mosaic that leaves nothin
 | Signalsmith Stretch 1.3.2 (tempo and pitch, polyphonic) | C++ | Signalsmith Audio (official `signalsmith-stretch`, WebAssembly in an AudioWorklet) — rendered offline by `src/lib/stretch.ts` | pitch (replaced our WSOLA in Nov 2026: `docs/WASM-AUDIT.md`, tab 145) |
 | espeak: **eSpeak NG 1.52.0** (+ English phoneme tables and dictionary compiled from the same release, linked in, served to its fopen/stat from memory) + glue (IPA for Kokoro, piper-phonemize-style sentences) | C | **us** (`wasm/espeak`) | tts, audiobook, camreader |
 | geo: Charles Karney's **geodesic.c 2.2** (GeographicLib's geodesic routines in C, MIT; the two files unmodified from the PROJ 9.9.0 release) + glue (inverse problem on WGS-84, half-way point, the haversine great circle for comparison) | C | **us** (`wasm/geo`, 36 KB, loaded by the Coordinates tab only; no tried-and-tested WebAssembly geodesic module exists: `docs/WASM-AUDIT.md`, tab 82) | coords |
+| gifski (Kornel Lesiński's GIF encoder — pngquant's author: a palette of its own for each frame, carried across frames, temporal dithering) | Rust | jamsinclair (`gifski-wasm` 2.2.0, its single-thread build — GitHub Pages gives a page no shared memory) — in `src/workers/gif.worker.ts`; measured against FFmpeg's palette filters: `docs/WASM-AUDIT.md`, tab 223 | gif |
 | subsync: **Earshot 2.0** (pykeio's voice detector — a 19-KB network in pure Rust, with WebAssembly SIMD), **chardetng 1.0 / encoding_rs** (a subtitle file's legacy encoding), **realfft / rustfft** (the cross-correlation) + ours: the five subtitle formats read and their times written back in place, **ffsubsync 0.5.1's alignment ported** (its FFT over frame-rate ratios, its split for cuts — held to ffsubsync's own aligners), a streaming resampler (audio.wasm's kernel) | Rust | **us** (`wasm/subsync`, 0.63 MB — §5.1x; ffsubsync is Python, and RNNoise — on the site — heard less speech and more music, 11 – 14 × slower: `docs/WASM-AUDIT.md`, tab 222) | subsync |
 | textcore: tool-search ranking, rare-word ranking (tokeniser, lemmatiser, wordfreq hash table), XY-cut reading order (columns numbered only where they are real: `minh`), **the Screenshot Finder's index** (`find.c`: pictures' words, a query's words the same, a prefix or inside, read apart or together, the OCR's slips, one slip of the keyboard, the words that matched), **the tables of a page** (`table.c`, `t_tables`: ruled grids and columns that line up — Tabula's and Camelot's two ways; MuPDF's own `table-hunt` loses columns: docs/WASM-AUDIT.md 191) | C (own code) | **us** (`wasm/textcore`) | search box, emoji (search), photodict, epub, clipper (the order of a story's parts), kindlepdf (a page's regions), pdf-tables, worldclock (the city search), finder (the search of the pictures' words) |
 | textkit: **unicode-segmentation 1.13.3** (the Rust ecosystem's UAX #29 implementation, Unicode 17.0, MIT / Apache-2.0: extended grapheme clusters, sentence boundaries) + our counting rules: words as a word limit counts them, abbreviations and initials, lines and paragraphs, keywords (Snowball's stop words); **the Case Converter's thirteen conversions** (`case.rs`: Title Case is a port of the Python package `titlecase` 2.4.1 — Gruber's rules, MIT; the code cases cut words as npm's `change-case` does; case mapping by Rust's standard library) | Rust | **us** (`wasm/textkit`, crates.io via `Cargo.lock`, two modules by Cargo features: **textkit.wasm** 217 KB — fetched with the Word Counter's first text, with the Case Converter, and with the first Fancy Text that has an emoji or another script — and **textkit-diff.wasm** 0.71 MB = the **`similar` crate 3.2.1** (Apache-2.0: Myers in linear space with a time limit, line / word / grapheme diffs, inline changes, unified diffs) + our glue and our pairing of a change's lines side by side (`pair_lines`: likeness by a bounded Myers search, the best order-keeping pairing by dynamic programming — to-do #35), fetched by the Text Diff only; and **textkit-lorem.wasm** 0.13 MB = the **`lipsum` crate 0.9.1** (MIT: a Markov chain over the classic passage and Cicero's *De finibus*, with rand 0.8 / rand_chacha 0.3) + our glue (cleaned texts learned as circles, exact counts), fetched by the Lorem Ipsum tab; and **textkit-tokens.wasm** 0.20 MB = the same `similar` crate's **patience algorithm** on two documents' tokens + ours (`tokens.rs`: runs that are only added or removed slid to where they read best, short equal runs taken into the changes round them, moves), fetched by PDF Compare's first Compare; the existing module — ICU4X's official build — is one file of 20 MB: `docs/WASM-AUDIT.md`, tab 90) | wordcount, case, lines ("By length"), fancy (characters); diff (textkit-diff); lorem (textkit-lorem); pdf-compare (textkit-tokens) |
@@ -6130,7 +6178,7 @@ JavaScript-only components (no C/C++ equivalent exists for the job):
 | Prettier 3 standalone (MIT) | Markdown: both WebAssembly Markdown formatters (Biome's, dprint's) change what a document renders to (`docs/WASM-AUDIT.md`, tab 54). And the fallback for text the WebAssembly engines of the other nine languages cannot read (owner's tweak: (b) an existing JS library for what the module does not cover); each parser is fetched only then | prettier |
 | TensorFlow.js (Apache-2.0) | runs the Magenta style-transfer graph on the GPU via WebGL; its **wasm backend** (XNNPACK, C++ → wasm, tier 2 official build) is the CPU path | cartoon (neural) |
 | zip.js (BSD-3) | zips larger than 7-Zip can hold in the browser's memory (above 1.5 GB of input, 256 MB on phones): zip.js streams; 7-Zip (7z-wasm) makes every other archive (`docs/WASM-AUDIT.md`, tab 107) | zip (large zips) |
-| mediabunny (MPL-2.0) | MP4 muxing around the browser's hardware WebCodecs encoders; cutting audio without re-encoding (packet copy); a video's frames drawn upright around WebCodecs' decoders (CanvasSink); a video made again frame by frame (Conversion with its `process`); a video's sound read a piece at a time (AudioSampleSink, in Subtitle Sync's worker) | video, audio, bestshot, faceblur, lecture, subsync |
+| mediabunny (MPL-2.0) | MP4 muxing around the browser's hardware WebCodecs encoders; cutting audio without re-encoding (packet copy); a video's frames drawn upright around WebCodecs' decoders (CanvasSink); a video made again frame by frame (Conversion with its `process`); a video's sound read a piece at a time (AudioSampleSink, in Subtitle Sync's worker); a span of a video's frames drawn at a GIF's size, its shape cut from the middle (CanvasSink, `fit: 'cover'`) | video, audio, bestshot, faceblur, lecture, subsync, gif |
 | — beside it, WebAssembly: @mediabunny/aac-encoder (libavcodec's AAC-LC) | the AAC encoder browsers without one lack (Linux Chromium, Firefox); fetched only then (`src/lib/aac.ts`) | video, slideshow, screencast, youtube |
 
 **Audit of handwritten WebAssembly against existing modules (owner, 18 Nov 2026): `docs/WASM-AUDIT.md`** — per tab: our
@@ -6215,6 +6263,9 @@ Nov 2026 (Paper Deadlines → Calendar, potentials #77): `src/lib/deadlines.ts` 
 paper's lines made into sentences, dates counted on with the browser's Date in UTC, the iCalendar file written as text: string glue
 around the readers' output (`docs/WASM-AUDIT.md`, tab 194).
 Nov 2026 (the Settings page, to-do #39): `src/settings.ts`, `src/lib/settingsfile.ts` — values checked by a comparison or two, the browser's JSON, localStorage, IndexedDB and File System Access: nothing for an engine to do (`docs/WASM-AUDIT.md`, 201).
+Dec 2026 (GIF Maker, potentials #6): `src/lib/gifplan.ts` — a video's moments and each frame's delay (a few multiplications a frame, rounded so that the
+whole keeps time), runs of one picture merged, a slideshow's frames and fades planned, the size and what a device can hold; the frames are drawn by
+mediabunny and WebCodecs (a video's) and the canvas (photos — a fade by the canvas's own blending); the GIF is gifski's (`docs/WASM-AUDIT.md`, tab 223).
 Dec 2026 (Subtitle Sync, potentials #64): `src/lib/subtitles.ts` — a cue's text without its markup (regular expressions), ffsubsync's rule for a
 line that is no dialogue, the moves by hand (a few multiplications); the tab draws the timeline on a canvas; the formats, the encodings, the voice detector
 and the alignment are subsync.wasm's, the sound mediabunny's and WebCodecs' (`docs/WASM-AUDIT.md`, tab 222).
@@ -6990,6 +7041,7 @@ npm packages (pinned in `package-lock.json`) are bundled by Vite or copied to `p
 | *test only:* ClearURLs 1.28.0's cleaning code with ip-range-check (`tests/fixtures/links/clearurls-addon/`) | LGPL-3.0 / MIT | the reference of the link checker's cleaning |
 | *test only (pip / apt):* publicsuffixlist 1.1.2.20261128, PyICU (ICU 74.2); Unicode's confusables.txt and IdentifierStatus.txt (unicodetools at a pinned commit, fetched by the script, not committed) | MPL-2.0 / MIT, Unicode-3.0 | the references of `tests/unit/links.test.mjs` |
 | esm-potrace-wasm 0.5.1 (Potrace 1.16 compiled to WebAssembly) | GPL-2.0 | Image to SVG (black and white) |
+| gifski-wasm 2.2.0 (gifski — its gifski-lite fork with imagequant 4.3.1 — compiled to WebAssembly; the single-thread build) | AGPL-3.0-or-later | GIF Maker |
 | *built in:* vtracer 0.6.5 and visioncortex 0.8.10 in vtracer.wasm | MIT OR Apache-2.0 | Image to SVG, Clipart Maker |
 | *test only (apt / cargo / pip, not shipped):* potrace 1.16, librsvg's rsvg-convert, vtracer 0.6.5's command line, onnxruntime (Python) | GPL-2.0 / LGPL-2.1+ / MIT OR Apache-2.0 / MIT | the references of `tests/unit/vector.test.mjs` and the SVGs drawn in the e2e suites |
 | dictionary-en 4.0.0, dictionary-en-gb 3.0.0 (SCOWL's en_US and en_GB-ise Hunspell dictionaries, wordlist.aspell.net) | MIT AND BSD | Spell Checker |

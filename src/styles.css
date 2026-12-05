@@ -11,7 +11,7 @@
   --hint: #68707f; /* small text: 5.0 : 1 on white, 4.6 : 1 on the page */
   --border: #e2e5ee;
   --accent: #4f46e5;
-  --accent-2: #6366f1;
+  --accent-2: #5f60ef; /* a primary button's hover: white on it 4.77 : 1 (#6366f1 was 4.47 — under WCAG's 4.5) */
   --accent-ink: #ffffff;
   --accent-soft: #eef0ff;
   --ok: #15803d;

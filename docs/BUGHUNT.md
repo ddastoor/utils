@@ -4041,6 +4041,26 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## GIF Maker (5 Dec 2026; built — potentials #6)
+Found while building it (unit `gifplan` 22, e2e `gif` 75; on the fixtures of `scripts/make-gif-fixtures.py` and Best Shot's videos; every GIF read back by
+the native FFmpeg):
+- **A primary button's hover failed WCAG's contrast, on every tab:** the light theme's `--accent-2` (#6366f1) gave a primary button's white text 4.47 : 1
+  under the pointer — axe-core found it with the pointer resting on the GIF Maker's Download button. It is #5f60ef now (4.77 : 1), and the token test
+  holds a primary button's text against its colour and its hover colour in both themes (unit `css-vars`).
+- **A frame one too early:** a moment worked out as 0.19999999 s gave the video's frame before the one that begins at 0.2 s; each moment is read a tenth
+  of a millisecond after it (unit; e2e: 60 frames' numbers read back — 0, 2, 4 … 118).
+- **Frames gifski merges:** two identical pictures in a row become one frame of the GIF (a GIF faster than its video repeats the video's frames), so the
+  GIF has fewer frames than the plan said; the tab merges them before gifski sees them and counts the frames the GIF has (e2e: a 10-fps video at 20 a
+  second — its 40 frames once each, 10 cs, the line saying 40).
+- **A loop count gifski-wasm cannot write:** its `repeat` writes no loop block for 0 and a loop count of 0 (forever) for anything else — "play 3 times"
+  would have looped for ever; the tab offers Loop forever and Play once (unit: the loop block read back for both).
+- **A photo removed, or another video chosen, while a GIF was made** (found reading the code): the run drew from the live list and the open
+  video — a removed photo's picture was closed under it, the old video's reader disposed. A GIF is made of what was there when Make was pressed;
+  what it still uses is let go when it ends, and another video stops it (e2e: a photo removed in the same moment as Make — the GIF of the three; a video
+  chosen while one is read — "Stopped", the new one open, no error).
+- **The accessibility check's own trap** (not the tab's): axe-core measured the video's controls as obscured — the page had scrolled them under the
+  sticky tab rows; the suite checks at the top of the page.
+
 ## Subtitle Sync (5 Dec 2026; built — potentials #64)
 Found while building it (unit `subsync` 164, e2e `subsync` 75; on the fixtures of `scripts/make-subsync-fixtures.py`; screenshots on a PC and a phone):
 - **RNNoise heard the advert's music as speech:** with the voice detector the owner's row named (RNNoise, on the site) the cut episode's split put lines 16 –
@@ -4069,6 +4089,7 @@ Found while building it (unit `subsync` 164, e2e `subsync` 75; on the fixtures o
 - **The table's scroll box out of keyboard reach** (axe-core: scrollable-region-focusable): it is a named region in the tab order now.
 - **The suite's own:** a timeline click below the window's fold clicked nothing (the locator clicks now); a file from the test's temporary folder was
   looked for among the fixtures.
+
 
 ## Lecture Video → Slides (5 Dec 2026; built — potentials #85)
 Found while building it (unit `slides` 92, e2e `lecture` 112; on the four test videos of `scripts/make-lecture-videos.py`):

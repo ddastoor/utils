@@ -105,6 +105,16 @@ export default async ({ base, page: newPage, ok, info, devices }) => {
   }
 
   // pickers that a mode shows, and their tab's own way of using the picture
+  await step('gif: "Photos" → the webcam stays open — two Snaps add two photos to the slideshow, Done closes it', async () => {
+    await go('gif'); await pg.getByRole('radio', { name: 'Photos', exact: true }).click();
+    await openCamera(pg, pickerOf('Add photos'));
+    await snap(pg); await pg.locator('.live-cam-wrap', { hasText: '1 photo taken' }).waitFor({ timeout: 60000 });
+    await snap(pg); await pg.locator('.live-cam-wrap', { hasText: '2 photos taken' }).waitFor({ timeout: 60000 });
+    const open = await pg.locator('.live-cam:not([hidden])').count() === 1 && !await stopped(pg);
+    await pg.locator('.live-cam-ctl').getByRole('button', { name: 'Done' }).click({ timeout: 60000 });
+    await pg.waitForFunction(() => [...document.querySelectorAll('.gif-photo-name')].filter((e) => /^camera-\d{8}-\d{6}(-\d+)?\.jpg$/.test(e.textContent)).length === 2, null, { timeout: 60000 });
+    return open && await closed() ? true : `open after two Snaps: ${open}`;
+  });
   await step('album: "Several prints at once" → the webcam → Snap → the photo is looked through for prints', async () => {
     await go('album'); await pg.getByRole('radio', { name: 'Several prints at once' }).click();
     await openCamera(pg, pickerOf('Choose a photo or a scan of the prints')); await snap(pg);

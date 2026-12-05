@@ -2390,3 +2390,32 @@ Looked at first (STANDING RULE #1):
   kernel, fed in pieces; bit for bit audio.wasm's `a_resample`). The sound is read by **mediabunny** + **WebCodecs** (on the site) in the worker; a
   browser that cannot decode a codec in pieces has the page decode it whole at 16 kHz (`decodeAudioData`). TypeScript (`src/lib/subtitles.ts`, the
   tab) keeps a cue's text without its markup, ffsubsync's rule for a line that is no dialogue, the moves by hand, and the page.
+
+### 223. `gif` — GIF Maker (5 Dec 2026; potentials #6)
+- **What it needs:** a span of a video (faster, slower, backward, a boomerang) or photos (a slideshow with fades) made a GIF of the best quality a GIF
+  can hold — the owner's row names gifski, "the best-quality GIF encoder"; on phones too; the frames' delays keeping time; loop forever or once.
+- **Existing:** **gifski-wasm 2.2.0** (jamsinclair; gifski — Kornel Lesiński's, pngquant's author — through its gifski-lite fork with imagequant 4.3.1,
+  compiled to WebAssembly; AGPL-3.0-or-later; a single-thread build and one that needs shared memory — GitHub Pages cannot give a page shared memory,
+  so the first): `encode(frames, n, w, h, fps, durations, quality, repeat, …)`, 0.29 MB. **FFmpeg** (ffmpeg.wasm, on the site — the FFmpeg tab's GIF
+  job): `palettegen` / `paletteuse`, one palette for the GIF (or one a frame with `stats_mode=single`, `new=1`). JavaScript encoders (gif.js —
+  NeuQuant, gifenc, modern-gif) quantize each frame to 256 colours with simpler methods.
+- **Measured** (`gifquality.mjs` in the session's scratchpad: the same 30 frames of 480 × 270 — a clip's first 3 s at 10 a second, read by the native
+  FFmpeg — made a GIF three ways, each read back and compared with the frames): PSNR and size,
+
+  | Frames | gifski 90 | gifski 60 | FFmpeg tab (one palette, Bayer) | FFmpeg best (a palette a frame, Floyd–Steinberg) |
+  |---|---|---|---|---|
+  | a photo (two faces) | 38.4 dB · 585 KB | 34.3 dB · 189 KB | 34.9 dB · 540 KB | 35.2 dB · 2,128 KB |
+  | a scene (people walking) | 40.6 dB · 721 KB | 37.7 dB · 488 KB | 37.4 dB · 675 KB | 37.4 dB · 1,866 KB |
+  | graphics (the 30-fps test video) | 52.0 dB · 94 KB | 48.4 dB · 45 KB | 44.9 dB · 95 KB | 49.5 dB · 477 KB |
+  | slides (the lecture test video) | 49.0 dB · 178 KB | 44.5 dB · 94 KB | 42.8 dB · 168 KB | 47.0 dB · 442 KB |
+
+  gifski at 90 is 3.5 – 7 dB better than FFmpeg's usual recipe at about the same size, and 1.5 – 3.4 dB better than FFmpeg's best at 2.5 – 5 × less;
+  its time: 2.2 – 3.8 s for those 30 frames in Node (WebAssembly), the native FFmpeg's 0.2 – 1.9 s (the site's FFmpeg is WebAssembly too, and 31 MB).
+  Found while building (a probe of the module, in the session's scratchpad): `repeat` 0 writes no loop block (played once), anything else — 1, 3,
+  −1, none — a loop count of 0 (forever): no other count; the durations (ms) become centiseconds by their running total (33, 34, 33 ms → 3, 4, 3 cs:
+  no drift); two identical frames become one; its memory is about 6.5 × the frames handed to it (92 MB of frames → 602 MB, 100 frames of 640 × 360 —
+  random pixels, its worst case — in 51 s).
+- **Decision:** **gifski-wasm 2.2.0 as it is** (the existing module, in `src/workers/gif.worker.ts`), and beside it (the owner's tweak: what the module
+  does not cover) our TypeScript (`src/lib/gifplan.ts`): each frame's delay planned in whole centiseconds (the plan's numbers are the GIF's);
+  repeated pictures merged before it sees them (the frames counted as the GIF has them); Loop forever / Play once only (all it writes); a memory budget
+  from the measured 6.5 ×. The frames: a video's by **mediabunny** + **WebCodecs** (on the site), photos by the app's loader and the canvas — no engine of ours.

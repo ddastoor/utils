@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**216 tabs** in 11 categories — 147 PC + mobile, 66 PC only, 3 mobile only.
+**217 tabs** in 11 categories — 148 PC + mobile, 66 PC only, 3 mobile only.
 
 ## Images (26)
 
@@ -84,7 +84,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `scamcheck` | Scam & QR Check | PC + mobile | Is this message, link, QR code or UPI request a scam? The site a link really goes to, look-alike names, the tricks scam messages use — checked on the phone. | scam check, is this a scam, scam message, scam sms, fake sms, fake message, phishing, phishing link, … |
 | `cleanlink` | Clean Link | PC + mobile | A link without its tracking parts (utm_, fbclid, si, igsh …) — Amazon and Flipkart links cut to the product, redirects unwrapped — and where it really goes. | clean link, clean url, remove tracking, remove tracking from link, tracking parameters, strip tracking, link cleaner, url cleaner, … |
 
-## Media (15)
+## Media (16)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -93,6 +93,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `tts` | Text-to-Speech | PC + mobile | Read text aloud with on-device voices. | tts, speech, read aloud, voice, speak, narrate, text to speech |
 | `noise` | Noise Remover | PC + mobile | Remove background noise from voice recordings. | noise, denoise, noise removal, noise remover, noise reduction, remove noise, clean audio, hiss, … |
 | `pitch` | Pitch & Speed | PC + mobile | Change tempo or pitch of audio independently. | pitch, speed, tempo, slow down song, slow down audio, speed up audio, slow down, speed up, … |
+| `gif` | GIF Maker | PC + mobile | A video or photos → a high-quality animated GIF: a span of a video (faster, slower, backwards or a boomerang) or a slideshow with fades, made by gifski — thousands of colours a frame. | gif, gif maker, make a gif, make gif, create gif, gif creator, gif generator, animated gif, … |
 | `slideshow` | Slideshow Maker | PC + mobile | Photos + music → MP4 video. | slideshow, photos to video, images to video, music video, montage, mp4, reel |
 | `faceblur` | Video Face Blur | PC + mobile | Every face in a video — or only the ones you choose — blurred, pixelated or blacked out through the whole video before you share it. | video face blur, blur faces in a video, blur a face in a video, hide face in video, anonymise video, anonymize video, censor faces, pixelate faces, … |
 | `bestshot` | Best Shot from a Video | PC + mobile | A short video of kids, pets or a moment → its sharpest moments where every face has its eyes open, saved as full-size photos. | best shot, best shot from video, best frame, photo from video, picture from video, still from video, video to photo, video to picture, … |
