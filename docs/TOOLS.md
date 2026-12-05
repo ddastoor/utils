@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**215 tabs** in 11 categories — 146 PC + mobile, 66 PC only, 3 mobile only.
+**216 tabs** in 11 categories — 147 PC + mobile, 66 PC only, 3 mobile only.
 
 ## Images (26)
 
@@ -84,7 +84,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `scamcheck` | Scam & QR Check | PC + mobile | Is this message, link, QR code or UPI request a scam? The site a link really goes to, look-alike names, the tricks scam messages use — checked on the phone. | scam check, is this a scam, scam message, scam sms, fake sms, fake message, phishing, phishing link, … |
 | `cleanlink` | Clean Link | PC + mobile | A link without its tracking parts (utm_, fbclid, si, igsh …) — Amazon and Flipkart links cut to the product, redirects unwrapped — and where it really goes. | clean link, clean url, remove tracking, remove tracking from link, tracking parameters, strip tracking, link cleaner, url cleaner, … |
 
-## Media (14)
+## Media (15)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -96,6 +96,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `slideshow` | Slideshow Maker | PC + mobile | Photos + music → MP4 video. | slideshow, photos to video, images to video, music video, montage, mp4, reel |
 | `faceblur` | Video Face Blur | PC + mobile | Every face in a video — or only the ones you choose — blurred, pixelated or blacked out through the whole video before you share it. | video face blur, blur faces in a video, blur a face in a video, hide face in video, anonymise video, anonymize video, censor faces, pixelate faces, … |
 | `bestshot` | Best Shot from a Video | PC + mobile | A short video of kids, pets or a moment → its sharpest moments where every face has its eyes open, saved as full-size photos. | best shot, best shot from video, best frame, photo from video, picture from video, still from video, video to photo, video to picture, … |
+| `subsync` | Subtitle Sync | PC + mobile | Subtitles too early, too late or drifting: lined up with the video’s speech, with other subtitles, or by hand — SRT, VTT, ASS and more. | subtitle sync, sync subtitles, subtitles out of sync, subtitle timing, fix subtitle timing, subtitles early, subtitles late, subtitle delay, … |
 | `worldradio` | World Radio | PC + mobile | Radio stations of India and the world — favourites, and it plays on in other apps. | world radio, radio, internet radio, online radio, web radio, live radio, fm, fm radio, … |
 | `lecture` | Lecture Video → Slides | **PC only** | A recorded class or webinar → each slide caught once, when it changes → a PDF of the slides you can search, their text and pictures. | lecture video to slides, lecture to pdf, video to slides, slides from video, extract slides, extract slides from video, slide extractor, webinar slides, … |
 | `ffmpeg` | FFmpeg | **PC only** | Convert, trim, extract audio, compress — FFmpeg in your browser. | mp4 to mp3, wav to mp4, video to audio, mkv to mp4, mov to mp4, webm to mp4, avi to mp4, mp3 to wav, … |

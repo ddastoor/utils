@@ -123,6 +123,7 @@ export default [
   ['handwriting analysis', 'handwriting'], ['graphology', 'handwriting'], ['analyse my handwriting', 'handwriting'], ['what does my handwriting say', 'handwriting'], ['handwritting', 'handwriting'],
   ['instagram size', 'socialsizer'], ['whatsapp dp', 'socialsizer'], ['youtube thumbnail', 'socialsizer'], ['linkedin banner', 'socialsizer'], ['instagram carousel', 'socialsizer'], ['3x3 grid', 'socialsizer'], ['social media sizer', 'socialsizer'], ['instgram size', 'socialsizer'],
   ['blur faces in video', 'faceblur'], ['video face blur', 'faceblur'], ['anonymize video', 'faceblur'], ['pixelate faces', 'faceblur'], ['hide face in video', 'faceblur'], ['bluring faces', 'faceblur'],
+  ['subtitle sync', 'subsync'], ['subtitles out of sync', 'subsync'], ['srt delay', 'subsync'], ['fix subtitle timing', 'subsync'], ['shift subtitles', 'subsync'], ['ffsubsync', 'subsync'], ['subtitels late', 'subsync'],
   ['lecture video to slides', 'lecture'], ['extract slides from video', 'lecture'], ['webinar slides', 'lecture'], ['lecture to pdf', 'lecture'], ['slides from video', 'lecture'], ['lecutre slides', 'lecture'],
   ['photo from video', 'bestshot'], ['best frame', 'bestshot'], ['still from video', 'bestshot'], ['eyes open', 'bestshot'], ['freeze frame', 'bestshot'], ['vidoe to photo', 'bestshot'],
   ['read aloud from camera', 'camreader'], ['read my letter aloud', 'camreader'], ['medicine leaflet reader', 'camreader'], ['small print reader', 'camreader'], ['camera reader', 'camreader'],

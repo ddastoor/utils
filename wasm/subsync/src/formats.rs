@@ -388,7 +388,7 @@ fn parse_microdvd(b: &[u8], fps_hint: f64, warnings: &mut Vec<String>) -> (Vec<C
             }
         }
     }
-    if !declared && fps_hint <= 0.0 { warnings.push("MicroDVD counts in frames and this file does not say its frame rate: 23.976 is taken until a video says otherwise".into()); }
+    if !declared && fps_hint <= 0.0 { warnings.push("MicroDVD counts in frames and this file does not say at what rate: it is read at 23.976 frames a second".into()); }
     let mut cues = Vec::new();
     for &((a, z, fa, fb, ts), e) in &heads[first..] {
         let t0 = a as f64 / fps;

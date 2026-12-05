@@ -1,0 +1,43 @@
+/* Subtitle Sync (src/tools/subsync.ts) */
+.ss-intro { margin: 0 0 4px; }
+.ss-info { display: flex; flex-direction: column; gap: 6px; }
+.ss-info:empty { display: none; }
+.ss-file { margin: 0; overflow-wrap: anywhere; }
+.ss-status { margin: 0; overflow-wrap: anywhere; }
+.ss-status:empty { display: none; }
+.ss-progress { align-items: center; gap: 10px; }
+.ss-progress .progress { flex: 1; min-width: 0; }
+.ss-opts { gap: 8px; }
+.ss-words { color: var(--muted); }
+.ss-nudges, .ss-fine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ss-fine { margin: 4px 0 10px; }
+.ss-points { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.ss-point { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); min-width: 0; }
+.ss-point legend { padding: 0 4px; font-weight: 600; }
+.ss-line { margin: 0; overflow-wrap: anywhere; color: var(--muted); }
+.ss-fps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.ss-summary p { margin: 0 0 6px; }
+.ss-summary .note { margin-top: 6px; }
+.ss-segs { margin: 0 0 6px; padding-left: 20px; }
+.ss-timeline { display: block; width: 100%; height: 96px; border-radius: var(--radius-sm); cursor: pointer; }
+.ss-legend { margin: 6px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ss-key { display: inline-block; width: 18px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.ss-k-speech { background: var(--muted); }
+.ss-k-old { background: var(--faint); }
+.ss-k-new { background: var(--accent); }
+.ss-lines summary { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.ss-scroll { max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); margin-top: 6px; }
+.ss-scroll .tbl th { z-index: 1; }
+.ss-t { white-space: nowrap; }
+.ss-moved { color: var(--accent); font-weight: 600; }
+.ss-sound td { color: var(--muted); font-style: italic; }
+.ss-text { overflow-wrap: anywhere; }
+.ss-scroll .tbl th, .ss-scroll .tbl td { padding: 6px 8px; }
+.ss-player { display: block; width: 100%; max-height: 60vh; background: #000; border-radius: var(--radius-sm); }
+.ss-player.ss-audio { height: 54px; background: transparent; }
+.ss-player::cue { font-size: 1.05em; }
+.ss-now { min-height: 1.4em; margin: 6px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.ss-now:empty { display: none; }
+.ss-show { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.ss-save-hint { margin: 0; }
+.ss-save-hint:empty { display: none; }
