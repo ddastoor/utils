@@ -102,7 +102,8 @@ that affects it.
 >    apart; the tab 28 KB, its styles 2 KB, its worker 8 KB): **672.3 MB**; with the GIF Maker (0.31 MB — gifski_wasm_bg.wasm 0.29 MB; the tab 14 KB,
 >    its styles 2 KB, its worker 4 KB; mediabunny already on the site): **672.6 MB**; with the PDF / EPUB Creator (0.71 MB — Noto Sans
 >    bold italic 0.64 MB for the PDF's bold italic text; the tab 33 KB, its styles 5 KB, its document engine 28 KB; MuPDF, Literata, Noto Sans and
->    the codec worker already on the site): **673.4 MB**.
+>    the codec worker already on the site): **673.4 MB**; with Printable Paper (0.11 MB — the tab 43 KB with its page builder and Noto Sans's widths,
+>    its styles 2 KB, the tracing letters 62 KB, fetched with the first tracing sheet; MuPDF and Noto Sans already on the site): **673.5 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -406,7 +407,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **218 tabs in 11 categories — 148 PC + mobile, 67 PC only, 3 Mobile only** (regenerate with
+Current total: **219 tabs in 11 categories — 149 PC + mobile, 67 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -533,6 +534,7 @@ warned. Resume: the photo is a JPEG (quality 85); file names are made safe (`saf
 | `ebook` | EPUB Reader | both — **BUILT** (27 Nov 2026; potentials #71 — §3 "EPUB Reader": EPUB, MOBI, FictionBook, comics, text) |
 | `audiobook` | PDF / EPUB → Audiobook | both — **BUILT** (27 Nov 2026; potentials #14 — §3 "PDF / EPUB → Audiobook": a book read aloud into MP3s, one per chapter) |
 | `creator` | PDF / EPUB Creator | **PC** — **BUILT** (5 Dec 2026; potentials #72 — §3 "PDF / EPUB Creator": type or paste from Word, Google Docs or a web page, add pictures and other PDFs' pages → a PDF or an EPUB) |
+| `paper` | Printable Paper | both — **BUILT** (5 Dec 2026; potentials #97 — §3 "Printable Paper": graph, dot, lined, isometric and hexagon paper, music staves, handwriting and calligraphy guides, letter tracing, planners → a PDF at the exact size) |
 | `slicedice` | SliceDiceGrapher | both — **BUILT** (28 Nov 2026; potentials #75 with Chart Maker #25 — §3 "SliceDiceGrapher": a range pasted from Excel, LibreOffice Calc or Google Sheets, or a spreadsheet → a board of pivots and graphs from presets, your own pivot, every graph and pivot saved as a picture and as CSV / Excel) |
 | `diagram` | Diagram Editor | **PC** — **BUILT** (28 Nov 2026; potentials #54 — §3 "Diagram Editor": draw.io 32.7.7 itself, served from this site in a frame of its own with a strict policy, driven by its embed protocol — standard shapes, UML, flowcharts …; open .drawio, editable PNG / SVG, Visio, Gliffy, Mermaid, PlantUML; save .drawio, PNG / SVG with the diagram inside, PDF) |
 | `sheet` | CSV / Excel Viewer & Converter | **PC** — **BUILT** (sheet.wasm; open xlsx/xlsm/xlsb/xls/ods/csv/tsv/json and the "Excel" files that are web pages or Excel 2003 XML, sheet tabs incl. hidden, separator override, filter, export CSV (BOM) / TSV / JSON / XLSX; as built: §3 "CSV / Excel"; unit `sheet.test.mjs` 120 + `sheetdata.test.mjs` 42, e2e 32) |
@@ -2748,6 +2750,63 @@ existing functionality that is already there" — PC only.
   Bold Italic embedded and subset; pdftotext: the text in order, no U+FFFD) and pypdf (the outline, the metadata, /UseOutlines, the language); the grafted
   pages' text exactly their source's, in the order chosen; the links; page numbers on the text's pages only; the EPUBs through epubcheck; a draft saved, a
   new document, the draft opened again — the same EPUB comes of it, chapter for chapter.
+
+### Printable Paper — BUILT (potentials #97; owner, 21 Nov 2026; built 5 Dec 2026 — the second of group 5 of the suggested order)
+(`paper` in `src/tools/paper.ts` + `.css`, the pages `src/lib/paper.ts` (no DOM), the tracing letters `src/lib/strokefonts.json` (`node
+scripts/make-stroke-fonts.mjs`), Noto Sans's widths `src/lib/notowidths.json` (`python3 scripts/make-noto-widths.py`); unit `tests/unit/paper.test.mjs` 60,
+e2e `tests/e2e/paper.e2e.mjs` 83; the PDFs read by pdfplumber — `tests/lib/paper_check.py`, `pip install pdfplumber`.) The owner's words (potentials #97):
+"graph (1 / 2 / 5 mm), dotted, isometric, hexagonal, music staff, calligraphy and handwriting guides, kids' letter-tracing sheets (A – Z, 0 – 9, cursive),
+planner pages (day, week, month, to-do) → a PDF at the exact size (A4, A5, Letter) with margins for a binder".
+- **The pages** (`build`): a list in millimetres from the page's top left — layers of lines, polylines, dots, rectangles and circles that share a colour,
+  a width and a dash, and words — which the preview draws on a canvas and `paperPdf` writes as a PDF page's content with MuPDF: the same coordinates.
+  - **Graph:** squares of 1, 2, 2.5, 5, 10 mm, ¼, ⅕, ⅛ inch or any (0.5 – 50 mm), whole squares centred in the area; heavier lines every 2 – 10
+    squares (on 1 mm paper every 10, and one halfway — engineering paper's 5 mm).
+  - **Dot grid:** 2.5 – 10 mm, ¼ and ⅕ inch; dots of 0.3, 0.5 or 0.8 mm (lines of no length with round ends).
+  - **Lined:** wide (8.7 mm), college (7.1), narrow (6.35) ruled, 6, 8, 10 mm; plain, a margin line, Cornell notes (a cue column of 57 mm, a summary of 50.8).
+  - **Isometric:** triangles of 5, 10 mm, ¼ or ½ inch — lines at 30°, 90° and 150° (upright: isometric drawing) or at 0°, 60° and 120° (across: a
+    triangle grid), or dots at their corners.
+  - **Hexagons:** sides of 3 – 10 mm, ¼ or ½ inch, flat or pointed top, each side drawn once.
+  - **Music:** five-line staves, grand staves (treble and bass joined), a staff with guitar tablature, six- or four-line tablature; staves 6 – 10 mm
+    high; none or 2 – 4 bars a line.
+  - **Handwriting:** three lines (a dashed middle), four lines, or **the Indian four-line copybook** (red and blue, the sets 2.5 letter heights apart,
+    as school notebooks have them); letters 6 – 20 mm high.
+  - **Calligraphy:** broad-edged hands in nib widths — Italic 4 : 5 : 4 (capitals 7, leaning 7° from upright), Foundational 3 : 4 : 3, Gothic
+    (Textura) 2 : 5 : 2, Uncial, Roman capitals —, a ladder of nib-width squares at each line's start to check the pen against; pointed-pen hands in
+    parts of the x-height — Copperplate 3 : 2 : 3 leaning 35° (55° from the line), Spencerian 3 : 1 : 3 leaning 38°, brush lettering; slant lines, the
+    capital line dashed.
+  - **Letter tracing:** capitals A – Z, small letters, both (Aa – Zz), numbers 0 – 9, or words of one's own (a line each); print or cursive — the
+    **Hershey fonts' single strokes** (Hershey Sans 1-stroke and Hershey Script 1-stroke of hersheytext 2.0.0; curves flattened to 8 segments; their
+    acknowledgement said under the options); each row a model in dark ink, then copies to trace — dots, dashes or light grey —, room to write without
+    help if asked; letters 10 – 30 mm high, 1 – 3 rows each; a word too long for a row set smaller, letters without a shape (another script) left out —
+    both said; no words typed yet: said, and nothing to save.
+  - **Planner:** a day (its weekday and date, a schedule hour by hour from … to …, 12- or 24-hour, top priorities, to-do, notes), a week (its days, the
+    ISO week number when weeks start on Monday), a month (a calendar, Monday or Sunday first), a to-do list — from a date, a page each: up to 366 days,
+    106 weeks, 60 months or 100 lists.
+- **The page:** A4, A5, A3, B5, US Letter, US Legal, Half Letter, upright or across; margins 0 – 20 mm; a binding margin 10 – 25 mm wider on the left,
+  or two-sided (the left of odd pages, the right of even ones); light marks where a punch's holes go — ISO 838's two holes 80 mm apart and 12 mm from
+  the edge, four holes, the US three holes 4¼ in apart; the lines' colour (six and any) and weight (0.1 – 0.4 mm); 1 – 200 pages; at the top a name and
+  date, or a title line; page numbers (from two pages); **a 100 mm line at the foot to check the printer's scale**.
+- **The PDF** (`paperPdf`): the paper's exact size in points; pages drawn alike share one content stream (200 pages of graph paper stay small); words in
+  Noto Sans (WinAnsi, subset), placed by its own widths (`notowidths.json` — MuPDF's /Widths are the same); `PrintScaling /None` asks a reader to print it
+  at 100 %; a title and the creator. Named after what it is: `graph-paper-quarter-inch-squares-us-letter.pdf`.
+- **The tab:** the kinds as a radio group of tiles (the arrow keys, Home, End); each kind's options; the page's options; **the preview** — the page on a
+  canvas, whole (beside the options on a wide screen, as tall as the window leaves room for) or close up at 4 px a mm, page by page; **Save PDF** (phones:
+  the bar at the foot) and the reminder to print at 100 % ("Actual size", not "Fit to page"). A phone shows the preview under the kinds. US Letter at first
+  for an American browser (en-US, en-CA, en-PH, es-MX, es-US), else A4. Kept while the page is open; nothing stored or sent. **Lazy:** at open the tab's
+  code (43 KB, 2 KB of styles); Noto Sans with the first page that has words (the preview's FontFace; its bytes for the PDF with the first Save), MuPDF
+  with the first Save, the tracing letters (62 KB) with the first tracing sheet.
+- **Measured:** unit — every paper size in points to 0.001; the lines where they must be, read back by **pdfplumber** (a 5-mm grid's lines 5 mm apart
+  and centred, heavier ones every 10; isometric lines at 30°, 90° and 150° crossing every 5 mm, its dots each 5 mm from six neighbours; hexagons' sides
+  and angles, no side twice; staves of five lines; the copybook's colours and spacing; the hands' heights in nib widths, their slant and ladder; the
+  punch marks, the check line); the planners' months and weeks as **Python's calendar** and datetime give them (ISO weeks across a year's end); every
+  glyph's strokes as hersheytext's own SVG font draws them; the model letters read back as A – Z by **Tesseract**; the words' widths as MuPDF measures
+  them; Noto Sans embedded and subset (poppler's pdffonts). e2e — **the preview is the PDF**: every kind's preview against MuPDF's drawing of its
+  saved page at the preview's scale (4 px a mm), in squares of 2 mm (black lines of 0.4 mm, with words): on average 0.2 – 1.4 of 255 apart, no square
+  more than 12 — a drawing moved by 1 mm differs by 12 – 33 on average; the options in the files (US Letter and A5 across in points, three pages,
+  page 2's binding margin on the right and its number, odd pages sharing one drawing, PrintScaling /None); the planners' months, ISO week 53 of 2026
+  and a day's hours in the files' text; the tracing letters fetched only when tracing is chosen; a word set smaller, letters without a shape and words
+  not typed yet said; the kinds' keys; US Letter for en-US, A4 for en-GB; the choices kept after leaving the tab, nothing kept in memory; the phone
+  (one column, the preview under the kinds, Save PDF at the foot, every control 44 px); axe-core in both themes.
 
 ### Diagram Editor (PC) — BUILT (potentials #54; owner, 26 Nov 2026; built 28 Nov 2026 — the last of group 3)
 (`diagram` in `src/tools/diagram.ts`, its files `src/lib/diagramfile.ts` (no DOM), the editor fetched at build time by
@@ -6331,6 +6390,10 @@ Nov 2026 (the Settings page, to-do #39): `src/settings.ts`, `src/lib/settingsfil
 Dec 2026 (PDF / EPUB Creator, potentials #72): `src/lib/richtext.ts` — a paste's and the editor's HTML walked and written again (rules over a tree the
 browser's DOMParser makes: which tags, marks and attributes stay); `src/lib/fontfix.ts` — four bytes renamed in a font's table; the editor is the browser's own
 editing, the layout, the PDF and the embedded pages MuPDF's (`docs/WASM-AUDIT.md`, tab 224).
+Dec 2026 (Printable Paper, potentials #97): `src/lib/paper.ts` — the lines, dots and shapes of each kind of paper (a few multiplications a line, a few
+thousand lines a page), a planner's dates (the browser's Date in UTC), the tracing letters' strokes from the Hershey fonts' data (Bézier curves flattened),
+words placed by Noto Sans's widths; the PDF is MuPDF's, the preview the browser's canvas — no WebAssembly module makes ruled paper (`docs/WASM-AUDIT.md`,
+tab 225).
 Dec 2026 (GIF Maker, potentials #6): `src/lib/gifplan.ts` — a video's moments and each frame's delay (a few multiplications a frame, rounded so that the
 whole keeps time), runs of one picture merged, a slideshow's frames and fades planned, the size and what a device can hold; the frames are drawn by
 mediabunny and WebCodecs (a video's) and the canvas (photos — a fade by the canvas's own blending); the GIF is gifski's (`docs/WASM-AUDIT.md`, tab 223).
@@ -7134,6 +7197,8 @@ npm packages (pinned in `package-lock.json`) are bundled by Vite or copied to `p
 | *test only (pip):* codespell 2.4.1's list of common misspellings (dictionary.txt) | GPL-2.0 | the Spell Checker's order of suggestions fitted and measured (`scripts/make-spell-reference.py`; a part of it in `tests/fixtures/spell/reference.json`) |
 | *test only (pip):* python-dateutil | Apache-2.0 / BSD-3-Clause | Paper Deadlines: dates read by an independent reader (`scripts/make-deadlines-reference.py`) |
 | @expo-google-fonts/noto-sans (Noto Sans TTF: regular, bold, italic, bold italic) | OFL-1.1 (package MIT) | PDFs made by GST Invoice, Rent Receipt, Resume Builder and the PDF / EPUB Creator (its Sans; bold italic since the Creator); EPUB Reader (its Sans) |
+| *not a package — fetched by `scripts/make-stroke-fonts.mjs` (`npm pack`, its SHA-512 checked):* hersheytext 2.0.0 (the Hershey fonts as SVG fonts — Hershey Sans 1-stroke and Hershey Script 1-stroke), whose strokes are kept in `src/lib/strokefonts.json` (shipped; the tab's tracing chunk) | MIT (the package); the Hershey fonts: free for any use provided their acknowledgements go with the data (kept in the file and said in the tab) and the data is not in the U.S. NTIS's own format | Printable Paper (letter tracing) |
+| *test only (pip):* pdfplumber (pdfminer.six) | MIT | Printable Paper: the PDFs' lines, dots and words read by an independent reader (`tests/lib/paper_check.py`) |
 | @expo-google-fonts/literata 0.4.3 (Literata TTF: regular, italic, bold, bold italic — four files, 1.0 MB on the site) | OFL-1.1 (package MIT) | EPUB Reader (the text's font; MuPDF's FreeType reads no WOFF, so @fontsource/literata's files cannot serve); the PDF / EPUB Creator's PDFs (its Serif — ligatures switched off, `src/lib/fontfix.ts`) |
 
 **The World Clock's cities** (`src/lib/worldcities.json`, `scripts/make-worldclock-cities.py`): GeoNames (geonames.org) — **CC BY 4.0:

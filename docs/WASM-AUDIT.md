@@ -2435,3 +2435,17 @@ Looked at first (STANDING RULE #1):
   grafted pages, the page numbers; the EPUB's files), `src/lib/fontfix.ts` (Literata's `liga` renamed: MuPDF's PDF writer gives ligature glyphs no
   Unicode). Found in MuPDF on the way: its EPUB layout's page margin of 2 em, its DocumentWriter keeping no links (mailto: and tel: given back as
   "OEBPS/…" paths), nested bullets drawn with ○ and ■ that the fonts lack.
+### 225. `paper` — Printable Paper (5 Dec 2026; potentials #97)
+- **What it needs:** pages of lines, dots and shapes at exact sizes — graph, dot, lined, isometric and hexagon paper, music staves, handwriting and
+  calligraphy guides, letter-tracing sheets, planners — drawn as a preview and written as a PDF of the paper's exact size; letters to trace.
+- **Existing:** for the PDF **MuPDF** (on the site: `addPage` with a content stream, `addSimpleFont`, `subsetFonts`, the catalog's viewer preferences) and
+  **Noto Sans** (on the site) for the words. **A ruled-paper or calendar engine in WebAssembly:** none — printable-paper sites draw with their own
+  JavaScript or serve fixed PDFs; the work is a few multiplications a line (a few thousand lines a page) and a planner's dates (the browser's `Date`),
+  nothing an engine would speed up or check better. **Letters to trace:** single-stroke fonts are data, not an engine — the Hershey fonts (the classic
+  public single-stroke set, as SVG fonts in hersheytext 2.0.0, MIT) give each letter as strokes; an outline font (Noto Sans, a handwriting font) gives
+  outlines, whose middle line would have to be found (a skeleton) and would not follow a pen's order.
+- **Decision:** MuPDF and Noto Sans as they are; the Hershey fonts' strokes as data (`src/lib/strokefonts.json`, made by `scripts/make-stroke-fonts.mjs`
+  from the package's tarball, its SHA-512 checked; curves flattened when drawn); our TypeScript for the pages (`src/lib/paper.ts`: one list of lines,
+  dots, shapes and words in millimetres, drawn by the canvas and written by MuPDF — the e2e suite holds the preview to MuPDF's drawing of the file).
+  Found on the way: pages drawn alike can share one content stream in MuPDF (`page.put('Contents', ref)`), so a hundred pages of graph paper stay small.
+

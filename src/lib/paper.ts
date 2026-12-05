@@ -657,7 +657,7 @@ export function pageOps(p: Page): string {
 
 type MuPDF = typeof import('mupdf');
 /** The PDF: pages of the exact size; one content stream for pages drawn alike; Noto Sans embedded (subset) when there are words. */
-export function paperPdf(m: MuPDF, b: Built, fonts?: { regular: Uint8Array; bold: Uint8Array }): Uint8Array {
+export function paperPdf(m: MuPDF, b: Built, fonts?: { regular: Uint8Array; bold: Uint8Array }): Uint8Array<ArrayBuffer> {
   const doc = new m.PDFDocument();
   const words = b.pages.some((p) => p.words.length);
   if (words && !fonts) throw new Error('The words’ font has not been loaded.');

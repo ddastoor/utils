@@ -4041,6 +4041,19 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Printable Paper (5 Dec 2026; built — potentials #97)
+Found while building it (unit `paper` 60 — the PDFs read by pdfplumber, the planners by Python's calendar, the letters by hersheytext's SVG and Tesseract;
+e2e `paper` 83 — the preview held to MuPDF's drawing of the saved file):
+- **The page was wider than a phone's screen:** the layout's one grid column grew to the preview's width (a grid column's `auto` minimum is its content's);
+  `minmax(0, 1fr)`, the preview fitted to its box less the box's padding (it was 4 px too wide, and its box scrolled sideways).
+- **"Words or names of your own" with the box still empty threw while drawing:** the sheet had no page and the preview read page 1 of none; no page now
+  means no preview and Save off, with the note to type the words (e2e).
+- **The Indian copybook's sets of four lines nearly touched:** they are 2.5 letter heights apart now, as the notebooks have them.
+- **A word that fits once on a row had no copy to trace:** a row is the model and then copies — at least two rows when only one copy fits.
+- **The tracing sheets' footer ran into the last row:** the footer's room is kept on every page; its words are written once the pages are counted.
+- **On a phone the preview was below all the options:** it stands under the kinds now; on a wide screen beside the options (grid areas), the page fitted
+  to the window's height there.
+
 ## PDF / EPUB Creator (5 Dec 2026; built — potentials #72)
 Found while building it (unit `creator` 54, e2e `creator` 80; every PDF read back by MuPDF, poppler and pypdf, every EPUB by epubcheck):
 - **"the office" read "the o□ce" in the PDF** (to a search and a copy): MuPDF's PDF writer gives Literata's ligature glyphs (Th, ff, ffi, ffl, ft) no

@@ -15,7 +15,29 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — PDF / EPUB Creator (#72) BUILT; next: 97 Printable Paper
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Printable Paper (#97) BUILT; next: 18 Label & Sticker Sheet Maker
+
+- **Pushed with this line:** the tab `paper` (Documents, PC + mobile; `src/tools/paper.ts` + `.css`) on the page builder pushed before it
+  (`src/lib/paper.ts`, `src/lib/strokefonts.json`, `src/lib/notowidths.json`) — CLAUDE.md §3 "Printable Paper": graph, dot grid, lined (margin, Cornell),
+  isometric (lines or dots, upright or across), hexagons, music staves (grand staff, tablature), handwriting guides (three, four lines, the Indian
+  four-line copybook), calligraphy hands (nib ladders, slant lines), letter tracing (A – Z, a – z, 0 – 9, own words; print or cursive — the Hershey
+  fonts' single strokes; dots, dashes or grey copies), planners (day, week with ISO week, month, to-do); A4 … Half Letter, upright or across, margins, a
+  binding margin (one-sided or two-sided), punch marks (ISO 2 / 4, US 3), colour, weight, pages, name and date or a title, page numbers, a 100 mm check
+  line; the preview on a canvas (whole page, or close up at 4 px a mm), Save PDF by MuPDF (pages drawn alike share one content stream, PrintScaling
+  None, Noto Sans subset). Phones: the preview under the kinds, Save PDF in the bar at the foot; PCs: the preview beside the options. US Letter at first
+  for an American browser, else A4. Unit `paper` 60 (pdfplumber, Python's calendar, hersheytext's SVG, Tesseract), e2e `paper` 83 (the preview held to
+  MuPDF's drawing of each kind's saved page in 2-mm squares — a drawing moved by 1 mm is seen; the options in the files; planners' text; tracing's
+  notes; keys; locales; phone; axe in both themes); the sweeps on the build (running as this was pushed — their result in the next commit). **Found and fixed** (docs/BUGHUNT.md): the page wider than a phone
+  (a grid column grew to the preview), a sheet of no pages (words not typed yet) threw while drawing, the copybook's sets too close, a row with no copy to
+  trace, the tracing footer over the last row, the preview far below the options on a phone. Size: **673.5 MB** (+0.11 MB); docs/TOOLS.md 219 tabs;
+  potentials #97 built. The owner asked how Claude Code's new Projects (beta) differs from working this way — answered in chat (one coordinator with
+  parallel threads on branches and pull requests, project memory beside the repo's files; the current way kept).
+- **Next:** group 5 — **18 Label & Sticker Sheet Maker** · 90 Family Emergency Card · 91 PDF Library Search; then 6 (111, 30, 31, 34) and 7 (102,
+  112, 20, 63). The PDF → EPUB long tail (to-do #42) stays open beside them (owner, 5 Dec 2026: "we'll come back to the PDF to EPUB thing later").
+  The directory `/earshot` at the filesystem root (from Subtitle Sync's build) was told to the owner: its removal was refused by the session's safety
+  check; the owner can delete it.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — PDF / EPUB Creator (#72) BUILT; next: 97 Printable Paper
 
 - **Pushed with this line:** the tab `creator` (Documents, **PC only**; `src/tools/creator.ts` + `.css`) on the engine pushed before it (af545a8:
   `src/lib/richtext.ts`, `src/lib/docmake.ts`, `src/lib/fontfix.ts`) — CLAUDE.md §3 "PDF / EPUB Creator": the browser's own editing (paragraphs as

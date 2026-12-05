@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**218 tabs** in 11 categories — 148 PC + mobile, 67 PC only, 3 mobile only.
+**219 tabs** in 11 categories — 149 PC + mobile, 67 PC only, 3 mobile only.
 
 ## Images (26)
 
@@ -35,7 +35,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `ocr` | OCR | PC + mobile | Extract text from an image (English, French, Spanish, German). | copy text from image, copy text from photo, extract text from image, text from photo, extract text from photo, handwriting, ocr, text recognition, … |
 | `signature` | Signature Maker | PC + mobile | Draw your signature and save a transparent PNG. | signature, sign, draw signature, transparent signature, signature png, autograph, handwritten, e signature image |
 
-## Documents (31)
+## Documents (32)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -70,6 +70,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `invoice` | GST Invoice | PC + mobile | Create a GST invoice and save it as PDF. | invoice, gst invoice, bill generator, invoice generator, invoice maker, bill, billing, tax invoice, … |
 | `rent` | Rent Receipt | PC + mobile | Monthly rent receipts for HRA claims. | rent receipt, hra, house rent, landlord, tenant, receipt, income tax, pan, … |
 | `resume` | Resume Builder | PC + mobile | Fill a form and get a clean PDF resume. | resume, cv, cv maker, resume maker, curriculum vitae, biodata, job application, pdf resume |
+| `paper` | Printable Paper | PC + mobile | Graph, dot, lined and isometric paper, music staves, handwriting and calligraphy guides, letter tracing and planners — a PDF at the exact size, to print. | printable paper, printable, print paper, paper template, graph paper, grid paper, squared paper, square paper, … |
 
 ## Security (9)
 
