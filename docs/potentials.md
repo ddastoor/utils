@@ -80,8 +80,12 @@ Kindle, PDF and ID tools for India, the owner's larger asks, camera helpers) was
    FFmpeg's palette at the same size; 0.31 MB). Shared: WebCodecs + mediabunny reading frames, the faces, the OCR. **Group 4 built.**
 5. **Making documents** — ~~72 PDF / EPUB Creator~~ (**built 5 Dec 2026** — CLAUDE.md §3 "PDF / EPUB Creator"; the browser's own editing with a
    toolbar, pastes from Word, Google Docs, LibreOffice and web pages cleaned, pictures (the webcam too), another PDF's pages as its own pages or as
-   pictures → a PDF laid out by MuPDF in Literata or Noto Sans with links and bookmarks, or an EPUB; drafts as .html; 0.71 MB) · 97 Printable Paper · 18 Label & Sticker Sheet Maker · 90 Family Emergency Card ·
-   91 PDF Library Search. Shared: MuPDF's layout and the Noto fonts, the EPUB writer, zxing's codes. ≈ 0 – 0.3 MB.
+   pictures → a PDF laid out by MuPDF in Literata or Noto Sans with links and bookmarks, or an EPUB; drafts as .html; 0.71 MB) · ~~97 Printable Paper~~
+   (**built 5 Dec 2026** — CLAUDE.md §3 "Printable Paper"; graph, dot, lined, isometric and hexagon paper, music staves, handwriting and calligraphy
+   guides, letter tracing in the Hershey fonts' single strokes, planners → a PDF at the exact size by MuPDF; 0.11 MB) · ~~18 Label & Sticker Sheet
+   Maker~~ (**built 5 Dec 2026** — CLAUDE.md §3 "Label & Sticker Sheets"; 31 of Avery's A4 and US Letter layouts or a sheet of one's own, a list, one
+   label repeated, numbered labels or a spreadsheet's rows, zint's QR codes and barcodes as vectors → a PDF at the exact size; 42 KB) · 90 Family
+   Emergency Card · 91 PDF Library Search. Shared: MuPDF's layout and the Noto fonts, the EPUB writer, zxing's codes. ≈ 0 – 0.3 MB.
 6. **India first: money, IDs, places, dates** — 111 Trip Settle-Up (the Bill Splitter's engine; a UPI QR for each payment) · 30
    Aadhaar & e-Invoice QR Verifier · 31 DIGIPIN & Plus Codes · 34 Calendar Converter. Shared: mathcore, zxing, WebCrypto. ≈ 0 MB.
 7. **Folders on a PC (Windows and Linux)** — 102 Folder Space Map · 112 Backup Checker · 20 Duplicate Photo Finder · 63 Photo
@@ -163,7 +167,7 @@ from the sandbox (GitHub is not reachable there): measure it before building.
 | # | New tab | Built from | What it does | Platform | Status |
 |---|---|---|---|---|---|
 | 17 | **Video Face Blur** | MediaPipe BlazeFace (already used by Blur & Redact) + WebCodecs | Blur every face (or chosen ones) through a whole video before sharing | both | **built 4 Dec 2026** — CLAUDE.md §3 "Video Face Blur" |
-| 18 | **Label & Sticker Sheet Maker** | zxing-cpp + MuPDF (both on the site) | QR codes, barcodes or addresses laid out on standard A4 label sheets (e.g. 24 / 48 / 65 per page) → PDF to print | both | waiting |
+| 18 | **Label & Sticker Sheet Maker** | zxing-cpp + MuPDF (both on the site) | QR codes, barcodes or addresses laid out on standard A4 label sheets (e.g. 24 / 48 / 65 per page) → PDF to print | both | **built 5 Dec 2026** — CLAUDE.md §3 "Label & Sticker Sheets" |
 
 ## Round 2 — new open-source engines
 | # | New tab | Open-source project | Engine | Download | Platform | Status |

@@ -4041,6 +4041,24 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Label & Sticker Sheets (5 Dec 2026; built — potentials #18)
+Found while building it (unit `labels` 131 — every sheet, the text fitted, zint's rectangles against its module matrix, the PDFs read back by MuPDF and
+pdfplumber, the codes by zbar and zxing-cpp; e2e `labels` 54 — the preview held to MuPDF's drawing of the saved file):
+- **A line beside a QR code was wrapped at the largest size** though it fitted whole a little smaller: an asset tag's "Laptop, 3rd floor" came out over two
+  lines. Lines are kept whole down to 70 % of the largest size before any is wrapped (an address keeps its shape; unit: the tag's two lines as typed).
+- **The preview drew the outlines for a test print as solid lines** — the PDF dashes them: the canvas drew rectangles without the layer's dash (`paintPage`,
+  shared with Printable Paper; e2e: the close-up preview against MuPDF's drawing of the saved page, mean 0.12 of 255).
+- **The notes for codes that could not be made ran into one another** ("…check digit.; …"): one note a reason, with the labels it is missing from
+  ("No code could be made for labels 1, 2 and 3: …"); more than three reasons are counted.
+- **Two fields had the same name** — a screen reader heard "Each label" for the spreadsheet's template and for the copies: "On each label" and "Copies of each
+  label" (the suite found it: two controls matched one name).
+- **An A4 sheet of one's own asked for inches in an American browser:** the units followed the browser's language; they follow the paper now (A4 mm,
+  US Letter inches) and can be switched.
+- **A sheet with nothing to print never said it was drawn** (the suite waited for a redraw): the preview's signal is given with or without a page; no page
+  means Save is off and the note says what to do.
+- **The sheets' hint named makers whose codes the list did not give:** it says now that other makers' sheets of a listed size are made to the same layout,
+  and that their packets often name the Avery code they match.
+
 ## The site stopped deploying after the PDF / EPUB Creator (5 Dec 2026)
 - **GitHub's runner has no poppler:** the Creator's unit suite called `pdffonts` and `pdftotext` without asking whether they were there, crashed on the
   runner ("spawnSync pdffonts ENOENT"), and with it every deploy from af545a8 to 688b55a (the live site stayed at 887b44d). Its poppler readings are

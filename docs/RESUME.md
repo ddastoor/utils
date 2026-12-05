@@ -15,7 +15,29 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Printable Paper (#97) BUILT; next: 18 Label & Sticker Sheet Maker
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Label & Sticker Sheets (#18) BUILT; next: 90 Family Emergency Card
+
+- **Pushed with this line:** the tab `labels` (Documents, PC + mobile; `src/tools/labels.ts` + `.css`, `src/lib/labels.ts`, the sheets
+  `src/lib/labelsheets.json` by `scripts/make-label-sheets.py`) — CLAUDE.md §3 "Label & Sticker Sheets": 31 of Avery's layouts (18 A4 — L7160 … L7656,
+  round L7780, square L7120's size; 13 US Letter — 5160 … 5195, 22806, 22807, 22805's and 5294's sizes) with the codes of the same layout, or a sheet of
+  one's own (mm or inches); a list (blocks or lines), one label repeated, numbered labels (ASSET-0001 …) or a spreadsheet's rows through a template
+  (`{Name}`, column buttons; sheet.wasm's reader); a QR code, Data Matrix, Code 128, EAN-13, UPC-A, EAN-8, Code 39 or ITF from zint, drawn as vectors,
+  beside the text, above it or alone; Noto Sans fitted label by label; start at label n (or a click on the preview), copies, outlines for a test print,
+  a nudge for a printer that prints off; the preview is the PDF (both drawn from one page list). **Printable Paper's page writer moved to
+  `src/lib/vecpage.ts`** (shared; Printable Paper's suites pass unchanged) and its Noto Sans loading to `src/lib/notofont.ts`. Unit `labels` 131
+  (every sheet, fitText on 600 random texts, zint's rectangles against its module matrix, PDFs read back by MuPDF and pdfplumber, a sheet of 21 QR
+  codes read by zbar label by label — `tests/lib/labelcodes.mjs` — and by zxing-cpp), e2e `labels` 54 (the preview against MuPDF's drawing of the
+  saved page; the codes read back by zbar; a CSV's rows; the phone; axe in both themes). **Found and fixed** (docs/BUGHUNT.md): a line beside a QR
+  code wrapped at the largest size, the preview's outlines solid where the PDF dashes them, notes run together, two fields of one name, an A4 sheet of
+  one's own in inches in an American browser. Size: **673.5 MB** (+42 KB); docs/TOOLS.md **220 tabs**; potentials #18 (and #97) built.
+- **The sweeps on this build:** applist, no-external, labels, other-device, scroll-focus, paper, shell, lazy (1,079), touch-targets, camera (59),
+  a11y and junk-files passed; every-tab and engine-download lost their page to a crash of the headless shell (a CHECK in its video compositor, both
+  at one moment — the kernel's log: `trap int3` in its Compositor and VideoFrameCompositor threads), os.e2e could not fetch two tabs' modules in the
+  same moment; the harness ran the three again alone and they passed (every-tab 7, engine-download 8, os 17): **1,506 of 1,506 checks in 15 suites**.
+- **Next:** group 5 — **90 Family Emergency Card** · 91 PDF Library Search; then 6 (111, 30, 31, 34) and 7 (102, 112, 20, 63). The PDF → EPUB
+  long tail (to-do #42) stays open beside them (owner, 5 Dec 2026: "we'll come back to the PDF to EPUB thing later").
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — Printable Paper (#97) BUILT; next: 18 Label & Sticker Sheet Maker
 
 - **Pushed with this line:** the tab `paper` (Documents, PC + mobile; `src/tools/paper.ts` + `.css`) on the page builder pushed before it
   (`src/lib/paper.ts`, `src/lib/strokefonts.json`, `src/lib/notowidths.json`) — CLAUDE.md §3 "Printable Paper": graph, dot grid, lined (margin, Cornell),
@@ -27,7 +49,7 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   None, Noto Sans subset). Phones: the preview under the kinds, Save PDF in the bar at the foot; PCs: the preview beside the options. US Letter at first
   for an American browser, else A4. Unit `paper` 60 (pdfplumber, Python's calendar, hersheytext's SVG, Tesseract), e2e `paper` 83 (the preview held to
   MuPDF's drawing of each kind's saved page in 2-mm squares — a drawing moved by 1 mm is seen; the options in the files; planners' text; tracing's
-  notes; keys; locales; phone; axe in both themes); the sweeps on the build (running as this was pushed — their result in the next commit). **Found and fixed** (docs/BUGHUNT.md): the page wider than a phone
+  notes; keys; locales; phone; axe in both themes); the sweeps on the build: 1,358 of 1,359 — every-tab ran past its 30 minutes under the load of the others; engine-download passed run again alone (every-tab passed alone in the next entry's sweeps). **Found and fixed** (docs/BUGHUNT.md): the page wider than a phone
   (a grid column grew to the preview), a sheet of no pages (words not typed yet) threw while drawing, the copybook's sets too close, a row with no copy to
   trace, the tracing footer over the last row, the preview far below the options on a phone. Size: **673.5 MB** (+0.11 MB); docs/TOOLS.md 219 tabs;
   potentials #97 built. The owner asked how Claude Code's new Projects (beta) differs from working this way — answered in chat (one coordinator with

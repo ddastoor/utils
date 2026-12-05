@@ -7,6 +7,8 @@ import { h, ic, card, note, actions, errMsg, select, segmented, field, input, te
 import { onLeave } from '../lifecycle';
 import { isMobile } from '../platform';
 import * as P from '../lib/paper';
+import { paintPage } from '../lib/vecpage';
+import { loadNotoBytes, loadNotoFace, NOTO_FAMILY as FAMILY } from '../lib/notofont';
 import './paper.css';
 
 /** kept while the page is open */
@@ -27,17 +29,7 @@ const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 /** a counter the tests wait on (data-<key>) */
 const bump = (el: HTMLElement, k: string) => { el.dataset[k] = String(+(el.dataset[k] || 0) + 1); };
 
-// the fonts: Noto Sans for words (the preview's FontFace, the PDF's bytes), the stroke fonts for tracing — each fetched once, on first use
-const fontUrl = (f: string) => new URL(`vendor/fonts/${f}`, document.baseURI).href;
-let notoBytes: Promise<{ regular: Uint8Array; bold: Uint8Array }> | null = null;
-const loadNotoBytes = () => (notoBytes ||= Promise.all(['NotoSans_400Regular.ttf', 'NotoSans_700Bold.ttf'].map((f) => fetch(fontUrl(f)).then((r) => { if (!r.ok) throw new Error('Could not load the font for the words — check the connection and try again.'); return r.arrayBuffer(); })))
-  .then(([a, b]) => ({ regular: new Uint8Array(a), bold: new Uint8Array(b) })).catch((e) => { notoBytes = null; throw e; }));
-let notoFace: Promise<void> | null = null;
-const FAMILY = 'SU Paper Noto';
-const loadNotoFace = () => (notoFace ||= Promise.all([['NotoSans_400Regular.ttf', '400'], ['NotoSans_700Bold.ttf', '700']].map(async ([f, weight]) => {
-  const face = new FontFace(FAMILY, `url(${fontUrl(f)})`, { weight });
-  await face.load(); document.fonts.add(face);
-})).then(() => undefined).catch((e) => { notoFace = null; throw e; }));
+// the fonts: Noto Sans for words (src/lib/notofont.ts — the preview's FontFace, the PDF's bytes), the stroke fonts for tracing — each fetched once, on first use
 let strokeFonts: Promise<P.StrokeFonts> | null = null;
 const loadStrokeFonts = () => (strokeFonts ||= import('../lib/strokefonts.json').then((m) => (m.default || m) as unknown as P.StrokeFonts).catch((e) => { strokeFonts = null; throw e; }));
 
@@ -243,47 +235,6 @@ export const mount: Mount = (root) => {
   }, () => built?.file || 'paper.pdf', 'Save PDF');
   saves.forEach((b) => b.setAttribute('data-save', ''));
 
-  /** the page's primitives on the canvas: `s` px a mm */
-  const paint = (ctx: CanvasRenderingContext2D, pg: P.Page, s: number) => {
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, pg.w * s, pg.h * s);
-    for (const l of pg.layers) {
-      ctx.strokeStyle = ctx.fillStyle = l.color;
-      ctx.lineWidth = l.width * s;
-      ctx.lineCap = l.round ? 'round' : 'butt';
-      ctx.lineJoin = l.round ? 'round' : 'miter';
-      ctx.setLineDash(l.dash ? l.dash.map((v) => v * s) : []);
-      ctx.beginPath();
-      const v = l.lines || [];
-      for (let i = 0; i + 3 < v.length; i += 4) { ctx.moveTo(v[i] * s, v[i + 1] * s); ctx.lineTo(v[i + 2] * s, v[i + 3] * s); }
-      for (const p of l.polys || []) { ctx.moveTo(p[0] * s, p[1] * s); for (let i = 2; i + 1 < p.length; i += 2) ctx.lineTo(p[i] * s, p[i + 1] * s); }
-      ctx.stroke();
-      ctx.setLineDash([]);
-      if (l.dots?.length) {
-        ctx.beginPath();
-        const r = (l.width * s) / 2, d = l.dots;
-        for (let i = 0; i + 1 < d.length; i += 2) { ctx.moveTo(d[i] * s + r, d[i + 1] * s); ctx.arc(d[i] * s, d[i + 1] * s, r, 0, Math.PI * 2); }
-        ctx.fill();
-      }
-      const r = l.rects || [];
-      if (r.length) { ctx.beginPath(); for (let i = 0; i + 3 < r.length; i += 4) ctx.rect(r[i] * s, r[i + 1] * s, r[i + 2] * s, r[i + 3] * s); if (l.fill) ctx.fill(); else ctx.stroke(); }
-      const c = l.circles || [];
-      if (c.length) {
-        ctx.setLineDash(l.dash ? l.dash.map((x) => x * s) : []);
-        ctx.beginPath(); for (let i = 0; i + 2 < c.length; i += 3) { ctx.moveTo((c[i] + c[i + 2]) * s, c[i + 1] * s); ctx.arc(c[i] * s, c[i + 1] * s, c[i + 2] * s, 0, Math.PI * 2); }
-        if (l.fill) ctx.fill(); else ctx.stroke();
-        ctx.setLineDash([]);
-      }
-    }
-    for (const w of pg.words) {
-      const px = (w.size / P.MM) * s, tw = P.textWidth(w.text, w.size, w.bold) * s;
-      ctx.font = `${w.bold ? 700 : 400} ${px}px "${FAMILY}", "Noto Sans", sans-serif`;
-      (ctx as any).fontKerning = 'none';
-      ctx.fillStyle = w.color || '#000000';
-      ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-      ctx.fillText(w.text, w.align === 'r' ? w.x * s - tw : w.align === 'c' ? w.x * s - tw / 2 : w.x * s, w.y * s);
-    }
-  };
-
   const draw = () => {
     const seq = ++drawSeq;
     const b = built?.pages.length ? built : null; // words to trace not typed yet: no page (the note says what to do)
@@ -306,7 +257,7 @@ export const mount: Mount = (root) => {
       canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(pg.h * s * dpr);
       const ctx = canvas.getContext('2d')!;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      paint(ctx, pg, s);
+      paintPage(ctx, pg, s, FAMILY);
       scroller.classList.toggle('close', close);
       canvas.setAttribute('aria-label', `Preview of page ${keptPage + 1} of ${b.pages.length}: ${b.title}`);
       canvas.dataset.page = String(keptPage); canvas.dataset.scale = String(s * dpr);

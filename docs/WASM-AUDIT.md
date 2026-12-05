@@ -2449,3 +2449,20 @@ Looked at first (STANDING RULE #1):
   dots, shapes and words in millimetres, drawn by the canvas and written by MuPDF — the e2e suite holds the preview to MuPDF's drawing of the file).
   Found on the way: pages drawn alike can share one content stream in MuPDF (`page.put('Contents', ref)`), so a hundred pages of graph paper stay small.
 
+### 226. `labels` — Label & Sticker Sheets (5 Dec 2026; potentials #18)
+- **What it needs:** addresses, names, numbers, QR codes and barcodes laid out on standard sheets of labels (A4 and US Letter) or a sheet of one's own —
+  each label's text fitted to its label, the codes sharp at any printer's resolution — as a PDF of the paper's exact size, with a preview that is that PDF.
+- **Existing:** for the codes **zint** (on the site, through zxing-wasm 3.1.7 — the QR Generator's and Barcode Generator's engine): `writeBarcode` gives an
+  SVG of rectangles with the human-readable text, and the module matrix of a 2-D code; for the PDF **MuPDF** (on the site) and **Noto Sans** (on the site);
+  for a spreadsheet **sheet.wasm** (ours, the CSV / Excel tab's reader). **A label-sheet engine in WebAssembly:** none — labels sites (the makers' own
+  designers, label shops) lay out with their own JavaScript; glabels, the open-source label program, is a desktop application tied to its toolkit with no
+  WebAssembly build. The layout is a multiplication a label and a fitting of a few lines of text — nothing an engine would speed up or check better.
+  **The sheets' sizes** are data: the makers publish them as template pages (Label Planet's for Avery's A4 sheets, Avery's own Presta templates for US
+  Letter, OnlineLabels' for three sizes whose own template was not to be had).
+- **Decision:** zint as it is, its SVG read back as rectangles (`codeFromSvg` — the unit suite holds them to zint's own module matrix for eight kinds) and
+  written as filled rectangles (vectors, no picture); MuPDF and Noto Sans as they are, through Printable Paper's page writer moved into `src/lib/vecpage.ts`
+  (shared: one list of lines, shapes and words in millimetres, drawn by the canvas and written by MuPDF — the e2e suite holds the preview to MuPDF's
+  drawing of the saved file); sheet.wasm as it is; the sheets as data (`src/lib/labelsheets.json` by `scripts/make-label-sheets.py`, which checks every
+  label inside its page and the margins equal); our TypeScript for the layout (`src/lib/labels.ts`). Found on the way: zbar, the independent reader of the
+  suites, misses some QR codes of a whole sheet of 21 in one picture though it reads each label's own — the suites read the codes label by label, as a
+  scanner reads a label (`tests/lib/labelcodes.mjs`), and zxing-cpp reads all 21 on the page.

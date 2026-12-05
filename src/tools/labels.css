@@ -1,0 +1,27 @@
+/* labels.ts's own styles (Label & Sticker Sheets), loaded with its tab */
+.lb-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; } /* one column, never wider than the screen */
+@media (min-width: 1000px) {
+  /* the choices on the left, the preview beside them */
+  .lb-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-areas: "sheet prev" "content prev" "code prev" "text prev" "print prev" ". prev"; }
+  .lb-a-sheet { grid-area: sheet; } .lb-a-content { grid-area: content; } .lb-a-code { grid-area: code; } .lb-a-text { grid-area: text; } .lb-a-print { grid-area: print; }
+  .lb-right { grid-area: prev; position: sticky; top: calc(var(--navh, 0px) + 10px); }
+}
+.lb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 14px; align-items: start; }
+.lb-grid .field { margin: 0; }
+.lb-sheetinfo { margin: 0; }
+.lb-custom:empty { display: none; }
+.lb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lb-chip { min-width: 44px; min-height: 36px; font-family: var(--mono, ui-monospace, monospace); font-size: 13px; }
+@media (max-width: 999px) { .lb-chip { min-height: 44px; } }
+.lb-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.lb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.lb-nav { min-width: 44px; min-height: 44px; }
+.lb-pageno { min-width: 7.5em; text-align: center; font-variant-numeric: tabular-nums; }
+.lb-bar .seg { margin-left: auto; }
+.lb-scroll { overflow: auto; padding: 10px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.lb-scroll.close { max-height: min(70vh, 760px); }
+.lb-paper { display: flex; justify-content: center; min-width: min-content; }
+.lb-canvas { display: block; background: #fff; cursor: pointer; box-shadow: 0 1px 3px rgba(0, 0, 0, .18), 0 4px 14px rgba(0, 0, 0, .10); }
+.lb-info { margin-top: 8px; }
+.lb-said:empty, .lb-done:empty { display: none; }
