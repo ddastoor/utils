@@ -4041,6 +4041,35 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## PDF Library Search (5 Dec 2026; built — potentials #91)
+Found while building it (unit `library` 102 — every test word on exactly its pages, every word poppler reads on a page found on that page, every word of
+four e-books, the marks where MuPDF's own search finds the words; e2e `library` 82 — the tab's searches, the page large, a PDF opened at its page, a book
+handed to the EPUB Reader in a new browser tab, folders, WCAG 2.2, the phone):
+- **MuPDF's own joining of words broken at a line's end joined names and compounds** ("Ortiz-" / "León" → "OrtizLeón", "well-" / "known" →
+  "wellknown"): our own (`pageIndexText`) keeps the hyphen before a capital and in a compound the document writes inside a line, and keeps the parts of
+  every word it joins in a second column ("self-evident" is found by "evident"; unit: the fixture's words broken by hand at known places).
+- **A word broken at the end of a block was not made whole:** MuPDF puts a blank line between two blocks of a page ("Si-" / blank / "multaneous") — a
+  blank line between the halves is allowed.
+- **Our folding of the search differed from FTS5's** (Greek with tonos, ligatures): the terms go to FTS5 quoted as typed; its tokenizer cuts the page and
+  the search alike.
+- **A Word file's author was missing:** MuPDF gives no Office metadata — the title and author are read from docProps/core.xml.
+- **The small picture marked a word twice** — "process" from the page's text ("processing") and again from the parts' column: the parts are marked only
+  where the page's own text has no mark, and boxes standing on one another are kept once (unit: the boxes against MuPDF's search, four of them).
+- **Old Office files (.doc, .xls, .ppt) were dropped without a word** (the picker did not offer them, a drop let them fall): they are taken and refused
+  in words — MuPDF reads only the new formats, and a .docx locked with a password is an old-style (OLE) file too, said so; comics are counted with the
+  other files left out.
+- **WCAG:** the hits' grey text stood at 4.45 : 1 on their tinted ground in the dark theme (the ground is the surface now); the drop zone's name
+  differed from its words (label-content-name-mismatch — its words are its name now).
+- **The line under the files said "All 10 files read." beside "12 files"** (a file waiting for its password and one refused were not counted): "10 of the
+  12 files read — 1 waits for its password, 1 could not be read." (e2e: the line's exact words).
+- **On a phone the page large could not be read** — the page drawn the screen's width, its text 6 px tall: Smaller / Larger (100 – 400 %, the keys + − 0),
+  the picture within 16 megapixels (an iPhone's canvas holds 16.7); the phone's buttons in two rows ("Previous", "Next", "Copy" — their names whole).
+- **After a click on a page arrow the keys stopped working:** a button busy while the page was drawn was disabled, and Chrome takes the focus off a
+  disabled button — the arrow keys went nowhere. The buttons do not wait for the page; a button switched off (the last page) hands the focus to the page
+  first (e2e: the button, then →).
+- **Enter left the results below the window** (the box near its foot): they are brought into view, a phone's keyboard put away (e2e: the first result in
+  view after Enter).
+
 ## Family Emergency Card (5 Dec 2026; built — potentials #90)
 Found while building it (unit `emergency` 68 — the QR text's known answers, every card's, sticker's and lock screen's words inside their place, every code
 read back by zbar; e2e `emergency` 71 — the preview held to MuPDF's drawing of the saved file, the codes read back from the PDFs and the PNG):

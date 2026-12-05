@@ -15,20 +15,18 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — in progress: 91 PDF Library Search (the tab pushed; sweeps and docs next)
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — PDF Library Search (#91) BUILT — group 5 done; next: group 6
 
-- **Pushed with this line:** the worker `src/workers/library.worker.ts` (MuPDF + SQLite's FTS5: files read one after another in steps of about
-  40 ms, searches, snippets and pages drawn between two steps; Stop / Go on; passwords; a limit of text for the device — 600 MB on a PC, 100 MB on
-  a phone; the last three files kept open for drawing) and the tab `library` (`src/tools/library.ts` + `.css`; registry, keywords, search cases,
-  icons, docs/TOOLS.md — 222 tabs): files chosen or dropped, a folder (File System Access, else webkitdirectory; dropped folders), the list of files
-  with each one's state, passwords asked for, scans pointed to Make PDF Searchable; the search as it is typed (the last word a beginning), all the
-  words or any, phrases, -words, word*; files found by name, title or author; each file's three best pages with a snippet and a small picture of the
-  page with the words marked, "Show all"; the page large (previous / next result, the pages, zoom 100 – 400 %, the keys, Copy the page's text), a
-  PDF opened in the browser at its page, a book in the EPUB Reader in a new browser tab (BroadcastChannel hand-over — `offer` / `claim` in
-  `src/lib/handoff.ts`, `#/ebook?take=<token>`), Copy the list. e2e `library` 82 (+ ebook 59 and finder 77 again: both changed files).
-- **Next:** the sweeps (shell, every-tab, lazy, no-external, touch-targets, a11y, scroll-focus, engine-download, os, other-device, applist,
-  junk-files, camera), CLAUDE.md (§2, §3 "PDF Library Search", §3a), docs/WASM-AUDIT.md 228, docs/BUGHUNT.md, docs/potentials.md (#91 built),
-  the size; then 6 (111, 30, 31, 34) and 7 (102, 112, 20, 63).
+- **Built:** `library` (CLAUDE.md §3 "PDF Library Search"; docs/WASM-AUDIT.md 228; docs/BUGHUNT.md "PDF Library Search"): files or a folder read by
+  MuPDF in a worker into SQLite's FTS5 (on the site), searched as it is typed; each file's best pages with a snippet and a small picture with the
+  words marked; the page large with zoom (100 – 400 %), Previous / Next result, a PDF opened at its page, a book handed to the EPUB Reader in a new
+  browser tab (BroadcastChannel — `offer` / `claim` in `src/lib/handoff.ts`, `#/ebook?take=…`). After the screenshots: the line under the files says
+  what is read and what is not, the picker shrinks once there are files, Enter brings the results into view, the viewer zooms and keeps the keys after
+  a button. Size 0.28 MB → **673.8 MB**. 222 tabs (152 PC + mobile, 67 PC only, 3 mobile only). Unit `library` 102, e2e `library` 82; ebook 59 and
+  finder 77 again (both changed). Sweeps on the build: shell, every-tab, lazy, no-external, touch-targets, a11y, scroll-focus,
+  engine-download, os, other-device, applist, junk-files — 1,320 / 1,320.
+- **Next:** group 6 — **111 Trip Settle-Up** · 30 Aadhaar & e-Invoice QR Verifier · 31 DIGIPIN & Plus Codes · 34 Calendar Converter; then 7 (102, 112,
+  20, 63). The PDF → EPUB long tail (to-do #42) stays for later at the owner's word ("we'll come back to the PDF to EPUB thing later").
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — in progress: 91 PDF Library Search (the engine pushed)
 

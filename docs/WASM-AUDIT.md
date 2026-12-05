@@ -2482,3 +2482,28 @@ Looked at first (STANDING RULE #1):
   `src/lib/vecpage.ts` (the Printable Paper and label tabs' page writer — one list of lines, shapes and words drawn by the canvas and written by MuPDF, so
   the preview is the PDF; filled rounded shapes added for the cards' bands, badge and foot); the lock screen drawn by the canvas from the same page; our
   TypeScript for the layout and the details file (`src/lib/ice.ts`).
+
+### 228. `library` — PDF Library Search (5 Dec 2026; potentials #91)
+- **What it needs:** every word of a folder of PDFs, e-books and Office files — hundreds of files, thousands of pages — searchable at once in the
+  browser's memory, as it is typed: words in any form, phrases, words left out, the best pages first, a snippet of each with the words marked, and the
+  page drawn with the words marked on it.
+- **The text and the pages:** **MuPDF** (on the site) — PDFs with each character's box, page labels and passwords; EPUB, MOBI, FictionBook, text and web
+  pages laid out on pages; Word, Excel and PowerPoint files (MuPDF lays out .docx, .xlsx and .pptx); the pages drawn.
+- **The index — existing modules:** **SQLite's official WebAssembly build with FTS5** (on the site for the SQLite Playground; FTS5 is the full-text
+  engine of SQLite, used by browsers' and phones' own search of their data): Unicode tokenizing with accents folded, Porter's stemmer, prefix queries,
+  phrases, AND / OR / NOT, bm25 ranking, snippet() and highlight() — a mature, widely tested C engine, already a file of the site. Looked at beside it:
+  **an index of our own in textcore** (the owner's row named textcore / textkit) — the Screenshot Finder's `find.c` is made for what the OCR misreads
+  (O for 0, one slip of a key) and looks through every word of every picture for each search: right for a few thousand screenshots, not for millions of
+  words a library holds; building FTS5's inverted index, ranking and snippets again in C would be a second, less tested FTS5. **tantivy** (Rust, Lucene's
+  design) — no WebAssembly build of it is published for the browser, and a build of ours would add megabytes for what FTS5 on the site does. **Pagefind**
+  (WebAssembly, Rust) — made for a static site's pages indexed at build time, not for files read in the browser. MiniSearch, FlexSearch, Lunr —
+  JavaScript (rule #3).
+- **Measured** (FTS5 in the worker, Node's measuring harness): 2,617 pages of 119 arXiv papers — MuPDF's reading 11 s (4.2 ms a page), the index 0.8 s
+  more, 14.8 MB of index for 8.1 MB of text; a common word ("the") over all of them in 46 ms, 40 snippets in 16 ms.
+- **What FTS5 does not do, added beside it (our TypeScript, `src/lib/library.ts`):** words broken at a line's end made whole — MuPDF's own joining
+  ("dehyphenate") also joined names and compounds ("Ortiz-" / "León" → "OrtizLeón"): a capital after the break keeps the hyphen, a compound the document
+  writes inside a line keeps it, anything else is joined with its parts kept in a second column; a typed search made FTS5's query (each term quoted as
+  typed, so FTS5's own tokenizer cuts the page and the search alike — our folding first differed from it on Greek with tonos); the boxes of the words
+  FTS5 marked, from MuPDF's characters; files ordered by their three best pages.
+- **Decision:** SQLite's FTS5 and MuPDF as they are; our TypeScript for the glue above. The worker bundles SQLite's JavaScript (its own copy, as the SQLite
+  Playground's worker does: 249 KB with the glue); the WebAssembly file is the one already on the site.
