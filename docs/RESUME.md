@@ -28,8 +28,9 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   + mobile, 69 PC only, 3 mobile only). Unit `backup` 112; e2e `backup` 69; sweeps: shell, every-tab, lazy, no-external, touch-targets, a11y,
   scroll-focus, engine-download, os, other-device, applist, junk-files.
 - **Also pushed:** the fixes of the Windows check's run 23 and one temporary folder per e2e suite (two suites read each other's files).
-- **Next:** a Windows check of the suites fixed after run 23 and the new one (calendars cleanlink digipin handwriting library nasa spacemap wallpapers
-  backup); then group 7 goes on — **20 Duplicate Photo Finder**, then 63 Photo Organizer (the order and sizes the owner agreed on 28 Nov 2026). The PDF
+- **Windows check, run 24** (the suites fixed after run 23 and the new one; Chrome 158): 549 of 549 checks passed.
+- **Next:** group 7 goes on — **20 Duplicate Photo Finder** (being built: Meta's PDQ hash measured against pHash on copies and look-alike
+  documents — `docs/WASM-AUDIT.md` will have the numbers), then 63 Photo Organizer (the order and sizes the owner agreed on 28 Nov 2026). The PDF
   → EPUB long tail (to-do #42) stays for later at the owner's word.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Folder Space Map (#102) BUILT: group 7 begun

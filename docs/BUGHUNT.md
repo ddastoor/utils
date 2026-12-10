@@ -4079,6 +4079,7 @@ Run 23 (Google Chrome on GitHub's Windows runner, 29 suites, head 4a32a2c): 1,77
   that never gave its six files): both suites wrote a real folder named "Shelf" into the run's one temporary folder, and the library read the space map's
   files too. Ten other names were shared between suites (big.bin, data.bin, notes.txt, notes.md, locked.pdf, mixed.pdf, LibreOffice's profile …). The
   harness now gives every suite a temporary folder of its own (made afresh when a suite is run again), its downloads in it.
+- **Run 24** (head 520a82b — the suites fixed above and the Backup Checker's, Google Chrome 158 on Windows): 549 of 549 checks passed in 9 suites.
 
 ## Folder Space Map (10 Dec 2026; built — potentials #102)
 Found while building it (unit `spacemap` 51 — d3-hierarchy itself the reference of every box, the lists and groups against JavaScript in the test, a
