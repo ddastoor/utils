@@ -121,7 +121,8 @@ that affects it.
 >    Photo Organizer (47 KB — the tab 39 KB, its styles 3 KB, its worker 5 KB; ExifTool already on the site): **675.4 MB**; with the
 >    Statement PDF Unlocker (13 KB — the tab 12 KB, its styles 0.1 KB; MuPDF and fflate already on the site): **675.4 MB**; with the
 >    Aadhaar Offline e-KYC Reader (0.17 MB — devcore-ekyc.wasm 155 KB with its XML canonicalisation, the tab 12 KB with its styles 1 KB;
->    7-Zip, MuPDF, devcore-x509 and UIDAI's bundled keys already on the site): **675.6 MB**.
+>    7-Zip, MuPDF, devcore-x509 and UIDAI's bundled keys already on the site): **675.6 MB**; with the UPI & Bank Statement Analyser
+>    (34 KB — the tab 31 KB, its styles 3 KB; MuPDF, textcore, sheet.wasm and ECharts already on the site): **675.7 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -425,7 +426,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **232 tabs in 11 categories — 159 PC + mobile, 70 PC only, 3 Mobile only** (regenerate with
+Current total: **233 tabs in 11 categories — 160 PC + mobile, 70 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -541,6 +542,7 @@ warned. Resume: the photo is a JPEG (quality 85); file names are made safe (`saf
 | `pdf-unlock` | Unlock PDF (known password) | both |
 | `statement-unlock` | Statement PDF Unlocker | both — **BUILT** (10 Dec 2026; potentials #190 — §3 "Statement PDF Unlocker": the password built from the user's own details by the issuer's documented format, tried locally with MuPDF, an unlocked copy saved) |
 | `idekyc` | Aadhaar Offline e-KYC Reader | both — **BUILT** (10 Dec 2026; potentials #189 — §3 "Aadhaar Offline e-KYC Reader": the share-code ZIP from myAadhaar opened by 7-Zip, the signed XML's fields and photo shown, UIDAI's enveloped XMLDSig checked offline (devcore-ekyc's C14N + WebCrypto), a mobile number or e-mail matched against the file's hashes) |
+| `statement` | UPI & Bank Statement Analyser | both — **BUILT** (10 Dec 2026; potentials #193 — §3 "UPI & Bank Statement Analyser": a statement (PDF, Excel, CSV or a pasted range) → each UPI / IMPS / NEFT / ATM / POS / ACH narration decoded, spending by month and by kind, recurring payments, cash and the biggest payments — graphs and an Excel / CSV export, all on the device) |
 | `pdf-protect` | Protect PDF (AES-256) | both |
 | `pdf2text` | PDF → Text | both |
 | `pdf-pagenum` | PDF Page Numbers | both |
@@ -4598,6 +4600,65 @@ photo and check UIDAI's digital signature, offline" — the user's own file, wit
   file verified in the browser; a tampered file; a different signer not accepted; kept across a tab switch; nothing sent anywhere; WCAG 2.2
   A / AA in both themes; the phone.
 
+### UPI & Bank Statement Analyser — BUILT (potentials #193; built 10 Dec 2026 — the third of group 1 of the third suggested order)
+(`statement` in `src/tools/statement.ts` + `statement.css`, the decoder, the column mapping and the analysis `src/lib/statement.ts` (no
+DOM), the PDF read by the PDF Tables engine (`pageWords` / `rulesOf` / `pageTables` / `joinPages` on MuPDF + textcore), Excel / CSV / a
+pasted range by sheet.wasm (`readSpreadsheet`, `rowsAsText`), the graphs by ECharts (`src/lib/charts.ts`); unit `tests/unit/statement.test.mjs`
+123, e2e `tests/e2e/statement.e2e.mjs` 40 — the built-in sample's known totals, a pasted range, a CSV file and a real statement PDF
+(`tests/fixtures/tables/statement.pdf`), the saved CSV and Excel read back, the clipboard, the filter, WCAG 2.2 A / AA in both themes and the
+phone.) The owner's row (potentials #193): "a statement (PDF, Excel or CSV) → each UPI narration decoded ('UPI/DR/412345678901/SWIGGY/YESB/…':
+to whom, which bank, the reference), spending by month and by kind (food, travel, bills, EMIs, people), recurring payments (UPI AutoPay,
+subscriptions, EMIs), cash withdrawals, the largest payments — graphs and Excel".
+- **What it reads:** a **PDF** (a password asked for — the shared prompt of the PDF tabs; read the PDF Tables way: each page's words and ruled
+  lines, the tables found and joined over pages, the one with the most transactions taken — `pickTable`; a scanned page is skipped and the tab
+  points to PDF Tables → Excel); an **Excel / CSV / ODS** file (sheet.wasm; the sheet with the most transactions, the header row found below the
+  bank's account-info rows — `splitHeader`); a **pasted range** (Ctrl+V into the box, then "Read this text" — tabs or a separator found by
+  sheet.wasm); or the **built-in sample** (a made-up HDFC-style CSV, 21 transactions, for trying the tab with no file). Everything is read on
+  the device; nothing is uploaded or stored. **No camera** (no picture picker: it takes statements, not photos).
+- **The columns** (`mapColumns`): the date, the narration, the debit (withdrawal), the credit (deposit), a single signed amount column, the
+  balance and the reference, matched by the header's words (Date, Narration / Description / Particulars, Withdrawal / Debit, Deposit / Credit,
+  Balance, Chq / Ref). **The balance column is confirmed by the running-total test** — each row's balance is the row before ± the other amount
+  columns' values (within a paisa) —, so a "Value Date" column is never taken for the balance and a statement with one amount column (signed by
+  Dr / Cr) is read too. A table without a date column, or with no amount column at all, is not a statement.
+- **Each narration decoded** (`decodeNarration`): the **channel** (UPI, IMPS, NEFT, RTGS, ATM, POS / card, ACH / auto-debit, cheque, interest,
+  bank charges, …), the **counterparty** (the payee or payer — a UPI merchant or person, a biller, an employer), the **bank or app** (the VPA
+  handle's app or bank — @okhdfcbank, @ybl → PhonePe, @apl → Amazon Pay …; an IFSC-style bank code), and the **reference** (the 12-digit UPI
+  reference, the cheque number). The formats India's banks print — `UPI/DR/<ref>/<party>/<bank>/<vpa>`, `UPI-<party>-<vpa>-<bank>-<ref>-<note>`,
+  `UPI/P2M/<ref>/<party>/<bank>/<vpa>`, SBI's `TO TRANSFER-UPI/…` and `BY TRANSFER-…`, `ATW/<ref>/SELF/<atm>`, `POS <card> <merchant>`,
+  `ACH D- <biller>`, `NEFT-<code>-<party>-<note>` — are tokenised and read; the party name is cleaned (slashes and dots to spaces, leading
+  non-letters stripped), an ATM withdrawal's payee is SELF.
+- **The category** (`CATEGORY`, keyword → kind): food & dining, groceries (checked before food, so "Swiggy Instamart" is groceries), travel &
+  transport, shopping, bills & utilities, EMIs & loans, subscriptions, rent, people (a person-to-person transfer), investments, insurance,
+  medical, education, cash (ATM), fees & charges, interest, income (a salary or other credit). Amounts are **integer paise** throughout, so
+  every sum is exact.
+- **The analysis** (`analyse`): the totals (spent, received, net), **by month** (spent and received each month), **by kind** (the spend by
+  category, income excluded), **recurring payments** (`recurring`: an auto-debit — AutoPay, ACH, EMI —, or the same payee at least three times
+  across at least three months with the amounts within ±60 % of their median — the band test keeps subscriptions, EMIs and steady transfers and
+  leaves out a variable spend like Swiggy), **cash** (ATM withdrawals, their total and count), **the largest payments** (the top 20 debits), the
+  **income** (the credits categorised as income), and the **opening and closing balance** (from the balance column over all the rows). Rows
+  without a date or an amount are left out and counted.
+- **The tab:** the file picker (or drop), the paste box and "Read this text", "Try a sample" → **Summary** (the transactions and the date span;
+  stat cards — Spent, Received, Net, Income, Opening balance, Closing balance — the money in red for out and green for in; notes for scanned
+  pages skipped and rows left out, and that the figures are read automatically, a summary not an audited statement), **Graphs** (ECharts:
+  spending and income by month as a grouped bar, and where the money went as a donut of the top 8 categories + Other — tiny slices unlabelled),
+  **Recurring payments** (the payee, kind, cadence, auto-debit and count, the typical amount), **Biggest payments & cash** (the top 10 debits
+  with their date and category; the ATM total and count), and the **Transactions** table (date, to / from with the channel · bank · app, a
+  category chip, the amount coloured in / out, the balance; a filter box; the first 300 rows, the rest reached by the filter or the download).
+  **Downloads:** **Save as Excel** (sheet.wasm; four sheets — Transactions with every decoded field, By month, By category, Recurring —, numbers
+  and dates as real numbers and dates), **Save CSV** (the decoded transactions, UTF-8 with a BOM), **Copy summary** (the totals, where the money
+  went, the recurring payments and the cash, as text to paste). Kept while the page is open; nothing is stored.
+- **Lazy:** at open the tab's code (31 KB, 3 KB of styles) — nothing else; with the first statement MuPDF, textcore and sheet.wasm (a PDF) or
+  sheet.wasm alone (Excel / CSV / paste), and ECharts; the charts are disposed on leave. No request leaves the device.
+- **Measured:** unit (123) — `paise` / `rupees` / `cellDate` known answers; `decodeNarration` on representative narrations of every channel and
+  format (HDFC dash UPI, PhonePe / ICICI slash UPI, SBI TO TRANSFER, Axis P2M, ATM, POS, NEFT, IMPS, ACH / EMI, Netflix ACH, interest, charges);
+  `mapColumns` + `buildTransactions` + `analyse` on an HDFC-style table (18 transactions across three months, the running-total balance test) and
+  a headerless single-amount-column table. e2e (40) — the sample's known totals (Spent ₹54,595.40, Received ₹2,40,000.00, Net ₹1,85,404.60,
+  Opening ₹1,00,000.00, Closing ₹2,85,404.60, 21 transactions), the two graphs drawn, the recurring list (Bajaj EMI auto, Netflix subscription
+  auto, Priya Sharma monthly), the cash (₹20,000 in 2 ATM withdrawals), a decoded Swiggy row (Food & dining · UPI · −₹455.00), the filter, the
+  saved CSV and the Excel (openpyxl: four sheets, 21 rows, the decoded columns) read back, Copy summary from the clipboard, a pasted range, a CSV
+  file, and the real statement PDF (MuPDF + the PDF Tables engine: 46 transactions, Zomato and Ravi Kumar decoded, the CSV read back), WCAG 2.2
+  A / AA in both themes, and the phone.
+
 ### PDF Redact — BUILT (potentials #61; owner's pick of 27 Nov 2026 — group 2 of the suggested order)
 (`pdf-redact` in `src/tools/pdfredact.ts`, the library `src/lib/redact.ts` and `src/lib/redact-pictures.ts` (no DOM: the unit suite
 runs them in Node on the real MuPDF, Tesseract and zxing-cpp); unit `tests/unit/redact.test.mjs` 26, e2e
@@ -7169,6 +7230,12 @@ the SHA digest checked by the browser's **WebCrypto** (import spki, verify, dige
 QR tab's `iteratedHash`), the verdict worded; the ZIP opened by 7-Zip (the Create Zip tab's worker), the XML canonicalised and its fields read by
 **devcore-ekyc** (roxmltree), a certificate parsed by devcore-x509. Nothing here loops over pixels or data; the canonicalisation — the one real
 computation — is the wasm engine's (`docs/WASM-AUDIT.md`, tab 237b).
+Dec 2026 (UPI & Bank Statement Analyser, potentials #193): `src/lib/statement.ts` — a narration decoded by regular expressions and lookup tables (the
+channel, the payee, the bank or app, the reference, the category), the columns mapped by matching the header and a running-total check of the balance,
+the analysis summed in integer paise (totals, by month, by kind, recurring by a band around the median, cash, the largest, opening / closing): string
+parsing and a few sums, glue around the engines that do the work — MuPDF + textcore (a PDF's tables, the PDF Tables tab's path), sheet.wasm (Excel / CSV /
+a pasted range, and the Excel / CSV written), ECharts (the graphs). No WebAssembly module decodes Indian bank narrations, and nothing here loops over
+pixels or data (`docs/WASM-AUDIT.md`, tab 237c).
 Dec 2026 (Backup Checker, potentials #112): `src/lib/backup.ts` — the two folders' lists packed for the engine (the browser's TextEncoder), its answers
 typed, the verdict, the report and the list written as text; `src/lib/folderscan.ts` (shared with the Folder Space Map since) — the folders walked with the
 browser's File System Access, entries or the input's files, a read made anew from a part of one (`reScan`: a copy found inside the original left out); the

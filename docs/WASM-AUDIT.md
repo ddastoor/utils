@@ -2724,3 +2724,31 @@ Looked at first (STANDING RULE #1):
   transform; a UTF-8 name with an ampersand) byte for byte as libxml2; the full WebCrypto verify against a self-generated test signer; a
   tampered file (digest fails, SignedInfo still verifies → "changed after it was signed"); a different signer; the mobile/e-mail match
   (`tests/unit/idekyc.test.mjs` 74, `tests/e2e/idekyc.e2e.mjs` 29).
+
+### 237c. `statement` — UPI & Bank Statement Analyser (10 Dec 2026; potentials #193)
+- **What it computes:** reads a bank or card statement (PDF, Excel, CSV or a pasted range), **decodes each narration** (the channel — UPI,
+  IMPS, NEFT, ATM, POS, ACH … —, the payee / payer, the bank or app, the reference), maps the columns, categorises the spend, and sums the
+  analysis (totals, by month, by kind, recurring, cash, the largest, opening / closing balance).
+- **Existing modules (rule 1):** the heavy lifting already has tried-and-tested WebAssembly engines on the site, and they are reused as they
+  are: a **PDF's tables** by **MuPDF** + **textcore** (the PDF Tables → Excel tab's own path — `pageWords`, `rulesOf`, `pageTables`,
+  `joinPages`), an **Excel / CSV / ODS** file or a pasted range by **sheet.wasm** (calamine; and the Excel / CSV written by rust_xlsxwriter),
+  the **graphs** by ECharts (the SliceDiceGrapher's `src/lib/charts.ts`). Nothing new is added to the site.
+- **What is left for us** is **decoding Indian bank narrations and the analysis** — and there is **no WebAssembly module for that**: the
+  formats are India's banks' own narration conventions (`UPI/DR/<ref>/<party>/<bank>/<vpa>`, SBI's `TO TRANSFER-UPI/…`, `ATW/…/SELF/…`,
+  `ACH D- <biller>`, `NEFT-<code>-<party>-…`), matched with regular expressions and lookup tables (the VPA handles, the IFSC bank codes, the
+  category keywords).
+- **Decision (the §7 compute rule — TypeScript glue):** `src/lib/statement.ts` is **string parsing and a few sums**, the same shape as
+  `visitcard.ts`, `deadlines.ts` and `billsplit.ts`: a narration cut into fields and read against tables, the columns matched by the header
+  and a **running-total check** of the balance (each row = the row before ± the amount columns, within a paisa — so a "Value Date" column is
+  never taken for the balance), the analysis summed in **integer paise** (exact). No pixel loop, no parser, no codec, no search, no maths an
+  engine would do — those are MuPDF, textcore, sheet.wasm and ECharts. It is pure (no DOM), so the unit suite runs it in Node.
+- **Measured:** `tests/unit/statement.test.mjs` 123 (the decoder on every channel and format; `mapColumns` + `buildTransactions` + `analyse`
+  on an HDFC-style table with the running-total balance test, and a headerless single-amount-column table) and `tests/e2e/statement.e2e.mjs`
+  40 (the sample's known totals; a pasted range, a CSV file and a real statement PDF through MuPDF + the PDF Tables engine; the saved CSV and
+  Excel read back; WCAG 2.2 A / AA in both themes; the phone).
+- **A theming bug the a11y check caught:** the first version's money colours used a bare `:root:not([data-theme="light"])` selector (no
+  `@media` guard) for the dark-mode green / red, which applies whenever `data-theme` is unset — i.e. in a **light**-OS browser too — so the
+  dark colours (#4ade80 / #f87171) showed on the light surface and failed contrast (1.6 : 1 green, 2.6 : 1 red). Fixed to the theming
+  contract: light colours on `:root` (green-800 #166534, red-800 #991b1b — 6.7 / 7.7 : 1), the dark colours only under
+  `:root[data-theme="dark"]` and `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])`. (BUGHUNT, "UPI & Bank Statement
+  Analyser".)

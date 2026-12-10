@@ -252,7 +252,7 @@ export const mount: Mount = (root) => {
     // transactions table
     const filterInp = input({ placeholder: 'Filter transactions…', attrs: { class: 'input st-filter', 'aria-label': 'Filter transactions', autocomplete: 'off' } }) as HTMLInputElement;
     const tbody = h('tbody');
-    const table = h('div', { class: 'st-tablewrap' }, h('table', { class: 'st-table' },
+    const table = h('div', { class: 'st-tablewrap', tabindex: '0', role: 'group', 'aria-label': 'Transactions' }, h('table', { class: 'st-table' },
       h('thead', null, h('tr', null, th('Date'), th('To / from'), th('Category'), th('Amount', 'st-ar'), th('Balance', 'st-ar'))),
       tbody));
     const shownNote = h('p', { class: 'small' });

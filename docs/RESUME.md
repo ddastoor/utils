@@ -15,7 +15,48 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Aadhaar Offline e-KYC Reader (#189) BUILT — third suggestion, group 1 continues
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — UPI & Bank Statement Analyser (#193) BUILT — third suggestion, group 1 continues
+- **Built:** `statement` — **UPI & Bank Statement Analyser** (Documents, **PC + mobile**; CLAUDE.md §3 "UPI & Bank Statement Analyser";
+  docs/WASM-AUDIT.md 237c; §2 Documents table). A statement as a **PDF** (MuPDF + textcore — the PDF Tables → Excel path: the tables found and
+  joined, the one with the most transactions taken), an **Excel / CSV / ODS** file or a **pasted range** (sheet.wasm), or the **built-in sample**
+  → **each narration decoded** (`src/lib/statement.ts`: the channel — UPI / IMPS / NEFT / ATM / POS / ACH … —, the payee / payer, the bank or
+  app from the VPA handle or IFSC code, the reference; India's banks' formats — `UPI/DR/<ref>/<party>/<bank>/<vpa>`, SBI `TO TRANSFER-UPI/…`,
+  `ATW/…/SELF/…`, `ACH D- <biller>`, `NEFT-…`), **categorised** (food, groceries — before food —, travel, shopping, bills, EMIs, subscriptions,
+  rent, people, cash, income …), and **analysed in integer paise**: totals, by month, by kind, **recurring** (auto-debit, or the same payee ≥3×
+  across ≥3 months with amounts within ±60 % of the median), **cash** (ATM), the **biggest** payments, income, and the **opening / closing**
+  balance (the balance column confirmed by a running-total test, so a "Value Date" column is never taken for it). The tab: Summary (stat cards,
+  money in green / out red), **Graphs** (ECharts: spending and income by month; where it went — a donut), Recurring, Biggest & cash, the
+  Transactions table (filter, category chips), and **Save as Excel** (four sheets) / **Save CSV** / **Copy summary**. Everything on the device;
+  nothing uploaded or stored; no camera (it takes statements, not photos).
+- **Engine (WASM-first):** all the compute is reused on-site WebAssembly — **MuPDF + textcore** (a PDF's tables), **sheet.wasm** (Excel / CSV /
+  paste and the Excel / CSV written), **ECharts** (graphs); the decoding and analysis are TypeScript glue (`src/lib/statement.ts`, no DOM — the
+  §7 compute rule, as visitcard / deadlines / billsplit: string parsing + lookup tables + a few sums, no engine's work). **≈ 0 MB added** (the
+  tab 31 KB, its styles 3 KB). docs/WASM-AUDIT.md 237c.
+- **Tests:** unit `statement` 123 (`paise` / `rupees` / `cellDate`; the decoder on every channel and format; `mapColumns` + `buildTransactions`
+  + `analyse` on an HDFC-style table with the running-total balance test, and a headerless single-amount-column table). e2e `statement` 40 (the
+  sample's known totals — Spent ₹54,595.40, Received ₹2,40,000.00, Net ₹1,85,404.60, Opening ₹1,00,000.00, Closing ₹2,85,404.60, 21 txns —, the
+  two graphs, the recurring list, the cash, a decoded Swiggy row, the filter; the saved CSV and Excel read back by openpyxl; Copy summary from
+  the clipboard; a pasted range, a CSV file, and the **real statement PDF** `tests/fixtures/tables/statement.pdf` via MuPDF + the PDF Tables
+  engine — 46 txns, Zomato and Ravi Kumar decoded, the CSV read back; WCAG 2.2 A / AA in both themes; the phone).
+- **Two bugs the suite caught (BUGHUNT, "UPI & Bank Statement Analyser"):** (1) the running-total test was added when a headerless table's
+  balance column was mis-detected; (2) **a theming bug** — the dark-mode money green / red used a bare `:root:not([data-theme="light"])`
+  selector (no `@media` guard), so the bright dark colours showed in a **light**-OS browser and failed WCAG contrast (axe: 1.6 / 2.6 : 1). Fixed
+  to the theming contract (light colours on `:root`, dark only under `[data-theme="dark"]` and the OS-dark media query); the table scroll region
+  got `tabindex=0` for keyboard scrolling.
+- **Sweeps:** per-tab suite 40/40 (its own axe both themes, lazy "nothing at open", no-external "no request leaves the device", phone — so the
+  critical whole-app sweep concerns are already covered for this tab); the whole-app sweeps (shell, every-tab, lazy, no-external, camera,
+  touch-targets, a11y, junk-files, engine-download, scroll-focus) are running in this session as the cross-tab confirmation — pushed now with
+  the touched suites green (STANDING RULE #3; no shared code changed — a new tab + a tab-scoped CSS file + docs), the sweep result confirmed
+  after. css-vars 6; registry / search updated (the keyword "bank statement to excel" left to the PDF Tables tab so it keeps resolving to
+  `pdf-tables`).
+- **Size `du -sb dist` ≈ 675.7 MB** (+ the ~34 KB tab; MuPDF, textcore, sheet.wasm and ECharts already on the site). **233 tabs** (160 PC +
+  mobile, 70 PC only, 3 mobile only) — `npm run docs` regenerated `docs/TOOLS.md`.
+- **Next steps:** confirm the whole-app sweeps green (fix + push a follow-up if any surprise). Then **group 1 continues: #192 EPF Passbook Reader**,
+  then #191 Form 16 / AIS / 26AS Reader, #194 Credit Report Reader, #195 Rent Agreement Maker, #196 RTI Application Maker, #197 Affidavits &
+  Annexures, #198 Cheque Writer (all ≈ 0 MB); then groups 2 – 12 of the third suggested order (owner: "Build in whichever order you feel fit";
+  each new-model/engine app gets its size check first, then waits for the owner). PDF → EPUB long tail (#42) stays deferred.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Aadhaar Offline e-KYC Reader (#189) BUILT — third suggestion, group 1 continues
 - **Built:** `idekyc` — **Aadhaar Offline e-KYC Reader** (Documents, **PC + mobile**; CLAUDE.md §3 "Aadhaar Offline e-KYC Reader";
   docs/WASM-AUDIT.md 237b; §2 Documents table). Open the Paperless Offline e-KYC ZIP from myAadhaar (share-code protected): **7-Zip** opens
   it (WinZip-AES and classic ZipCrypto), the signed XML's fields and photo are shown, **UIDAI's enveloped XMLDSig is checked offline** — the

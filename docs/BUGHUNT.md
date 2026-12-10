@@ -5624,3 +5624,34 @@ and ancestor chain — `pos=absolute width=6.25%` named the leak at once.
   reads; `scripts/make-idekyc-fixtures.py` now emits a real Pillow JPEG (48×60 gradient), the fixtures were regenerated, and the unit
   suite re-ran 74/74. After the three fixes the e2e suite is 29/29. Lesson: a fixture a browser must *decode* has to be a real file —
   a plausible byte string passes Node but not the page.
+
+## UPI & Bank Statement Analyser (10 Dec 2026; potentials #193)
+Built reusing the on-site engines (MuPDF + textcore for a PDF's tables — the PDF Tables → Excel path —, sheet.wasm for Excel / CSV /
+a pasted range, ECharts for the graphs); the decoder, the column mapping and the analysis are TypeScript glue (`src/lib/statement.ts`,
+no DOM — the §7 compute rule, as visitcard / deadlines / billsplit). Found and fixed while building:
+- **The engine's first run (9 of 123 unit assertions failed):** the VPA regular expression had `-` in its local part, so
+  "limited-swiggy.payu@…" matched "limited-swiggy" — removed `-` (a VPA field ends at the `/` separator); "Swiggy Instamart" came out
+  food, not groceries — the grocery CATEGORY line was below food, moved it above; the opening balance was null — computed the opening and
+  closing balance from the balance column over **all** the rows, not only the transactions; and a headerless table's balance column was
+  mis-detected (col 2 vs col 3) — added the **running-total test** (each row's balance = the row before ± the other amount columns, within
+  a paisa), which also stops a "Value Date" column being taken for the balance on a real HDFC statement. All 123 then passed, and the
+  running-total test was proven on the real `tests/fixtures/tables/statement.pdf` (46 narrations decoded, columns mapped right).
+- **The tab (tsc):** `toast(…, 'warn')` is not a valid kind (`toast` takes 'info' | 'ok' | 'err') — changed five calls to 'info';
+  `passwordAsker()` returns `{ el, ask }`, not a function — created `const asker = passwordAsker()`, mounted `asker.el`, passed
+  `asker.ask`; `shareOrDownload` takes two arguments, not three; `fromPdf` re-opened the PDF — it now takes the already-opened
+  `LoadedPdf` and uses `x.doc`.
+- **The search / css-vars suites:** `--card` is not a token (used `--surface`); the keyword "bank statement to excel" stole the search
+  from the PDF Tables tab — removed those keywords from `statement` and changed the search case to "categorise transactions".
+- **A theming bug the a11y check caught (the real find).** The money in / out colours used a bare
+  `:root:not([data-theme="light"]) .st-in { color: #4ade80 }` (and the red) **without an `@media (prefers-color-scheme: dark)` guard**.
+  That selector matches whenever `data-theme` is unset — which is the default in a **light**-OS browser — so the dark-mode bright green
+  and red showed on the light `--bg` and failed WCAG contrast (axe: 1.61 : 1 green, 2.56 : 1 red; the table amount cells too, 2.76 : 1 on
+  white). This is exactly the trap the theming contract (define on `:root`; redefine dark under `@media (prefers-color-scheme: dark)`
+  guarded by `:root:not([data-theme="light"])` **and** under `:root[data-theme="dark"]`) is written to prevent. Fixed: light colours on
+  `:root` (green-800 #166534, red-800 #991b1b — 6.7 / 7.7 : 1 on the page, 7.3 / 8.3 : 1 on white), the dark colours only under
+  `:root[data-theme="dark"]` and the OS-dark media query. The dark theme was never wrong (its axe run flagged only the scrollable region).
+- **The table scroll region (a11y, both themes):** `.st-tablewrap` scrolls (overflow auto) but had no focusable child, so a keyboard user
+  could not scroll it (axe `scrollable-region-focusable`, WCAG 2.1.1). Added `tabindex="0"`, `role="group"`, `aria-label="Transactions"`
+  and a `:focus-visible` outline.
+After the fixes: unit 123/123, e2e 40/40 (the sample's known totals, a pasted range, a CSV file and the real statement PDF, the saved CSV
+and Excel read back by openpyxl, Copy summary from the clipboard, the filter, WCAG 2.2 A / AA in both themes, the phone).
