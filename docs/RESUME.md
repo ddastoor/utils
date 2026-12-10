@@ -15,7 +15,19 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Duplicate Photo Finder (#20) BUILT
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — in progress: 63 Photo Organizer (the dates engine pushed)
+- **Pushed (5dbc65b):** `src/lib/photoorg-perl.ts` (two Perl scripts on Image::ExifTool, run by zeroperl — the EXIF tab's Perl: one run reads a batch of
+  photos' dates, about 60 ms a file; one run writes a file's dates and reads them back), `src/lib/photoorg.ts` (the date each file was taken and where it
+  came from, the camera, companions — RAW + JPEG, Live Photo, sidecars —, rename plans, the clock shift's and the written dates' ExifTool operations,
+  undo, CSV), the holiday folder `tests/fixtures/photoorg` (`scripts/make-photoorg-fixtures.py`, truth.json), unit `photoorg` 60 (held to the native
+  exiftool and FFmpeg).
+- **The Windows check of the Duplicate Photo Finder (run 25):** 66 / 68 — two checks read lazy thumbnails Chrome on Windows had not fetched yet (the
+  tiles lie taller there); the suite now makes them eager and decodes them first (docs/BUGHUNT.md). Run again: run 26.
+- **Next:** the tab (`src/tools/photoorg.ts`, its worker, PC only — folder by File System Access, the table, Rename, Camera clock, Photos without a
+  date, Undo, the list), its e2e suite with a File System Access stand-in (as the Duplicate Photo Finder's), the sweeps, the docs, the Windows check.
+  Then group 7 is done and docs/potentials.md's list goes back to the owner.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Duplicate Photo Finder (#20) BUILT
 - **Built:** `dupphotos` (Images, PC + mobile; CLAUDE.md §3 "Duplicate Photo Finder"; docs/WASM-AUDIT.md 235; docs/BUGHUNT.md "Duplicate Photo Finder"):
   photos chosen, dropped or a whole folder → the same file (XXH128, hash-wasm), then each photo squeezed to 320 × 320 and hashed by **PDQ — Meta's
   perceptual hash ported from its C++ to C in imgproc.wasm** (`wasm/imgproc/pdq.c`, bit for bit as Meta's; its eight turns and mirrors at once) in up to

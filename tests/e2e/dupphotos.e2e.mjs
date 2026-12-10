@@ -70,18 +70,23 @@ export default async (ctx) => {
   const NG = truth.groups.length, edited0 = truth.groups.filter((g) => g.kind === 'edited');
   const editedCopies = truth.groups.flatMap((g) => Object.entries(g.members).filter(([, r]) => r.startsWith('An edited')).map(([p]) => p));
 
-  const groupsOf = (p) => p.$$eval('.dp-group', (gs) => gs.map((g) => ({
-    kind: g.querySelector('.dp-kind').textContent,
-    tiles: [...g.querySelectorAll('.dp-tile')].map((t) => {
-      const img = t.querySelector('.dp-pic img');
-      return {
-        name: t.querySelector('.dp-name').textContent, where: t.querySelector('.dp-where')?.textContent || '',
-        kept: t.classList.contains('dp-kept'), marked: !!t.querySelector('.dp-check input')?.checked,
-        rel: t.classList.contains('dp-kept') ? 'Kept' : t.querySelector('.dp-rel')?.textContent || '',
-        thumb: img && img.complete ? [img.naturalWidth, img.naturalHeight] : null,
-      };
-    }),
-  })));
+  // the small pictures are loading="lazy": those far below the window are not fetched until scrolled to (how far depends on the
+  // browser and the layout — Chrome on Windows lays the tiles out taller), so each is made eager and decoded before it is measured
+  const groupsOf = (p) => p.$$eval('.dp-group', async (gs) => {
+    await Promise.all(gs.flatMap((g) => [...g.querySelectorAll('.dp-tile .dp-pic img')]).map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); }));
+    return gs.map((g) => ({
+      kind: g.querySelector('.dp-kind').textContent,
+      tiles: [...g.querySelectorAll('.dp-tile')].map((t) => {
+        const img = t.querySelector('.dp-pic img');
+        return {
+          name: t.querySelector('.dp-name').textContent, where: t.querySelector('.dp-where')?.textContent || '',
+          kept: t.classList.contains('dp-kept'), marked: !!t.querySelector('.dp-check input')?.checked,
+          rel: t.classList.contains('dp-kept') ? 'Kept' : t.querySelector('.dp-rel')?.textContent || '',
+          thumb: img && img.complete ? [img.naturalWidth, img.naturalHeight] : null,
+        };
+      }),
+    }));
+  });
   /** The groups found against truth.json: [problems], by the names of their photos */
   const against = (found, groups = truth.groups, prefix = '') => {
     const bad = [];

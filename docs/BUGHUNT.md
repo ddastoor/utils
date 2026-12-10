@@ -4070,6 +4070,9 @@ folders three ways, WCAG 2.2 in both themes, the phone; 45 pictures × 30 kinds 
 - **"Kept" twice on the photo kept** (its badge and its relation) — the badge alone.
 - **The grey levels were made in a TypeScript loop** in the worker (the compute rule puts pixel loops in WebAssembly) — `p_dup_grey` in dup.c, the same
   integer formula (every red × green with 16 blues checked).
+- **The Windows check (run 25) failed two checks of the suite, not of the tab:** "every photo of a group has its small picture" read each tile's
+  `<img>` as it stood — the tiles are `loading="lazy"`, and Chrome on Windows lays them out taller than the sandbox's Chromium, so the last six were
+  past the distance at which Chrome fetches a lazy picture and had none yet. The suite makes each eager and decodes it before measuring it.
 
 ## Backup Checker (10 Dec 2026; built — potentials #112)
 Found while building it (unit `backup` 112 — a hand-made pair with every case, the drive's clock, 40 random pairs against a truth the test works out
