@@ -43,18 +43,18 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   selector (no `@media` guard), so the bright dark colours showed in a **light**-OS browser and failed WCAG contrast (axe: 1.6 / 2.6 : 1). Fixed
   to the theming contract (light colours on `:root`, dark only under `[data-theme="dark"]` and the OS-dark media query); the table scroll region
   got `tabindex=0` for keyboard scrolling.
-- **Sweeps:** per-tab suite 40/40 (its own axe both themes, lazy "nothing at open", no-external "no request leaves the device", phone — so the
-  critical whole-app sweep concerns are already covered for this tab); the whole-app sweeps (shell, every-tab, lazy, no-external, camera,
-  touch-targets, a11y, junk-files, engine-download, scroll-focus) are running in this session as the cross-tab confirmation — pushed now with
-  the touched suites green (STANDING RULE #3; no shared code changed — a new tab + a tab-scoped CSS file + docs), the sweep result confirmed
-  after. css-vars 6; registry / search updated (the keyword "bank statement to excel" left to the PDF Tables tab so it keeps resolving to
-  `pdf-tables`).
+- **Sweeps (all green):** per-tab suite 40/40; the whole-app sweeps **1366/1366 in 10 suites** — shell 72, every-tab 7 (393 tab views, 230
+  desktop + 163 phone — the new `statement` tab among them; it hit the known under-load "Page crashed" flake and passed on the harness's
+  automatic re-run-alone), lazy 1146 (`statement` is not in the "heavy files at open" list → lazy-clean), no-external 45, camera 60 (statement
+  has no picture picker — it takes statements), touch-targets 4, a11y, junk-files 6, engine-download 8, scroll-focus 10. css-vars 6; registry /
+  search updated (the keyword "bank statement to excel" left to the PDF Tables tab so it keeps resolving to `pdf-tables`).
 - **Size `du -sb dist` ≈ 675.7 MB** (+ the ~34 KB tab; MuPDF, textcore, sheet.wasm and ECharts already on the site). **233 tabs** (160 PC +
   mobile, 70 PC only, 3 mobile only) — `npm run docs` regenerated `docs/TOOLS.md`.
-- **Next steps:** confirm the whole-app sweeps green (fix + push a follow-up if any surprise). Then **group 1 continues: #192 EPF Passbook Reader**,
-  then #191 Form 16 / AIS / 26AS Reader, #194 Credit Report Reader, #195 Rent Agreement Maker, #196 RTI Application Maker, #197 Affidavits &
-  Annexures, #198 Cheque Writer (all ≈ 0 MB); then groups 2 – 12 of the third suggested order (owner: "Build in whichever order you feel fit";
-  each new-model/engine app gets its size check first, then waits for the owner). PDF → EPUB long tail (#42) stays deferred.
+- **#193 is fully done and confirmed** (pushed, sweeps green). **Next steps:** **group 1 continues: #192 EPF Passbook Reader**, then #191 Form
+  16 / AIS / 26AS Reader, #194 Credit Report Reader, #195 Rent Agreement Maker, #196 RTI Application Maker, #197 Affidavits & Annexures, #198
+  Cheque Writer (all ≈ 0 MB — reuse MuPDF, the PDF Tables engine, SliceDiceGrapher's charts, the Resume Builder's layout and mathcore, all on
+  the site, so no size gate); then groups 2 – 12 of the third suggested order (owner: "Build in whichever order you feel fit"; a new-model /
+  engine app gets its size check first, then waits for the owner). PDF → EPUB long tail (#42) stays deferred.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Aadhaar Offline e-KYC Reader (#189) BUILT — third suggestion, group 1 continues
 - **Built:** `idekyc` — **Aadhaar Offline e-KYC Reader** (Documents, **PC + mobile**; CLAUDE.md §3 "Aadhaar Offline e-KYC Reader";
