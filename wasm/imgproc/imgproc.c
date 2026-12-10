@@ -2992,3 +2992,5 @@ API void p_look(uint8_t *px, int n, int mode, int contrast_x100) {
 #include "hand.c" /* Handwriting Analysis: a handwritten page's slant, sizes, zones, loops, spacing, baselines, margins, strokes (uses cm_label) */
 #include "fpic.c" /* PDF → EPUB: a formula's picture — the dark pixels' components of its drawing, the picture of those kept */
 #include "video.c" /* frames of a video: how sharp a frame or a face is (Best Shot from a Video) */
+#include "pdq.c" /* the Duplicate Photo Finder: Meta's PDQ hash of a picture (and its turns), pairs within a distance */
+#include "dup.c" /* the Duplicate Photo Finder: a pair's pixels placed on each other and compared block by block */

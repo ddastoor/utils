@@ -288,6 +288,41 @@ export function bindImgproc(e: any) {
       try { const v = e.p_busy_window(s, img.width, img.height, Math.round(ww), Math.round(wh), o), r = new Int32Array(mem(), o, 2); return { x: r[0], y: r[1], detail: v / 100 }; }
       finally { e.p_free(s); e.p_free(o); }
     },
+    /** The Duplicate Photo Finder's hash (p_pdq, wasm/imgproc/pdq.c): Meta's PDQ of a picture — its eight dihedral hashes (32 bytes
+     *  each: the picture as it is, turned a quarter anticlockwise, a half, a quarter clockwise, upside down, mirrored, transposed,
+     *  anti-transposed) and PDQ's quality (0 – 100; under 5 px a side: 0 and no hash). */
+    pdq(img: Img): { quality: number; hashes: Uint8Array } {
+      const s = put(img.data), o = e.p_malloc(256);
+      try { const q = e.p_pdq(s, img.width, img.height, o); return { quality: q, hashes: new Uint8Array(mem().slice(o, o + 256)) }; }
+      finally { e.p_free(s); e.p_free(o); }
+    },
+    /** Hamming distance of two hashes of 32 bytes (p_pdq_dist). */
+    pdqDist(a: Uint8Array, b: Uint8Array): number {
+      const p = e.p_malloc(64);
+      try { new Uint8Array(mem(), p, 64).set(a.subarray(0, 32)); new Uint8Array(mem(), p + 32, 32).set(b.subarray(0, 32)); return e.p_pdq_dist(p, p + 32); }
+      finally { e.p_free(p); }
+    },
+    /** The k nearest pictures of pictures i0 … i1 − 1 within maxd bits (p_pdq_near): hashes n × 256 bytes (pdq's), quality n; for
+     *  each i, k × [j, distance, turn] (j −1 where there are fewer) — picture j turned by `turn` looks like picture i. */
+    pdqNear(hashes: Uint8Array, quality: Int32Array, i0: number, i1: number, maxd: number, turns: number, minq: number, k: number): Int32Array {
+      const n = quality.length, hp = put(hashes), qp = e.p_malloc(Math.max(1, n) * 4), op = e.p_malloc(Math.max(1, (i1 - i0) * k) * 12);
+      try {
+        new Int32Array(mem(), qp, n).set(quality);
+        e.p_pdq_near(hp, qp, n, i0, i1, maxd, turns, minq, k, op);
+        return new Int32Array(mem().slice(op, op + (i1 - i0) * k * 12));
+      } finally { e.p_free(hp); e.p_free(qp); e.p_free(op); }
+    },
+    /** Two pictures compared pixel by pixel (p_dup_check, wasm/imgproc/dup.c): a and b n × n grey; b turned by `turn`, placed on a
+     *  (wide: scales 0.88 – 1.14 and shifts of an eighth; else only round the same place), then block by block. stopped: the
+     *  correlation at 64 × 64 was below `stop`. */
+    dupCheck(a: Uint8Array, b: Uint8Array, n: number, turn: number, wide: boolean, stop = -3) {
+      const pa = put(a), pb = put(b), o = e.p_malloc(36);
+      try {
+        const r = e.p_dup_check(pa, pb, n, turn, wide ? 1 : 0, stop, o), v = new Float32Array(mem(), o, 9);
+        if (r < 0) throw new Error('The comparison ran out of memory');
+        return { coarse: v[0], scale: v[1], dx: v[2], dy: v[3], fine: v[4], blocks: v[5], overlap: v[6], nblocks: v[7], detail: v[8], stopped: r === 1 };
+      } finally { e.p_free(pa); e.p_free(pb); e.p_free(o); }
+    },
     /** How sharp a picture, or a box of it, is (p_sharpness): the variance of the Laplacian of the luma over [x0, x1) × [y0, y1) —
      *  compare frames of one video with each other (noise adds the same to every frame of a video). */
     sharpness(img: Img, x0 = 0, y0 = 0, x1 = img.width, y1 = img.height): number {
