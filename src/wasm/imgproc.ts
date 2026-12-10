@@ -314,13 +314,13 @@ export function bindImgproc(e: any) {
     },
     /** Two pictures compared pixel by pixel (p_dup_check, wasm/imgproc/dup.c): a and b n × n grey; b turned by `turn`, placed on a
      *  (wide: scales 0.88 – 1.14 and shifts of an eighth; else only round the same place), then block by block. stopped: the
-     *  correlation at 64 × 64 was below `stop`. */
+     *  correlation at 64 × 64 was below `stop`. map: a's 16 × 16 blocks — 255 outside the overlap, 0 differ, 1 / 2 alike. */
     dupCheck(a: Uint8Array, b: Uint8Array, n: number, turn: number, wide: boolean, stop = -3) {
-      const pa = put(a), pb = put(b), o = e.p_malloc(36);
+      const pa = put(a), pb = put(b), o = e.p_malloc(36 + 256);
       try {
-        const r = e.p_dup_check(pa, pb, n, turn, wide ? 1 : 0, stop, o), v = new Float32Array(mem(), o, 9);
+        const r = e.p_dup_check(pa, pb, n, turn, wide ? 1 : 0, stop, o, o + 36), v = new Float32Array(mem(), o, 9);
         if (r < 0) throw new Error('The comparison ran out of memory');
-        return { coarse: v[0], scale: v[1], dx: v[2], dy: v[3], fine: v[4], blocks: v[5], overlap: v[6], nblocks: v[7], detail: v[8], stopped: r === 1 };
+        return { coarse: v[0], scale: v[1], dx: v[2], dy: v[3], fine: v[4], blocks: v[5], overlap: v[6], nblocks: v[7], detail: v[8], stopped: r === 1, map: new Uint8Array(mem().slice(o + 36, o + 36 + 256)) };
       } finally { e.p_free(pa); e.p_free(pb); e.p_free(o); }
     },
     /** How sharp a picture, or a box of it, is (p_sharpness): the variance of the Laplacian of the luma over [x0, x1) × [y0, y1) —

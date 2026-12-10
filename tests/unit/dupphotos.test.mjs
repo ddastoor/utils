@@ -119,6 +119,17 @@ export default async (t, { load, wasm }) => {
     for (const [what, Q, wide] of cases) {
       const m = nearest(hp, ip.pdq(Q)), c = ip.dupCheck(gp, grey(Q), N, m.turn, wide, wide ? 0.9 : -3);
       t.ok(c.coarse >= 0.9 && c.blocks >= (wide ? 0.93 : 0.8), `check: a copy ${what} (${m.d} bits) — correlation ${c.coarse.toFixed(3)}, ${Math.round(c.blocks * 100)} % of its blocks agree`);
+      if (what === 'with a sticker') {
+        // the sticker covers x 210 – 290, y 30 – 90 of 320: blocks 11 – 13 across and 2 – 3 down whole (blocks of 20 px)
+        const under = [], far = [];
+        for (let gy = 0; gy < 16; gy++) for (let gx = 0; gx < 16; gx++) {
+          const v = c.map[gy * 16 + gx];
+          if (gx >= 11 && gx <= 13 && gy >= 2 && gy <= 3) under.push(v);
+          else if (gx <= 8 || gy >= 6) far.push(v);
+        }
+        t.ok(under.every((v) => v === 0) && far.every((v) => v === 1 || v === 2), `check: the block map marks the six blocks under the sticker as different (${under.join('')}) and every block far from it as alike (${far.filter((v) => v === 0).length} differ)`);
+        t.eq(c.map.filter((v) => v !== 255).length, c.nblocks, 'check: the map holds the blocks compared');
+      }
     }
     // pictures that only look alike: screenshots of one phone's apps, receipts that differ in an amount, chats
     const pairs = [['finder/Screenshot_20261106-090102_Pay.png', 'finder/Screenshot_20261101-120001_Mail.png'], ['stitch/chat-1.png', 'stitch/chat-2.png'], ['finder/Screenshot_20261020-213344_WhatsApp.png', 'finder/Screenshot_20261102-190712_WhatsApp.png']];
@@ -128,4 +139,74 @@ export default async (t, { load, wasm }) => {
       t.ok(!(c.coarse >= 0.9 && c.blocks >= (m.d > 31 ? 0.93 : 0.8)), `check: ${a.split('/').pop()} and ${b.split('/').pop()} are no copies (${m.d} bits; ${c.stopped ? 'stopped at 64 × 64' : `${Math.round(c.blocks * 100)} % of the blocks agree`})`);
     }
   }
+
+  // ---------------------------------------------------------------- the reckoning (src/lib/dupphotos.ts)
+  const L = await load('/src/lib/dupphotos.ts');
+  {
+    // addNear: each pair once, its turn read from the lower photo's side
+    const pairs = new Map(), k = 2;
+    const near = Int32Array.from([1, 10, 1, -1, 999, 0, /* 0 */ 0, 10, 3, 2, 40, 5, /* 1 */ 1, 40, 5, -1, 999, 0 /* 2 */]);
+    L.addNear(pairs, 3, near, 0, 3, k);
+    t.eq([...pairs.values()].map((p) => [p.i, p.j, p.d, p.turn, p.wide]), [[0, 1, 10, 1, false], [1, 2, 40, 5, true]], 'pairs: each once; i < j; the turn read from i\'s side (photo 1\'s row named 0 with turn 3: from 0\'s side, 1); beyond 31 bits an edited copy is looked for');
+    const p2 = new Map();
+    L.addNear(p2, 3, Int32Array.from([2, 12, 1, -1, 0, 0]), 1, 2, 1);
+    L.addNear(p2, 3, Int32Array.from([1, 12, 3, -1, 0, 0]), 2, 3, 1);
+    t.eq([...p2.values()].map((p) => [p.i, p.j, p.turn]), [[1, 2, 1]], 'pairs: the same pair from both sides once, its turn from the lower side');
+    t.eq(L.INV.map((x, i) => L.INV[x] === i), Array(8).fill(true), 'turns: undoing a turn\'s undoing is the turn');
+  }
+  {
+    // verdict
+    const v = (wide, coarse, blocks, stopped = false) => L.verdict({ i: 0, j: 1, d: wide ? 50 : 10, turn: 0, wide }, { coarse, blocks, stopped });
+    t.eq([v(false, 0.99, 0.8), v(false, 0.99, 0.79), v(true, 0.9, 0.93), v(true, 0.89, 0.99), v(true, 0.95, 0.92), v(true, 0.99, 0.99, true)], ['same', null, 'edited', null, null, null], 'verdict: the same picture from 80 % of the blocks alike; an edited copy from a correlation of 0.9 and 93 % of the blocks; a check stopped early is no copy');
+  }
+  {
+    // the order of the checks and the union-find
+    const order = L.checkOrder(6, [{ i: 3, j: 4, d: 20 }, { i: 0, j: 1, d: 30 }, { i: 1, j: 2, d: 10 }, { i: 0, j: 2, d: 5 }]);
+    t.eq(order.map((p) => `${p.i}${p.j}`), ['02', '12', '01', '34'], 'check order: a group of pairs together, nearest first in it');
+    const J = new L.Joined(5);
+    J.join(0, 1); J.join(3, 4); J.join(1, 2);
+    t.eq([J.same(0, 2), J.same(2, 3), J.same(3, 4)], [true, false, true], 'joined: photos linked through another are one group');
+  }
+  {
+    // the keeper: the most pixels, then the one changed first, then the larger file, then the shorter path
+    const ph = (w, h, time, size, path) => ({ name: path, path, w, h, time, size, quality: 100 });
+    t.eq(L.keeperOf([0, 1, 2], [ph(800, 600, 3, 10, 'a'), ph(1600, 1200, 9, 5, 'b'), ph(1200, 900, 1, 99, 'c')]), 1, 'keeper: the most pixels');
+    t.eq(L.keeperOf([0, 1], [ph(800, 600, 3, 10, 'a'), ph(800, 600, 2, 5, 'b')]), 1, 'keeper: as many pixels — the one changed first');
+    t.eq(L.keeperOf([0, 1], [ph(800, 600, 3, 10, 'a'), ph(800, 600, 3, 50, 'bb')]), 1, 'keeper: then the larger file');
+    t.eq(L.keeperOf([0, 1], [ph(800, 600, 3, 10, 'IMG_1 (1).jpg'), ph(800, 600, 3, 10, 'IMG_1.jpg')]), 1, 'keeper: then the shorter path');
+  }
+  {
+    // groups: relations and turns along a chain — P kept; A = P mirrored (linked to P), B = A turned a quarter to the left
+    // (linked to A only): B is P mirrored and turned; the turn composed along the chain is the one that makes B from P
+    const P = sq(FX('images/chelsea.png')), A = turned(P, 5), B = turned(A, 1), C = turned(P, 1);
+    const pics = [P, A, B, C], hs = pics.map((p) => ip.pdq(p));
+    const link = (i, j, kind) => { const m = nearest(hs[i], hs[j]); return { i, j, kind, turn: m.turn, d: m.d, blocks: 1 }; };
+    const photos = pics.map((p, i) => ({ name: `p${i}.jpg`, path: `p${i}.jpg`, size: 1000 - i, time: 100 + i, w: 451, h: 300, quality: 100 }));
+    const gs = L.groupsOf(photos, [link(0, 1, 'same'), link(1, 2, 'edited'), link(0, 3, 'same')]);
+    t.eq(gs.length, 1, 'groups: photos linked through another are one group');
+    const g = gs[0], by = Object.fromEntries(g.members.map((m) => [m.idx, m]));
+    t.eq(g.keeper, 0, 'groups: the photo changed first kept (as many pixels)');
+    const exact = (x, t2) => turned(P, t2).data.every((v, q) => v === x.data[q]);
+    t.ok(exact(B, by[2].turn) && exact(A, by[1].turn) && exact(C, by[3].turn), `groups: each member's turn makes it from the photo kept, pixel for pixel — the chain's composed too (A ${by[1].turn}, B ${by[2].turn}, C ${by[3].turn})`);
+    t.eq([L.relationText(by[0], g), L.relationText(by[1], g), L.relationText(by[2], g), L.relationText(by[3], g)], ['Kept', 'The same picture, mirrored', 'An edited copy, mirrored and turned', 'The same picture, turned a quarter to the left'], 'groups: the relations in words — the loosest link on the way');
+    t.eq(g.kind, 'edited', 'groups: a group with an edited copy is a group of edited copies');
+    t.eq(g.members.map((m) => m.idx), [0, 1, 3, 2], 'groups: the photo kept first, then the closest relations');
+    const marked = new Set(g.members.filter((m) => L.markedAtFirst(m, g)).map((m) => m.idx));
+    t.eq([...marked].sort(), [1, 3], 'groups: copies of the same picture marked to remove at first; an edited copy not');
+    const s = L.summary(gs, photos, marked);
+    t.eq([s.groups, s.extra, s.marked, s.bytes, s.by.edited], [1, 3, 2, 999 + 997, 1], 'summary: groups, extra copies, marked and their bytes');
+    t.eq(L.summaryText(s), '1 group of copies · 3 extra copies · 2 photos marked to remove (1.95 KB)', 'summary in words');
+    const csv = L.listCsv(gs, photos, marked).replace(/^\uFEFF/, '').trim().split('\r\n');
+    t.eq(csv[0], 'Group,Action,Relation,File,Bytes,Width,Height,Changed,PDQ distance,Blocks alike', 'CSV: its columns');
+    t.ok(/^1,Keep,Kept,p0\.jpg,1000,451,300,\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,,$/.test(csv[1]) && /^1,Remove,"The same picture, mirrored",p1\.jpg,999,/.test(csv[2]) && /^1,Keep for now,"An edited copy, mirrored and turned",p2\.jpg,998,451,300,[^,]+,,100 %$/.test(csv[4]), `CSV: a row a photo — the action, the relation quoted, bytes, pixels, date (${csv[4]})`);
+    t.eq(L.groupsOf(photos, []), [], 'groups: none without links');
+    // another photo chosen to keep: every relation read again from it
+    const g2 = L.groupsOf(photos, [link(0, 1, 'same'), link(1, 2, 'edited'), link(0, 3, 'same')], new Set([3]))[0];
+    const by2 = Object.fromEntries(g2.members.map((m) => [m.idx, m]));
+    const exactFrom = (k, x, t2) => turned(pics[k], t2).data.every((v, q) => v === x.data[q]);
+    t.eq(g2.keeper, 3, 'groups: the photo chosen to keep is kept');
+    t.ok([0, 1, 2].every((x) => exactFrom(3, pics[x], by2[x].turn)), `groups: kept another, each member's turn still makes it from the photo kept, pixel for pixel (${[0, 1, 2].map((x) => by2[x].turn).join(', ')})`);
+    t.eq(L.relationText(by2[0], g2), 'The same picture, turned a quarter to the right', 'groups: the first photo is the one kept turned back');
+  }
 };
+

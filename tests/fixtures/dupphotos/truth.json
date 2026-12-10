@@ -1,0 +1,193 @@
+{
+ "folder": "Photos",
+ "note": "made by scripts/make-dupphotos-fixtures.py; \"from\": a copy of that fixture byte for byte (made by the e2e suite)",
+ "files": [
+  {
+   "path": "Camera/IMG_20261102_190712.jpg",
+   "time": "2026-11-02T19:07:12Z",
+   "from": "images/coffee.jpg"
+  },
+  {
+   "path": "Camera/IMG_20261102_190712 (1).jpg",
+   "time": "2026-11-20T10:00:00Z",
+   "from": "images/coffee.jpg"
+  },
+  {
+   "path": "WhatsApp Images/IMG-20261103-WA0007.jpg",
+   "time": "2026-11-03T08:15:00Z"
+  },
+  {
+   "path": "Downloads/coffee.png",
+   "time": "2026-11-04T12:00:00Z",
+   "from": "images/coffee.png"
+  },
+  {
+   "path": "Camera/IMG_20261106_090102.png",
+   "time": "2026-11-06T09:01:02Z",
+   "from": "images/chelsea.png"
+  },
+  {
+   "path": "WhatsApp Images/IMG-20261107-WA0012.jpg",
+   "time": "2026-11-07T10:30:00Z"
+  },
+  {
+   "path": "Edited/cat-sticker.jpg",
+   "time": "2026-11-08T18:45:00Z"
+  },
+  {
+   "path": "Camera/IMG_20261105_081530.png",
+   "time": "2026-11-05T08:15:30Z",
+   "from": "images/astronaut.png"
+  },
+  {
+   "path": "Edited/astronaut-mirrored.jpg",
+   "time": "2026-11-09T11:00:00Z"
+  },
+  {
+   "path": "Camera/IMG_20261012_073000.jpg",
+   "time": "2026-10-12T07:30:00Z",
+   "from": "images/flower.jpg"
+  },
+  {
+   "path": "Edited/flower-brighter.jpg",
+   "time": "2026-10-13T20:00:00Z"
+  },
+  {
+   "path": "Camera/IMG_4471.HEIC",
+   "time": "2026-11-12T16:20:00Z",
+   "from": "images/pug.heic"
+  },
+  {
+   "path": "WhatsApp Images/IMG-20261112-WA0031.jpg",
+   "time": "2026-11-12T16:25:00Z"
+  },
+  {
+   "path": "Screenshots/Screenshot_20261106-090102_Pay.png",
+   "time": "2026-11-06T09:01:02Z",
+   "from": "finder/Screenshot_20261106-090102_Pay.png"
+  },
+  {
+   "path": "Screenshots/Screenshot_20261101-120001_Mail.png",
+   "time": "2026-11-01T12:00:01Z",
+   "from": "finder/Screenshot_20261101-120001_Mail.png"
+  },
+  {
+   "path": "Screenshots/Screenshot_20261020-213344_WhatsApp.png",
+   "time": "2026-10-20T21:33:44Z",
+   "from": "finder/Screenshot_20261020-213344_WhatsApp.png"
+  },
+  {
+   "path": "Screenshots/Screenshot_20261102-190712_WhatsApp.png",
+   "time": "2026-11-02T19:07:12Z",
+   "from": "finder/Screenshot_20261102-190712_WhatsApp.png"
+  },
+  {
+   "path": "Screenshots/chat-1.png",
+   "time": "2026-11-10T21:00:00Z",
+   "from": "stitch/chat-1.png"
+  },
+  {
+   "path": "Screenshots/chat-2.png",
+   "time": "2026-11-10T21:00:05Z",
+   "from": "stitch/chat-2.png"
+  },
+  {
+   "path": "Camera/IMG_20261115_101500.jpg",
+   "time": "2026-11-15T10:15:00Z",
+   "from": "snaps/card-g-front.jpg"
+  },
+  {
+   "path": "Camera/IMG_20261115_101530.jpg",
+   "time": "2026-11-15T10:15:30Z",
+   "from": "snaps/card-g-back.jpg"
+  },
+  {
+   "path": "Camera/IMG_20261116_000000.jpg",
+   "time": "2026-11-16T00:00:00Z",
+   "broken": true
+  },
+  {
+   "path": "Downloads/notes.txt",
+   "time": "2026-11-16T00:00:00Z",
+   "other": true
+  }
+ ],
+ "groups": [
+  {
+   "name": "coffee",
+   "keeper": "Camera/IMG_20261102_190712.jpg",
+   "kind": "same",
+   "members": {
+    "Camera/IMG_20261102_190712 (1).jpg": "The same file",
+    "WhatsApp Images/IMG-20261103-WA0007.jpg": "The same picture",
+    "Downloads/coffee.png": "The same picture"
+   },
+   "marked": [
+    "Camera/IMG_20261102_190712 (1).jpg",
+    "WhatsApp Images/IMG-20261103-WA0007.jpg",
+    "Downloads/coffee.png"
+   ]
+  },
+  {
+   "name": "cat",
+   "keeper": "Camera/IMG_20261106_090102.png",
+   "kind": "edited",
+   "members": {
+    "WhatsApp Images/IMG-20261107-WA0012.jpg": "The same picture, turned a quarter to the right",
+    "Edited/cat-sticker.jpg": "An edited copy"
+   },
+   "marked": [
+    "WhatsApp Images/IMG-20261107-WA0012.jpg"
+   ]
+  },
+  {
+   "name": "astronaut",
+   "keeper": "Camera/IMG_20261105_081530.png",
+   "kind": "same",
+   "members": {
+    "Edited/astronaut-mirrored.jpg": "The same picture, mirrored"
+   },
+   "marked": [
+    "Edited/astronaut-mirrored.jpg"
+   ]
+  },
+  {
+   "name": "flower",
+   "keeper": "Camera/IMG_20261012_073000.jpg",
+   "kind": "same",
+   "members": {
+    "Edited/flower-brighter.jpg": "The same picture"
+   },
+   "marked": [
+    "Edited/flower-brighter.jpg"
+   ]
+  },
+  {
+   "name": "pug",
+   "keeper": "Camera/IMG_4471.HEIC",
+   "kind": "same",
+   "members": {
+    "WhatsApp Images/IMG-20261112-WA0031.jpg": "The same picture"
+   },
+   "marked": [
+    "WhatsApp Images/IMG-20261112-WA0031.jpg"
+   ]
+  }
+ ],
+ "alone": [
+  "Screenshots/Screenshot_20261106-090102_Pay.png",
+  "Screenshots/Screenshot_20261101-120001_Mail.png",
+  "Screenshots/Screenshot_20261020-213344_WhatsApp.png",
+  "Screenshots/Screenshot_20261102-190712_WhatsApp.png",
+  "Screenshots/chat-1.png",
+  "Screenshots/chat-2.png",
+  "Camera/IMG_20261115_101500.jpg",
+  "Camera/IMG_20261115_101530.jpg"
+ ],
+ "broken": [
+  "Camera/IMG_20261116_000000.jpg"
+ ],
+ "other": [
+  "Downloads/notes.txt"
+ ]
+}

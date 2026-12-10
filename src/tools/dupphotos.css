@@ -1,0 +1,76 @@
+/* Duplicate Photo Finder: the photos in, the progress, the groups of copies (the photo kept, the copies marked to remove),
+   the side-by-side view with the parts that differ outlined */
+.dp-pick { align-items: stretch; flex-wrap: wrap; }
+.dp-pick .dp-drop { flex: 1 1 320px; }
+.dp-pick > .btn { align-self: center; }
+.dp-opts { gap: 2px; }
+.dp-status-row { align-items: center; justify-content: space-between; }
+.dp-status { margin: 0; flex: 1 1 260px; min-width: 0; }
+.dp-status:empty { display: none; }
+.dp-status[data-kind="warn"] { color: var(--warn); }
+.dp-status[data-kind="err"] { color: var(--err); }
+.dp-progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.dp-progress[hidden] { display: none; }
+.dp-notes:empty { display: none; }
+.dp-notes p { margin: 0; }
+.dp-failed summary { cursor: pointer; }
+.dp-failed ul { margin: 6px 0 0; padding-left: 20px; overflow-wrap: anywhere; max-height: 240px; overflow: auto; }
+
+/* the groups */
+.dp-sum { margin: 0; font-weight: 600; }
+.dp-sum:empty { display: none; }
+.dp-chips[hidden] { display: none; }
+.dp-groups { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.dp-group { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px 12px; }
+.dp-ghead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.dp-ghead h3 { margin: 0; font-size: 16px; }
+.dp-kind { color: var(--hint); font-size: 14px; }
+.dp-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.dp-tile { display: flex; flex-direction: column; gap: 6px; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); overflow: hidden; padding-bottom: 8px; }
+.dp-tile.dp-kept { border: 2px solid var(--ok); }
+.dp-tile.dp-marked { border: 2px solid var(--err); }
+.dp-tile.dp-marked .dp-pic img { opacity: .72; }
+.dp-tile.dp-moved { border-style: dashed; opacity: .78; }
+/* the whole photo in a 4 : 3 box, whatever its shape (a turned copy stands upright in it, with bars beside it) */
+.dp-pic { position: relative; aspect-ratio: 4 / 3; background: var(--surface-2); overflow: hidden; }
+.dp-pic img, .dp-pic .dp-nothumb { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.dp-nothumb { display: grid; place-items: center; width: 100%; height: 100%; min-height: 80px; color: var(--hint); }
+.dp-pic .dp-nothumb { display: grid; }
+.dp-meta { display: flex; flex-direction: column; gap: 2px; padding: 0 10px; min-width: 0; }
+.dp-name { overflow-wrap: anywhere; font-size: 14px; }
+.dp-where { overflow-wrap: anywhere; color: var(--hint); }
+.dp-rel { color: var(--text); }
+.dp-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 8px; }
+.dp-badge { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-weight: 600; font-size: 14px; }
+.dp-badge .ic { width: 16px; height: 16px; }
+.dp-check { display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 6px; cursor: pointer; font-weight: 600; font-size: 14px; }
+.dp-check input { width: 18px; height: 18px; accent-color: var(--err); margin: 0; }
+.dp-tile.dp-marked .dp-check { color: var(--err); }
+.dp-none { color: var(--hint); }
+.dp-actions { align-items: center; flex-wrap: wrap; }
+.dp-movenote { margin: 0; }
+.dp-movenote:empty { display: none; }
+
+/* side by side */
+.dp-dlg { width: min(1180px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.dp-dlg::backdrop { background: rgb(0 0 0 / 55%); }
+.dp-dlg-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.dp-dlg-head h2 { margin: 0; font-size: 17px; }
+.dp-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px 18px 6px; align-items: start; }
+.dp-fig { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dp-fig figcaption { font-size: 14px; overflow-wrap: anywhere; }
+/* the stage takes the picture's shape (--ar: its width ÷ its height), as large as the column and 62 % of the window's height
+   allow, so the outlined parts (in percentages of it) stand where they are on the picture */
+.dp-stage { --ar: 1.3333; --maxh: 62dvh; position: relative; align-self: center; width: min(100%, calc(var(--maxh) * var(--ar))); aspect-ratio: var(--ar); line-height: 0; background: var(--surface-2); border-radius: var(--radius-sm); overflow: hidden; }
+.dp-stage canvas { display: block; width: 100%; height: 100%; }
+/* a part that differs: a sixteenth of the picture each way, outlined (colour is not alone: the line under the photos says it) */
+.dp-box { position: absolute; width: 6.25%; height: 6.25%; box-sizing: border-box; border: 2px solid #e8590c; background: rgb(255 120 0 / 18%); pointer-events: none; }
+.dp-diff { margin: 0; padding: 4px 18px 16px; }
+@media (max-width: 760px) {
+  .dp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dp-ctl { padding: 0 4px; }
+  .dp-dlg { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .dp-pair { grid-template-columns: 1fr; padding: 12px 12px 6px; }
+  .dp-diff { padding: 4px 12px calc(24px + env(safe-area-inset-bottom)); }
+  .dp-stage { --maxh: 40dvh; }
+}

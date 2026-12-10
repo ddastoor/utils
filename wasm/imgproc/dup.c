@@ -176,10 +176,12 @@ static dup_cand dup_search(dup_work *k, int l, float s, float step, float lo, fl
  * 64 × 64, n / 2, n. stop: when the best correlation at 64 × 64 is below it, the check ends there (out[4] … out[8] 0).
  * out[0] the best correlation of the two at 64 × 64, out[1] its scale, out[2] / out[3] its shift (in n px), out[4] the
  * correlation at n, out[5] the share of the blocks (a 16 × 16 grid's) of the overlap that agree, out[6] the share of A the
- * overlap covers, out[7] the blocks compared, out[8] the share of the blocks with detail in both that agree.
- * Returns 0, 1 when it stopped at 64 × 64, or -1 if n will not do or the memory could not be had. */
-API int p_dup_check(const uint8_t *ga, const uint8_t *gb, int n, int turn, int wide, float stop, float *out) {
+ * overlap covers, out[7] the blocks compared, out[8] the share of the blocks with detail in both that agree. map (256 bytes, or
+ * NULL): each block of A's 16 × 16 grid — 255 outside the overlap, 0 the two differ there, 1 both flat and alike, 2 both with
+ * detail and alike. Returns 0, 1 when it stopped at 64 × 64, or -1 if n will not do or the memory could not be had. */
+API int p_dup_check(const uint8_t *ga, const uint8_t *gb, int n, int turn, int wide, float stop, float *out, uint8_t *map) {
   for (int q = 0; q < 9; q++) out[q] = 0;
+  if (map) memset(map, 255, 256);
   if (n % 64 || n < 128 || n > 512) return -1;
   dup_work k;
   memset(&k, 0, sizeof k);
@@ -271,8 +273,11 @@ API int p_dup_check(const uint8_t *ga, const uint8_t *gb, int n, int turn, int w
     double gain = da / db;
     int bk = n / 16, blocks = 0, agree = 0, detail = 0, dagree = 0;
     double nb = (double)bk * bk;
-    for (int y = y0; y + bk <= y1; y += bk)
-      for (int x = x0; x + bk <= x1; x += bk) {
+    /* the blocks of A's 16 × 16 grid that lie in the overlap whole */
+    for (int gy = 0; gy < 16; gy++)
+      for (int gx = 0; gx < 16; gx++) {
+        int x = gx * bk, y = gy * bk;
+        if (x < x0 || y < y0 || x + bk > x1 || y + bk > y1) continue;
         double a1 = 0, b1 = 0, a2 = 0, b2 = 0, ab = 0, ad = 0;
         for (int j = 0; j < bk; j++) {
           const uint8_t *ra = k.a[3] + (size_t)(y + j) * n + x;
@@ -294,6 +299,7 @@ API int p_dup_check(const uint8_t *ga, const uint8_t *gb, int n, int turn, int w
         } else good = 0; /* detail in one, none in the other */
         blocks++;
         if (good) agree++;
+        if (map) map[gy * 16 + gx] = (uint8_t)(!good ? 0 : (sda >= 6 && sdb >= 6) ? 2 : 1);
       }
     out[5] = blocks ? (float)agree / blocks : 0;
     out[6] = (float)(cnt / ((double)n * n));

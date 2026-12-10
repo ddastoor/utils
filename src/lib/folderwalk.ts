@@ -3,7 +3,8 @@
 // folder picker (File System Access, Chrome and Edge on a PC). Hidden files and folders (a name that starts with a dot)
 // are left out; the paths keep the folders ("Papers/2024/x.pdf").
 
-export interface Found { file: File; path: string }
+/** A file found: its File, its path inside what was chosen, and — chosen with the folder picker — its handle and its folder's. */
+export interface Found { file: File; path: string; handle?: any; dir?: any }
 export interface Walk { accept: (name: string) => boolean; max: number; skipped?: number }
 
 /** What was dropped (`DataTransfer.items`), when a folder is among it: its entries — taken at once, in the drop event (the
@@ -41,7 +42,7 @@ export async function handleFiles(dir: any, w: Walk): Promise<Found[]> {
     for await (const [name, handle] of d.entries()) {
       if (out.length >= w.max || name.startsWith('.')) continue;
       if (handle.kind === 'directory') await walk(handle, `${path}${name}/`);
-      else if (w.accept(name)) out.push({ file: await handle.getFile(), path: path + name });
+      else if (w.accept(name)) out.push({ file: await handle.getFile(), path: path + name, handle, dir: d });
       else w.skipped = (w.skipped || 0) + 1;
     }
   };
