@@ -228,6 +228,7 @@ dependencies = [
  "sha2",
  "unicode-general-category",
  "unicode-ident",
+ "unicode-normalization",
  "unicode-script",
  "unicode-security",
  "url",

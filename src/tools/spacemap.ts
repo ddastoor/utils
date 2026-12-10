@@ -9,26 +9,14 @@ import './spacemap.css';
 import { h, button, card, note, errMsg, clear, copy, fmtBytes, ic, downloadBlob, segmented } from '../ui';
 import { onLeave } from '../lifecycle';
 import { devcore } from '../wasm/devcore';
-import { FolderList, KINDS, kindOfExt, spaceEngine, hexBytes, plural, dateText, shareText, csvOf, fileStem, type SpaceEngine, type Totals, type Box } from '../lib/spacemap';
+import { KINDS, kindOfExt, spaceEngine, hexBytes, plural, dateText, shareText, csvOf, fileStem, type SpaceEngine, type Totals, type Box } from '../lib/spacemap';
 import { hashData, stopHashing } from '../lib/hash-client';
 import { folderPicker } from '../lib/folderwalk';
+import { newScan, walkHandles, walkEntries, walkFiles, inputName, fileOf, dropped, scanNotes, type Scan, type How } from '../lib/folderscan';
 
-const MAX_FILES = 2_500_000, MAX_DEPTH = 128;
-const DIRS = 8, GETS = 64;
 const SLICE = 4 << 20;
 const MAP = { hdr: 18, pad: 2, gap: 1, minw: 40, minh: 16, min: 1, max: 30000, ratio: 1 };
 const ROWS = 200, LIST_STEP = 50, LIST_MAX = 1000;
-
-type How = 'handle' | 'entry' | 'files';
-interface Scan {
-  list: FolderList; how: How; name: string;
-  dirs: any[];                      // each folder's handle (File System Access) or entry (a drop without it)
-  loose: Map<number, any>;          // files dropped beside folders: their handle, entry or File
-  files: File[];                    // the webkitdirectory input's files, by id
-  stopped: boolean; dead: boolean; capped: boolean;
-  unreadFolders: number[]; unreadFiles: number; deep: number;
-  t0: number; ms: number;
-}
 
 const bytesExact = (n: number) => `${n.toLocaleString('en-GB')} bytes`;
 
@@ -139,23 +127,20 @@ export function mount(root: HTMLElement) {
 
   /** a folder dropped anywhere on the tab: its handle where the browser gives one (File System Access), else its entry */
   const onDrop = (e: DragEvent) => {
-    const items = [...(e.dataTransfer?.items || [])].filter((it) => it.kind === 'file');
-    if (!items.length) return;
+    const got = dropped(e);
+    if (!got) return;
     e.preventDefault(); e.stopPropagation();
     drop.classList.remove('over');
     if (scan && !scan.stopped && !totals) return;
-    const handles = items.map((it: any) => it.getAsFileSystemHandle?.()).filter(Boolean) as Promise<any>[];
-    if (handles.length === items.length) {
-      Promise.all(handles).then((hs) => {
-        hs = hs.filter(Boolean);
+    if (got.handles) {
+      got.handles.then((hs) => {
         if (!hs.length || !alive) return;
         const name = hs.length === 1 && hs[0].kind === 'directory' ? hs[0].name : 'Dropped';
         run('handle', name, (sc) => walkHandles(hs, sc));
       }, (err) => say(`What was dropped cannot be read: ${errMsg(err)}`, 'err'));
       return;
     }
-    const entries = items.map((it) => (it as any).webkitGetAsEntry?.()).filter(Boolean);
-    if (!entries.length) return;
+    const entries = got.entries!;
     const name = entries.length === 1 && entries[0].isDirectory ? entries[0].name : 'Dropped';
     run('entry', name, (sc) => walkEntries(entries, sc));
   };
@@ -170,36 +155,13 @@ export function mount(root: HTMLElement) {
   }
 
   function fromInput(fs: File[]) {
-    const name = ((fs[0] as any).webkitRelativePath || fs[0].name).split('/')[0] || 'Folder';
-    run('files', name, async (sc) => {
-      const L = sc.list, ids = new Map<string, number>();
-      L.folder(-1, name);
-      const folderOf = (parts: string[]) => {
-        let f = 0, key = '';
-        for (let i = 1; i < parts.length - 1; i++) {
-          key += '/' + parts[i];
-          let g = ids.get(key);
-          if (g === undefined) { g = L.folder(f, parts[i]); ids.set(key, g); }
-          f = g;
-        }
-        return f;
-      };
-      let k = 0;
-      for (const f of fs) {
-        if (sc.stopped) break;
-        if (L.n >= MAX_FILES) { sc.capped = true; break; }
-        const parts = ((f as any).webkitRelativePath || f.name).split('/');
-        const id = L.file(folderOf(parts), f.name, f.size, f.lastModified);
-        sc.files[id] = f;
-        if (++k % 20000 === 0) await new Promise((r) => setTimeout(r, 0));
-      }
-    });
+    run('files', inputName(fs), (sc) => walkFiles(fs, sc));
   }
 
   async function run(how: How, name: string, walk: (sc: Scan) => Promise<void>) {
     lastRun = { how, name, walk };
     resetDupes();
-    const sc: Scan = { list: new FolderList(), how, name, dirs: [], loose: new Map(), files: [], stopped: false, dead: false, capped: false, unreadFolders: [], unreadFiles: 0, deep: 0, t0: performance.now(), ms: 0 };
+    const sc = newScan(how, name);
     if (scan) scan.dead = scan.stopped = true;
     scan = sc; eng = null; totals = null; current = 0; sel = null; emph = -1; boxes = [];
     mapCard.hidden = kidsCard.hidden = listCard.hidden = dupCard.hidden = true;
@@ -230,115 +192,10 @@ export function mount(root: HTMLElement) {
   function report(sc: Scan) {
     const L = sc.list, parts: string[] = [];
     parts.push(`${sc.stopped && !sc.capped ? 'Stopped: read' : 'Read'} ${plural(L.n, 'file')} (${fmtBytes(L.bytes)}) in ${plural(L.nf, 'folder')} in ${(sc.ms / 1000).toFixed(sc.ms < 10000 ? 1 : 0)} s.`);
-    if (sc.capped) parts.push(`It stopped at ${MAX_FILES.toLocaleString('en-GB')} files — choose a folder inside this one to see the rest.`);
-    else if (sc.stopped) parts.push('The map shows what was read before you stopped.');
-    if (sc.unreadFolders.length) parts.push(`${plural(sc.unreadFolders.length, 'folder')} could not be read (the system or the browser keeps them closed), for example ${L.folderPath(sc.unreadFolders[0])}.`);
-    if (sc.unreadFiles) parts.push(`${plural(sc.unreadFiles, 'file')} could not be read.`);
-    if (sc.deep) parts.push(`${plural(sc.deep, 'folder')} more than ${MAX_DEPTH} levels down ${sc.deep === 1 ? 'was' : 'were'} not read.`);
+    if (sc.stopped && !sc.capped) parts.push('The map shows what was read before you stopped.');
+    parts.push(...scanNotes(sc));
     if (!L.n) parts.push('There are no files in it.');
     say(parts.join(' '), sc.unreadFolders.length || sc.unreadFiles || sc.capped ? 'warn' : undefined);
-  }
-
-  /** File System Access: the folders and files under the handles given (one folder: it is the folder shown). */
-  async function walkHandles(tops: any[], sc: Scan) {
-    const L = sc.list, depth: number[] = [];
-    const queue: number[] = [];
-    let inflight = 0;
-    const waiters: Array<() => void> = [];
-    const gate = async () => { while (inflight >= GETS) await new Promise<void>((r) => waiters.push(r)); inflight++; };
-    const ungate = () => { inflight--; waiters.shift()?.(); };
-    const addFile = (f: number, name: string, fh: any, loose: boolean) => gate().then(() => fh.getFile()).then(
-      (file: File) => { if (!sc.dead) { const id = L.file(f, name, file.size, file.lastModified); if (loose) sc.loose.set(id, fh); } },
-      () => { sc.unreadFiles++; }).finally(ungate);
-    if (tops.length === 1 && tops[0].kind === 'directory') { L.folder(-1, tops[0].name); sc.dirs[0] = tops[0]; depth[0] = 0; queue.push(0); }
-    else {
-      L.folder(-1, sc.name); depth[0] = 0;
-      const pend: Promise<void>[] = [];
-      for (const t of tops) {
-        if (t.kind === 'directory') { const id = L.folder(0, t.name); sc.dirs[id] = t; depth[id] = 1; queue.push(id); }
-        else pend.push(addFile(0, t.name, t, true));
-      }
-      await Promise.all(pend);
-    }
-    await new Promise<void>((done) => {
-      let active = 0;
-      const finish = () => { if (!active && (!queue.length || sc.stopped)) done(); };
-      const pump = () => {
-        while (!sc.stopped && active < DIRS && queue.length) {
-          const f = queue.shift()!;
-          active++;
-          read(f).finally(() => { active--; pump(); finish(); });
-        }
-        finish();
-      };
-      const read = async (f: number) => {
-        const pend: Promise<void>[] = [];
-        try {
-          for await (const [name, hd] of sc.dirs[f].entries()) {
-            if (sc.stopped) break;
-            if (hd.kind === 'directory') {
-              if (depth[f] + 1 > MAX_DEPTH) { sc.deep++; continue; }
-              const id = L.folder(f, name);
-              sc.dirs[id] = hd; depth[id] = depth[f] + 1;
-              queue.push(id); pump();
-            } else {
-              if (L.n + inflight >= MAX_FILES) { sc.capped = sc.stopped = true; break; }
-              pend.push(addFile(f, name, hd, false));
-            }
-          }
-        } catch { sc.unreadFolders.push(f); }
-        await Promise.all(pend);
-      };
-      pump();
-    });
-  }
-
-  /** A drop where the browser gives no handles: the FileSystemEntry API. */
-  async function walkEntries(tops: any[], sc: Scan) {
-    const L = sc.list, depth: number[] = [];
-    const fileOfEntry = (en: any) => new Promise<File>((res, rej) => en.file(res, rej));
-    const queue: number[] = [];
-    if (tops.length === 1 && tops[0].isDirectory) { L.folder(-1, tops[0].name); sc.dirs[0] = tops[0]; depth[0] = 0; queue.push(0); }
-    else {
-      L.folder(-1, sc.name); depth[0] = 0;
-      for (const t of tops) {
-        if (t.isDirectory) { const id = L.folder(0, t.name); sc.dirs[id] = t; depth[id] = 1; queue.push(id); }
-        else { try { const file = await fileOfEntry(t); sc.loose.set(L.file(0, t.name, file.size, file.lastModified), t); } catch { sc.unreadFiles++; } }
-      }
-    }
-    while (queue.length && !sc.stopped) {
-      const batch = queue.splice(0, DIRS);
-      await Promise.all(batch.map(async (f) => {
-        const reader = sc.dirs[f].createReader(), pend: Promise<void>[] = [];
-        try {
-          for (;;) {
-            const got: any[] = await new Promise((res, rej) => reader.readEntries(res, rej));
-            if (!got.length || sc.stopped) break;
-            for (const en of got) {
-              if (en.isDirectory) {
-                if (depth[f] + 1 > MAX_DEPTH) { sc.deep++; continue; }
-                const id = L.folder(f, en.name); sc.dirs[id] = en; depth[id] = depth[f] + 1; queue.push(id);
-              } else {
-                if (L.n >= MAX_FILES) { sc.capped = sc.stopped = true; break; }
-                pend.push(fileOfEntry(en).then((file) => { if (!sc.dead) L.file(f, en.name, file.size, file.lastModified); }, () => { sc.unreadFiles++; }));
-              }
-            }
-            if (pend.length > GETS) { await Promise.all(pend); pend.length = 0; }
-          }
-        } catch { sc.unreadFolders.push(f); }
-        await Promise.all(pend);
-      }));
-    }
-    if (queue.length) sc.stopped = true;
-  }
-
-  /** A file of the list, to read its contents (duplicates). */
-  async function fileOf(sc: Scan, i: number): Promise<File> {
-    if (sc.how === 'files') return sc.files[i];
-    const loose = sc.loose.get(i);
-    if (sc.how === 'handle') return (loose || await sc.dirs[sc.list.parent[i]].getFileHandle(sc.list.name[i])).getFile();
-    const en = loose || await new Promise<any>((res, rej) => sc.dirs[sc.list.parent[i]].getFile(sc.list.name[i], {}, res, rej));
-    return new Promise<File>((res, rej) => en.file(res, rej));
   }
 
   // ---------------------------------------------------------------- the map

@@ -17,10 +17,11 @@ import j2tUrl from './bin/devcore-j2t.wasm?url';
 import idsUrl from './bin/devcore-ids.wasm?url';
 import linksUrl from './bin/devcore-links.wasm?url';
 import foldersUrl from './bin/devcore-folders.wasm?url';
+import backupUrl from './bin/devcore-backup.wasm?url';
 import { lazyEngine } from '../lifecycle';
 
 /** One small module per tab (Cargo features) — a tab downloads only its own engine. */
-const URLS = { cidr: cidrUrl, cron: cronUrl, semver: semverUrl, glob: globUrl, patch: patchUrl, sqlfmt: sqlfmtUrl, x509: x509Url, enc: encUrl, bin: binUrl, hex: hexUrl, jsondiff: jsondiffUrl, json: jsonUrl, xml: xmlUrl, j2t: j2tUrl, ids: idsUrl, links: linksUrl, folders: foldersUrl };
+const URLS = { cidr: cidrUrl, cron: cronUrl, semver: semverUrl, glob: globUrl, patch: patchUrl, sqlfmt: sqlfmtUrl, x509: x509Url, enc: encUrl, bin: binUrl, hex: hexUrl, jsondiff: jsondiffUrl, json: jsonUrl, xml: xmlUrl, j2t: j2tUrl, ids: idsUrl, links: linksUrl, folders: foldersUrl, backup: backupUrl };
 export type DevGroup = keyof typeof URLS;
 
 /** cron's time zone: offsets for the zone named here come from the browser's Intl (no tz database in the wasm). */

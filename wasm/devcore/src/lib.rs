@@ -4,6 +4,8 @@
 use serde_json::{json, Value};
 use std::cell::RefCell;
 
+#[cfg(feature = "backup")]
+mod backup;
 #[cfg(feature = "bin")]
 mod bin;
 #[cfg(feature = "cidr")]
@@ -119,6 +121,20 @@ pub unsafe extern "C" fn dc_call(op: *const u8, op_n: usize, inp: *const u8, in_
         "folders:same" => folders::same(input),
         #[cfg(feature = "folders")]
         "folders:dupes" => folders::dupes(input),
+        #[cfg(feature = "backup")]
+        "backup:load" => backup::load(input),
+        #[cfg(feature = "backup")]
+        "backup:compare" => backup::compare(input),
+        #[cfg(feature = "backup")]
+        "backup:summary" => backup::summary(),
+        #[cfg(feature = "backup")]
+        "backup:list" => backup::list(input),
+        #[cfg(feature = "backup")]
+        "backup:work" => backup::work(input),
+        #[cfg(feature = "backup")]
+        "backup:verdict" => backup::verdict(input),
+        #[cfg(feature = "backup")]
+        "backup:moves" => backup::moves(input),
         #[cfg(feature = "links")]
         "links:analyse" => links::analyse(input),
         #[cfg(feature = "links")]
