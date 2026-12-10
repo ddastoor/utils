@@ -110,7 +110,9 @@ that affects it.
 >    SQLite's JavaScript; MuPDF and SQLite's WebAssembly already on the site): **673.8 MB**; with Trip Settle-Up (27 KB — the tab 19 KB, its styles
 >    3 KB, mathcore 5.6 KB more for the split and the settling; zxing-cpp already on the site): **673.9 MB**; with the Aadhaar & e-Invoice QR
 >    Verifier (33 KB — the tab 30 KB with its readers and UIDAI's three certificates, its styles 1.5 KB, devcore-x509.wasm 0.6 KB more for a key's
->    bytes; zxing-cpp, MuPDF, devcore-ids and the browser's WebCrypto already there): **673.9 MB**.
+>    bytes; zxing-cpp, MuPDF, devcore-ids and the browser's WebCrypto already there): **673.9 MB**; with DIGIPIN & Plus Codes (0.65 MB — the towns
+>    for short Plus Codes 0.61 MB, fetched with the first short code; geo.wasm 17 KB more with India Post's DIGIPIN and Google's Open Location Code;
+>    the tab 23 KB, its styles 2 KB): **674.6 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -414,7 +416,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **224 tabs in 11 categories — 154 PC + mobile, 67 PC only, 3 Mobile only** (regenerate with
+Current total: **225 tabs in 11 categories — 155 PC + mobile, 67 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -596,7 +598,8 @@ Glob Tester. Left out: API client (CORS/CSP), DNS/WHOIS/ping/port scan (need net
 `numcheck` Number Detective (**BUILT** 27 Nov 2026, potentials #84 — §3 "Number Detective") · `wifiqr` Router Sticker → Wi-Fi QR (**BUILT**
 27 Nov 2026, potentials #88 — §3 "Router Sticker → Wi-Fi QR") · `visitcard` Visiting Card → Contact (**BUILT** 28 Nov 2026, potentials #89 — §3
 "Visiting Card → Contact") · `idqr` Aadhaar & e-Invoice QR Verifier (**BUILT** 5 Dec 2026, potentials #30 — §3 "Aadhaar & e-Invoice QR
-Verifier") · `zip` Create Zip · `unzip` Extract Archive
+Verifier") · `digipin` DIGIPIN & Plus Codes (**BUILT** 10 Dec 2026, potentials #31 — §3 "DIGIPIN & Plus Codes") · `zip` Create Zip · `unzip`
+Extract Archive
 
 **Everyday** (all both): `deadlines` Paper Deadlines → Calendar (**BUILT** 28 Nov 2026, potentials #77 — §3 "Paper Deadlines → Calendar") ·
 `worldclock` World Clock (**BUILT** 28 Nov 2026, potentials #73 — §3 "World Clock") · `magnifier` Magnifier (**BUILT** 29 Nov 2026, potentials #100 —
@@ -2029,6 +2032,61 @@ e-invoice; show the fields (and Aadhaar photo) and check the government's digita
   gzip that unpacks to far too much refused in words. In the browser: every kind of code pasted, a QR picture, a phone's photo of the card on a
   desk, the webcam showing it, the e-Aadhaar-like PDF (a wrong password refused), a signed PDF's signer named, keys added and removed, the
   codes kept through another tab, blob URLs let go, nothing asked of another site, axe-core in both themes, the phone.
+
+### DIGIPIN & Plus Codes — BUILT (potentials #31, round 3's India-first list; built 10 Dec 2026 — the third of group 6 of the suggested order)
+(`digipin` in `src/tools/digipin.ts` + `.css`, the reading, the towns and the words `src/lib/digipin.ts` (no DOM), the towns `src/lib/plusplaces.json`
+(`scripts/make-plus-places.py`), the codes geo.wasm — `wasm/geo/codes.c`: India Post's DIGIPIN ported to C; `wasm/geo/olc/`: Google's Open Location Code
+in C, vendored, with our exact floor `wasm/geo/olc_exact.h` (§5.1n); unit `tests/unit/digipin.test.mjs` 55, e2e `tests/e2e/digipin.e2e.mjs` 52; fixtures
+`tests/fixtures/plus/` — Google's four test files and `reference.json` from Google's Python (`scripts/make-plus-reference.py`) — and
+`tests/fixtures/digipin/digipin.js`, India Post's own code.) The owner's row (potentials #31): "India Post's 10-character digital address ⇄
+latitude/longitude, plus Google Plus Codes".
+- **DIGIPIN** (India Post, Apache-2.0 — github.com/INDIAPOST-gov/digipin, `src/digipin.js` of May 2026): a box of 2.5° – 38.5° N, 63.5° – 99.5° E cut
+  into 4 × 4 squares ten times over, a character a square (F C 9 8 / J 3 2 7 / K 4 5 6 / L M P T); ten characters name a square of about 3.8 m (less
+  across further north); written as one run of 10 characters since India Post dropped the hyphens (May 2026). Ported to C line for line — the same
+  double arithmetic in the same order —, so every code and every middle is India Post's to the last bit.
+- **Plus Codes** (Google's Open Location Code, Apache-2.0): Google's C (1.0.0) with one change made at build time — its `floorl` replaced by an exact
+  floor (a typed 40.6 is stored a hair below 40.6, and `floorl` put the code one cell south: 13 of Google's own 302 test encodings failed) — and two
+  of its faults worked around (a longitude of exactly −540° came out a column past the last; a 15-digit code lost its last digit when shortened):
+  `wasm/geo/olc/README.md`.
+- **What it reads** (`readInput`): a DIGIPIN (either case; spaces, hyphens, dots — the older XXX-XXX-XXXX said —; a label "DIGIPIN:"); a Plus Code
+  (whole; short with a town before or after it — "J675+HJ New Delhi", "Plus Code: J675+HJ, New Delhi, Delhi"; padded); coordinates (decimals,
+  degrees, minutes and seconds — the Coordinates tab's reader —, "lat … lon …", "@…"); a map link — Google Maps (the place's own point `!3d…!4d…`
+  before the map's middle `@…`; `query=`, `q=`, `ll=`), OpenStreetMap (its marker, else its map's middle), Apple Maps, geo: (RFC 5870, its `?q=`),
+  plus.codes, Bing's `cp=`, Waze's `ll=`, a Plus Code in a link. Said in words: a short link (maps.app.goo.gl, goo.gl/maps … — it shows its place
+  only when opened, and this tab sends nothing anywhere), what3words (one company's system: its words are not open), a 0 or a letter DIGIPIN does not
+  use, nine or eleven characters, a "+" code of the wrong letters, a longitude written first (GeoJSON's order), numbers out of range.
+- **A short Plus Code** names a place only beside a town: **the town after it** — the towns (`src/lib/plusplaces.json`: GeoNames via geonamescache
+  3.0.2, **CC BY 4.0, said in the tab**; India's places of 1,000 people and more — 7,051 —, the world's of 50,000 and more: 18,244 in all; the World
+  Clock's names and other names — Bombay, Bangalore —, countries and their other names); the first part of the text that names one ("Connaught
+  Place, New Delhi, Delhi"), a country after it ("Cambridge, UK"), the largest of a name (said where several share it) —, or **your location**; else
+  the tab asks for one.
+- **Its short form** (`shortForm`; Google's rule: four digits off, the town within 0.3°): the town typed, else the town the point lies deepest in —
+  each town reaching as far as its people would fill at 10,000 a km² (Delhi 19 km, Chennai 12 km, a village of 1,000 0.5 km) —, else the nearest:
+  India Post's own example is "4663+P3 Chennai", not a village GeoNames lists inside Chennai, and a point in Gurugram "… Gurugram"; the country after
+  a town abroad ("… London, United Kingdom"). Every short form gives its code back from its town.
+- **Your location** ("Use my location": the device's position, high accuracy, 20 s): the box gets its coordinates and the place says how closely the
+  device measured them (beyond 50 m: the DIGIPIN may be of a place nearby); a short code waiting for a place is made whole from it instead; every
+  other place says how far it is from you and which way. Refusals in words (blocked — where to allow it, on an iPhone and elsewhere —, too slow, no
+  position). Kept while the tab is open, forgotten when it is left; never stored or sent.
+- **The place:** how the line was read ("Read as a DIGIPIN: the middle of its square is shown", "… a short Plus Code beside New Delhi: the whole code
+  is 7JWVJ675+HJ"); **the DIGIPIN** (its square's size; "None here" outside India Post's grid), **the Plus Code** (its cell's size, the short form
+  beside its town, a code one digit more exact), **the coordinates** (six decimals; degrees, minutes and seconds); **links that open it** in Google
+  Maps (its Maps URLs), OpenStreetMap (a marker), Apple Maps, a map app (geo:, Android) and plus.codes — in a new tab, nothing fetched by the page;
+  **a QR code** of a map link (any phone's camera opens it), a geo: link, the Plus Code or the DIGIPIN (zxing-cpp), Save QR (PNG); **Copy** each,
+  **Copy all**, **Share** (phones), **Copy a link to this place** (`#/digipin?q=4T396F42L7` opens the tab on it; the address is not changed as you
+  type); **how the DIGIPIN narrows it down** (each character's square, about 1,000 km down to 3.8 m).
+- **Several lines** (up to 1,000): a table — the line, what it was read as, latitude, longitude, DIGIPIN, Plus Code, a note (why a line is none,
+  "outside India Post's grid") —, **Download CSV** (UTF-8 with a BOM, for Excel), **Copy as a table** (tab-separated).
+- **Kept while the page is open:** the text and what the QR code holds; nothing is stored or sent. **Lazy:** at open the tab's code (23 KB, 2 KB of
+  styles) — nothing else; geo.wasm (53 KB) with the first place, the towns (0.61 MB) with the first short code or short form, zxing-cpp with the
+  first QR code.
+- **Measured** (unit): Google's encoding.csv (302 points and the integers each is made from), decoding.csv (420), validityTests.csv (25) and
+  shortCodeTests.csv (19) all as Google says; Google's Python (openlocationcode 1.0.1) on 1,414 points — their integers exact by Python's
+  `decimal` —, 1,312 encodings, 1,000 decodings, 500 codes shortened and 2,000 made whole, 2,000 texts; India Post's own `digipin.js` beside ours on
+  38,009 points (a GPS's, typed, on the grid's lines at all ten levels, the box's edges) — every code the same — and 20,000 random codes, their middles
+  to India Post's six decimals; 40 ways of giving a place and 13 that are none; short forms near 300 random towns, each giving its code back. In the
+  browser: each example held to India Post's code and to a Plus Code decoder written in the test, the QR code read back by zbar, the CSV, your
+  location (and a short code made whole from it), refusals, nothing sent anywhere, WCAG 2.2 A / AA in both themes, the phone.
 
 ### Calculator
 Sub-tabs: **Scientific** (own parser: + − × ÷ ^ √ ∛ ! nPr nCr %; "a + b%" / "a − b%" add or take off b % of a like phone/Google
@@ -6536,7 +6594,7 @@ difference over its detail, the overlap's pixels), **a mosaic that leaves nothin
 | audio: **LAME 4.0** libmp3lame (MP3 encoder) + own C (WAV writer — 16-bit by the browser's own rule, waveform peaks, levels, gain/fades, scale, mix, Kaiser windowed-sinc resampler) + `studio.c`: **DeepFilterNet 3's signal processing** (a C port of libDF's STFT, ERB features, norms, mask and deep filter — held to libDF) and **the studio finish** (rumble filter, expander, EQ, compressor, de-esser, BS.1770-4 loudness, 4× oversampled true-peak limiter — held to FFmpeg's ebur128); **MP3 as a stream** (`a_mp3s_*`: fed a piece at a time, ID3v2.3 tags and a cover through LAME's own id3tag code, the LAME / Xing frame written after the tag — the Audiobook) | C | **us** (`wasm/audio`) | audio (and tts, noise — Studio voice —, pitch, slideshow, audiobook) |
 | Signalsmith Stretch 1.3.2 (tempo and pitch, polyphonic) | C++ | Signalsmith Audio (official `signalsmith-stretch`, WebAssembly in an AudioWorklet) — rendered offline by `src/lib/stretch.ts` | pitch (replaced our WSOLA in Nov 2026: `docs/WASM-AUDIT.md`, tab 145) |
 | espeak: **eSpeak NG 1.52.0** (+ English phoneme tables and dictionary compiled from the same release, linked in, served to its fopen/stat from memory) + glue (IPA for Kokoro, piper-phonemize-style sentences) | C | **us** (`wasm/espeak`) | tts, audiobook, camreader |
-| geo: Charles Karney's **geodesic.c 2.2** (GeographicLib's geodesic routines in C, MIT; the two files unmodified from the PROJ 9.9.0 release) + glue (inverse problem on WGS-84, half-way point, the haversine great circle for comparison) | C | **us** (`wasm/geo`, 36 KB, loaded by the Coordinates tab only; no tried-and-tested WebAssembly geodesic module exists: `docs/WASM-AUDIT.md`, tab 82) | coords |
+| geo: Charles Karney's **geodesic.c 2.2** (GeographicLib's geodesic routines in C, MIT; the two files unmodified from the PROJ 9.9.0 release) + glue (inverse problem on WGS-84, half-way point, the haversine great circle for comparison); **Google's Open Location Code in C 1.0.0** (Plus Codes, Apache-2.0, vendored in `wasm/geo/olc` — its `floorl` replaced at build time by our exact floor, `olc_exact.h`) and **India Post's DIGIPIN** ported to C (`codes.c`, Apache-2.0) | C | **us** (`wasm/geo`, 53 KB; no tried-and-tested WebAssembly geodesic module exists — `docs/WASM-AUDIT.md`, tab 82 —, nor one of DIGIPIN or Plus Codes — tab 231) | coords, digipin |
 | gifski (Kornel Lesiński's GIF encoder — pngquant's author: a palette of its own for each frame, carried across frames, temporal dithering) | Rust | jamsinclair (`gifski-wasm` 2.2.0, its single-thread build — GitHub Pages gives a page no shared memory) — in `src/workers/gif.worker.ts`; measured against FFmpeg's palette filters: `docs/WASM-AUDIT.md`, tab 223 | gif |
 | subsync: **Earshot 2.0** (pykeio's voice detector — a 19-KB network in pure Rust, with WebAssembly SIMD), **chardetng 1.0 / encoding_rs** (a subtitle file's legacy encoding), **realfft / rustfft** (the cross-correlation) + ours: the five subtitle formats read and their times written back in place, **ffsubsync 0.5.1's alignment ported** (its FFT over frame-rate ratios, its split for cuts — held to ffsubsync's own aligners), a streaming resampler (audio.wasm's kernel) | Rust | **us** (`wasm/subsync`, 0.63 MB — §5.1x; ffsubsync is Python, and RNNoise — on the site — heard less speech and more music, 11 – 14 × slower: `docs/WASM-AUDIT.md`, tab 222) | subsync |
 | textcore: tool-search ranking, rare-word ranking (tokeniser, lemmatiser, wordfreq hash table), XY-cut reading order (columns numbered only where they are real: `minh`), **the Screenshot Finder's index** (`find.c`: pictures' words, a query's words the same, a prefix or inside, read apart or together, the OCR's slips, one slip of the keyboard, the words that matched), **the tables of a page** (`table.c`, `t_tables`: ruled grids and columns that line up — Tabula's and Camelot's two ways; MuPDF's own `table-hunt` loses columns: docs/WASM-AUDIT.md 191) | C (own code) | **us** (`wasm/textcore`) | search box, emoji (search), photodict, epub, clipper (the order of a story's parts), kindlepdf (a page's regions), pdf-tables, worldclock (the city search), finder (the search of the pictures' words) |
@@ -6681,6 +6739,9 @@ Dec 2026 (Aadhaar & e-Invoice QR Verifier, potentials #30): `src/lib/idqr.ts` �
 browser's DecompressionStream (compiled zlib), its fields cut at their 0xFF marks, a token's three parts read (atob, JSON.parse), the signatures and the
 hashes checked by WebCrypto (the browser's own C++), a photo's JPEG 2000 codestream put into JP2's boxes for MuPDF (a few bytes written): no
 WebAssembly module reads Aadhaar QRs, and nothing here loops over pixels or data (`docs/WASM-AUDIT.md`, tab 230).
+Dec 2026 (DIGIPIN & Plus Codes, potentials #31): `src/lib/digipin.ts` — a line read by regular expressions (a code, coordinates, a map link), towns
+looked up in a Map by their folded names and the nearest found by a scan of 18,244 (a subtraction or two a town), the short form, sizes and words; the
+codes are geo.wasm's (codes.c, Google's olc.c), the distances Karney's geodesic.c (`docs/WASM-AUDIT.md`, tab 231).
 Dec 2026 (PDF Library Search, potentials #91): `src/lib/library.ts` — a typed search made FTS5's query (a regular expression a term), words broken at a
 line's end made whole (one regular expression a page, a look-up in the document's words), the page's words from MuPDF's characters and the boxes of the
 words FTS5 marked (a comparison a character), files ordered by their three best pages (a sort); the index, its ranking, snippets and marks are SQLite's
@@ -7247,7 +7308,18 @@ build for 51 zones × 575 moments; nested-call table; RFC 6070; host options; hi
 `ZIG=… wasm/geo/build.sh`: downloads `proj_9.9.0.orig.tar.gz` from the Ubuntu archive (SHA-256 `791a0610…` from the
 signed `proj_9.9.0-1.dsc`), takes **only** `src/geodesic.c` and `src/geodesic.h` — Charles Karney's C implementation
 of GeographicLib's geodesic routines, version 2.2.0, MIT, which PROJ ships unmodified — and compiles them with
-`glue.c` as a reactor (36 KB). Exports: `g_inverse(lat1, lon1, lat2, lon2)` fills a static buffer (`g_out()`): metres
+`glue.c` as a reactor (53 KB with the codes below; 36 KB without). **Since 10 Dec 2026 also the DIGIPIN & Plus Codes tab's codes:** Google's
+Open Location Code in C (`wasm/geo/olc/`: olc.c, olc.h, olc_private.h of github.com/google/open-location-code, Apache-2.0, kept exactly as fetched —
+their SHA-256 checked by the build, `olc/README.md`), compiled from a copy whose two `floorl(degrees × precision)` are made `olc_exact_floor(…)`
+(`olc_exact.h`: the product worked out exactly — the double's 53-bit significand times the precision in 128-bit integers — and floored, unless the
+cell edge above it is stored as this very double: the typed decimal was the edge); and `codes.c`: India Post's DIGIPIN ported line for line
+(`g_dp_encode`, `g_dp_decode` with the cell after each character) and the Plus Codes' glue (`g_olc_encode`, `g_olc_decode`, `g_olc_kind`,
+`g_olc_shorten`, `g_olc_recover`, `g_olc_integers`; strings through `g_str()`, numbers through `g_box()`), which works around two faults of olc.c (a
+longitude of exactly −540° …; a 15-digit code shortened). `-ffp-contract=off`. Bindings `digipin`, `digipinCell`, `plus`, `plusCell`, `plusKind`,
+`plusShorten`, `plusRecover`, `plusIntegers` in `src/wasm/geo.ts`; tests `tests/unit/digipin.test.mjs` (55: Google's test data, Google's Python
+`openlocationcode` 1.0.1 — `python3 -m venv V && V/bin/pip install openlocationcode==1.0.1`, `V/bin/python -I scripts/make-plus-reference.py` —
+and India Post's own `digipin.js`). **To update the Plus Codes:** the three files from the repository again, their SHA-256 in `olc/README.md` and
+`build.sh`, check the two `floorl` lines are still there, build, the reference script, both suites. Exports: `g_inverse(lat1, lon1, lat2, lon2)` fills a static buffer (`g_out()`): metres
 along the geodesic on WGS-84 (a = 6,378,137 m, 1/f = 298.257223563), the azimuths at both ends (−180 … 180), metres
 and bearing on a sphere of the mean radius 6,371,008.8 m (haversine), latitude and longitude half-way
 (`geod_direct` at half the distance); `g_version()`. No allocation, no imports beyond the WASI start-up. Wrapper
@@ -7518,6 +7590,11 @@ npm packages (pinned in `package-lock.json`) are bundled by Vite or copied to `p
 
 **The World Clock's cities** (`src/lib/worldcities.json`, `scripts/make-worldclock-cities.py`): GeoNames (geonames.org) — **CC BY 4.0:
 attribution shown in the tab** — as geonamescache 3.0.2 (MIT) carries it. Test only (pip): astral 3.2 (Apache-2.0) — the sun's reference.
+
+**The DIGIPIN & Plus Codes tab's towns** (`src/lib/plusplaces.json`, `scripts/make-plus-places.py`): GeoNames (geonames.org) — **CC BY 4.0:
+attribution shown in the tab** — as geonamescache 3.0.2 (MIT) carries it. Built in (geo.wasm): Google's Open Location Code in C 1.0.0 (`wasm/geo/olc/`,
+Apache-2.0) and India Post's DIGIPIN, ported to C (Apache-2.0). Test only: India Post's `digipin.js` and Google's test data (`tests/fixtures/digipin/`,
+`tests/fixtures/plus/`, Apache-2.0); (pip) openlocationcode 1.0.1 (Google's Python, Apache-2.0) — the reference answers.
 
 **The Number Detective's tables** (inside devcore-ids.wasm; `scripts/make-ids-data.py`): India Post's All India Pincode
 Directory (Department of Posts, data.gov.in — **Government Open Data License – India: attribution**, shown in the tab) as cleaned

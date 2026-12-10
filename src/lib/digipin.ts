@@ -208,11 +208,13 @@ export const townText = (P: Places, t: Town) => (t.cc === 'IN' ? t.name : `${t.n
 
 /** A whole code made short beside the nearest town, as Google Maps writes it ("J675+HJ New Delhi"): four digits off, and the town
  *  within 0.3° — so that the town gives the same code back. Null where no town is near or the code cannot be shortened. */
-export function shortForm(geo: Geo, P: Places, code: string): { short: string; town: Town; text: string } | null {
+export function shortForm(geo: Geo, P: Places, code: string, prefer?: Town | null): { short: string; town: Town; text: string } | null {
   if (!geo.plusKind(code).full || code.includes('0') || code.indexOf('+') !== 8 || code.length < 11) return null;
   const c = geo.plusCell(code);
   if (!c) return null;
-  const town = nearestTown(P, c.lat, c.lon);
+  // the town a short code was typed beside, where it is near enough; else the town the point lies in
+  const near = (t: Town) => Math.abs(t.lat - c.lat) < 0.3 && Math.abs(((t.lon - c.lon + 540) % 360) - 180) < 0.3;
+  const town = prefer && near(prefer) ? prefer : nearestTown(P, c.lat, c.lon);
   if (!town) return null;
   const short = code.slice(4);
   if (geo.plusRecover(short, town.lat, town.lon) !== code) return null;
@@ -303,6 +305,7 @@ export interface Spot {
   notes: string[];
   /** the place's DIGIPIN (the one typed, for a DIGIPIN); null outside India Post's grid */ digipin: string | null;
   /** its Plus Code: the one typed (made whole), else the 10-digit code of the point */ plus: string;
+  /** the town a short code was typed beside */ town?: Town;
 }
 export const inDigipinBox = (lat: number, lon: number) => lat >= DP_BOX.south && lat <= DP_BOX.north && lon >= DP_BOX.west && lon <= DP_BOX.east;
 
@@ -315,7 +318,7 @@ export async function resolveInput(inp: Exclude<Input, { kind: 'problem' }>, geo
   }
   if (inp.kind === 'plus') {
     const notes = [...inp.notes];
-    let code = inp.code, read = 'Read as a Plus Code: the middle of its cell is shown.';
+    let code = inp.code, read = 'Read as a Plus Code: the middle of its cell is shown.', town: Town | undefined;
     if (inp.short) {
       if (inp.locality) {
         let P: Places;
@@ -323,6 +326,7 @@ export async function resolveInput(inp: Exclude<Input, { kind: 'problem' }>, geo
         const f = findPlace(P, inp.locality);
         if (!f) return { problem: `“${inp.locality}” is not a town this tab knows (it has India’s places of 1,000 people and more and the world’s cities of 50,000 and more). Type a town near the place, use your location, or type the whole code.` };
         code = geo.plusRecover(inp.code, f.town.lat, f.town.lon) ?? inp.code;
+        town = f.town;
         read = `Read as a short Plus Code beside ${townText(P, f.town)}: the whole code is ${code}.`;
         if (f.others) notes.push(`${f.others + 1} places are named ${f.town.name}; the largest was taken. If the code is of another, add its country, type a town nearby, or the whole code.`);
       } else if (here) {
@@ -331,7 +335,7 @@ export async function resolveInput(inp: Exclude<Input, { kind: 'problem' }>, geo
       } else return { problem: `${inp.code} is a short Plus Code: it names a place only beside a town. Type the town after it (${inp.code} New Delhi), or use your location.` };
     }
     const c = geo.plusCell(code)!;
-    return { kind: 'plus', lat: c.lat, lon: c.lon, read, notes, digipin: geo.digipin(c.lat, c.lon), plus: code };
+    return { kind: 'plus', lat: c.lat, lon: c.lon, read, notes, digipin: geo.digipin(c.lat, c.lon), plus: code, town };
   }
   return { kind: 'coords', lat: inp.lat, lon: inp.lon, read: 'Read as coordinates.', notes: inp.notes, digipin: geo.digipin(inp.lat, inp.lon), plus: geo.plus(inp.lat, inp.lon, 10) };
 }

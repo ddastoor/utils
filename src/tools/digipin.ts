@@ -138,7 +138,7 @@ export const mount: Mount = (root) => {
       short.append(h('span', { class: 'field-hint' }, 'Finding the nearest town for a short code…'));
       getPlaces().then((P) => {
         if (gone) return;
-        const f = shortForm(g, P, s.plus);
+        const f = shortForm(g, P, s.plus, s.town);
         clear(short);
         if (f) { shortText = f.text; short.append(h('span', { class: 'dp-alt-label' }, 'Short:'), h('span', { class: 'mono', 'data-short': f.text }, f.text), copyBtn(f.text, 'the short Plus Code')); }
         else short.append(h('span', { class: 'field-hint', 'data-short': '' }, 'No town of the list within 30 km: use the whole code.'));

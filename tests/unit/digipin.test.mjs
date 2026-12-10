@@ -214,7 +214,7 @@ export default async (t, { load, wasm, root }) => {
   }
   {
     const s = await D.resolveInput(r('J675+HJ New Delhi'), g, null, D.loadPlaces);
-    t.ok(s.plus === '7JWVJ675+HJ' && /beside New Delhi/.test(s.read), `J675+HJ New Delhi → ${s.plus} (${s.read})`);
+    t.ok(s.plus === '7JWVJ675+HJ' && /beside New Delhi/.test(s.read) && D.shortForm(g, P, s.plus, s.town)?.text === 'J675+HJ New Delhi' && D.shortForm(g, P, s.plus)?.text === 'J675+HJ Delhi', `J675+HJ New Delhi → ${s.plus} (${s.read}); its short form keeps the town typed (else Delhi, the city the point lies in)`);
     const s2 = await D.resolveInput(r('J675+HJ'), g, null, D.loadPlaces), s3 = await D.resolveInput(r('J675+HJ'), g, { lat: 28.5, lon: 77.3 }, D.loadPlaces);
     t.ok(/short Plus Code: it names a place only beside a town/.test(s2.problem) && s3.plus === '7JWVJ675+HJ' && /near your location/.test(s3.read), 'a short code alone asks for a town or your location; with your location it is made whole from there');
     const s4 = await D.resolveInput(r('J675+HJ Xyzzyville'), g, null, D.loadPlaces);

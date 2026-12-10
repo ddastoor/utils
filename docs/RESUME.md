@@ -15,16 +15,21 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — DIGIPIN & Plus Codes (#31) in progress: the engine
-- **Done (pushed):** the engine, in geo.wasm (53 KB, was 36 KB): India Post's DIGIPIN ported to C (`wasm/geo/codes.c`), Google's Open Location Code
-  in C vendored (`wasm/geo/olc/`, Apache-2.0, hashes in its README) with our exact floor in place of its `floorl` (`wasm/geo/olc_exact.h`: 13 of Google's
-  own 302 test encodings failed without it) and two of its faults worked around in codes.c (a longitude of exactly −540° wrapped to 360°; a 15-digit
-  code lost its last digit when shortened); bindings in `src/wasm/geo.ts` (`digipin`, `digipinCell`, `plus`, `plusCell`, `plusKind`, `plusShorten`,
-  `plusRecover`). Unit `digipin` 31: Google's four test files, Google's Python (`scripts/make-plus-reference.py` → `tests/fixtures/plus/reference.json`)
-  and India Post's own JavaScript (`tests/fixtures/digipin/digipin.js`) on 38,000 points; `geo` 69, e2e `coords` 34 still pass.
-- **Next:** the tab `digipin` (Codes & Files): a DIGIPIN, a Plus Code (full, or short with a town), coordinates or a map link in; your location; the
-  codes, the cell, links to maps, a QR code, copy and share; then its e2e suite, the sweeps, docs, size, commit, push. Then 34 Calendar Converter; then
-  group 7 (102, 112, 20, 63). The PDF → EPUB long tail (to-do #42) stays for later at the owner's word.
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — DIGIPIN & Plus Codes (#31) BUILT
+- **Built:** `digipin` (Codes & Files; CLAUDE.md §3 "DIGIPIN & Plus Codes"; docs/WASM-AUDIT.md 231; docs/BUGHUNT.md "DIGIPIN & Plus Codes"): a
+  DIGIPIN, a Plus Code (whole, or short beside a town), coordinates (decimals, degrees-minutes-seconds) or a map link (Google Maps, OpenStreetMap, Apple
+  Maps, geo:, plus.codes, Bing, Waze) in → the DIGIPIN, the Plus Code and its short form beside a town, the coordinates, links that open it in the map
+  apps, a QR code (a map link, a geo: link, the Plus Code or the DIGIPIN), Copy / Copy all / Share / a link to the place, how the DIGIPIN narrows it
+  down; **Use my location** (a short code made whole from it, how far each place is from you); several lines at once → a table, CSV, Copy as a table.
+  The engine in geo.wasm (53 KB, was 36): India Post's DIGIPIN ported to C (`wasm/geo/codes.c`) and Google's Open Location Code in C (`wasm/geo/olc/`,
+  our exact floor in place of its `floorl`; two of its faults worked around). The towns for short codes: GeoNames via geonamescache 3.0.2 (CC BY 4.0,
+  said in the tab), India's places of 1,000 people and the world's of 50,000 — 18,244 in `src/lib/plusplaces.json` (0.61 MB, fetched with the first
+  short code). Size **674.6 MB** (+0.65 MB). 225 tabs (155 PC + mobile, 67 PC only, 3 mobile only). Unit `digipin` 55 (Google's test files, Google's
+  Python, India Post's JavaScript on 38,009 points), `geo` 69; e2e `digipin` 52, `coords` 34; sweeps: shell, every-tab, lazy, no-external,
+  touch-targets, a11y, scroll-focus, engine-download, os, other-device, applist, junk-files, tosvg.
+- **Next:** group 6 goes on — **34 Calendar Converter** (Gregorian ⇄ Indian National (Saka), Hijri, Hebrew, Persian, Chinese, Buddhist; the browser's
+  Intl + our glue); then group 7 (102 Folder Space Map, 112 Backup Checker, 20 Duplicate Photo Finder, 63 Photo Organizer). The PDF → EPUB long tail
+  (to-do #42) stays for later at the owner's word.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — Aadhaar & e-Invoice QR Verifier (#30) BUILT
 - **Built:** `idqr` (CLAUDE.md §3 "Aadhaar & e-Invoice QR Verifier"; docs/WASM-AUDIT.md 230; docs/BUGHUNT.md "Aadhaar & e-Invoice QR Verifier"): the

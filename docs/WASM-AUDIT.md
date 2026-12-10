@@ -2545,3 +2545,29 @@ Looked at first (STANDING RULE #1):
 - **Measured:** UIDAI's own test QR verified by UIDAI's key of 2017 and refused with one letter changed; made-up cards of every layout read against
   what made them (Python's gzip, hashlib and `cryptography`); the keys held to node:crypto's reading of the certificates; the photos drawn by MuPDF
   at the sizes Pillow reads.
+
+### 231. `digipin` — DIGIPIN & Plus Codes (10 Dec 2026; potentials #31)
+- **What it computes:** India Post's DIGIPIN of a point and the cell of a code (10 levels of a 4 × 4 grid); Google's Open Location Code (Plus Codes):
+  encoding at 2 – 15 digits, decoding, validity, shortening beside a reference and making a short code whole again; the size of a cell on the ground
+  (Karney's geodesic, already in geo.wasm); the town a short code is named after.
+- **Existing modules:** none in WebAssembly. npm has JavaScript only — Google's `open-location-code` 1.0.3 (the JS port of the same library), a
+  dozen DIGIPIN packages (`digipinjs`, `digipin` …: copies of India Post's JavaScript); Google's own repository has C, C++, Go, Java, Rust, Python,
+  Dart … implementations, India Post's has JavaScript only.
+- **Decision (rule 2: our own WebAssembly from open-source code):** Google's **C** implementation (1.0.0, Apache-2.0) vendored and compiled into
+  geo.wasm, beside Karney's geodesic.c; India Post's DIGIPIN **ported to C** line for line (its JavaScript is the only source; a port keeps its double
+  arithmetic in the same order, so every code and middle is India Post's to the last bit — held to the JavaScript itself on 38,009 points). 17 KB
+  more in geo.wasm (36 → 53 KB); no new module.
+- **Google's C, measured against Google's own test data:** 13 of `test_data/encoding.csv`'s 302 encodings fail as it stands — it floors degrees ×
+  precision in floating point (`floorl`), and a typed decimal stored a hair below its value (40.6) lands one cell south; Google's Python rounds the
+  product to 6 decimals first (`round(x × p, 6)`), which the test data asks for. The build replaces the two `floorl` calls by an exact floor
+  (`olc_exact.h`, 128-bit integers; a cell edge stored as this very double is the edge) — all 302 pass, and the integers of 1,414 points are the
+  typed decimals' (Python's `decimal`). Two more faults found by the suites and worked around in `codes.c` (olc.c unchanged): a longitude of exactly
+  −540°, −900° … wraps to 360° (a column past the last); `OLC_Shorten` of a 15-digit code drops its last digit (`analyse()` caps a code's size at 15
+  characters, forgetting the "+"). A first exact floor read the shortest decimal of the double with `snprintf` / `strtod` — 88.6 KB for those two
+  functions alone —; the integer rule gives the same answers in 53.2 KB.
+- **Our TypeScript** (`src/lib/digipin.ts`): a line read by regular expressions (a code, coordinates through the Coordinates tab's reader, a map
+  link's parameters and path), towns looked up in a Map of folded names and the nearest found by a scan of 18,244 (a subtraction or two a town), the
+  short form's choice, sizes and words — glue around geo.wasm.
+- **Measured:** Google's four test files; Google's Python (`openlocationcode` 1.0.1) on 1,414 points, 1,312 encodings, 1,000 decodings, 500
+  shortened and 2,000 made-whole codes, 2,000 texts; India Post's `digipin.js` on 38,009 points and 20,000 random codes (`tests/unit/digipin.test.mjs`).
+

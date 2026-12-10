@@ -4041,6 +4041,27 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## DIGIPIN & Plus Codes (10 Dec 2026; built — potentials #31)
+Found while building it (unit `digipin` 55 — Google's test data, Google's Python, India Post's own code; e2e `digipin` 52 — every example held to India
+Post's code and to a Plus Code decoder written in the test, the QR code read back by zbar, your location, the CSV, WCAG 2.2 in both themes, the phone;
+the site-wide sweeps):
+- **Google's C Open Location Code put typed decimals one cell south** — `floorl(40.6 × 2.5e7)` is 1014999999 (40.6 is stored as 40.5999999…):
+  13 of Google's own 302 test encodings fail. The build puts an exact floor in place of its two `floorl` calls (`wasm/geo/olc_exact.h`); all 302
+  pass, and 1,414 points' integers are the typed decimals' (Python's `decimal`).
+- **A longitude of exactly −540° (or −900° …) wrapped to 360°** in Google's C — one column past the last, a first longitude digit "W" no code has
+  ("8WQ22222+22"; Google's Python: "82Q22222+22"). `codes.c` takes 360° off.
+- **A 15-digit code shortened lost its last digit** in Google's C ("264VJ7QM+VFF2XR5" → "+VFF2XR"): `analyse()` caps a code at 15 characters,
+  forgetting the "+". `codes.c` takes the shortened code's tail from the code itself (Google's Python keeps it: "+79G4MXG").
+- **The reference script's own slip:** Python's `Decimal` takes the dividend's sign in `%` — a longitude of −190° came out −81920000 where the
+  integer is 2867200000 (an `int`'s `%`); the suite caught the disagreement and the script was put right.
+- **"hello there" was told it is no DIGIPIN** ("“H”, “E”, “O”, “R” are not DIGIPIN characters") — ten letters with the space taken out: a near
+  DIGIPIN now needs two digits, mostly DIGIPIN's own characters and at most three groups.
+- **India Post's own example was named after a village** — "4663+P3 Kattrivedu": the nearest of GeoNames' places of 1,000 people lies inside Chennai.
+  A short code is now named after the town the point lies deepest in (its people at 10,000 a km²): "4663+P3 Chennai"; Gurugram and Noida after
+  themselves; the town a short code was typed beside is kept ("J675+HJ New Delhi", not "… Delhi").
+- **"latitude longitude" found this tab before the Coordinates tab** (its keywords had the plain words): left to the Coordinates tab.
+- **The light theme's hint text on the code boxes' tint fell below 4.5 : 1** (axe-core): the boxes have no fill now.
+
 ## Aadhaar & e-Invoice QR Verifier (5 Dec 2026; built — potentials #30)
 Found while building it (unit `idqr` 124 — UIDAI's own test QR verified by UIDAI's key of 2017, made-up cards of every layout against what made them,
 the keys against node:crypto, the e-invoice's token; e2e `idqr` 51 — every kind of code pasted, pictures, a phone's photo, the webcam, an e-Aadhaar-like
