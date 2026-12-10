@@ -122,7 +122,8 @@ that affects it.
 >    Statement PDF Unlocker (13 KB — the tab 12 KB, its styles 0.1 KB; MuPDF and fflate already on the site): **675.4 MB**; with the
 >    Aadhaar Offline e-KYC Reader (0.17 MB — devcore-ekyc.wasm 155 KB with its XML canonicalisation, the tab 12 KB with its styles 1 KB;
 >    7-Zip, MuPDF, devcore-x509 and UIDAI's bundled keys already on the site): **675.6 MB**; with the UPI & Bank Statement Analyser
->    (34 KB — the tab 31 KB, its styles 3 KB; MuPDF, textcore, sheet.wasm and ECharts already on the site): **675.7 MB**.
+>    (34 KB — the tab 31 KB, its styles 3 KB; MuPDF, textcore, sheet.wasm and ECharts already on the site): **675.7 MB**; with the
+>    EPF Passbook Reader (34 KB — the tab 31 KB, its styles 3 KB; MuPDF, textcore, sheet.wasm and ECharts already on the site): **675.7 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -426,7 +427,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **233 tabs in 11 categories — 160 PC + mobile, 70 PC only, 3 Mobile only** (regenerate with
+Current total: **234 tabs in 11 categories — 161 PC + mobile, 70 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -543,6 +544,7 @@ warned. Resume: the photo is a JPEG (quality 85); file names are made safe (`saf
 | `statement-unlock` | Statement PDF Unlocker | both — **BUILT** (10 Dec 2026; potentials #190 — §3 "Statement PDF Unlocker": the password built from the user's own details by the issuer's documented format, tried locally with MuPDF, an unlocked copy saved) |
 | `idekyc` | Aadhaar Offline e-KYC Reader | both — **BUILT** (10 Dec 2026; potentials #189 — §3 "Aadhaar Offline e-KYC Reader": the share-code ZIP from myAadhaar opened by 7-Zip, the signed XML's fields and photo shown, UIDAI's enveloped XMLDSig checked offline (devcore-ekyc's C14N + WebCrypto), a mobile number or e-mail matched against the file's hashes) |
 | `statement` | UPI & Bank Statement Analyser | both — **BUILT** (10 Dec 2026; potentials #193 — §3 "UPI & Bank Statement Analyser": a statement (PDF, Excel, CSV or a pasted range) → each UPI / IMPS / NEFT / ATM / POS / ACH narration decoded, spending by month and by kind, recurring payments, cash and the biggest payments — graphs and an Excel / CSV export, all on the device) |
+| `epf-passbook` | EPF Passbook Reader | both — **BUILT** (10 Dec 2026; potentials #192 — §3 "EPF Passbook Reader": an EPFO member passbook (PDF, Excel, CSV or a pasted range) → each wage month's employee, employer and pension (EPS) shares, the interest credited each financial year, the months with no contribution or one credited late, the balance over the years as a graph, and the totals — with an Excel / CSV export, all on the device) |
 | `pdf-protect` | Protect PDF (AES-256) | both |
 | `pdf2text` | PDF → Text | both |
 | `pdf-pagenum` | PDF Page Numbers | both |
@@ -4659,6 +4661,60 @@ subscriptions, EMIs), cash withdrawals, the largest payments — graphs and Exce
   file, and the real statement PDF (MuPDF + the PDF Tables engine: 46 transactions, Zomato and Ravi Kumar decoded, the CSV read back), WCAG 2.2
   A / AA in both themes, and the phone.
 
+### EPF Passbook Reader — BUILT (potentials #192; built 10 Dec 2026 — the fourth of group 1 of the third suggested order)
+(`epf-passbook` in `src/tools/epf.ts` + `epf.css`, the reading and the analysis `src/lib/epf.ts` (no DOM), the PDF read by the PDF Tables engine
+(`pageWords` / `rulesOf` / `pageTables` / `joinPages` on MuPDF + textcore), Excel / CSV / a pasted range by sheet.wasm (`readSpreadsheet`,
+`rowsAsText` — and `paise` / `rupees` / `cellDate` re-used from `src/lib/statement.ts`), the balance graph by ECharts (`src/lib/charts.ts`); unit
+`tests/unit/epf.test.mjs` 74, e2e `tests/e2e/epf.e2e.mjs` 37 — the built-in sample's known totals, a made-up passbook PDF
+(`tests/fixtures/epf/passbook.pdf` from `python3 scripts/make-epf-fixtures.py`, with `truth.json`), the saved CSV and Excel read back, Copy summary,
+the filter, WCAG 2.2 A / AA in both themes and the phone.) The owner's row (potentials #192): "EPFO's passbook PDF (one per employer) → every
+month's employee, employer and pension shares, the interest credited each year, months missing or paid late, the balance over the years as a graph;
+CSV / Excel". The tab id is `epf-passbook` (the EPF **retirement calculator** already owns `epf`).
+- **What it reads:** an EPFO member passbook as a **PDF** (from the EPFO member portal or the UMANG app, one file per employer / member ID — read the
+  PDF Tables way: each page's words and ruled lines, the tables found and joined over pages — `pickTable` takes the one with the most EPF rows), an
+  **Excel / CSV / ODS** file or a **pasted range** (sheet.wasm; `splitHeader` finds the header row below the member-info rows the EPFO puts above it),
+  or the **built-in sample** (a made-up two-financial-year passbook, for trying the tab with no file). A scanned passbook (a page that is a picture) is
+  skipped and the tab points to PDF Tables → Excel. Everything is read on the device; nothing uploaded or stored. **No camera** (no picture picker: it
+  takes passbooks, not photos).
+- **The columns** (`mapColumns`): the wage month, the transaction date, the transaction type / particulars, and the three shares — **employee,
+  employer and pension (EPS)**, in that order — matched by the header's words (`HE` regexes: Wage Month, Transaction Date, Transaction Type, Employee /
+  Employer / Pension Share), else by their contents (a column of wage months, of dates, of amounts). A share may be a single signed column or a
+  **deposit / withdrawal pair** (6 money columns → three pairs, 3 → three single columns); `assignShares` pairs them, `shareOf` = deposit − |withdrawal|.
+- **Each row classified** (`classify`, from its particulars; interest tested before contribution so "By Int. CR" is interest): **contribution** (the
+  monthly EPF credit, the wage month from its own column or "Cont. For Due-Month …"), **interest** ("Int. Updated upto 31/03/YYYY" — its financial year
+  read from the "upto" date), **opening** balance (OB), **transfer**-in, **withdrawal** (a settlement, a Form 19 / 10C / 31 claim, an advance — a
+  single-column layout's amounts negated, since it cannot show a minus), **VPF**, or **other**. A totals / closing-balance summary row (a big sum, no
+  wage month) is left out of the analysis.
+- **The analysis** (`analyse`, in integer paise so the sums are exact): **by wage month** (the employee, employer, pension and total of each
+  contribution month); the **missing months** (wage months in the range with no contribution — a gap that can mean the employer did not deposit);
+  the **late credits** (a contribution credited more than 45 days after it was due — the 15th of the month after the wage month — about two months
+  late); the **interest by financial year** (its "upto 31 March" row); the **balance over time** (the running PF — employee + employer — and pension
+  balance after each dated row, for the graph); **by financial year** (Apr–Mar: the contributions, the interest, and the **PF closing balance** — every
+  row's EE + ER added into its own FY and run cumulatively, so a credit posted late does not shift the closing); and the totals — employee, employer,
+  pension (EPS) and interest, the **PF balance** (EE + ER contributions + interest, seeded by the opening balance) and the pension balance, withdrawals,
+  and the contribution-month count and range.
+- **The tab:** the file picker (or drop), a paste box and "Read this text", "Try a sample" → **Summary** (stat cards — PF balance big, Employee /
+  Employer / Interest / Pension (EPS), Withdrawn when any —, the honest note that the PF balance is EE + ER + interest and the **pension (EPS) amount is
+  the sum of the monthly pension contributions, which EPFO pays as a monthly pension and credits no interest on — so the actual pension value differs**),
+  **Balance over the years** (an ECharts line of the PF and pension balance), **Gaps & late credits** (the missing months and the late credits, with the
+  EPF-due note; or an "every month has a contribution" when there are none), **By financial year** (a table — employee, employer, pension, interest, PF
+  closing), **Contributions by month** (a table — the shares, the total, the credit date), and **All transactions** (a filter, a type chip per row, the
+  signed shares). **Downloads:** **Save as Excel** (four sheets — Transactions, By month, By year, Summary — numbers and dates as real numbers and
+  dates), **Save CSV** (the decoded transactions, UTF-8 with a BOM), **Copy summary** (the totals, the by-financial-year lines, the missing and late
+  months, as text). Kept while the page is open; nothing is stored.
+- **Lazy:** at open the tab's code (31 KB, 3 KB of styles) — nothing else; with the first passbook MuPDF, textcore and sheet.wasm (a PDF) or sheet.wasm
+  alone (Excel / CSV / paste), and ECharts (the graph, disposed on leave). No request leaves the device. **≈ 0 MB added** (the engines are all already on
+  the site). docs/WASM-AUDIT.md 237d.
+- **Measured:** unit `epf` 74 — `wageMonthOf` / `wageInParticulars` / `classify` / `fyOf`, the `rupees` re-export; a single-column passbook (opening +
+  11 contributions, one month missing, one late, interest, a totals row) with exact paise (months 11, missing Sep 2020, late Mar 2021, totalEE
+  ₹19,800.00, PF balance ₹45,950.00, pension ₹13,750.00, FY2020-21 closing); a six-column deposit / withdrawal table (withdrawals negative); a
+  headerless three-column table read by position. e2e `epf` 37 — the sample's known totals (PF balance ₹1,62,250.00, Employee ₹41,400.00, Employer
+  ₹12,650.00, Interest ₹20,200.00, Pension (EPS) ₹28,750.00, 23 contribution months), the balance graph drawn, Nov 2023 missing, Jan 2024 credited
+  85 days late, FY 2023–24 (interest ₹8,800.00, closing ₹1,22,650.00) and FY 2024–25 (₹11,400.00, ₹1,62,250.00); the filter; the saved CSV (23
+  monthly-contribution rows) and Excel (four sheets, 26 transaction rows, the two financial years) read back by openpyxl; Copy summary from the
+  clipboard; and the **real passbook PDF** `tests/fixtures/epf/passbook.pdf` via MuPDF + the PDF Tables engine (PF balance ₹1,26,250.00, Employee
+  ₹69,000.00, 23 months, Aug 2022 missing, Jan 2023 credited late, FY closings); WCAG 2.2 A / AA in both themes; the phone.
+
 ### PDF Redact — BUILT (potentials #61; owner's pick of 27 Nov 2026 — group 2 of the suggested order)
 (`pdf-redact` in `src/tools/pdfredact.ts`, the library `src/lib/redact.ts` and `src/lib/redact-pictures.ts` (no DOM: the unit suite
 runs them in Node on the real MuPDF, Tesseract and zxing-cpp); unit `tests/unit/redact.test.mjs` 26, e2e
@@ -7236,6 +7292,13 @@ the analysis summed in integer paise (totals, by month, by kind, recurring by a 
 parsing and a few sums, glue around the engines that do the work — MuPDF + textcore (a PDF's tables, the PDF Tables tab's path), sheet.wasm (Excel / CSV /
 a pasted range, and the Excel / CSV written), ECharts (the graphs). No WebAssembly module decodes Indian bank narrations, and nothing here loops over
 pixels or data (`docs/WASM-AUDIT.md`, tab 237c).
+Dec 2026 (EPF Passbook Reader, potentials #192): `src/lib/epf.ts` — a wage-month cell read (regular expressions), each row's columns mapped by the
+header or its contents and the deposit / withdrawal pairs assigned, each row classified from its particulars (interest / contribution / opening /
+transfer / withdrawal / VPF), the analysis summed in integer paise (by month, by financial year with a cumulative PF closing, missing months, late
+credits, the interest by FY, the running balance): string parsing and a few sums, glue around the engines that do the work — MuPDF + textcore (a PDF's
+tables, the PDF Tables tab's path), sheet.wasm (Excel / CSV / a pasted range, and the Excel / CSV written; `paise` / `rupees` / `cellDate` re-used from
+`statement.ts`), ECharts (the balance graph). No WebAssembly module reads an EPFO passbook, and nothing here loops over pixels or data
+(`docs/WASM-AUDIT.md`, tab 237d).
 Dec 2026 (Backup Checker, potentials #112): `src/lib/backup.ts` — the two folders' lists packed for the engine (the browser's TextEncoder), its answers
 typed, the verdict, the report and the list written as text; `src/lib/folderscan.ts` (shared with the Folder Space Map since) — the folders walked with the
 browser's File System Access, entries or the input's files, a read made anew from a part of one (`reScan`: a copy found inside the original left out); the

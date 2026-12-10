@@ -5655,3 +5655,24 @@ no DOM — the §7 compute rule, as visitcard / deadlines / billsplit). Found an
   and a `:focus-visible` outline.
 After the fixes: unit 123/123, e2e 40/40 (the sample's known totals, a pasted range, a CSV file and the real statement PDF, the saved CSV
 and Excel read back by openpyxl, Copy summary from the clipboard, the filter, WCAG 2.2 A / AA in both themes, the phone).
+
+## EPF Passbook Reader (10 Dec 2026; potentials #192)
+Built the same way (MuPDF + textcore for a PDF's tables, sheet.wasm for Excel / CSV / a pasted range, ECharts for the balance graph; the
+reading and the analysis TypeScript glue in `src/lib/epf.ts`, no DOM — it re-uses `paise` / `rupees` / `cellDate` from `statement.ts`). The
+`.ep-out` colour followed the theming contract from the start (the trap 237c had taught), so the a11y sweep was clean with no fix. Found and
+fixed while building:
+- **The FY closing (caught by the unit test as I wrote it):** the first design keyed the PF closing balance on the last balance-point date in
+  each financial year, so a contribution **credited late** (posted in the next FY) would shift its wage month's FY closing to the wrong year.
+  Fixed to a **cumulative FY delta**: every row's EE + ER is added into its own financial year (a contribution by its wage month, interest by
+  its "upto 31 March" year), then run cumulatively (`fyDelta` → `closeMap`) — so the closing is by what was earned in the year, not when it was
+  posted. Added the assertion `fy2021.closing === 4595000` (₹45,950.00). 74/74.
+- **The id collision (tsc, TS1117):** the new tab was first given the id `epf`, which the EPF **retirement calculator** already owns — a
+  duplicate key in `keywords.ts`. Renamed the tab to **`epf-passbook`** in `registry.ts`, `keywords.ts`, `tests/search-cases.mjs` and the
+  tab's `onLeave` key.
+- **A too-broad `sed` on the search cases:** renaming `['…','epf']` → `['…','epf-passbook']` with `sed` also clobbered the **calculator's** seven
+  existing cases (`['epfo','epf']`, `['pf calculator','epf']` …). Reverted those to `'epf'` by hand, and dropped the overlapping `pf interest`
+  term from the passbook keywords so it does not steal the calculator's query. Re-ran: search 1399/1399 (both the calculator and the reader
+  resolve correctly).
+After the fixes: unit `epf` 74/74, e2e `epf` 37/37 (the sample's known totals, the balance graph, the missing and late months, the
+by-financial-year closings, the filter, the saved CSV and Excel read back by openpyxl, Copy summary, the real passbook PDF through MuPDF + the
+PDF Tables engine, WCAG 2.2 A / AA in both themes, the phone).

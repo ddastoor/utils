@@ -2752,3 +2752,29 @@ Looked at first (STANDING RULE #1):
   contract: light colours on `:root` (green-800 #166534, red-800 #991b1b — 6.7 / 7.7 : 1), the dark colours only under
   `:root[data-theme="dark"]` and `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])`. (BUGHUNT, "UPI & Bank Statement
   Analyser".)
+
+### 237d. `epf-passbook` — EPF Passbook Reader (10 Dec 2026; potentials #192)
+- **What it computes:** reads an EPFO member passbook (PDF, Excel, CSV or a pasted range), maps its columns (wage month, date, transaction
+  type, and the employee / employer / pension (EPS) shares — single columns or deposit / withdrawal pairs), **classifies each row** from its
+  particulars (contribution, interest, opening, transfer, withdrawal, VPF), and sums the analysis (by wage month, by financial year with a
+  cumulative PF closing, missing months, late credits, the interest by FY, the running balance, the totals), all in integer paise.
+- **Existing modules (rule 1):** the heavy lifting already has tried-and-tested WebAssembly engines on the site, reused as they are — the same
+  set as the UPI & Bank Statement Analyser (237c): a **PDF's tables** by **MuPDF** + **textcore** (the PDF Tables → Excel path — `pageWords`,
+  `rulesOf`, `pageTables`, `joinPages`), an **Excel / CSV / ODS** file or a pasted range by **sheet.wasm** (calamine; the Excel / CSV written by
+  rust_xlsxwriter), the **balance graph** by ECharts (`src/lib/charts.ts`). Nothing new is added to the site (**≈ 0 MB**).
+- **What is left for us** is **reading an EPFO passbook and the analysis** — and there is **no WebAssembly module for that**: the layout is
+  EPFO's own (the wage month in its column or in "Cont. For Due-Month …", the interest row "Int. Updated upto 31/03/YYYY", the OB / transfer /
+  settlement particulars), read with regular expressions and a column-mapping heuristic, the shares summed in integer paise.
+- **Decision (the §7 compute rule — TypeScript glue):** `src/lib/epf.ts` is **string parsing and a few sums**, the same shape as `statement.ts`
+  (it re-uses `paise` / `rupees` / `cellDate` from it): the columns matched by the header or their contents, the rows classified, the analysis
+  summed exactly in paise — the PF closing run cumulatively over each row's own financial year so a late credit does not shift it. No pixel loop,
+  no parser, no codec, no search, no maths an engine would do — those are MuPDF, textcore, sheet.wasm and ECharts. It is pure (no DOM), so the
+  unit suite runs it in Node.
+- **Measured:** `tests/unit/epf.test.mjs` 74 (`wageMonthOf` / `wageInParticulars` / `classify` / `fyOf`; a single-column passbook with a missing
+  and a late month and interest, exact to the paise; a six-column deposit / withdrawal table; a headerless three-column table) and
+  `tests/e2e/epf.e2e.mjs` 37 (the sample's known totals; the balance graph; the missing and late months; the by-financial-year closings; the
+  filter; the saved CSV and Excel read back by openpyxl; Copy summary; a **real passbook PDF** `tests/fixtures/epf/passbook.pdf` through MuPDF +
+  the PDF Tables engine — PF balance ₹1,26,250.00, 23 months, Aug 2022 missing, Jan 2023 late; WCAG 2.2 A / AA in both themes; the phone).
+- **Theming done right from the start:** `epf.css`'s money-out colour (`.ep-out`) uses light `#991b1b` on `:root` and the dark `#f87171` under
+  **both** `:root[data-theme="dark"]` and `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` — the contract the statement
+  tab's a11y bug (237c) taught — so the axe sweep is clean in both themes with no fix needed.

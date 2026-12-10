@@ -15,7 +15,40 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — UPI & Bank Statement Analyser (#193) BUILT — third suggestion, group 1 continues
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — EPF Passbook Reader (#192) BUILT — third suggestion, group 1 continues
+- **Built:** `epf-passbook` — **EPF Passbook Reader** (Documents, **PC + mobile**; CLAUDE.md §3 "EPF Passbook Reader"; §2 Documents table;
+  docs/WASM-AUDIT.md 237d). An EPFO member passbook as a **PDF** (MuPDF + textcore — the PDF Tables → Excel path, the one table with the most EPF
+  rows taken), an **Excel / CSV / ODS** file or a **pasted range** (sheet.wasm; the header row found below the member-info rows), or the **built-in
+  sample** → each wage month's **employee, employer and pension (EPS) shares** (`src/lib/epf.ts`: the columns mapped by the header or their
+  contents — single columns or deposit / withdrawal pairs —, each row classified from its particulars: contribution / interest / opening / transfer
+  / withdrawal / VPF), the **interest credited each financial year** ("Int. Updated upto 31/03/YYYY"), the **months with no contribution or one
+  credited late** (EPF due by the 15th of the next month; >45 days late is flagged), the **balance over the years** (ECharts), and the **totals** —
+  all in integer paise. The tab: Summary (stat cards — PF balance big —, the honest note that EPS is the sum of the monthly pension contributions,
+  not an interest-bearing balance), Balance over the years, Gaps & late credits, By financial year, Contributions by month, All transactions
+  (filter, type chips), and **Save as Excel** (four sheets) / **Save CSV** / **Copy summary**. Everything on the device; nothing uploaded or
+  stored; **no camera** (it takes passbooks, not photos). The id is `epf-passbook` (the EPF retirement calculator owns `epf`).
+- **Engine (WASM-first):** all the compute is reused on-site WebAssembly — **MuPDF + textcore** (a PDF's tables), **sheet.wasm** (Excel / CSV /
+  paste and the Excel / CSV written), **ECharts** (the balance graph); the reading and the analysis are TypeScript glue (`src/lib/epf.ts`, no DOM —
+  the §7 compute rule, as statement.ts, from which it re-uses `paise` / `rupees` / `cellDate`). **≈ 0 MB added** (the tab 31 KB, its styles 3 KB).
+  docs/WASM-AUDIT.md 237d.
+- **Tests:** unit `epf` 74 (`wageMonthOf` / `wageInParticulars` / `classify` / `fyOf`; a single-column passbook — opening + 11 contributions, one
+  month missing, one late, interest, a totals row — with exact paise, PF balance ₹45,950.00, FY2020-21 closing; a six-column deposit / withdrawal
+  table; a headerless three-column table). e2e `epf` 37 (the sample's known totals — PF balance ₹1,62,250.00, Employee ₹41,400.00, Interest
+  ₹20,200.00, Pension (EPS) ₹28,750.00, 23 contribution months —, the balance graph, Nov 2023 missing, Jan 2024 credited 85 days late, FY 2023–24
+  (₹8,800.00, ₹1,22,650.00) and FY 2024–25 (₹11,400.00, ₹1,62,250.00); the filter; the saved CSV and Excel read back by openpyxl; Copy summary; the
+  **real passbook PDF** `tests/fixtures/epf/passbook.pdf` (`python3 scripts/make-epf-fixtures.py`) via MuPDF + the PDF Tables engine — PF balance
+  ₹1,26,250.00, Employee ₹69,000.00, 23 months, Aug 2022 missing, Jan 2023 credited late, the FY closings; WCAG 2.2 A / AA in both themes; the phone).
+- **Found and fixed** (docs/BUGHUNT.md "EPF Passbook Reader"): the FY closing keyed on a balance-point date would shift a late credit's closing to
+  the wrong year → a cumulative FY delta (caught by the unit test); the first id `epf` collided with the EPF calculator (TS1117) → renamed
+  `epf-passbook`; a too-broad `sed` clobbered the calculator's search cases → reverted, `pf interest` dropped from the reader's keywords.
+- **Status:** unit 74/74, typecheck clean, build clean, e2e `epf` 37/37. **Sweeps running** (lazy, no-external, camera, junk-files) — then
+  touch-targets, a11y, scroll-focus, engine-download. **Not yet committed** — commit and push to main once the sweeps are green.
+- **Next steps:** finish the EPF sweeps (fix + re-run on any surprise), then **commit and push `epf-passbook` to main**. Then **group 1 continues:
+  #191 Form 16 / AIS / 26AS Reader**, then #194 Credit Report Reader, #195 Rent Agreement Maker, #196 RTI Application Maker, #197 Affidavits &
+  Annexures, #198 Cheque Writer (all ≈ 0 MB — the same on-site engines). Then the later groups of `docs/potentials.md`. Deferred at the owner's
+  word: todo #43 (mobile "Hide apps" aesthetic), #44 (Long Screenshot Stitcher cross-link), the PDF → EPUB #42 long tail.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — UPI & Bank Statement Analyser (#193) BUILT — third suggestion, group 1 continues
 - **Built:** `statement` — **UPI & Bank Statement Analyser** (Documents, **PC + mobile**; CLAUDE.md §3 "UPI & Bank Statement Analyser";
   docs/WASM-AUDIT.md 237c; §2 Documents table). A statement as a **PDF** (MuPDF + textcore — the PDF Tables → Excel path: the tables found and
   joined, the one with the most transactions taken), an **Excel / CSV / ODS** file or a **pasted range** (sheet.wasm), or the **built-in sample**
