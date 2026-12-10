@@ -2662,3 +2662,24 @@ Looked at first (STANDING RULE #1):
   photo at 320 × 320 (and at the finer look's size) — glue around imgproc.wasm and hash-wasm.
 - **Measured:** recall by kind of copy and the pairs joined — CLAUDE.md §3 "Duplicate Photo Finder"; the hash bit for bit as Meta's C++
   (`tests/unit/dupphotos.test.mjs`); the gallery's groups in the browser (`tests/e2e/dupphotos.e2e.mjs`).
+
+### 236. `photoorg` — Photo Organizer (10 Dec 2026; potentials #63)
+- **What it computes:** each photo's and video's date taken from the dates it carries (EXIF's, XMP's, a video's — in UTC or with its zone), else its
+  name's or the file's; the camera; the new names by a pattern (companions together, clashes numbered); a clock's shift written into every date the camera
+  wrote; dates written into files that have none — and taken out again.
+- **Existing modules:** **ExifTool** (on the site since the EXIF tab: Phil Harvey's Image::ExifTool on zeroperl, Perl compiled to WebAssembly) reads and
+  writes the dates of every format the tab takes — JPEG, HEIC, PNG, RAW (DNG, CR2/CR3, NEF, ARW …), MP4 / MOV, XMP sidecars. The JavaScript ones cover
+  less: **exifr** only reads, piexifjs writes a JPEG's EXIF only. The owner's row asked for ExifTool.
+- **Decision (rule 1):** ExifTool — its library driven by our two Perl scripts (`src/lib/photoorg-perl.ts`) in one interpreter a worker, not its command
+  line: `@uswriting/exiftool`'s `parseMetadata` starts ExifTool afresh for every file (~0.3 s); a batch of 40 photos in one run takes a few tens of
+  milliseconds a photo. A
+  write goes through a handle into a file the page sizes beforehand (zeroperl reallocates a whole file every time a write makes it longer: 15.6 s and 3
+  GB of memory for a 92 MB video before, 0.8 s and 48 MB after), its input read in windows (64 KB growing to 8 MB while ExifTool reads on), Perl's I/O
+  unbuffered (`PERLIO=:unix`). Nothing new on the site.
+- **Our TypeScript** (`src/lib/photoorg.ts`, the tab): which of a file's dates is its date taken (a priority list, QuickTime's UTC rule against the name),
+  the names (a pattern filled in, a sort and a set of names taken), shifts as ExifTool takes them ("0:0:d h:m:s"), the CSV; renames by the browser's File
+  System Access (its move, or a copy checked and the old removed; temporary names for swaps) — rules over a few thousand short records and glue around
+  ExifTool and the browser.
+- **Measured:** every tag of the test folder as the native exiftool 12.76 reads it, the shifts of a JPEG, a DNG, a sidecar, an MP4 and a MOV read back by
+  it — a JPEG's other bytes and a video's media data and streams (FFmpeg's hashes) unchanged (`tests/unit/photoorg.test.mjs`); in the browser every
+  rename, shift and date written read back by the native exiftool (`tests/e2e/photoorg.e2e.mjs`).

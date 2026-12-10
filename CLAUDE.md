@@ -117,7 +117,8 @@ that affects it.
 >    0.19 MB with its nested boxes, lists and duplicate groups; the tab 33 KB, its styles 4 KB; hash-wasm already on the site): **674.8 MB**; with the
 >    Backup Checker (0.38 MB — devcore-backup.wasm 0.35 MB with Unicode's normalisation tables; the tab 32 KB, its styles 3 KB; hash-wasm already on the
 >    site): **675.2 MB**; with the Duplicate Photo Finder (86 KB — imgproc.wasm 22 KB more with Meta's PDQ ported to C and the check of a
->    pair, `pdq.c` and `dup.c`; the tab 28 KB, its styles 5 KB, its worker 32 KB; hash-wasm and libheif already on the site): **675.3 MB**.
+>    pair, `pdq.c` and `dup.c`; the tab 28 KB, its styles 5 KB, its worker 32 KB; hash-wasm and libheif already on the site): **675.3 MB**; with the
+>    Photo Organizer (47 KB — the tab 39 KB, its styles 3 KB, its worker 5 KB; ExifTool already on the site): **675.4 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -421,7 +422,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **229 tabs in 11 categories — 157 PC + mobile, 69 PC only, 3 Mobile only** (regenerate with
+Current total: **230 tabs in 11 categories — 157 PC + mobile, 70 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -461,6 +462,7 @@ and to the counts of `docs/TOOLS.md`; axe in both themes).
 | `annotate` | Screenshot Annotator & How-To Guide | both | **BUILT** (28 Nov 2026; potentials #113 — §3 "Screenshot Annotator & How-To Guide"): arrows, boxes, circles, numbered steps, text, highlighter, pen and hidden areas on a screenshot or photo (the canvas; imgproc.wasm's mosaic with a random grid), crop, undo / redo; several pictures with captions → one PDF (MuPDF's HTML layout, Noto Sans) or one tall picture; the Screenshot tab hands a shot over |
 | `finder` | Screenshot Finder | both | **BUILT** (28 Nov 2026; potentials #76 — §3 "Screenshot Finder"): hundreds of screenshots and photos, or a folder of them on a PC, read on the device by a pool of Tesseract readers (sparse text; each picture made ready by imgproc.wasm) → the words inside them searched as they are typed (textcore.wasm's `find.c`: words together or apart, numbers read with spaces, the OCR's slips, one slip of the keyboard), the words found marked on the picture; nothing stored |
 | `dupphotos` | Duplicate Photo Finder | both | **BUILT** (10 Dec 2026; potentials #20 — §3 "Duplicate Photo Finder"): photos chosen, dropped or a folder → the same file (XXH128), the same picture saved again, resized, turned or mirrored, and edited copies — Meta's PDQ ported to C in imgproc.wasm (`pdq.c`, its eight turns at once), each pair compared pixel by pixel (`dup.c`: the tones matched, blocks, something put on one, a finer look at the photos' own resolution); the photo kept, the copies marked, side by side with what differs outlined; moved into a folder "Duplicates" on a PC, a list (.csv); nothing deleted |
+| `photoorg` | Photo Organizer | **PC** | **BUILT** (10 Dec 2026; potentials #63 — §3 "Photo Organizer"): a folder of photos and videos → every file's date taken read by ExifTool (its library on zeroperl, the EXIF tab's, in one or two workers) — the camera's, a video's in UTC, else its name's or the file's —; renamed by it (patterns, year / month / day folders; a RAW and its JPEG, a Live Photo and a sidecar together; clashes numbered; swaps through temporary names), a camera's wrong clock put right in its files (an amount, a photo whose real time is known, one zone to another), the date written into photos without one; every change undone; the folder changed in place (File System Access), a list (.csv) |
 | `wallpapers` | Wallpapers | both | **BUILT** (28 Nov 2026; potentials #115 — §3 "Wallpapers"): Wikimedia Commons' Picture of the Day and featured pictures, the Met's and the Art Institute of Chicago's public-domain paintings (their APIs, CORS) → a wallpaper of the screen's exact pixels: the crop on the faces (BlazeFace, the Blur & Redact tab's) or the busiest part (imgproc `p_busy_window`), Squoosh's resize, MozJPEG, the credit in the file |
 | `nasa` | NASA Image Explorer | both | **BUILT** (28 Nov 2026; potentials #114 — §3 "NASA Image Explorer"): NASA's Image and Video Library (its API, CORS; the files at its bucket's own address) → pictures and videos by words, topic, years, centre; a picture as a wallpaper (the Wallpapers' maker, `src/lib/wallmaker.ts`), a video played with its captions |
 | `exif` | EXIF / Photo Info | both | ExifTool 13.42 (Perl on zeroperl, WebAssembly) in a worker: every tag of every format; strip metadata losslessly (colour profile + orientation kept) |
@@ -1577,6 +1579,71 @@ and near-duplicate photos to clean up a gallery | perceptual hashing (dHash/pHas
   filters, Keep this one, the switches, failures injected into every step (each retried, nothing lost), Stop, a folder by File System Access (moved
   into Duplicates and put back, with and without the browser's own move; a refusal), by its input and dropped, leaving lets go of the workers and the
   pictures, WCAG 2.2 A / AA in both themes, phones (two workers, two columns, 44-px controls).
+
+### Photo Organizer (PC) — BUILT (potentials #63; built 10 Dec 2026 — the last of group 7 of the suggested order)
+(`photoorg` in `src/tools/photoorg.ts` + `.css`, the reckoning `src/lib/photoorg.ts` (no DOM), ExifTool's runs `src/lib/photoorg-perl.ts`, the worker
+`src/workers/photoorg.worker.ts`; unit `tests/unit/photoorg.test.mjs` 67, e2e `tests/e2e/photoorg.e2e.mjs` 73; fixtures `tests/fixtures/photoorg/` — a
+holiday's folder: a Canon an hour behind, a RAW with its JPEG, a burst of two in one second, a Lightroom sidecar, a Pixel's photos and its video (dated in
+UTC), an iPhone's Live Photo, WhatsApp images and a screenshot dated only by their names, a scan with only its last edit, a download with only its file's
+date, a text file named .jpg —, made by `python3 scripts/make-photoorg-fixtures.py` with `truth.json`.) The owner's row (potentials #63): "rename photos by
+the date taken, shift a wrong camera clock, find photos without a date | ExifTool (on the site) + File System Access | PC".
+- **The folder:** **Choose a folder** (File System Access, read first; the browser asks once for leave to change it when a change is made) or one dropped (its
+  handle; else its entries — read, not changed); without a folder picker the `webkitdirectory` input (read, not changed: the list holds the new names —
+  "Chrome or Edge on a PC can rename and change the files"). Photos (JPEG, HEIC, PNG, WebP, AVIF, JPEG XL, TIFF, GIF, BMP), RAW (DNG, CR2, CR3, NEF, ARW,
+  RAF, RW2, ORF, PEF …), videos (MP4, MOV, 3GP, MTS, AVI, MKV, WebM …) and sidecars (.xmp, .aae, .thm) in it and the folders inside it; other files left
+  out and counted; at most 20,000. **Read it again** after changes made elsewhere.
+- **The dates:** ExifTool's library (Image::ExifTool on zeroperl — the EXIF tab's Perl, nothing new on the site) driven by our Perl scripts in one
+  interpreter a worker (two on a PC with eight cores and more): 40 files a run, only the tags the tab needs, values as `exiftool -j` writes them, its
+  errors and warnings; a file ExifTool reads as something else (text named .jpg) is "not a photo or a video (ExifTool reads it as TXT)". **The date
+  taken** (`dateTaken`), most trusted first: EXIF's DateTimeOriginal with its sub-seconds and zone, the date digitized, a photo program's XMP date, a
+  video's own date with its zone (Apple's Keys), QuickTime's date — UTC by its specification, shown in this computer's zone, unless the file's name holds
+  that very time (the camera wrote local time) —, a PNG's creation time; none inside: the date in the name (IMG_20261102_190712, PXL_…, Screenshot_…,
+  VID-…-WA…, "WhatsApp Image … at …", "Screenshot … at …", "2026-11-02 19.07.12" — a day alone where the name has no time), the last edit, the file's date.
+  **The camera:** make and model as people say them ("Canon EOS 600D", "Sony" for SONY), a serial number telling two of one model apart.
+- **What it shows:** "16 photos and videos in 7 folders (and 1 sidecar): 10 with the date taken inside, 3 with a date only in their name, 2 without one · 1
+  file ExifTool could not read · 3 cameras", the cameras with their files and days; the table — the file, its date taken, where it came from (Camera,
+  Photo program, Video, Video (UTC), Picture, File name, Last edit, File date — the full words on hover), the camera, the new name — filtered (All, Date
+  taken inside, Date in the name, No date, Not read; a camera), 200 rows at a time.
+- **Rename by the date taken** (`planRenames`): a pattern — 2026-11-02 19.07.12 (at first), 2026-11-02_19-07-12, 20261102_190712, IMG_20261102_190712
+  (videos VID_), with the camera, or one's own of {YYYY} {YY} {MM} {MMM} {DD} {hh} {mm} {ss} {name} {camera} {type} (the year, month and day needed; a day
+  alone leaves the time out with its separators; characters Windows refuses replaced); "Keep the old name after the date"; "Extensions in small letters";
+  where they are, or into year, month or day folders (made inside the folder chosen); photos without a date inside left as they are, or named by the date
+  in their name, or by the file's date. **Files that belong together keep one name** (`companions`: one folder, one name before the extension — a RAW and
+  its JPEG, a Live Photo's picture and video, a photo and its sidecar, x.CR2.xmp too —, their dates within two minutes). **Names that would be the same are
+  numbered** " (2)" in the order taken (a burst by its sub-seconds); names of other files are avoided without regard to case (as Windows and macOS compare
+  them). "10 files to rename · 1 named so already · 6 left as they are", the first new names, every new name in the table.
+- **Renaming:** the browser's own move (`FileSystemFileHandle.move`), else copied whole, checked and the old removed; a file whose present name another
+  takes — or that only changes its capitals — goes through a hidden temporary name first, so that no file is ever moved onto another; a name that is taken
+  by a file outside the list is not used (said); each file keeps its date modified where the browser moves it.
+- **Put a camera's clock right** (`shiftOps`): which photos — a camera (the one with the most photos at first) or all with a date inside —; **by an
+  amount** (later or earlier, days, hours, minutes, seconds), **from a photo whose real time is known** (a photo of a clock, a phone or a screen: its picture
+  shown, the time the camera wrote filled in to be corrected), or **from one time zone to another**; said before it is made ("5 files 1 hour later — the
+  first, 2 Nov 2026, 18:07:12, becomes 2 Nov 2026, 19:07:12"). Every date the camera wrote is moved by ExifTool's own shift (calendar arithmetic; sub-seconds
+  and zones kept) — EXIF's three, XMP's, a video's QuickTime, track and Keys dates —, the sidecars of the photos chosen with them; not the GPS's time (the
+  satellites' clock is right), not a camera's "0000:00:00".
+- **Photos and videos without a date taken** (`setOps`): the date in its name, its file's date, or a date typed → EXIF's DateTimeOriginal, CreateDate and
+  OffsetTimeOriginal (this computer's zone at that time); a video's QuickTime date in UTC; a day alone writes 00:00. Then they are renamed with the others.
+- **Writing a file's dates:** its bytes checked against what was read (changed since: "read the folder again"), ExifTool rewrites it in the worker's
+  memory — into a file sized beforehand and written in place, so a 92 MB video takes 0.8 s and 48 MB —, the new file read back (its dates, no error),
+  written over the old in the folder and its size checked; files above 1.5 GB are not rewritten (said).
+- **Undo** (every change while the tab is open, the last first: "Undo: the names of 10 files" — the folders it made removed when empty; "the shift of 6
+  files"; "the dates written into 3 files" — taken out again); **Stop** (reading: the batch under way kept, the rest dated by their names or files' dates,
+  said; changing: what was done kept and undoable, nothing left at a temporary name); "Done here"; files that could not be changed listed with the reason;
+  **Save the list (.csv)** — File, Kind, Date taken, From, Camera, New name, Done (`photos-<folder>-YYYY-MM-DD.csv`, UTF-8 with a BOM, CRLF).
+- **Nothing kept:** the list lives in the page and goes when the tab is left (the workers ended, the reference photo's picture let go); nothing is stored
+  or sent. **Lazy:** at open the tab's code (39 KB, 3 KB of styles) — nothing else; the workers (5 KB) and ExifTool (zeroperl.wasm, 25 MB, from this site)
+  with the first folder. No camera (no picture picker: it takes a folder of photos already taken).
+- **Measured:** unit — every tag of every test file as the **native exiftool** reads it (errors and warnings, an empty file, random bytes, half a JPEG);
+  each file's date taken, its source and camera as truth.json says; companions, renames, clashes, patterns, shifts in words; a JPEG, a DNG, a sidecar, an
+  MP4 and a MOV shifted an hour — the native exiftool sees exactly those dates moved, a JPEG's and a DNG's other bytes the same (`exiftool -all=` copies
+  equal), a video's media data byte for byte and its streams' FFmpeg hashes equal —, then back; dates written into a PNG, a WhatsApp JPEG and a JPEG
+  without EXIF and taken out; an 11 MB video shifted three times with Perl's memory flat. e2e — the folder of stand-in handles in Asia/Kolkata: every date,
+  source and camera, the summary; the default renames (a burst numbered, the sidecar and the Live Photo together) and their undo; IMG_ names into month
+  folders with the dates in names, the folders removed on undo; Stop half way; a camera's clock an hour later — every date it wrote, the DNG's and the
+  sidecar's, read back by the native exiftool, every other file untouched — and undone; the same shift from the photo's real time; from UTC to India; dates
+  written from names and read back (+05:30), then taken out; the list; leave refused; a swap through temporary names without the browser's move; the
+  webkitdirectory input in UTC (the video's date 13:45), Stop while reading, 68 files by two workers, a dropped folder; WCAG 2.2 A / AA in both themes;
+  the phone's note.
 
 ### OpenPGP
 Generate key pair (name, email, passphrase) → download armored public/private keys. Encrypt file
@@ -6863,7 +6930,7 @@ difference over its detail, the overlap's pixels), **a mosaic that leaves nothin
 | cmark-gfm 0.29.0.gfm.13 (GitHub Flavored Markdown) | C | **us** (`wasm/markdown`, source from the PyPI `cmarkgfm` sdist, SHA-256 pinned) | markdown |
 | libyaml 0.2.5 + toml++ 3 | C / C++ | **us** (`wasm/formats`) | yaml |
 | MuPDF 1.28 | C | Artifex (official `mupdf` npm) | all PDF tools, PDF → EPUB, PDF for Kindle (the pieces: the page grafted, redacted, drawn as a form), Watermark (PDFs: to-do #17), Book Page Flattener and Newspaper Clipper (their PDFs), EPUB Reader (EPUB, MOBI, FictionBook, comics, text laid out at any size with HarfBuzz and drawn — in the reader's worker, `src/workers/ebook.worker.ts`), Audiobook (a book's text: laid out on pages 100,000 px tall, its contents resolved to page and height — in `src/workers/bookread.worker.ts`; a PDF through the PDF → EPUB engine), PDF Redact (its redaction in two passes — the text by a band through each line, then pictures' pixels, drawings and a black box; comments and form fields baked first; the saved file read again), Safe ID Copy (an e-Aadhaar's pages drawn and their text read; the copy's PDF of pictures), Make PDF Searchable (each page's invisible text layer, `stampPage`; the password kept), PDF Compare (each page's characters with their boxes, the pages drawn, the changes written as comments), PDF Tables (each page's words and ruled lines, the pages drawn), Lecture Video → Slides (a page a slide, its text an invisible layer — `stampPage` —, a bookmark a slide), PDF / EPUB Creator (the document laid out from an in-memory EPUB, its links and bookmarks made again; an embedded PDF's pages grafted, or drawn as pictures), Printable Paper, Label & Sticker Sheets and the Family Emergency Card (pages of vectors written as content streams — `src/lib/vecpage.ts`), PDF Library Search (the text of every page with each character's box — PDFs, e-books laid out on pages, Word, Excel and PowerPoint files —, the pages drawn with the words marked; in its worker) |
-| ExifTool 13.42 on zeroperl (Perl 5 compiled to WebAssembly with ExifTool's library inside) | Perl / C | Phil Harvey (ExifTool), uswriting / 6over3 (`@uswriting/exiftool` 1.0.9, `@6over3/zeroperl-ts` 1.0.10) — run in `src/workers/exiftool.worker.ts` | exif (replaced metacore's reader and stripper in Nov 2026: `docs/WASM-AUDIT.md`, tab 120); regex (the Perl flavour, the same module: `src/lib/regex/perl.ts`); realcheck (the tags it reads, and the previews inside the file: `readPreviews`) |
+| ExifTool 13.42 on zeroperl (Perl 5 compiled to WebAssembly with ExifTool's library inside) | Perl / C | Phil Harvey (ExifTool), uswriting / 6over3 (`@uswriting/exiftool` 1.0.9, `@6over3/zeroperl-ts` 1.0.10) — run in `src/workers/exiftool.worker.ts` | exif (replaced metacore's reader and stripper in Nov 2026: `docs/WASM-AUDIT.md`, tab 120); regex (the Perl flavour, the same module: `src/lib/regex/perl.ts`); realcheck (the tags it reads, and the previews inside the file: `readPreviews`); photoorg (its library driven by our Perl scripts in one interpreter a worker — a batch of photos' dates read in one run, a file's dates written and read back in another: `src/lib/photoorg-perl.ts`) |
 | hash-wasm 4.13.0 (hand-tuned C → wasm, one small binary per algorithm, embedded in the package; streaming; HMAC over any of its hashes; Argon2, bcrypt, scrypt, PBKDF2) | C | Dani Biró (`hash-wasm` npm, ~10 M downloads a month) — wrappers `src/lib/hmac.ts`, `src/lib/totp.ts`, `src/lib/pwhash.ts`, `src/lib/hashes.ts` (in `src/workers/hash.worker.ts`); only the algorithms a tab uses are bundled into its chunk, loaded with the tab's first result | hash (23 algorithms), hmac (all of it), totp (the HMAC), pwhash (Argon2id / i / d, bcrypt, scrypt, PBKDF2) — replaced RustCrypto builds and crypto.wasm's hashes of ours in Nov 2026 (`docs/WASM-AUDIT.md`); ebook (a remembered book's fingerprint, XXH128 — to-do #40) |
 | ONNX Runtime Web 1.31 (CPU/WebAssembly, SIMD) | C++ | Microsoft (official `onnxruntime-web` wasm build) | tts, audiobook and camreader (Kokoro, Piper — `src/lib/speech.ts`, one session a worker; the Audiobook runs one to four workers at once); scanner and idcopy (DocCornerNet LEAN, scanic-ml 0.2.0: the page's — a card's — corners — `docs/WASM-AUDIT.md`, tab 121); ocr, photodict and clipper (the same network, asked where the Kindle finder's outline is not a page's — to-do #18; and **PaddleOCR's PP-OCRv6 detector and recogniser, the second reader for soft photos** — owner, 26 Nov 2026: `src/lib/paddle.ts` in `src/workers/paddle.worker.ts`); noise (**DeepFilterNet 3**, the Studio voice — to-do #20: `src/workers/noise.worker.ts`); clipart (**U²-Net small**, rembg's u2netp: the subject cut out — `src/workers/vector.worker.ts`); cartoon (**AnimeGAN v2**'s Hayao, Shinkai and Paprika and the face portrait v2: the anime looks — `src/workers/anime.worker.ts`) |
 | SQLite 3.54 | C | SQLite project (official `@sqlite.org/sqlite-wasm`), run in `src/workers/sqlite.worker.ts` (terminated on leave) | sqlite; library (FTS5: the library's full-text index, its ranking, snippets and marked words — in `src/workers/library.worker.ts`) |
@@ -7001,6 +7068,9 @@ Dec 2026 (Duplicate Photo Finder, potentials #20): `src/lib/dupphotos.ts` — th
 (a few comparisons of the engine's numbers), the groups (union-find, a breadth-first search over three kinds of link, 2 × 2 matrices for the turns), the
 photo kept (a sort), the CSV and the words; the worker draws each photo with the browser's canvas (its decoder, its resize); every fingerprint, distance
 and pixel comparison is imgproc.wasm's (`pdq.c`, `dup.c`), the exact copies' fingerprints hash-wasm's (`docs/WASM-AUDIT.md`, tab 235).
+Dec 2026 (Photo Organizer, potentials #63): `src/lib/photoorg.ts` — which of a file's dates is its date taken (a list in order of trust), a pattern filled in,
+the names (a sort and a set of names taken), shifts written as ExifTool takes them, the CSV; the tab renames with the browser's File System Access; every
+date read, shifted or written is ExifTool's (Perl on zeroperl), the Perl that drives it ours (`src/lib/photoorg-perl.ts`; `docs/WASM-AUDIT.md`, tab 236).
 Dec 2026 (Backup Checker, potentials #112): `src/lib/backup.ts` — the two folders' lists packed for the engine (the browser's TextEncoder), its answers
 typed, the verdict, the report and the list written as text; `src/lib/folderscan.ts` (shared with the Folder Space Map since) — the folders walked with the
 browser's File System Access, entries or the input's files, a read made anew from a part of one (`reScan`: a copy found inside the original left out); the

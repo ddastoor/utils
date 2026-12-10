@@ -391,3 +391,11 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   photos alone, the file that cannot be read, the other files. `pdq-reference.json` — **Meta's own PDQ** on pictures of the repository and pictures
   made from formulas (their quality and eight hashes), by `python3 scripts/make-dupphotos-reference.py` (Meta's C++ from the source of pdqhash 0.2.9 on
   PyPI, MIT, SHA-256 checked, built with `scripts/pdq-ref/driver.cpp`).
+- `photoorg/` — the Photo Organizer's test folder `Holiday/` as a PC holds one after a trip, made by `python3 scripts/make-photoorg-fixtures.py` (needs
+  pillow and the native exiftool): small copies of the repository's own test pictures with their dates set by exiftool — a Canon an hour behind
+  (`Canon/`: the coffee photo, the astronaut, the cat and the flower, a burst of two in one second, a TIFF-based DNG of the cat, Lightroom's sidecar of
+  the second with its dates and a rating), a Pixel (`Phone/`: a photo, `media/dot.mp4` dated in UTC, the Kindle page already named by
+  its date), an iPhone's Live Photo (`iPhone/IMG_4471.MOV`, `media/dot.mp4` with Apple's dates; its HEIC is `images/pug.heic`, named in `truth.json`
+  with "from"), WhatsApp images and a screenshot dated only by their names (the flower, the coffee photo, `images/page.png`), a scan with only its last
+  edit (`images/book-page.jpg`), a download with only its file's date (the flower), a text file named .jpg, a text file. `truth.json`: each file's date
+  taken (wall-clock; "utc …" a UTC time shown in the computer's zone; "file …" the file's own date, set by the suites), its source and camera.

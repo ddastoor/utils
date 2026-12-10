@@ -15,17 +15,23 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — in progress: 63 Photo Organizer (the dates engine pushed)
-- **Pushed (5dbc65b):** `src/lib/photoorg-perl.ts` (two Perl scripts on Image::ExifTool, run by zeroperl — the EXIF tab's Perl: one run reads a batch of
-  photos' dates, about 60 ms a file; one run writes a file's dates and reads them back), `src/lib/photoorg.ts` (the date each file was taken and where it
-  came from, the camera, companions — RAW + JPEG, Live Photo, sidecars —, rename plans, the clock shift's and the written dates' ExifTool operations,
-  undo, CSV), the holiday folder `tests/fixtures/photoorg` (`scripts/make-photoorg-fixtures.py`, truth.json), unit `photoorg` 60 (held to the native
-  exiftool and FFmpeg).
-- **The Windows check of the Duplicate Photo Finder (run 25):** 66 / 68 — two checks read lazy thumbnails Chrome on Windows had not fetched yet (the
-  tiles lie taller there); the suite now makes them eager and decodes them first (docs/BUGHUNT.md). Run again: run 26.
-- **Next:** the tab (`src/tools/photoorg.ts`, its worker, PC only — folder by File System Access, the table, Rename, Camera clock, Photos without a
-  date, Undo, the list), its e2e suite with a File System Access stand-in (as the Duplicate Photo Finder's), the sweeps, the docs, the Windows check.
-  Then group 7 is done and docs/potentials.md's list goes back to the owner.
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Photo Organizer (#63) BUILT — group 7 done
+- **Built:** `photoorg` (Images, **PC only**; CLAUDE.md §3 "Photo Organizer"; docs/WASM-AUDIT.md 236; docs/BUGHUNT.md "Photo Organizer"): a folder of
+  photos and videos (File System Access; read only through the folder input or a dropped folder) → every file's date taken read by **ExifTool's library
+  driven by our Perl scripts in one interpreter a worker** (`src/lib/photoorg-perl.ts`; zeroperl, the EXIF tab's — nothing new on the site): the camera's
+  date with its sub-seconds and zone, a video's (UTC shown in the computer's zone unless the name holds that time), else the name's, the last edit, the
+  file's date; the camera; the table, the summary, the cameras. **Rename by the date taken** (five patterns or one's own; year / month / day folders; the
+  dates in names for photos without one; a RAW and its JPEG, a Live Photo and a sidecar together; clashes numbered " (2)"; swaps through hidden
+  temporary names; the browser's move, else copied, checked and removed). **Put a camera's clock right** (an amount, a photo whose real time is known,
+  one zone to another; every date the camera wrote, the sidecars with their photos; not the GPS's). **Photos without a date taken**: the date in its
+  name, its file's date or one typed written in (EXIF, its zone). Every change undone; Stop; the list (.csv). A large file's dates are written in place in
+  a buffer sized beforehand (a 92 MB video 0.8 s and 48 MB — it was 15.6 s and 3 GB). Size **675.4 MB** (+47 KB). 230 tabs (157 PC + mobile, 70 PC
+  only, 3 mobile only). Unit `photoorg` 67; e2e `photoorg` 73 (every change read back by the native exiftool).
+- **Next:** the Windows check with the `photoorg` suite (and the sweeps' results recorded); then **group 7 is done — the seven groups the owner picked on
+  28 Nov 2026 are all built**: show the owner the list of `docs/potentials.md` again (CLAUDE.md, "The process": the owner picks one or several → the size
+  check → build → take them off the list). Still to tell the owner: a stray `/build.log` at the file system's root of this container (not ours to delete);
+  UIDAI's 2026 certificate and the e-invoice portals' keys cannot be fetched from here (the Aadhaar & e-Invoice QR Verifier takes them added by hand).
+  The PDF → EPUB long tail (to-do #42) stays for later at the owner's word.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Duplicate Photo Finder (#20) BUILT
 - **Built:** `dupphotos` (Images, PC + mobile; CLAUDE.md §3 "Duplicate Photo Finder"; docs/WASM-AUDIT.md 235; docs/BUGHUNT.md "Duplicate Photo Finder"):

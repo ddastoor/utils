@@ -4041,6 +4041,35 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Photo Organizer (10 Dec 2026; built — potentials #63)
+Found while building it (unit `photoorg` 67 — every tag as the native exiftool reads it, the dates and their sources against truth.json, renames,
+shifts of a JPEG, a DNG, a sidecar, an MP4 and a MOV read back by the native exiftool and FFmpeg, dates written and taken out, a large video; e2e
+`photoorg` 73 — a folder of File System Access stand-ins in Asia/Kolkata, every change read back by the native exiftool; the site-wide sweeps):
+- **Writing a large video took 15.6 s and 3 GB of memory, and failed above 2 GB** ("RangeError: offset is out of bounds"): zeroperl's memory file system
+  makes a new buffer for the whole file every time a write makes it longer, and past 2 GB of WebAssembly memory its pointers come back negative.
+  Streaming the new file out through standard output was no way round it (zeroperl hands standard output over as UTF-8 text: 92 MB came back as 151 MB).
+  The page now sizes the new file beforehand and ExifTool writes into it in place through a handle (`WriteInfo($src, $fh)`, its length from `tell`); the
+  photo is read in windows that grow while ExifTool reads on, and Perl's I/O is unbuffered (`PERLIO=:unix`): 0.8 s and 48 MB.
+- **Values did not read as `exiftool -j` writes them** (SubSecTime "345" a string, not 345) — the read script uses exiftool's own rule for a number
+  (EscapeJSON), held to the native tool for every tag of every test file.
+- **A text file named .jpg was a photo without a date** — ExifTool reads it as TXT and says nothing wrong; a file whose type is no picture or video is now
+  "not a photo or a video (ExifTool reads it as TXT)", listed as not read and left out of every change.
+- **"Subroutine jv redefined"** on the second run of the read script in one interpreter — said quietly now (`no warnings 'redefine'`).
+- **Rename, Shift, Write and Undo were pressable with nothing to do** after their first use: the shared button enables a button again when the promise of
+  its click settles, after the tab had set it. Their clicks return no promise now; the tab decides.
+- **The clock's shift began on "All the photos"** (the list's first value) rather than the camera with the most photos, and the photos offered as a
+  reference were those of all cameras whatever camera was chosen — found by the e2e suite. The camera with the most photos is chosen until the reader
+  chooses, and the reference photos follow it; a reference photo chosen anew starts from the time its camera wrote (the time typed for the one before
+  stayed).
+- **Stopped while reading, "42 files read · 26 not read" for 40 and 28** — the sidecars not read were counted as read.
+- **"No camera named" counted as a camera** in the summary ("4 cameras" for three) — only cameras with a name are counted.
+- **The table's scroll box could not be reached by the keyboard** (axe: scrollable-region-focusable) — a named region in the tab order.
+- **Two controls named "Pattern"** (the list of patterns and the pattern box) — the list is "New names", as its label.
+- **Its search words took "daylight saving change" from the World Clock** — the keyword "daylight saving camera" gave way to "camera an hour behind".
+- **Test-side:** a rewritten XMP orders its properties otherwise (dates compared as sorted lists); a video's QuickTime dates cannot be stripped, so a
+  shifted video is held to the original by its media data and FFmpeg's stream hashes, not by stripped bytes; a camera's "0000:00:00" is no date to shift;
+  Chromium gives a datetime-local field "12:00:00" back as "12:00" (a time typed without seconds); a dropped item is a file item (`kind: 'file'`).
+
 ## Duplicate Photo Finder (10 Dec 2026; built — potentials #20)
 Found while building it (unit `dupphotos` 64 — PDQ bit for bit as Meta's C++, the nearest, the check on copies made in the test, the finer look, the grey
 levels; e2e `dupphotos` 68 — the gallery's groups against truth.json, the CSV, Compare, moving and putting back, failures injected into every step, Stop,
