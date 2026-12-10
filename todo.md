@@ -48,6 +48,26 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
    `sr-only` text), its 44 px touch target, and the a11y / touch-target / scroll-focus sweeps green. Not started (owner, 10 Dec
    2026: "Don't fix this hide apps bug now.. note it in todo.md and do it later").
 
+44. **"Long Screenshot Stitcher" — the name over-promises; cross-link it with the real scroll-capture (owner, 10 Dec
+   2026):** "do you think you misunderstood 'Long Screenshot Stitcher'? What I really wanted was to take one screenshot of
+   a long page by scrolling. That's what I meant. I didn't mean to upload many pages and then you stitch them up." The
+   recorded potentials #87 wording was "several overlapping screenshots … → one tall picture", so the `stitch` tab joins
+   screenshots the user already took — but "Long Screenshot" most naturally means scroll-capture (Android's own term).
+   **The scroll-capture already exists:** the Screenshot tab's "A scrolling page" (to-do #28) — share a page, scroll down
+   it, one tall picture — but it is PC only (it needs `getDisplayMedia`). On a phone a web page cannot scroll-capture
+   another app or even its own long content (no browser API; the phone's OS does it — Android scroll / "capture more",
+   iPhone Safari's Full Page), so the Stitcher is the only browser route on a phone (take several overlapping screenshots
+   → joined into one tall picture). So the two are complementary; they were just never linked, and the Stitcher's name /
+   intro did not point to the direct capture. **To do (cross-link and clarify — not auto-capture, which is a hard platform
+   limit):** on the `stitch` tab, a platform-aware note — on a PC, "to capture a long page directly, share it and scroll in
+   the Screenshot tab's 'A scrolling page'" with a button to `#/screenshot` (the house pattern, `location.hash`, as
+   cleanlink / camreader do); on a phone, "a phone can't scroll-capture in the browser — use the phone's own screenshot;
+   here, take several overlapping shots and add them below" (no link — the Screenshot tab is PC-only and hidden on mobile).
+   A light reciprocal note on the Screenshot tab's "A scrolling page" option pointing to the Stitcher for screenshots
+   already taken (e.g. several from a phone). Keep the a11y / touch-target / scroll-focus sweeps green (a desktop link /
+   small button is fine; no sub-44 px control on a phone). Not started (owner, 10 Dec 2026: "Don't do the screenshot thing
+   now. Add it to to-do and then ask me what to do next from potentials.md").
+
 ## Done
 - **42. PDF → EPUB: inline maths whole inside the sentence, references clickable** (owner, 29 Nov 2026 — his words and the plan he
   was told below; CLAUDE.md §3 "PDF → EPUB", "The owner's integrity rule", what was built) — done 3 Dec 2026, checked on his arvix1 and
