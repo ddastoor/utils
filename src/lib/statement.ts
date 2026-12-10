@@ -283,7 +283,7 @@ export function decodeNarration(raw: string): Narration {
   // ATM / cash
   if (/\b(ATM|NWD|ATW|EAW|WDL|CASH ?WDL|CWDR|CASH WITHDRAWAL|SELF)\b/.test(U) && !/\bUPI\b/.test(U)) {
     n.channel = 'atm'; n.kind = 'cash'; n.dir = n.dir || 'debit';
-    n.party = cleanParty(text.replace(/\b(ATM|NWD|ATW|EAW|WDL|CASH ?WDL|CWDR|CASH WITHDRAWAL)\b/gi, '').replace(RRN, '')) || 'ATM cash';
+    n.party = cleanParty(text.replace(/\b(ATM|NWD|ATW|EAW|WDL|SELF|CASH ?WDL|CWDR|CASH WITHDRAWAL)\b/gi, '').replace(RRN, '')) || 'ATM cash';
     return finish(n, U);
   }
 
@@ -368,7 +368,7 @@ function handleBank(vpa: string | null): string | null {
 /** tidy a party fragment: drop leading noise words, collapse spaces, Title Case a SHOUTING merchant */
 function cleanParty(s: string | null | undefined): string | null {
   if (!s) return null;
-  let t = String(s).replace(/[._]+/g, ' ').replace(/\s+/g, ' ').trim();
+  let t = String(s).replace(/[._/\\]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[^\p{L}\p{N}]+/u, '');
   t = t.replace(/^(payment to|paid to|payment from|received from|to|from|upi|neft|imps|rtgs)\s+/i, '').trim();
   t = t.replace(/\s+(payment from phone|payment|ref|txn)$/i, '').trim();
   if (!t || /^\d+$/.test(t)) return null;

@@ -1,0 +1,44 @@
+/* UPI & Bank Statement Analyser (#193) */
+.st-or { text-align: center; color: var(--hint); font-size: 0.85rem; margin: 2px 0; }
+.st-paste { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; }
+.st-prog { color: var(--hint); min-height: 1.2em; }
+.st-results { display: flex; flex-direction: column; gap: 16px; }
+
+.st-sum { margin: 0 0 8px; font-size: 1.02rem; }
+.st-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.st-stat { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.st-stat-l { color: var(--hint); font-size: 0.78rem; }
+.st-stat-v { font-size: 1.15rem; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.st-in { color: #15803d; }
+.st-out { color: #b91c1c; }
+:root[data-theme='dark'] .st-in, :root:not([data-theme='light']) .st-in { color: #4ade80; }
+:root[data-theme='dark'] .st-out, :root:not([data-theme='light']) .st-out { color: #f87171; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .st-in { color: #4ade80; } :root:not([data-theme='light']) .st-out { color: #f87171; } }
+
+.st-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.st-chart { width: 100%; height: 300px; }
+@media (max-width: 760px) { .st-charts { grid-template-columns: 1fr; } .st-chart { height: 260px; } }
+
+.st-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.st-list li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.st-list li:last-child { border-bottom: 0; }
+.st-rp { font-weight: 600; }
+.st-rk { grid-column: 1; color: var(--hint); font-size: 0.8rem; }
+.st-ra { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.st-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 700px) { .st-two { grid-template-columns: 1fr; } }
+.st-h { margin: 0 0 6px; font-size: 0.9rem; color: var(--hint); font-weight: 600; }
+.st-cash { font-size: 1.05rem; font-weight: 600; }
+
+.st-filter { width: 100%; margin-bottom: 10px; }
+.st-tablewrap { overflow-x: auto; max-height: 540px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; }
+.st-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.st-table th, .st-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.st-table thead th { position: sticky; top: 0; background: var(--surface); color: var(--hint); font-weight: 600; z-index: 1; }
+.st-table tbody tr:last-child td { border-bottom: 0; }
+.st-ar { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.st-td-date { white-space: nowrap; color: var(--hint); }
+.st-party { font-weight: 500; }
+.st-sub { color: var(--hint); font-size: 0.78rem; margin-top: 1px; }
+.st-bal { color: var(--hint); }
+.st-chip { display: inline-block; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 1px 9px; font-size: 0.78rem; white-space: nowrap; }
