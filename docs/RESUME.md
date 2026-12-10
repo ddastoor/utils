@@ -15,7 +15,18 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 (latest) — Aadhaar & e-Invoice QR Verifier (#30) BUILT
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — DIGIPIN & Plus Codes (#31) in progress: the engine
+- **Done (pushed):** the engine, in geo.wasm (53 KB, was 36 KB): India Post's DIGIPIN ported to C (`wasm/geo/codes.c`), Google's Open Location Code
+  in C vendored (`wasm/geo/olc/`, Apache-2.0, hashes in its README) with our exact floor in place of its `floorl` (`wasm/geo/olc_exact.h`: 13 of Google's
+  own 302 test encodings failed without it) and two of its faults worked around in codes.c (a longitude of exactly −540° wrapped to 360°; a 15-digit
+  code lost its last digit when shortened); bindings in `src/wasm/geo.ts` (`digipin`, `digipinCell`, `plus`, `plusCell`, `plusKind`, `plusShorten`,
+  `plusRecover`). Unit `digipin` 31: Google's four test files, Google's Python (`scripts/make-plus-reference.py` → `tests/fixtures/plus/reference.json`)
+  and India Post's own JavaScript (`tests/fixtures/digipin/digipin.js`) on 38,000 points; `geo` 69, e2e `coords` 34 still pass.
+- **Next:** the tab `digipin` (Codes & Files): a DIGIPIN, a Plus Code (full, or short with a town), coordinates or a map link in; your location; the
+  codes, the cell, links to maps, a QR code, copy and share; then its e2e suite, the sweeps, docs, size, commit, push. Then 34 Calendar Converter; then
+  group 7 (102, 112, 20, 63). The PDF → EPUB long tail (to-do #42) stays for later at the owner's word.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 5 Dec 2026 — Aadhaar & e-Invoice QR Verifier (#30) BUILT
 - **Built:** `idqr` (CLAUDE.md §3 "Aadhaar & e-Invoice QR Verifier"; docs/WASM-AUDIT.md 230; docs/BUGHUNT.md "Aadhaar & e-Invoice QR Verifier"): the
   Aadhaar Secure QR of every layout (the first, version 2 with or without the mobile / e-mail hashes, versions 3 – 5) — its fields, the photo (JPEG 2000
   drawn by MuPDF), UIDAI's RSA signature checked by WebCrypto with UIDAI's keys of 2017, 2021 and 2024 (bundled, `src/lib/idqr-keys.json` from

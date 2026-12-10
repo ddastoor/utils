@@ -363,3 +363,19 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   the bottom middle — inside every crop of the tab's shapes), `red.png` (800 × 600), `green.png` (600 × 800), `blue.jpg` (1000 × 500) — one colour
   each —, `turned.jpg` (stored 800 × 400, yellow and purple halves, EXIF orientation 6: shown 400 × 800, yellow above purple); `truth.json` says what
   is in them. Ours (CC0).
+- `idqr/` — the test data of the Aadhaar & e-Invoice QR Verifier, made by `python3 scripts/make-idqr-fixtures.py` (cryptography, segno, Pillow with
+  OpenJPEG, reportlab, pypdf, python-stdnum): `uidai-sample.txt` is **UIDAI's own published test QR** (Sumit Kumar, signed by UIDAI's key of 2017 —
+  public data, copied as it is from `scripts/data/idqr/`); every other card is made up and signed with a test key the script makes (its certificate
+  `test-cert.pem` / `.cer` says "SuperUtils test key — not UIDAI"; `other-cert.pem` a second one): `v2.txt` (version 2 with the mobile / e-mail
+  hashes), `v2-nohash.txt` (without them), `v1.txt` (the first layout), `v5.txt` (version 5), `sample-altered.txt` / `altered.txt` (one letter
+  changed), `cut.txt`, `unknown.txt`, `old-xml.txt` (the older XML QR), `einvoice.txt` / `-tampered.txt` / `-other.txt` (an e-invoice's signed QR, a
+  changed amount, signed by another key); pictures of the codes (`*-qr.png`), `v2-photo.jpg` (a phone's photo of the card on a desk), `e-aadhaar.pdf`
+  (behind the password ASHA1990), `signed.pdf` (a PKCS #7 signature by the test key); `truth.json` says what is in each. Ours (CC0), but the sample.
+- `plus/` — **Google's Open Location Code test data** (`test_data/` of github.com/google/open-location-code, branch `main`, fetched 5 Dec 2026;
+  Apache-2.0): `encoding.csv` (302 points with the integers they are encoded from and the code), `decoding.csv` (420 codes and their cells),
+  `shortCodeTests.csv` (34 shortenings and recoveries), `validityTests.csv` (25 codes valid or not, short or full). SHA-256: a91e8707…, af160266…,
+  81a9a53b…, ace87391… And `reference.json` — `scripts/make-plus-reference.py` (Google's own Python implementation, `openlocationcode` 1.0.1 on PyPI,
+  in a venv): random points encoded at every length, random codes decoded, shortened and recovered, random texts judged.
+- `digipin/` — `digipin.js`, **India Post's DIGIPIN encoder and decoder** (`src/digipin.js` of github.com/INDIAPOST-gov/digipin, branch `main`,
+  fetched 5 Dec 2026, SHA-256 9c56c16d546af95a6621a5a99a509cc1a128e9b04fe42259b797a49ec4354038; Apache-2.0, © Department of Posts): the reference
+  the unit suite runs beside our port, code for code and centre for centre.
