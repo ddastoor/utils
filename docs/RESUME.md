@@ -15,7 +15,18 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Folder Space Map (#102) BUILT: group 7 begun
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Backup Checker (#112) in progress
+- **Done and pushed:** the engine (devcore-backup.wasm, `wasm/devcore/src/backup.rs`; unit `backup` 112), the folder scanner shared with the Folder Space
+  Map (`src/lib/folderscan.ts`), the report (`src/lib/backup.ts`) and **the tab** (`src/tools/backup.ts` + `.css`; registered in Codes & Files, PC only,
+  keywords and search cases; docs/TOOLS.md 228 tabs). Looked at in the browser on two made-up folders: the answer, the lists, the contents by BLAKE3
+  (moves found), the .txt and .csv reports.
+- **Also pushed:** the fixes of the Windows check's run 23 (docs/BUGHUNT.md) and one temporary folder per e2e suite (two suites read each other's).
+- **Next:** the e2e suite `tests/e2e/backup.e2e.mjs` (made-up handle trees with known differences; same and nested folders via isSameEntry / resolve;
+  the contents compared, moves, Stop; the reports read back; drops and the folder input; lazy; blob URLs; axe in both themes; the phone note), the
+  sweeps, CLAUDE.md (§2, §3 "Backup Checker", §3a devcore row, the size line), docs/WASM-AUDIT.md 234, potentials #112 built; a Windows check of the
+  fixed suites (calendars cleanlink digipin handwriting library nasa spacemap wallpapers + backup). Then 20 Duplicate Photo Finder, 63 Photo Organizer.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Folder Space Map (#102) BUILT: group 7 begun
 - **Built:** `spacemap` (Codes & Files, **PC only**; CLAUDE.md §3 "Folder Space Map"; docs/WASM-AUDIT.md 233; docs/BUGHUNT.md "Folder Space Map"): a
   folder chosen (File System Access, read only), dropped (its handle, or its entries) or through the folder input → only names, sizes and dates read
   (eight folders and 64 files at a time, progress, Stop, 2.5 million files at most; folders the system keeps closed named) → **a map of nested boxes**

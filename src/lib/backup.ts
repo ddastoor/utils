@@ -207,7 +207,7 @@ export function reportText(eng: BackupEngine, s: Summary, info: ReportInfo): str
     ['Extra in the copy', `${plural(s.extra.n, 'file')} (${bytesText(s.extra.bytes)})${s.extra.folders ? `, ${plural(s.extra.folders, 'whole folder')}` : ''}`],
     ['Moved in the copy', plural(s.moved.n, 'file')],
     ['Names written otherwise', plural(s.renamed.files + s.renamed.folders, 'name')],
-    ['Names the other system cannot hold', plural(s.problems.items, 'name')],
+    ['Names Windows or Linux cannot hold', plural(s.problems.items, 'name')],
   ];
   if (s.clock.n) rows.push(['Off by the drive’s clock', `${plural(s.clock.n, 'file')}${s.clock.shift ? ` (the copy ${s.clock.shift > 0 ? 'ahead' : 'behind'} by ${spanText(s.clock.shift)})` : ' (an hour: daylight saving)'}`]);
   if (s.checked.unread) rows.push(['Not read', plural(s.checked.unread, 'file')]);
@@ -220,7 +220,7 @@ export function reportText(eng: BackupEngine, s: Summary, info: ReportInfo): str
     line(); line(`${title} (${items.length.toLocaleString('en-GB')})`);
     for (const x of items) line(`  ${each(x)}`);
   };
-  const probs = (m: number) => PROBLEMS.filter((_, k) => m & (1 << k)).map((p) => p.title.toLowerCase());
+  const probs = (m: number) => PROBLEMS.filter((_, k) => m & (1 << k)).map((p) => p.title);
   section('Missing from the copy', eng.all('missing'), ([isF, id, x, y, z, m]) => isF
     ? `${fda(id)} — the whole folder: ${plural(x, 'file')}, ${bytesText(y)}${z ? ` (${z} of them found elsewhere in the copy)` : ''}${m ? ` — ${probs(m).join('; ')}` : ''}`
     : `${fa(id)} — ${meta(LA, id)}${x >= 0 ? ` (a file of this name and size is in the copy at ${fb(x)})` : ''}${y ? ` — ${probs(y).join('; ')}` : ''}`);
@@ -232,7 +232,7 @@ export function reportText(eng: BackupEngine, s: Summary, info: ReportInfo): str
     : `${fb(id)} — ${meta(LB, id)}${x >= 0 ? ` (a file of this name and size is in the original at ${fa(x)})` : ''}`);
   section('Moved in the copy (the same contents elsewhere)', eng.all('moved'), ([i, j]) => `${fa(i)} → ${fb(j)}`);
   section('Names written otherwise in the copy', eng.all('renamed'), ([isF, i, j]) => (isF ? `${fda(i)} → ${fdb(j)}` : `${fa(i)} → ${fb(j)}`));
-  section('Names the other system cannot hold', eng.all('problems'), ([k, isF, id, d]) => `${PROBLEMS[k].title}: ${isF ? fda(id) : fa(id)}${detail(k, d)}`);
+  section('Names Windows or Linux cannot hold', eng.all('problems'), ([k, isF, id, d]) => `${PROBLEMS[k].title}: ${isF ? fda(id) : fa(id)}${detail(k, d)}`);
   section('Not read (the contents could not be compared)', eng.all('unread'), ([i]) => fa(i));
   if (s.clock.n) section('Off by the drive’s clock (the same size; counted as the same)', eng.all('clock'), ([i, j]) => `${fa(i)} — original ${when(LA.mtime[i])}; copy ${when(LB.mtime[j])}`);
   return out.join(CRLF) + CRLF;

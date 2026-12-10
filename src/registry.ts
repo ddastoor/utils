@@ -281,6 +281,7 @@ export const TOOLS: Tool[] = [
   t('idqr', 'Aadhaar & e-Invoice QR Verifier', 'Scan the Secure QR of an Aadhaar card or e-Aadhaar, or a GST e-invoice’s QR: what it holds, the photo, and whether UIDAI’s signature is genuine — offline.', 'codes', 'IdCard', () => import('./tools/idqr').then((m) => m.mount)),
   t('digipin', 'DIGIPIN & Plus Codes', 'India Post’s 10-character digital address and Google’s Plus Codes ⇄ latitude and longitude: type a code, coordinates or a map link, or use your location — map links, a QR code, several at once.', 'codes', 'MapPinHouse', () => import('./tools/digipin').then((m) => m.mount)),
   t('spacemap', 'Folder Space Map', 'What fills a folder, as nested boxes: the biggest folders and files at a glance, the oldest files, the kinds of file and duplicate files — read on this computer.', 'codes', 'HardDrive', () => import('./tools/spacemap').then((m) => m.mount), 'pc'),
+  t('backup', 'Backup Checker', 'Check a backup: the original folder and its copy on an external disk, a pen drive or a network share compared file by file — what is missing, extra, changed or moved, and names the other system cannot hold.', 'codes', 'FolderCheck', () => import('./tools/backup').then((m) => m.mount), 'pc'),
   t('zip', 'Create Zip', 'Zip files, optionally with a password.', 'codes', 'FileArchive', () => files().then((m) => m.zip)),
   t('unzip', 'Extract Archive', 'Open zip, 7z, rar, tar, gz files.', 'codes', 'PackageOpen', () => files().then((m) => m.unzip)),
 

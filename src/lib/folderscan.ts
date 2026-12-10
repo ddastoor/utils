@@ -16,7 +16,7 @@ export interface Scan {
   files: File[];                    // the webkitdirectory input's files, by id
   stopped: boolean; dead: boolean; capped: boolean;
   unreadFolders: number[]; unreadFiles: number; deep: number;
-  skipped: string;                  // a folder left out (the other folder of a comparison, inside this one), its path
+  skipped: string;                  // a folder left out (the other folder of a comparison, found inside this one): its path
   t0: number; ms: number;
 }
 
@@ -24,11 +24,9 @@ export function newScan(how: How, name: string): Scan {
   return { list: new FolderList(), how, name, dirs: [], loose: new Map(), files: [], stopped: false, dead: false, capped: false, unreadFolders: [], unreadFiles: 0, deep: 0, skipped: '', t0: performance.now(), ms: 0 };
 }
 
-/** File System Access: the folders and files under the handles given (one folder: it is the folder read). `skip`: the
- *  path of a folder inside it to leave out (names from below the top). */
-export async function walkHandles(tops: any[], sc: Scan, skip: string[] = []) {
+/** File System Access: the folders and files under the handles given (one folder: it is the folder read). */
+export async function walkHandles(tops: any[], sc: Scan) {
   const L = sc.list, depth: number[] = [];
-  const onPath = new Map<number, number>(); // a folder on the way to the one left out: how many names of the way it is
   const queue: number[] = [];
   let inflight = 0;
   const waiters: Array<() => void> = [];
@@ -39,7 +37,6 @@ export async function walkHandles(tops: any[], sc: Scan, skip: string[] = []) {
     () => { sc.unreadFiles++; }).finally(ungate);
   if (tops.length === 1 && tops[0].kind === 'directory') {
     L.folder(-1, tops[0].name); sc.dirs[0] = tops[0]; depth[0] = 0; queue.push(0);
-    if (skip.length) onPath.set(0, 0);
   } else {
     L.folder(-1, sc.name); depth[0] = 0;
     const pend: Promise<void>[] = [];
@@ -67,11 +64,8 @@ export async function walkHandles(tops: any[], sc: Scan, skip: string[] = []) {
           if (sc.stopped) break;
           if (hd.kind === 'directory') {
             if (depth[f] + 1 > MAX_DEPTH) { sc.deep++; continue; }
-            const k = onPath.get(f);
-            if (k !== undefined && skip[k] === name && k + 1 === skip.length) { sc.skipped = L.folderPath(f) + '/' + name; continue; }
             const id = L.folder(f, name);
             sc.dirs[id] = hd; depth[id] = depth[f] + 1;
-            if (k !== undefined && skip[k] === name) onPath.set(id, k + 1);
             queue.push(id); pump();
           } else {
             if (L.n + inflight >= MAX_FILES) { sc.capped = sc.stopped = true; break; }
@@ -158,6 +152,32 @@ export async function fileOf(sc: Scan, i: number): Promise<File> {
   if (sc.how === 'handle') return (loose || await sc.dirs[sc.list.parent[i]].getFileHandle(sc.list.name[i])).getFile();
   const en = loose || await new Promise<any>((res, rej) => sc.dirs[sc.list.parent[i]].getFile(sc.list.name[i], {}, res, rej));
   return new Promise<File>((res, rej) => en.file(res, rej));
+}
+
+/** A read made anew from part of one: `root` (a folder of it) as its folder, without `cut` (a folder inside it and all it
+ *  holds; −1: none) — the copy found inside the original is left out of it; a comparison made one level down. */
+export function reScan(sc: Scan, root: number, cut = -1): Scan {
+  const L = sc.list, out = newScan(sc.how, root === 0 ? sc.name : L.fName[root]), N = out.list;
+  Object.assign(out, { stopped: sc.stopped, capped: sc.capped, deep: sc.deep, t0: sc.t0, ms: sc.ms });
+  const map = new Int32Array(L.nf).fill(-1);
+  map[root] = N.folder(-1, out.name);
+  out.dirs[0] = sc.dirs[root];
+  for (let f = root + 1; f < L.nf; f++) {
+    const p = map[L.fParent[f]];
+    if (p < 0 || f === cut) continue;
+    map[f] = N.folder(p, L.fName[f]);
+    out.dirs[map[f]] = sc.dirs[f];
+  }
+  for (let i = 0; i < L.n; i++) {
+    const g = map[L.parent[i]];
+    if (g < 0) continue;
+    const id = N.file(g, L.name[i], L.size[i], L.mtime[i]);
+    if (sc.loose.has(i)) out.loose.set(id, sc.loose.get(i));
+    if (sc.files[i]) out.files[id] = sc.files[i];
+  }
+  out.unreadFolders = sc.unreadFolders.map((f) => map[f]).filter((f) => f >= 0);
+  if (cut >= 0) out.skipped = L.folderPath(cut);
+  return out;
 }
 
 /** What was dropped: handles where the browser gives them for every item, else entries. Taken in the drop event (the
