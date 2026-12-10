@@ -1,0 +1,25 @@
+.ek-lead { margin: 0 0 10px; color: var(--hint); }
+.ek-status { color: var(--hint); min-height: 1.2em; }
+.ek-body { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.ek-photo { margin: 0; }
+.ek-photo img { border-radius: 6px; border: 1px solid var(--border); display: block; background: var(--surface-2); }
+.ek-photo figcaption { text-align: center; margin-top: 2px; }
+.ek-kv { flex: 1 1 16rem; min-width: 14rem; }
+.ek-verdict strong { display: block; margin-bottom: 2px; }
+.ek-verdict p { margin: 2px 0 0; }
+.ek-checks { margin-top: 10px; }
+.ek-check { margin-top: 8px; }
+.ek-match { min-height: 1.2em; margin: 4px 0 0; }
+.ek-match.ek-yes { color: var(--ok, #157f3d); font-weight: 600; }
+.ek-match.ek-no { color: var(--err, #b42318); font-weight: 600; }
+.ek-keys { margin: 10px 0; padding-left: 1.2em; }
+.ek-keys li { margin: 4px 0; }
+.ek-missing { color: var(--hint); }
+.ek-fp { font-size: 0.8em; word-break: break-all; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ek-match.ek-yes { color: #4ade80; }
+  :root:not([data-theme="light"]) .ek-match.ek-no { color: #f87171; }
+}
+:root[data-theme="dark"] .ek-match.ek-yes { color: #4ade80; }
+:root[data-theme="dark"] .ek-match.ek-no { color: #f87171; }

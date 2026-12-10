@@ -37,6 +37,17 @@ The owner adds items here in chat ("add … to to do"). Newest instructions win.
    pixels too (14 px to the em, at most Okular's 560 × 760) — 4 Dec 2026. **Still open:** the long tail of rare layouts on the corpus.
    What was built before: #42 under Done.
 
+43. **The "Hide apps" toggle looks out of place on mobile (owner, 10 Dec 2026):** "On mobile, this hide apps drop down is
+   spoiling the aesthetic a bit.. can you improve?" (with a phone screenshot of the category row: Favorites · Images (active) ·
+   a bordered "Hide apps" pill with a ^ chevron, butting against the active category tab). The toggle is the folding-list button
+   of to-do #27 (`foldBtn`, class `tab tab-fold` in `src/main.ts`; styled in `src/styles.css` `.tab-fold` and the mobile block at
+   `@media (max-width: 760px)`). On a phone it is a full bordered pill (chevron + "Hide apps" / "All n apps") pinned to the right
+   of the swipeable category row, as visually heavy as a category tab and crowding the active one. **Improve its mobile look only**
+   (the PC look is fine): e.g. make it a compact, lighter control on phones — icon-forward (the chevron), a quieter/ghost style,
+   and a little separation (a left divider / gap) from the category tabs — while keeping its accessible name (`aria-label` / the
+   `sr-only` text), its 44 px touch target, and the a11y / touch-target / scroll-focus sweeps green. Not started (owner, 10 Dec
+   2026: "Don't fix this hide apps bug now.. note it in todo.md and do it later").
+
 ## Done
 - **42. PDF → EPUB: inline maths whole inside the sentence, references clickable** (owner, 29 Nov 2026 — his words and the plan he
   was told below; CLAUDE.md §3 "PDF → EPUB", "The owner's integrity rule", what was built) — done 3 Dec 2026, checked on his arvix1 and

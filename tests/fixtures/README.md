@@ -406,3 +406,14 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   opens on the owner's details: restrictions (AES-256, owner password, empty user password — opens without one), plain (unencrypted),
   unknown (a password no rule builds). `truth.json`: each file's issuer, the details that build its password, the rule's id, and the password
   itself (so the unit suite can hold every rule to it). The PDFs are never committed with a real person's details — the details are made up.
+
+- `idekyc/` — the Aadhaar Offline e-KYC Reader's test data, made by `python3 scripts/make-idekyc-fixtures.py` (needs lxml, cryptography,
+  pyzipper, Pillow and Info-ZIP's `zip`): offline-paperless-e-KYC-shaped XMLs signed with an **enveloped XMLDSig** (RSA-SHA256, SHA-256
+  digest) using a **self-generated test RSA key — never UIDAI's** (its certificate is written into `truth.json` so the tests can add it as a
+  key and verify against it) in three canonicalisation shapes (inclusive ds-prefixed, exclusive default-namespace, inclusive explicit
+  transform; one name has a UTF-8 letter and an ampersand), plus `tampered.xml` (a DOB changed after signing) and `other-signer.xml` (signed
+  by a different test key), and the share-code ZIPs that myAadhaar produces — WinZip-AES (pyzipper) and classic ZipCrypto (`zip -P`), one per
+  XML variant, plus `no-xml.zip` and `two-xml.zip`. `truth.json` records every field, the **canonical bytes** of `SignedInfo` and the enveloped
+  document (as raw UTF-8 strings — the canonicalisation reference is **libxml2**, through lxml), the digest and signature values, the signer's and
+  the other key's SPKI/PEM, the share codes, and the hash scheme. The photo is a real small JPEG (a Pillow gradient — not a real face). All
+  data is made up; nothing is a real Aadhaar.

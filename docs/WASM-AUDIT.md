@@ -2701,3 +2701,26 @@ Looked at first (STANDING RULE #1):
 - **Measured:** each fixture opened by its issuer's own documented format, the saved copy read back by **pypdf** (no encryption, its
   marker still inside it); a wrong date of birth opens nothing; a restrictions-only PDF and a plain PDF say "opens without a password
   already"; a password no rule builds says "none of the formats" (`tests/unit/pdfpass.test.mjs`, `tests/e2e/pdfpass.e2e.mjs`).
+
+### 237b. `idekyc` — Aadhaar Offline e-KYC Reader (10 Dec 2026; potentials #189)
+- **What it computes:** **XML canonicalisation** (C14N) of the enveloped-XMLDSig `SignedInfo` and of the enveloped document inside an
+  Aadhaar Paperless Offline e-KYC file, plus reading its fields (name, DOB, gender, address, photo, the mobile/e-mail hashes). The
+  signature itself (RSA verify, SHA-256 digest) is the browser's **WebCrypto**; the ZIP is **7-Zip** (on the site); a certificate is
+  **devcore-x509** (on the site). The one real computation left is the C14N.
+- **Existing modules (rule 1):** there is **no tried-and-tested WebAssembly XML-C14N module** out there (xmldsigjs, xml-crypto and
+  Apache Santuario are JavaScript or Java; none is a vendored, pinned WebAssembly build). An existing JS library (xml-c14n / xmldom)
+  could canonicalise in the browser — but **it cannot run in the Node unit harness** for byte-exact testing (it needs a DOM), and C14N
+  is exactly the kind of thing that must be held byte for byte to a reference, since a single wrong byte breaks the signature.
+- **Decision (rule 2 — our own WebAssembly module):** C14N in Rust over **roxmltree 0.20** (`wasm/devcore/src/ekyc.rs`, feature `ekyc` →
+  **devcore-ekyc.wasm**, 155 KB): inclusive (REC-xml-c14n-20010315) and exclusive (xml-exc-c14n#) C14N — the namespace axis, attributes
+  sorted by (namespace URI, local name), empty elements as start+end, comments and the enveloped `Signature` removed; the reference's
+  transforms pick the document's canonicalisation. It runs in the browser **and** in the Node test harness, so every byte is held to
+  **libxml2** (through lxml, in `scripts/make-idekyc-fixtures.py`) — the canonicalisation reference. The documents are namespace-simple
+  (the data tree has no namespace; only `ds:` on the Signature, removed by the enveloped transform), so roxmltree's model is enough;
+  canonical XML is valid UTF-8 text, returned as plain JSON strings (no base64).
+- **Our TypeScript** (`src/lib/idekyc.ts`): the engine's output named, WebCrypto verify + digest, the iterated mobile/e-mail hash (the
+  Aadhaar QR tab's `iteratedHash`), the verdict worded — glue around devcore-ekyc, WebCrypto, 7-Zip and devcore-x509; no compute.
+- **Measured:** the C14N of three canonicalisation shapes (inclusive ds-prefixed, exclusive default-namespace, inclusive explicit
+  transform; a UTF-8 name with an ampersand) byte for byte as libxml2; the full WebCrypto verify against a self-generated test signer; a
+  tampered file (digest fails, SignedInfo still verifies → "changed after it was signed"); a different signer; the mobile/e-mail match
+  (`tests/unit/idekyc.test.mjs` 74, `tests/e2e/idekyc.e2e.mjs` 29).

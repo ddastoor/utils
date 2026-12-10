@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**231 tabs** in 11 categories — 158 PC + mobile, 70 PC only, 3 mobile only.
+**232 tabs** in 11 categories — 159 PC + mobile, 70 PC only, 3 mobile only.
 
 ## Images (28)
 
@@ -37,7 +37,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `ocr` | OCR | PC + mobile | Extract text from an image (English, French, Spanish, German). | copy text from image, copy text from photo, extract text from image, text from photo, extract text from photo, handwriting, ocr, text recognition, … |
 | `signature` | Signature Maker | PC + mobile | Draw your signature and save a transparent PNG. | signature, sign, draw signature, transparent signature, signature png, autograph, handwritten, e signature image |
 
-## Documents (36)
+## Documents (37)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -56,6 +56,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `pdf-tables` | PDF Tables → Excel | PC + mobile | The tables of a bank statement or a bill as Excel or CSV — rows and columns as printed, amounts as numbers. | pdf to excel, pdf table to excel, pdf to xlsx, pdf to csv, extract table from pdf, table extraction, bank statement to excel, bank statement pdf to excel, … |
 | `pdf-unlock` | Unlock PDF | PC + mobile | Remove the password from a PDF you can open. | unlock, remove password, decrypt, pdf, aadhaar, bank statement, form 16 |
 | `statement-unlock` | Statement PDF Unlocker | PC + mobile | Open a password-protected e-Aadhaar, e-PAN, AIS, ITR-V, bank or card statement, CAS or CIBIL report — type your own details, the password is built by the issuer’s format and tried here, and a copy that opens without a password is saved. | statement pdf unlocker, open protected pdf, pdf password, bank statement password, e-aadhaar password, eaadhaar, e-pan, epan password, … |
+| `idekyc` | Aadhaar Offline e-KYC Reader | PC + mobile | Open the Aadhaar Paperless Offline e-KYC ZIP from myAadhaar with your Share Code: its name, date of birth, address and photo, whether UIDAI’s digital signature is genuine, and a mobile or e-mail checked against the file — all on your device. | aadhaar offline e-kyc, offline ekyc, offline e-kyc, aadhaar paperless offline e-kyc, paperless ekyc, aadhaar xml, aadhaar offline xml, offline aadhaar xml, … |
 | `pdf-protect` | Protect PDF | PC + mobile | Add a password to a PDF (AES-256). | protect, password, encrypt, lock, pdf, secure |
 | `pdf2text` | PDF → Text | PC + mobile | Extract all text from a PDF. | pdf to text, extract text, txt, copy, pdf |
 | `pdf-pagenum` | PDF Page Numbers | PC + mobile | Add page numbers to a PDF. | page numbers, number pages, pdf, footer, header, bates |

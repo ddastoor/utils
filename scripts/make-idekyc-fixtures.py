@@ -14,7 +14,7 @@ The signing key is a SELF-GENERATED TEST key — never UIDAI's. Its certificate 
 written to the fixtures so the tests can add it as a key and verify against it;
 UIDAI's real public keys stay bundled in the tab for genuine files.
 
-Needs: lxml, cryptography, pyzipper, and the `zip` CLI (Info-ZIP) for ZipCrypto.
+Needs: lxml, cryptography, pyzipper, Pillow, and the `zip` CLI (Info-ZIP) for ZipCrypto.
 Run:  python3 scripts/make-idekyc-fixtures.py
 """
 import base64
@@ -42,7 +42,22 @@ SHA256 = "http://www.w3.org/2001/04/xmlenc#sha256"
 SHA1 = "http://www.w3.org/2000/09/xmldsig#sha1"
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "tests", "fixtures", "idekyc")
-JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01" + b"offline-ekyc-test-photo" * 4 + b"\xff\xd9"
+def _test_jpeg():
+    """A real, small, decodable JPEG (a made-up portrait-shaped gradient — not a real face)."""
+    from PIL import Image
+    import io
+    w, h = 48, 60
+    img = Image.new("RGB", (w, h))
+    px = img.load()
+    for y in range(h):
+        for x in range(w):
+            px[x, y] = ((x * 255) // w, (y * 255) // h, 128)
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=85)
+    return buf.getvalue()
+
+
+JPEG = _test_jpeg()
 
 
 def gen_key_and_cert(cn):
@@ -258,6 +273,17 @@ def main():
     zip_plain(os.path.join(OUT, "two-xml.zip"),
               [("a.xml", main_xml), ("b.xml", xml_other)])
     truth["zips"]["two-xml"] = {"file": "two-xml.zip", "reason": "more than one .xml entry"}
+    # one AES share-code ZIP per XML variant, so the e2e can open each through the tab (shares as made)
+    for base, xmlfile, share in [
+        ("arjun-exc-default", "arjun-exc-default.xml", "4321"),
+        ("zoe-inc-explicit", "zoe-inc-explicit.xml", "2468"),
+        ("tampered", "tampered.xml", "1234"),
+        ("other-signer", "other-signer.xml", "1234"),
+    ]:
+        data = open(os.path.join(OUT, xmlfile), "rb").read()
+        zf = base + ".zip"
+        zip_aes(os.path.join(OUT, zf), "offlineaadhaar.xml", data, share)
+        truth["zips"][base] = {"file": zf, "share": share, "xml": base, "encryption": "aes"}
 
     with open(os.path.join(OUT, "truth.json"), "w") as f:
         json.dump(truth, f, indent=1, ensure_ascii=False)

@@ -15,7 +15,39 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Statement PDF Unlocker (#190) BUILT — third suggestion, group 1 begun
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Aadhaar Offline e-KYC Reader (#189) BUILT — third suggestion, group 1 continues
+- **Built:** `idekyc` — **Aadhaar Offline e-KYC Reader** (Documents, **PC + mobile**; CLAUDE.md §3 "Aadhaar Offline e-KYC Reader";
+  docs/WASM-AUDIT.md 237b; §2 Documents table). Open the Paperless Offline e-KYC ZIP from myAadhaar (share-code protected): **7-Zip** opens
+  it (WinZip-AES and classic ZipCrypto), the signed XML's fields and photo are shown, **UIDAI's enveloped XMLDSig is checked offline** — the
+  SignedInfo verified with the browser's **WebCrypto** (RSA, SHA-256) against UIDAI's **bundled keys** (the Aadhaar QR tab's 2017/2021/2024,
+  2026 pinned), the enveloped document's SHA-256 digest compared — and a mobile number or e-mail is matched against the file's hashes (UIDAI's
+  value+shareCode scheme, iterated by the Aadhaar's last digit). Verdicts: "Signed by UIDAI — genuine and unchanged", "Signed by the key you
+  added", "changed after it was signed", "Not checked: …" (add UIDAI's current certificate — the QR tab's add-a-certificate section). **The
+  user's own file, the user's own Share Code; nothing leaves the device.**
+- **Engine (WASM-first, rule 2):** **devcore-ekyc.wasm** (feature `ekyc`, roxmltree 0.20, 155 KB) — **XML canonicalisation (C14N)** in Rust,
+  inclusive and exclusive, held **byte for byte to libxml2** in the Node harness (no tried-and-tested WebAssembly XML-C14N module exists; a JS
+  library needs a DOM and cannot run in Node for byte-exact testing). `wasm/devcore/src/ekyc.rs`, `wasm/devcore/build.sh` (added `ekyc`),
+  `src/wasm/devcore.ts` (added the url). Lib `src/lib/idekyc.ts`; tab `src/tools/idekyc.ts` + `idekyc.css`.
+- **Tests:** unit `idekyc` 74 (the C14N of three shapes as libxml2; full WebCrypto verify against a self-generated **test** signer — UIDAI's
+  bundled keys do not verify a test file; tampered → digest fails, SignedInfo still verifies → err; other-signer; mobile/e-mail match). e2e
+  `idekyc` 29 (the AES ZIP opened → fields, photo, "not checked"; the test cert added → "signed by the key you added", mobile and e-mail
+  matched, the cert removed; ZipCrypto; a wrong Share Code; no-XML; the exclusive-c14n file verified; tampered; a different signer; kept
+  across a tab switch; nothing sent anywhere; axe both themes; the phone). Fixtures `tests/fixtures/idekyc/` by
+  `scripts/make-idekyc-fixtures.py` (lxml, cryptography, pyzipper, Pillow, Info-ZIP) — **signed with a self-generated test key, never UIDAI's**;
+  the photo a real small JPEG (Pillow); all data made up.
+- **Sweeps (all green):** shell 72, lazy 1140, no-external 45, camera 60 (idekyc has no picture picker — it takes a ZIP), + touch-targets /
+  a11y / junk-files / engine-download / scroll-focus (running / to confirm before push). css-vars 6, registry 1406, search 1385 (the keyword
+  "uidai signature" left to the QR tab so it keeps resolving to `idqr`).
+- **Size `du -sb dist` = 675.6 MB** (+0.17 MB — devcore-ekyc.wasm 155 KB; 7-Zip, MuPDF, devcore-x509 and UIDAI's bundled keys already on the
+  site). **232 tabs** (159 PC + mobile, 70 PC only, 3 mobile only) — `npm run docs` regenerated `docs/TOOLS.md`.
+- **Owner interjection (10 Dec 2026), noted for later (todo.md #43):** "On mobile, this hide apps drop down is spoiling the aesthetic a
+  bit.. can you improve?" → then "Don't fix this hide apps bug now.. note it in todo.md and do it later." Not started.
+- **Next steps:** finish the remaining sweeps (if any surprise, fix + re-run), then **commit and push `idekyc` to main**. Then **group 1
+  continues: #193 UPI & Bank Statement Analyser**, then #192 EPF Passbook Reader, #191 Form 16 / AIS / 26AS Reader, #194 – #198; then groups
+  2 – 12 of the third suggested order (owner: "Build in whichever order you feel fit"; each new-model/engine app gets its size check first,
+  then waits for the owner). PDF → EPUB long tail (#42) stays deferred.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Statement PDF Unlocker (#190) BUILT — third suggestion, group 1 begun
 - **Owner, 10 Dec 2026:** shown the full remaining list (CLAUDE.md "The process"), said **"Build in whichever order you feel fit"** — so
   the apps of `docs/potentials.md` are built in Claude's third suggested order (its twelve groups; each new-model/engine app gets its
   size check first). **Group 1 (India's files and papers) begun with #190.**

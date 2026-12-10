@@ -5603,3 +5603,24 @@ tabs also collided on `.dp-none` (silent, cosmetic). **Fix:** DIGIPIN's collidin
 Lesson: a tab's own CSS classes must be unique across tabs — tab CSS is global; prefix per tab. The every-tab sweep is the guard
 (it caught this and passes after the fix). Chased down by instrumenting the sweep to dump the box's computed `position`/`width`
 and ancestor chain — `pos=absolute width=6.25%` named the leak at once.
+
+## Aadhaar Offline e-KYC Reader (10 Dec 2026; potentials #189)
+- **`filePicker` used as `{ el, dispose }`:** `filePicker(opts)` returns the element itself, extended only with `.open()` — not
+  `{ el, dispose }` like some other widgets. The tab appended `pic.el` (undefined) and its cleanup called `pic.dispose()`. Fixed to
+  append `pic` and drop the dispose call (the picker needs none). `npx tsc --noEmit` caught the `dispose` call; reading `src/ui.ts`
+  caught the `.el`. Lesson: check a helper's return shape in ui.ts — the widgets there are not uniform.
+- **The search unit suite — `"uidai signature"` resolved to `idekyc`, not `idqr`:** the new tab's keyword line carried the bare phrase
+  `uidai signature`, which outranked the established Aadhaar & e-Invoice QR Verifier for that query. Removed the bare phrase from
+  idekyc's keywords (it keeps `uidai offline, aadhaar digital signature, aadhaar xml verification`); `idqr` owns "uidai signature"
+  again. Lesson: a new tab's keywords must not poach an existing tab's established query — the search suite is the guard.
+- **The css-vars unit suite — `var(--gap)` and `var(--line)` undefined:** idekyc.css reached for two tokens the site does not define.
+  Fixed: `var(--gap)` → `10px` (the literal the other tabs use; there is no `--gap` token), `1px solid var(--line)` →
+  `1px solid var(--border)`. Lesson: the colour and spacing tokens are a fixed set (`tests/unit/css-vars.test.mjs` lists them); a tab
+  may not invent one.
+- **The e2e suite, first run (4 of 7):** three test bugs, no tab bug. (a) The lazy check's regex matched the 7-Zip worker's own
+  preload — narrowed to `/\.wasm(\?|$)/` so it fails only on a real engine fetched at open (the tab fetches none). (b) The address
+  assertion looked for `/India/`, but `addressLine` (shared with the QR tab) omits the country by design — dropped it. (c) The photo
+  check (`waitForFunction` on `naturalWidth > 0`) timed out because the fixture's "JPEG" was a hand-written constant that no decoder
+  reads; `scripts/make-idekyc-fixtures.py` now emits a real Pillow JPEG (48×60 gradient), the fixtures were regenerated, and the unit
+  suite re-ran 74/74. After the three fixes the e2e suite is 29/29. Lesson: a fixture a browser must *decode* has to be a real file —
+  a plausible byte string passes Node but not the page.
