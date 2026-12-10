@@ -22,6 +22,7 @@ json-patch = { version = "5.0.0", optional = true, default-features = false, fea
 linkify = { version = "0.12.0", optional = true }
 psl = { version = "2.1.266", optional = true }
 regex-lite = { version = "0.1", optional = true }
+roxmltree = { version = "0.20.0", optional = true, default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 sha1 = { version = "0.11.0", optional = true }
@@ -53,6 +54,7 @@ j2t = ["dep:unicode-ident", "dep:unicode-general-category"]
 ids = ["dep:regex-lite"]
 folders = []
 backup = ["dep:unicode-normalization"]
+ekyc = ["dep:roxmltree", "dep:sha2"]
 links = ["dep:url", "dep:idna", "dep:idna_adapter", "dep:psl", "dep:unicode-security", "dep:unicode-script", "dep:linkify", "dep:regex-lite"]
 
 [profile.release]

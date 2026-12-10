@@ -10,6 +10,8 @@ mod backup;
 mod bin;
 #[cfg(feature = "cidr")]
 mod cidr;
+#[cfg(feature = "ekyc")]
+mod ekyc;
 #[cfg(feature = "enc")]
 mod enc;
 #[cfg(feature = "folders")]
@@ -93,6 +95,8 @@ pub unsafe extern "C" fn dc_call(op: *const u8, op_n: usize, inp: *const u8, in_
         "jsonpatch" => misc::jsonpatch(input),
         #[cfg(feature = "x509")]
         "x509" => x509::run(input),
+        #[cfg(feature = "ekyc")]
+        "ekyc:read" => ekyc::read(input),
         #[cfg(feature = "ids")]
         "ids" => ids::run(input),
         #[cfg(feature = "ids")]
