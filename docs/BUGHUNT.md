@@ -4041,6 +4041,36 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Duplicate Photo Finder (10 Dec 2026; built — potentials #20)
+Found while building it (unit `dupphotos` 64 — PDQ bit for bit as Meta's C++, the nearest, the check on copies made in the test, the finer look, the grey
+levels; e2e `dupphotos` 68 — the gallery's groups against truth.json, the CSV, Compare, moving and putting back, failures injected into every step, Stop,
+folders three ways, WCAG 2.2 in both themes, the phone; 45 pictures × 30 kinds of copies measured; the site-wide sweeps):
+- **A copy with a sticker or a stamp was "the same picture" — marked to remove.** Within 31 bits of PDQ and 80 % of its blocks alike at 320 × 320, the
+  sticker was a few blocks among many. `dup_added` (dup.c) looks for blocks of 10 px whose tones the table from one picture to the other cannot explain
+  — by their mean, or by detail one side lacks —: such a copy is an edited copy, never marked at first.
+- **Then small copies of a photo passed for stamped ones** — a thumbnail is softer than its photo, and its blocks have less detail: at 160, 120, 96 and 64
+  px, 2 of 43, 4 of 38, 6 of 22 and 2 of 6 copies were called edited. A copy softer than the other is made as soft first, direction by direction (a
+  thumbnail squeezed to another shape is softer one way only — smoothing it the same both ways took the text of screenshots for added marks): 0, 0, 1
+  and 0; the stickers and stamps found as before, and none of 31 kinds of plain copies flagged.
+- **Two payment screenshots of one app were "the same picture"** — at 320 × 320 a receipt and the same receipt with another amount are alike block for
+  block. Two found the same at the same place are looked at again at their own resolution (`p_dup_fine`): the amount changed is 2 of 1,008 blocks, an
+  edited copy. In it, blocks white or black on one side only are left out (a re-save clips them otherwise), and both are smoothed 3 × 3 first (JPEG's
+  noise round small letters was read as a change).
+- **The side-by-side view outlined noise on a copy two thirds the size** — "8 parts of 256 differ" on the receipt and its WhatsApp copy (small text
+  at 320 px). The map marks what was put on one (3) apart from parts that differ (0), and for two at the same place the view outlines the finer look's
+  parts: "Every part compared is alike".
+- **The outlines stood off the parts on a turned or rescaled copy** — the map was in the copy's grid; it is the photo kept's 16 × 16 now.
+- **A check took about 100 ms**, most of it sampling the copy at each scale and shift tried; 4 ms now — a gallery of thousands is compared in minutes.
+- **A busy device lost copies.** With eight suites at once, a photo the browser could not decode while its memory ran short, or a worker that ended,
+  left a pair unchecked and a group short. Every step is tried again once after a pause; what still fails is counted and said ("n pairs of photos that look
+  alike could not be compared — the device may have run short of memory"), and a pair whose finer look could not be had is shown as an edited copy.
+- **Portrait photos were cropped in the tiles** (the grid sized the picture by its row) — drawn whole in a 4 : 3 box; on phones one column of tall
+  tiles made a group screens long — two columns.
+- **The drop zone's name was not its words** (axe: label in name, WCAG 2.5.3) — named by the words it shows, as the shared drop zone is.
+- **"Kept" twice on the photo kept** (its badge and its relation) — the badge alone.
+- **The grey levels were made in a TypeScript loop** in the worker (the compute rule puts pixel loops in WebAssembly) — `p_dup_grey` in dup.c, the same
+  integer formula (every red × green with 16 blues checked).
+
 ## Backup Checker (10 Dec 2026; built — potentials #112)
 Found while building it (unit `backup` 112 — a hand-made pair with every case, the drive's clock, 40 random pairs against a truth the test works out
 itself, 300,000 files a side; e2e `backup` 69 — the answer, the table and every list against what the test works out, the contents compared, the

@@ -56,6 +56,21 @@ export default async (t, { load, wasm }) => {
     return { data: d, width: n, height: n };
   };
   const INV = [0, 3, 2, 1, 4, 5, 6, 7]; // the turn that undoes each
+  // the grey levels the tab compares (p_dup_grey, moved from the worker's loop into C): every red × green with 16 blues — the
+  // integer formula written here, (299 R + 587 G + 114 B + 500) / 1000 rounded down
+  {
+    const BL = [0, 1, 17, 63, 64, 100, 127, 128, 129, 150, 191, 200, 233, 250, 254, 255], n = 256 * 256 * BL.length;
+    const px = new Uint8Array(n * 4);
+    let k = 0;
+    for (const b of BL) for (let r = 0; r < 256; r++) for (let g = 0; g < 256; g++) { px[k++] = r; px[k++] = g; px[k++] = b; px[k++] = (r * 7) & 255; }
+    const out = ip.dupGrey(px);
+    let bad = 0, first = '';
+    for (let i = 0; i < n; i++) {
+      const want = Math.floor((299 * px[4 * i] + 587 * px[4 * i + 1] + 114 * px[4 * i + 2] + 500) / 1000);
+      if (out[i] !== want) { if (!bad) first = ` — first: ${px[4 * i]}, ${px[4 * i + 1]}, ${px[4 * i + 2]} gives ${out[i]}, not ${want}`; bad++; }
+    }
+    t.ok(out.length === n && bad === 0, `p_dup_grey: ${n.toLocaleString('en-GB')} colours, each grey level the integer formula's (${bad} differ${first})`);
+  }
   const grey = (img) => { const g = new Uint8Array(img.width * img.height); for (let i = 0; i < g.length; i++) g[i] = Math.round(0.299 * img.data[4 * i] + 0.587 * img.data[4 * i + 1] + 0.114 * img.data[4 * i + 2]); return g; };
   const nearest = (a, b) => { let best = 999, bt = -1; for (let k = 0; k < 8; k++) { const d = ip.pdqDist(a.hashes, b.hashes.subarray(32 * k)); if (d < best) { best = d; bt = k; } } return { d: best, turn: bt }; };
   for (const f of ['images/coffee.png', 'images/astronaut.png', 'finder/Screenshot_20261106-090102_Pay.png']) {

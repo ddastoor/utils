@@ -95,7 +95,7 @@ Kindle, PDF and ID tools for India, the owner's larger asks, camera helpers) was
    photo, UIDAI's signature checked with WebCrypto and UIDAI's keys, a mobile number or e-mail against its hashes, the older XML QR, an e-invoice's
    signed QR; from a picture, the camera, an e-Aadhaar PDF or pasted text; 33 KB) · 31 DIGIPIN & Plus Codes (**built 10 Dec 2026**: a DIGIPIN, a Plus Code — short with a town —, coordinates, a map link or your location → the others, map links, a QR code, several at once; 0.65 MB with the towns) · ~~34 Calendar Converter~~ (**built 10 Dec 2026** — CLAUDE.md §3 "Calendar Converter"; 14 calendars, each in English and its own script, the month with a second calendar under each day, days of note, new years, the same date every year; the browser's own calendars, with the official Chinese, Korean and Umm al-Qura tables where ICU is wrong; 46 KB). Shared: mathcore, zxing, WebCrypto. ≈ 0 MB.
 7. **Folders on a PC (Windows and Linux)** — ~~102 Folder Space Map~~ (**built 10 Dec 2026** — CLAUDE.md §3 "Folder Space Map"; 0.23 MB) · ~~112 Backup
-   Checker~~ (**built 10 Dec 2026** — CLAUDE.md §3 "Backup Checker"; 0.38 MB) · 20 Duplicate Photo Finder · 63 Photo Organizer. Shared: File System Access, hash-wasm, ExifTool. ≈ 0 MB.
+   Checker~~ (**built 10 Dec 2026** — CLAUDE.md §3 "Backup Checker"; 0.38 MB) · ~~20 Duplicate Photo Finder~~ (**built 10 Dec 2026** — CLAUDE.md §3 "Duplicate Photo Finder"; 86 KB) · 63 Photo Organizer. Shared: File System Access, hash-wasm, ExifTool. ≈ 0 MB.
 All seven: ≈ 2 MB. **Picked by the owner, 28 Nov 2026 ("Ok go ahead with the order you suggest") — being built in this order;
 each app taken off the lists below when it is built.** **Bigger — each after its size check:** U3 our own FFmpeg (the stabiliser, Rubber Band, VP9 / H.265; + 5 – 15
 MB, 1 – 2 days) · 4 Document Converter (Pandoc, 58.6 MB) · 2 Photo Upscaler (4.8 MB; the best model 33.7) · 55 Cut Out Anything
@@ -179,7 +179,7 @@ from the sandbox (GitHub is not reachable there): measure it before building.
 | # | New tab | Open-source project | Engine | Download | Platform | Status |
 |---|---|---|---|---|---|---|
 | 19 | **Music Tag Editor**: title, artist, album, cover art for MP3 / M4A / FLAC / OGG | TagLib (C++, LGPL-2.1 / MPL-1.1) | own wasm build (taglib-wasm, MIT bindings, shows it works) | < 1 MB | both | waiting |
-| 20 | **Duplicate Photo Finder**: find exact and near-duplicate photos to clean up a gallery | perceptual hashing (dHash/pHash, the method used by imagededup / dupeGuru) | own C in imgproc | none | both (folder picker on PC, multi-select on phones) | waiting |
+| 20 | **Duplicate Photo Finder**: find exact and near-duplicate photos to clean up a gallery | perceptual hashing (dHash/pHash, the method used by imagededup / dupeGuru) | own C in imgproc | none | both (folder picker on PC, multi-select on phones) | **built 10 Dec 2026** (`dupphotos` — CLAUDE.md §3 "Duplicate Photo Finder": Meta's PDQ ported to C in imgproc.wasm — chosen over pHash and dHash by measure, its eight turns and mirrors at once —, each near pair compared pixel by pixel (the same picture, an edited copy: something put on one, a few characters changed at the photos' own resolution); the photo kept, the copies marked, side by side; moved into a folder "Duplicates" on a PC; a list (.csv)) |
 | 21 | **Whiteboard / Sketch Diagrams** (owner: keep): hand-drawn style diagrams, export PNG/SVG, open/save .excalidraw files | Excalidraw (MIT) | JavaScript only — no compiled equivalent (record in §3a); collaboration off | ≈ 2–3 MB | PC | waiting |
 | 22 | **LaTeX Editor**: write LaTeX, get a PDF, fully offline | BusyTeX (TeX Live → WebAssembly; pdfTeX / XeTeX / LuaTeX) | own build from upstream; a curated package set hosted here (no package server) | large (≈ 175 MB with packages) | PC | waiting |
 | 23 | **Circuit Simulator**: build electronic circuits and watch current flow (students, hobbyists) | Falstad / Sharp CircuitJS1 (GPL-2.0) | JavaScript (Java compiled with GWT) — no compiled equivalent | ≈ 2 MB | PC (works on tablets) | waiting |
@@ -626,7 +626,7 @@ In all, about 6 – 10 MB if every one were built (Window Seat's places and the 
 network, the terrain tiles, Overpass and Nominatim — asked for first.
 
 ## Notes
-- **Cheapest wins:** the "reuse engines" tabs still waiting (17, 18), Duplicate Photo Finder, WireGuard Config.
+- **Cheapest wins:** the "reuse engines" tabs still waiting (17, 18), ~~Duplicate Photo Finder~~ (built 10 Dec 2026), WireGuard Config.
 - **Heavy ones:** Pandoc, Demucs, the upscaler models, LaTeX and Sky Map download only when their tab is used.
 - **JavaScript-only (tier 4, reason recorded if accepted):** Excalidraw and CircuitJS1 have no compiled equivalent.
 - **Data API:** #29, #52, #53, round 11's 167 – 171 and 178, #187, #227 and round 16's 231, 234 – 237 and 241 contact another host, each only after the owner approves it

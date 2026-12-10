@@ -15,7 +15,23 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Backup Checker (#112) BUILT
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Duplicate Photo Finder (#20) BUILT
+- **Built:** `dupphotos` (Images, PC + mobile; CLAUDE.md §3 "Duplicate Photo Finder"; docs/WASM-AUDIT.md 235; docs/BUGHUNT.md "Duplicate Photo Finder"):
+  photos chosen, dropped or a whole folder → the same file (XXH128, hash-wasm), then each photo squeezed to 320 × 320 and hashed by **PDQ — Meta's
+  perceptual hash ported from its C++ to C in imgproc.wasm** (`wasm/imgproc/pdq.c`, bit for bit as Meta's; its eight turns and mirrors at once) in up to
+  four workers → each photo's 8 nearest (`p_pdq_near`) → **each near pair compared pixel by pixel** (`wasm/imgproc/dup.c`: tones matched, over scales and
+  shifts, block by block; something put on one — a sticker, a stamp — is an edited copy; two found the same looked at again at their own resolution — a
+  receipt with its amount changed is an edited copy) → groups with the photo kept (the most pixels, then the earliest), exact copies and the same picture
+  marked to remove, edited copies never; Compare side by side with the parts that differ outlined; on a PC with a folder, **Move the marked photos into
+  “Duplicates”** and **Put them back**; the list (.csv). Nothing deleted, stored or sent; no camera (EXEMPT: one taken here is a copy of nothing).
+  Measured: 45 pictures × 30 kinds of copies — every re-save, resize, WhatsApp copy, HEIC, change of tone, turn and mirror found; 1,071 of 1,350 in all;
+  none of 6,441 near pairs of different pictures joined. Size **675.3 MB** (+86 KB). 229 tabs (157 PC + mobile, 69 PC only, 3 mobile only). Unit
+  `dupphotos` 64, `imgproc` 126; e2e `dupphotos` 68; sweeps: camera, a11y, lazy, junk-files, engine-download, touch-targets.
+- **Next:** the Windows check with the `dupphotos` suite, then **63 Photo Organizer** — the last of group 7 (ExifTool + File System Access, PC only; the
+  size the owner agreed on 28 Nov 2026: ≈ 0 MB). Then the list of `docs/potentials.md` goes back to the owner (CLAUDE.md, "The process"). The PDF → EPUB
+  long tail (to-do #42) stays for later at the owner's word.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Backup Checker (#112) BUILT
 - **Built:** `backup` (Codes & Files, **PC only**; CLAUDE.md §3 "Backup Checker"; docs/WASM-AUDIT.md 234; docs/BUGHUNT.md "Backup Checker"): the original
   and its copy chosen (File System Access, read only — an id a side), dropped or through the folder input → only names, sizes and dates read (the
   scanner shared with the Folder Space Map, `src/lib/folderscan.ts`) → **compared folder by folder** in **devcore-backup.wasm** (Rust, 0.35 MB,

@@ -283,6 +283,14 @@ static int dup_added(const dup_work *k, int n, int dx, int dy, int x0, int y0, i
  * blocks (n / 32) where something was put on one of them (dup_added: a sticker, a stamp). map (256 bytes, or NULL): each block
  * of A's 16 × 16 grid — 255 outside the overlap, 0 the two differ there, 1 both flat and alike, 2 both with detail and alike,
  * 3 something was put on one there (dup_added — a block that may agree otherwise: a sticker of the colour under it). Returns 0, 1 when it stopped at 64 × 64, or -1 if n will not do or the memory could not be had. */
+/* A picture's grey levels as the Duplicate Photo Finder compares them: (299 R + 587 G + 114 B + 500) / 1000 of each RGBA pixel
+ * (a see-through pixel is drawn on white first, by the canvas) — rgba n pixels, out n bytes. */
+API void p_dup_grey(const uint8_t *rgba, int n, uint8_t *out) {
+  for (int i = 0; i < n; i++) {
+    const uint8_t *p = rgba + (size_t)i * 4;
+    out[i] = (uint8_t)((299u * p[0] + 587u * p[1] + 114u * p[2] + 500u) / 1000u);
+  }
+}
 API int p_dup_check(const uint8_t *ga, const uint8_t *gb, int n, int turn, int wide, float stop, float *out, uint8_t *map) {
   for (int q = 0; q < DUP_OUT; q++) out[q] = 0;
   if (map) memset(map, 255, 256);

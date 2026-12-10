@@ -26,11 +26,8 @@ async function square(blob: Blob): Promise<{ rgba: Uint8ClampedArray; w: number;
     return { rgba: g.getImageData(0, 0, SIDE, SIDE).data, w: bmp.width, h: bmp.height };
   } finally { bmp.close(); }
 }
-const greyOf = (rgba: Uint8ClampedArray) => {
-  const g = new Uint8Array(rgba.length / 4);
-  for (let i = 0; i < g.length; i++) g[i] = (299 * rgba[4 * i] + 587 * rgba[4 * i + 1] + 114 * rgba[4 * i + 2] + 500) / 1000;
-  return g;
-};
+/** The grey levels dup.c compares (p_dup_grey). */
+const greyOf = async (rgba: Uint8ClampedArray) => (await engine()).dupGrey(rgba);
 // each turn as dup.c's dup_turn makes it, as a canvas transform in the source's own width and height (the tab's compare view
 // draws with the same), and whether it swaps the sides
 const XF: Array<(w: number, h: number) => [number, number, number, number, number, number]> = [
@@ -47,7 +44,7 @@ async function drawn(blob: Blob, turn: number, w: number, h: number): Promise<Ui
     g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
     g.setTransform(...XF[turn](bw, bh));
     g.drawImage(bmp, 0, 0);
-    return greyOf(g.getImageData(0, 0, w, h).data);
+    return await greyOf(g.getImageData(0, 0, w, h).data);
   } finally { bmp.close(); }
 }
 
@@ -56,7 +53,7 @@ const greys = new Map<number, Uint8Array>();
 async function grey(i: number, blob: Blob): Promise<Uint8Array> {
   let g = greys.get(i);
   if (g) { greys.delete(i); greys.set(i, g); return g; }
-  g = greyOf((await square(blob)).rgba);
+  g = await greyOf((await square(blob)).rgba);
   greys.set(i, g);
   while (greys.size > LRU) greys.delete(greys.keys().next().value!);
   return g;

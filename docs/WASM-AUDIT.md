@@ -2635,3 +2635,30 @@ Looked at first (STANDING RULE #1):
 - **Measured:** the hand-made pair and 40 random pairs (3,915 files) against a truth worked out in the test, the drive's clock in five cases, 300,000 files a
   side loaded in 0.23 s and compared in 0.16 s (`tests/unit/backup.test.mjs`); in the browser 50,000 files a side read and compared in 0.4 s, every list of
   a pair with each kind of difference as the test works it out (`tests/e2e/backup.e2e.mjs`).
+
+### 235. `dupphotos` — Duplicate Photo Finder (10 Dec 2026; potentials #20)
+- **What it computes:** for every photo a perceptual fingerprint, the nearest photos of each by those fingerprints (also turned or mirrored), and for each
+  near pair whether it is the same picture (saved again, resized, its tones changed), an edited copy (cropped a little, something added or changed) or
+  only alike — pixel by pixel; the exact copies by a hash of their bytes.
+- **Existing modules:** **pdq-wasm** (npm 0.3.9: Meta's PDQ in WebAssembly — the hash alone, one orientation at a time, no search, no comparison of
+  pixels); **sharp-phash** (pHash on sharp — native libvips, not for a browser); blockhash-core and image-hash (JavaScript: blockhash, aHash / dHash /
+  pHash); the gallery cleaners people use — imagededup (Python: CNN, pHash, dHash, wHash), dupeGuru (Python + C), czkawka (Rust, native) — are programs,
+  not modules. None compares the two photos it pairs, so none tells a re-save from a photo with a sticker on it, or two payment screenshots of one
+  app that differ by a few characters.
+- **Measured** (45 pictures of the repository × 30 kinds of copies, and every pair of the 45 pictures and their copies that are different pictures —
+  imagehash 4.3.2's pHash and dHash, pdqhash 0.2.9's PDQ, all on the same pictures): pairs of different pictures within each hash's usual reach — PDQ
+  within 31 bits 26, pHash within 8 bits 43, dHash within 8 bits 47; re-saves and changes of tone found by all three alike; turned and mirrored copies
+  only by PDQ's eight hashes; a crop of 3 % — pHash 62 %, PDQ none within 31 bits (found within 90 and by the comparison of pixels); stickers and stamps
+  — dHash all, PDQ 60 % and 27 % (the rest within 90). So a hash alone either misses copies or joins different pictures: the tab takes PDQ to choose
+  the pairs (fewest strangers within reach, all eight turns at once) and compares every pair's pixels.
+- **Decision (rule 2 — the owner's row asked for "own C in imgproc"; rule 1 for the exact copies):** **PDQ ported from Meta's C++ to C** in imgproc.wasm
+  (`wasm/imgproc/pdq.c`: `p_pdq` — the eight dihedral hashes at once, held bit for bit to Meta's own code; `p_pdq_near` — each photo's nearest by
+  Hamming distance over the turns), and our check of a pair (`wasm/imgproc/dup.c`: `p_dup_check` — tones matched, over scales and shifts, block by
+  block, `dup_added` for something put on one; `p_dup_fine` — two found the same looked at again at their own resolution; `p_dup_grey`). pdq-wasm would
+  have given the hash only and one turn a call; porting the hash beside our comparison keeps one engine and one copy of the photo's pixels. The exact
+  copies: XXH128 by **hash-wasm** (on the site).
+- **Our TypeScript** (`src/lib/dupphotos.ts`, the tab, the worker): the pairs from the engine's nearest, a pair's verdict from the engine's numbers,
+  the groups (union-find and a search over three kinds of link), the photo kept, the CSV and the words; the browser's decoder and canvas draw each
+  photo at 320 × 320 (and at the finer look's size) — glue around imgproc.wasm and hash-wasm.
+- **Measured:** recall by kind of copy and the pairs joined — CLAUDE.md §3 "Duplicate Photo Finder"; the hash bit for bit as Meta's C++
+  (`tests/unit/dupphotos.test.mjs`); the gallery's groups in the browser (`tests/e2e/dupphotos.e2e.mjs`).

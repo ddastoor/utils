@@ -312,6 +312,13 @@ export function bindImgproc(e: any) {
         return new Int32Array(mem().slice(op, op + (i1 - i0) * k * 12));
       } finally { e.p_free(hp); e.p_free(qp); e.p_free(op); }
     },
+    /** A picture's grey levels as the Duplicate Photo Finder compares them (p_dup_grey): (299 R + 587 G + 114 B + 500) / 1000 of
+     *  each RGBA pixel. */
+    dupGrey(rgba: Uint8Array | Uint8ClampedArray): Uint8Array {
+      const n = rgba.length >> 2, pa = put(rgba), po = e.p_malloc(Math.max(1, n));
+      try { e.p_dup_grey(pa, n, po); return new Uint8Array(mem().slice(po, po + n)); }
+      finally { e.p_free(pa); e.p_free(po); }
+    },
     /** Two pictures compared pixel by pixel (p_dup_check, wasm/imgproc/dup.c): a and b n × n grey; b turned by `turn`, placed on a
      *  (wide: scales 0.88 – 1.14 and shifts of an eighth; else only round the same place), then block by block. stopped: the
      *  correlation at 64 × 64 was below `stop`. added: the small blocks (n / 32) where something was put on one of them — a

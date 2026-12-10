@@ -379,3 +379,15 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
 - `digipin/` — `digipin.js`, **India Post's DIGIPIN encoder and decoder** (`src/digipin.js` of github.com/INDIAPOST-gov/digipin, branch `main`,
   fetched 5 Dec 2026, SHA-256 9c56c16d546af95a6621a5a99a509cc1a128e9b04fe42259b797a49ec4354038; Apache-2.0, © Department of Posts): the reference
   the unit suite runs beside our port, code for code and centre for centre.
+- `dupphotos/` — the Duplicate Photo Finder's test gallery, a folder "Photos" as a phone or a PC holds one (`Camera/`, `WhatsApp Images/`,
+  `Downloads/`, `Edited/`, `Screenshots/`), made by `python3 scripts/make-dupphotos-fixtures.py` (needs pillow and pillow-heif) from the repository's
+  own test pictures. Stored in `gallery/` — what the script makes: a WhatsApp-sized copy of the coffee photo, the cat (`images/chelsea.png`, from
+  scikit-image) at WhatsApp's size and with a sticker, the astronaut mirrored (`images/astronaut.png`, NASA, public domain), the flower brighter
+  (`images/flower.jpg`, Pillow, MIT-CMU), the pug HEIC's WhatsApp copy, a file named .jpg that is no picture, a text file. Copied by the e2e suite from
+  other fixtures (named in `truth.json` with "from", not stored twice): the coffee photo as JPEG, PNG and turned by its EXIF (`images/`), the pug HEIC
+  (`images/pug.heic`), the receipt of Is This Screenshot Real? and its WhatsApp copy and edited copy (`realcheck/`), screenshots of the Screenshot
+  Finder (`finder/`) and the Stitcher (`stitch/`) that only look alike, two photos of one desk with another card on it (`snaps/card-g-*.jpg`).
+  `truth.json`: the six groups — each photo, the photo kept, each member's relation and turn as the tab says them, which are marked at first —, the
+  photos alone, the file that cannot be read, the other files. `pdq-reference.json` — **Meta's own PDQ** on pictures of the repository and pictures
+  made from formulas (their quality and eight hashes), by `python3 scripts/make-dupphotos-reference.py` (Meta's C++ from the source of pdqhash 0.2.9 on
+  PyPI, MIT, SHA-256 checked, built with `scripts/pdq-ref/driver.cpp`).
