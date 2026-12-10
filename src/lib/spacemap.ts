@@ -171,3 +171,21 @@ export function hexBytes(hex: string): Uint8Array {
   for (let i = 0; i < 16; i++) b[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16) || 0;
   return b;
 }
+
+/** "1,234 files" (one: "1 file"). */
+export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
+/** A date as "3 Dec 2026" ("—" for none). */
+export const dateText = (ms: number) => (Number.isFinite(ms) ? new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+/** A share as "34 %", "0.4 %", "< 0.1 %". */
+export function shareText(part: number, whole: number): string {
+  if (!(whole > 0) || !(part > 0)) return '0 %';
+  const p = (part / whole) * 100;
+  return p >= 9.95 ? `${Math.round(p)} %` : p >= 0.05 ? `${p.toFixed(1)} %` : '< 0.1 %';
+}
+/** Rows as CSV for Excel: a byte-order mark, fields quoted where they need it, CRLF. */
+export function csvOf(rows: Array<Array<string | number>>): string {
+  const q = (v: string | number) => { const s = String(v); return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  return '﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n') + '\r\n';
+}
+/** A file name made of a folder's name for the lists saved ("Videos-biggest-files.csv"). */
+export const fileStem = (name: string) => (name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').trim().slice(0, 60) || 'folder');

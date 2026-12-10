@@ -4041,6 +4041,31 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Folder Space Map (10 Dec 2026; built — potentials #102)
+Found while building it (unit `spacemap` 51 — d3-hierarchy itself the reference of every box, the lists and groups against JavaScript in the test, a
+million files; e2e `spacemap` 59 — the map sampled against d3's treemap at the canvas's size, duplicates of real contents, Stop, drops, the input,
+WCAG 2.2 in both themes, the phone; the site-wide sweeps):
+- **The squarify port's first draft put a row's far edge by subtraction** — the same box in exact arithmetic, another in the last bits of a double. d3
+  passes the row's old edge and its advanced one to dice or slice in JavaScript's order of evaluation; the port does the same, and every box is d3's to
+  the last bit (8,723 boxes of 307 random folders).
+- **".ts" was in two kinds** (Videos: MPEG transport streams; Code & data: TypeScript) — the unit check "every extension in one kind" found it. A ".ts" of
+  1 MB and more is a video now, a smaller one (and ".d.ts") code; the extensions table says "Videos or code".
+- **Stop during the duplicate search said "No duplicates in Home: the files of the same size differ"** — not what was found: the files not compared yet
+  could be the same. Now "Stopped before every file was compared: 28 groups of identical files found so far", with only what was compared whole — a
+  file of up to 4 MB by its first 4 MB (its whole), a larger one only once read whole.
+- **A new folder read kept the last folder's duplicate list**, and a search under way its Stop and its bar: cleared with each read.
+- **The duplicates' heading followed the folder shown** — open a duplicate's folder from the list and the heading read "Duplicate files in One" over
+  Home's groups. The heading stays with its list; the button names the folder shown ("Find duplicate files in One").
+- **"Read it again" after the folder input listed the same files again** — the input's files are as they were when chosen (a file deleted since is still
+  listed); it asks for the folder again now.
+- **Backspace went up only while something in the tab had the focus** — a click on the map (a canvas, not focusable) leaves the focus on the page, and
+  the tab never heard the key. It listens on the page now (the page itself or the tab; never a text box).
+- **The drop zone's name left out its hint** ("Choose a folder, or drop one here" over "Documents, Downloads, Videos …": WCAG 2.5.3, Label in Name —
+  axe-core): it is named by its own text.
+- **The suite's own slips:** siblings of one size in the test folder (their order is not certain — folders are read eight at a time) were made
+  different; opening the extensions table scrolled the map under the sticky tab rows, and the mouse missed it — the suite puts the map under the rows
+  before each pointer step and screenshots it by its box; the newest file's date was written by hand (1 Dec, not 30 Nov) — worked out from the data now.
+
 ## Calendar Converter (10 Dec 2026; built — potentials #34)
 Found while building it (unit `calendars` 76 — the Python references, .NET's calendars, Node's full ICU; e2e `calendars` 55 — 272 dates in Chromium
 held to the references, the scripts, the keys, WCAG 2.2 in both themes, the phone; the site-wide sweeps):

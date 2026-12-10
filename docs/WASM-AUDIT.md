@@ -2592,3 +2592,25 @@ Looked at first (STANDING RULE #1):
   tables walked, Julian Day Numbers and ISO weeks (a few divisions), gematria — glue around ICU.
 - **Measured:** the references above over every year they cover; 400 random days a calendar there and back; in Chromium 272 dates of 24 days
   (`tests/e2e/calendars.e2e.mjs`).
+
+### 233. `spacemap` — Folder Space Map (10 Dec 2026; potentials #102)
+- **What it computes:** a folder's tree from its names, sizes and dates (up to 2.5 million files): each folder's size, files, folders, newest and
+  oldest file, the bytes of each kind; each folder's contents largest first; the biggest, oldest and newest files under a folder; the extensions that
+  fill it; nested boxes for the map (a squarified treemap, each folder's header and padding, at most 30,000 boxes, shallow first); the files that share
+  a size, then the groups of identical files by hash.
+- **Existing modules:** no WebAssembly treemap or disk-usage engine. The layouts people use are JavaScript — **d3-hierarchy** 3.1.3 (its squarify, the
+  one Observable, Vega and most treemaps on the web draw with) — or native programs (WinDirStat, QDirStat, ncdu, GrandPerspective: applications, not
+  modules). crates.io's `treemap` (a squarified layout in Rust) lays out one level, without d3's nested padding, and not as d3 does. Hashing: **hash-wasm**
+  (on the site since the Hash tab) has XXH128.
+- **Decision (rule 2 for the layout and the lists — the owner's row asked for "an own treemap layout in WebAssembly"; rule 1 for the hashing):** our Rust
+  in devcore (`wasm/devcore/src/folders.rs`, feature `folders`, 0.19 MB): **d3-hierarchy's squarify, dice, slice and padding ported operation for
+  operation** — d3's order of arithmetic kept (JavaScript's argument order, `Math.max`'s NaN), so every box is d3's to the last bit, and d3 itself is the
+  reference of the tests; the tree's totals, its lists and the same-size and same-hash groups beside it, one call each (`folders:load`, `layout`, `kids`,
+  `top`, `kinds`, `exts`, `same`, `dupes`). XXH128 by hash-wasm in the hash worker (the first 4 MB of each file of a shared size, then the whole of those
+  over 4 MB that still agree).
+- **Our TypeScript** (`src/lib/spacemap.ts`, the tab): a file's kind by its extension (a look-up), the list's columns grown as the folder is read, paths,
+  sizes, dates and shares worded, the CSV; the folder walked by the browser's File System Access (or its entries, or the input's files); the boxes drawn
+  on a canvas — glue around devcore-folders and hash-wasm.
+- **Measured:** 8,723 boxes of 307 random folders d3's to the last bit; the Bruls example; lists and groups of 40 random folders against JavaScript in the
+  test; a million files in 20,000 folders loaded in 0.3 s and laid out in 3 ms (`tests/unit/spacemap.test.mjs`); the map in the browser sampled against
+  d3's own treemap at the canvas's size (`tests/e2e/spacemap.e2e.mjs`).

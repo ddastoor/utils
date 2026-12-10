@@ -15,7 +15,22 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Calendar Converter (#34) BUILT: group 6 done
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Folder Space Map (#102) BUILT: group 7 begun
+- **Built:** `spacemap` (Codes & Files, **PC only**; CLAUDE.md §3 "Folder Space Map"; docs/WASM-AUDIT.md 233; docs/BUGHUNT.md "Folder Space Map"): a
+  folder chosen (File System Access, read only), dropped (its handle, or its entries) or through the folder input → only names, sizes and dates read
+  (eight folders and 64 files at a time, progress, Stop, 2.5 million files at most; folders the system keeps closed named) → **a map of nested boxes**
+  (every folder with room opens, files coloured by kind; hover, click to open, right-click / Backspace / Up to go back), the kinds (one shown alone),
+  the extensions, "What fills it" (largest first), the **biggest, oldest and newest files** (CSV), a file chosen (its path copied), and **duplicates**
+  (same size → the first 4 MB → the whole, XXH128 by hash-wasm; Stop keeps only what was compared whole; CSV). The engine: **devcore-folders.wasm**
+  (Rust, 0.19 MB, `wasm/devcore/src/folders.rs`) — **d3-hierarchy's squarified treemap ported operation for operation**, every box d3's to the last
+  bit, and the folder's totals, lists and groups. Size **674.8 MB** (+0.23 MB). 227 tabs (156 PC + mobile, 68 PC only, 3 mobile only). Unit `spacemap`
+  51 (d3-hierarchy 3.1.3 itself the reference — a devDependency, test only); e2e `spacemap` 59 (the map sampled against d3's own treemap in the
+  browser); sweeps: shell, every-tab, lazy, no-external, touch-targets, a11y, scroll-focus, engine-download, os, other-device, applist, junk-files, camera.
+- **Next:** group 7 goes on — **112 Backup Checker** (the devcore `folders` feature can be extended for two folders compared), then 20 Duplicate Photo
+  Finder, 63 Photo Organizer (the order and sizes the owner agreed on 28 Nov 2026). The PDF → EPUB long tail (to-do #42) stays for later at the owner's
+  word.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Calendar Converter (#34) BUILT: group 6 done
 - **Built:** `calendars` (Calculators; CLAUDE.md §3 "Calendar Converter"; docs/WASM-AUDIT.md 232; docs/BUGHUNT.md "Calendar Converter"): a date in any
   of 14 calendars (Gregorian, Indian National, Umm al-Qura and tabular Hijri, Hebrew, Persian, Chinese, Buddhist, Julian; Japanese, Minguo, Korean,
   Coptic, Ethiopian) → the same day in all of them, in English and in each one's own script, with notes (sunset, Saudi Arabia's Umm al-Qura, the
