@@ -37,7 +37,7 @@ export const mount: Mount = (root) => {
   if (fromHash) kept = fromHash;
 
   const box = textarea({ rows: 2, placeholder: 'A DIGIPIN, a Plus Code, coordinates or a map link — one a line for several' });
-  box.classList.add('dp-box');
+  box.classList.add('dgp-box');
   box.setAttribute('aria-label', 'A DIGIPIN, a Plus Code, coordinates or a map link');
   box.setAttribute('maxlength', '100000');
   box.spellcheck = false; box.autocapitalize = 'off'; box.setAttribute('autocomplete', 'off');
@@ -120,7 +120,7 @@ export const mount: Mount = (root) => {
       dp.append(h('div', { class: 'dp-value' }, h('span', { class: 'dp-big mono', 'data-value': s.digipin }, s.digipin), copyBtn(s.digipin, 'the DIGIPIN')),
         h('div', { class: 'dp-sub' }, `India Post’s digital address · a square of about ${sizeText(cellSize(g, cell))}`));
     } else {
-      dp.append(h('div', { class: 'dp-none' }, 'None here: India Post’s grid covers 2.5° – 38.5° N and 63.5° – 99.5° E — India and its seas.'));
+      dp.append(h('div', { class: 'dgp-none' }, 'None here: India Post’s grid covers 2.5° – 38.5° N and 63.5° – 99.5° E — India and its seas.'));
     }
     // ---- Plus Code
     const pc = g.plusCell(s.plus)!;

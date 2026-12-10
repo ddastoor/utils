@@ -1,5 +1,5 @@
 /* DIGIPIN & Plus Codes (src/tools/digipin.ts) */
-.dp-box { font-family: var(--mono); font-size: 1.05rem; }
+.dgp-box { font-family: var(--mono); font-size: 1.05rem; }
 .dp-row { margin-top: 0.5rem; }
 .dp-examples { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.5rem; }
 .dp-read { margin: 0 0 0.5rem; }
@@ -9,7 +9,7 @@
 .dp-value { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin: 0.2rem 0; }
 .dp-big { font-size: 1.45rem; font-weight: 700; letter-spacing: 0.06em; overflow-wrap: anywhere; }
 .dp-code[data-kind='coords'] .dp-big { font-size: 1.15rem; letter-spacing: 0; }
-.dp-sub, .dp-none { font-size: 0.9rem; color: var(--hint); }
+.dp-sub, .dgp-none { font-size: 0.9rem; color: var(--hint); }
 .dp-alt { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.35rem; font-size: 0.95rem; }
 .dp-alt-label { color: var(--hint); font-weight: 600; }
 .dp-from { margin: 0.25rem 0 0.5rem; font-weight: 600; }

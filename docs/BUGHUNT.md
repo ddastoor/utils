@@ -5589,3 +5589,17 @@ pictures; after, 0 lost of 10,966, none inside, 0 of 804 maths pairs out of plac
 - **The unit suite's truth loop ran `unknown.pdf`** (a PDF whose password no rule builds, on purpose): skipped now with the other
   non-password rows (`if (!row.protected || !row.password || !row.rule) continue;`), and `fieldsFor('ais')` returns the canonical order
   `['dob','pan']`, not `['pan','dob']` — the expectation was wrong, the code right.
+
+## DIGIPIN & Plus Codes: a textarea 28 px wide on phones — a class-name collision (10 Dec 2026)
+Found by the every-tab sweep while the Statement PDF Unlocker's sweeps were run: on a phone the DIGIPIN tab's input textarea
+measured 28 × 96 px (the touch-target minimum is 44), and only inside the sweep (which visits ~20 tabs on one page), never on a
+fresh load. **Cause: a class-name collision.** Tab CSS is global and never unloads across the sweep's tab visits, so a class one
+tab defines can clobber another's. The Duplicate Photo Finder (`dupphotos.css`) defines `.dp-box { position: absolute; width:
+6.25%; height: 6.25% }` (a face-box overlay), and the DIGIPIN tab's textarea also had class `dp-box` (both tabs used a `dp-`
+prefix). Once dupphotos had been visited in the shard, its rule hit DIGIPIN's textarea: `position: absolute; width: 6.25%` of the
+containing block ≈ 24 px content + 2 × 12 px padding = 28 px, with `min-height: 96px` giving the 96 — exactly `28 × 96`. The two
+tabs also collided on `.dp-none` (silent, cosmetic). **Fix:** DIGIPIN's colliding classes renamed `dp-box` → `dgp-box` and
+`dp-none` → `dgp-none` (DIGIPIN & Plus; `dgp-` was unused). dupphotos keeps its `.dp-box` (its e2e counts it as the face boxes).
+Lesson: a tab's own CSS classes must be unique across tabs — tab CSS is global; prefix per tab. The every-tab sweep is the guard
+(it caught this and passes after the fix). Chased down by instrumenting the sweep to dump the box's computed `position`/`width`
+and ancestor chain — `pos=absolute width=6.25%` named the leak at once.
