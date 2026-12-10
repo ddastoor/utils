@@ -33,7 +33,7 @@ export default async ({ base, page: newPage, ok, devices, info }) => {
   const answered = (t) => page.waitForFunction((t) => document.querySelector('.cl-out')?.dataset.for === t, t, { timeout: 30000 });
   const type = async (text) => { await box.fill(text); await answered(text); };
   const urls = () => page.locator('.cl-url').allInnerTexts();
-  const clip = () => page.evaluate(() => navigator.clipboard.readText());
+  const clip = () => page.evaluate(() => navigator.clipboard.readText()).then((x) => x.replace(/\r\n/g, '\n')); // Windows' clipboard keeps CRLF
 
   // ---- every example: the clean link — ClearURLs' own answer, or the product's own address — and what is said of it
   for (const [chip, [want, same, said]] of Object.entries(EXPECT)) {

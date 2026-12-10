@@ -4,7 +4,7 @@
 // with the words marked, and a PDF opens in the browser at that page, a book in the EPUB Reader at that place. The index
 // lives in the worker's memory and goes when the tab is left: nothing is stored or sent.
 import './library.css';
-import { h, button, card, note, toast, errMsg, clear, segmented, copy, shareOrDownload, ic } from '../ui';
+import { h, button, card, note, toast, errMsg, clear, segmented, copy, shareOrDownload, downloadBlob, ic } from '../ui';
 import { isMobile } from '../platform';
 import { trackWorker, onLeave } from '../lifecycle';
 import { droppedEntries, entryFiles, folderPicker, handleFiles, inputFiles, type Found } from '../lib/folderwalk';
@@ -559,7 +559,7 @@ export function mount(root: HTMLElement) {
         if (!win) toast('The browser did not open a new tab: allow pop-ups for this site, or open the book in the EPUB Reader yourself.', 'err', 6000);
         return;
       }
-      await shareOrDownload(r2.file, r2.name);
+      if (phone) await shareOrDownload(r2.file, r2.name); else downloadBlob(r2.file, r2.name);
     }
     await go(id, page);
     scroller.focus({ preventScroll: true });

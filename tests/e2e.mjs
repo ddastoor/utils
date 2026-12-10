@@ -3,7 +3,7 @@
 // One preview server + one browser; each suite gets its own isolated context; suites run concurrently.
 import { preview } from 'vite';
 import { createRequire } from 'node:module';
-import { readdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { readdirSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir, cpus } from 'node:os';
@@ -48,8 +48,12 @@ async function runOne(f) {
   const fails = [], infos = [], s0 = performance.now(); let passed = 0;
   console.log(`  ▶ ${f}`);
   const contexts = [];
+  // each suite its own temporary folder (made afresh when a suite is run again): suites run side by side, and two that wrote
+  // a "Shelf" folder or a "big.bin" of their own read each other's files (the library suite read the space map's folder)
+  const stmp = join(tmp, f.replace(/\.e2e\.mjs$/, ''));
+  rmSync(stmp, { recursive: true, force: true }); mkdirSync(stmp, { recursive: true });
   const ctx = {
-    base, tmp, devices,
+    base, tmp: stmp, devices,
     async page(opts = {}) {
       // E2E_TZ=Asia/Kolkata runs the pages in another time zone (the suites are written in UTC; the owner lives in IST)
       // `settingsFiles: true` keeps the Settings' file after every change (to-do #39) on; every other page has it off, so that a suite's
@@ -81,7 +85,7 @@ async function runOne(f) {
     },
     ok(cond, msg) { if (cond) { passed++; if (process.env.E2E_VERBOSE) infos.push(`✓ ${msg}`); } else fails.push(msg); }, // E2E_VERBOSE=1: the passed checks listed too
     info(msg) { infos.push(msg); },
-    async download(page, click) { const d = page.waitForEvent('download', { timeout: Number(process.env.E2E_DL_TIMEOUT || 90000) }); await click(); const dl = await d; const p = join(tmp, `${Date.now()}-${dl.suggestedFilename()}`); await dl.saveAs(p); return p; },
+    async download(page, click) { const d = page.waitForEvent('download', { timeout: Number(process.env.E2E_DL_TIMEOUT || 90000) }); await click(); const dl = await d; const p = join(stmp, `${Date.now()}-${dl.suggestedFilename()}`); await dl.saveAs(p); return p; },
   };
   let timer;
   const limit = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`timed out after ${SUITE_TIMEOUT / 60000} min (E2E_SUITE_TIMEOUT)`)), SUITE_TIMEOUT); });

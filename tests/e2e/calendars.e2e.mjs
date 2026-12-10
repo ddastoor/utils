@@ -288,7 +288,7 @@ export default async ({ base, page: newPage, ok, devices, info }) => {
   await page.getByRole('button', { name: 'Show 10 more', exact: true }).click();
   ok((await rows.count()) === 20, 'Show 10 more: 20 years');
   await page.getByRole('button', { name: 'Copy the list', exact: true }).click();
-  const list = await page.evaluate(() => navigator.clipboard.readText());
+  const list = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
   ok(list.split('\n').length === 21 && list.startsWith('Day 1 of the 1st month — year of the Goat (丁未), Chinese (lunar) calendar'), `Copy the list: the date, then a line a year (${list.split('\n')[1]})`);
 
   // ---- Copy, Copy all, a link
@@ -296,7 +296,7 @@ export default async ({ base, page: newPage, ok, devices, info }) => {
   await page.getByRole('button', { name: 'Copy the Hebrew date', exact: true }).click();
   ok((await page.evaluate(() => navigator.clipboard.readText())) === '30 Kislev 5787 AM', 'Copy beside a date copies it');
   await page.getByRole('button', { name: 'Copy all', exact: true }).click();
-  const all = await page.evaluate(() => navigator.clipboard.readText());
+  const all = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n'); // Windows' clipboard keeps CRLF
   ok(all.startsWith('Thursday, 10 December 2026\nGregorian: 10 December 2026\n') && /Hebrew: 30 Kislev 5787 AM \(from sunset on Wednesday, 9 December 2026\)/.test(all) && /Julian Day Number: 2,461,385/.test(all), 'Copy all: every calendar a line, the sunset said, the day counts');
   await calSel.selectOption('persian');
   await page.getByRole('button', { name: 'Copy a link to this date', exact: true }).click();

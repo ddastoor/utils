@@ -370,7 +370,7 @@ export default async ({ base, page: newPage, ok, download, tmp, released, device
 
   // Stop while duplicates are compared: only files compared whole are listed, and said so; then all of them
   const sameSpec = D('Same', many(120, (i) => ({ f: `s-${i}-${i % 40}.bin`, s: 200000, t: 5 + i, c: { seed: 100 + (i % 40) } })));
-  await sp.evaluate((spec) => { window.showDirectoryPicker = async () => window.__smHandles(spec, { fileDelay: 40 }); }, sameSpec);
+  await sp.evaluate((spec) => { window.showDirectoryPicker = async () => window.__smHandles(spec, { fileDelay: 150 }); }, sameSpec); // slow enough that Stop comes before the last file on a fast PC
   await sp.getByRole('button', { name: /Choose a folder/ }).first().click();
   await sp.waitForFunction(() => /^Read 120 files/.test(document.querySelector('.sm-status').textContent), null, { timeout: 60000 });
   await sp.getByRole('button', { name: 'Find duplicate files in Same' }).click();

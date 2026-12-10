@@ -5,7 +5,8 @@
 // slant, the lines' direction, spacing, margins, the pen, joins, loops → a profile (src/lib/handwriting.ts), the page with what was
 // measured drawn on it, and what graphology traditionally reads into it — for fun, said plainly: studies have not shown it reads
 // character. Nothing leaves the device; nothing is stored.
-import { h, card, field, button, select, input, toggle, stack, note, clear, actions, toast, errMsg, baseName, shareOrDownload, type Mount } from '../ui';
+import { h, card, field, button, select, input, toggle, stack, note, clear, actions, toast, errMsg, baseName, shareOrDownload, downloadBlob, type Mount } from '../ui';
+import { isMobile } from '../platform';
 import { imageInput, quadEditor } from '../lib/imgtools';
 import { imgproc, imgprocDirect, type Img, type Imgproc } from '../wasm/imgproc';
 import { previewOf, encodeImg } from '../lib/imgio';
@@ -301,7 +302,8 @@ export const mount: Mount = (root) => {
   const saveBtn = button('Save the page', async () => {
     if (!result || !photo) return;
     const blob = await new Promise<Blob | null>((ok) => pageCanvas.toBlob(ok, 'image/jpeg', 0.9)) ?? await encodeImg(result.page, 'jpeg', 88);
-    await shareOrDownload(blob, `${baseName(photo.name)}-handwriting.jpg`);
+    const name = `${baseName(photo.name)}-handwriting.jpg`;
+    if (isMobile) await shareOrDownload(blob, name); else downloadBlob(blob, name); // a PC's Chrome on Windows has a share sheet too: a PC downloads
   }, { icon: 'Download' });
 
   const work = h('div', { class: 'stack', hidden: true },

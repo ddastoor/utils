@@ -6,7 +6,7 @@
 // nothing sent anywhere; WCAG 2.2 A / AA in both themes; the phone. The engine itself is held to Google's test data, Google's
 // Python and India Post's code in the unit suite (tests/unit/digipin.test.mjs).
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { phoneLayout } from './_phone.mjs';
 const AXE = readFileSync(new URL('../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
@@ -106,9 +106,12 @@ export default async ({ base, page: newPage, ok, download, devices, info }) => {
   await qrSel.selectOption('digipin');
   await page.waitForFunction((d) => document.querySelector('.dp-qr-img')?.dataset.text === d, dp);
   const png = await download(page, () => page.getByRole('button', { name: 'Save QR (PNG)' }).click());
-  let read = '';
-  try { read = execFileSync('zbarimg', ['--raw', '-q', png], { encoding: 'utf8' }).trim(); } catch (e) { read = `zbarimg: ${e.message.split('\n')[0]}`; }
-  ok(read === dp && /digipin-.+-qr\.png$/.test(png), `Save QR: a PNG whose code zbar reads as the DIGIPIN (${read})`);
+  if (spawnSync('zbarimg', ['--version'], { encoding: 'utf8' }).status !== 0) ok(/digipin-.+-qr\.png$/.test(png) && readFileSync(png).subarray(1, 4).toString() === 'PNG', 'Save QR: a PNG (zbarimg is not installed — its code not read back)');
+  else {
+    let read = '';
+    try { read = execFileSync('zbarimg', ['--raw', '-q', png], { encoding: 'utf8' }).trim(); } catch (e) { read = `zbarimg: ${e.message.split('\n')[0]}`; }
+    ok(read === dp && /digipin-.+-qr\.png$/.test(png), `Save QR: a PNG whose code zbar reads as the DIGIPIN (${read})`);
+  }
   await qrSel.selectOption('geo');
   await page.waitForFunction(() => document.querySelector('.dp-qr-img')?.dataset.text === 'geo:28.613900,77.209000');
   ok(true, 'the QR code can hold a geo: link');

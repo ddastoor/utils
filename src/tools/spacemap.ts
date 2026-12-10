@@ -559,9 +559,10 @@ export function mount(root: HTMLElement) {
         }
       };
       await Promise.all([next(), next(), next(), next()]);
+      return done === part.length; // every file compared (a Stop after the last one stopped nothing)
     };
     say2(`Comparing ${plural(ids.length, 'file')} that share their size with another — reading the first 4 MB of each (${fmtBytes(firstRead)})…`);
-    await step(ids, false, firstRead, hashes, ok, 'The first 4 MB');
+    const whole1 = await step(ids, false, firstRead, hashes, ok, 'The first 4 MB');
     if (sc !== scan || !alive) return;
     const keep = (list: number[], hs: Uint8Array, good: Uint8Array) => {
       const a: number[] = [], b: number[] = [];
@@ -574,8 +575,8 @@ export function mount(root: HTMLElement) {
     let groups = keep(ids, hashes, ok);
     const big = groups.filter((g) => g[0] > SLICE);
     const small = groups.filter((g) => g[0] <= SLICE);
-    let complete = !dupStopped;
-    if (dupStopped) groups = small; // stopped: only what was compared whole counts
+    let complete = whole1;
+    if (!whole1) groups = small; // stopped: only what was compared whole counts
     else if (big.length) {
       done = 0; readBytes = 0;
       const ids2: number[] = [];
@@ -583,10 +584,10 @@ export function mount(root: HTMLElement) {
       const total2 = ids2.reduce((s, id) => s + L.size[id], 0);
       dupBar.value = 0;
       const h2 = new Uint8Array(ids2.length * 16), ok2 = new Uint8Array(ids2.length);
-      await step(ids2, true, total2, h2, ok2, 'Whole files');
+      const whole2 = await step(ids2, true, total2, h2, ok2, 'Whole files');
       if (sc !== scan || !alive) return;
       groups = [...small, ...keep(ids2, h2, ok2)]; // stopped or not: only files read whole are in these
-      complete = !dupStopped;
+      complete = whole2;
     }
     groups.sort((a, b) => b[0] * (b[1].length - 1) - a[0] * (a[1].length - 1) || b[0] - a[0]);
     dupGroups = groups;

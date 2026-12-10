@@ -4041,6 +4041,23 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Windows check, run 23 (10 Dec 2026): the suites of everything built since run 22
+Run 23 (Google Chrome on GitHub's Windows runner, 29 suites, head 4a32a2c): 1,773 of 1,781 checks passed. What failed, and why:
+- **Two tabs shared a file where a PC should download it** (Handwriting Analysis' "Save the page", PDF Library Search's "Open" of a Word, Excel or
+  PowerPoint file): `shareOrDownload` shares wherever the browser has a share sheet with files, and Chrome on Windows has one (Windows' own) — the
+  picture went to the share sheet, not the Downloads folder. On a PC they download now; phones share.
+- **The phones of three suites shared too** (NASA, Wallpapers): a phone emulated in Chrome on Windows still has Windows' share sheet. The suites' phone
+  pages say there is none (`navigator.canShare` false), as Android Chrome would for a file it cannot share — the download is what they check.
+- **Copied text has Windows' line ends** (Calendar Converter, Clean Link): the clipboard gives back CRLF there; the suites read it as lines.
+- **zbarimg is not on the Windows runner** (DIGIPIN): the QR code's PNG is checked by its signature there, and said.
+- **Stop in the Folder Space Map's duplicate search said "Stopped" after every file had been compared** — the last file's hash came in before Stop on
+  Windows' fast runner, and the tab said it had stopped though nothing was left. It says "Stopped" now only when a file was left uncompared; the suite's
+  files are read more slowly, so that its Stop does come first.
+- **Found in the sandbox while checking the fixes: the PDF Library Search suite failed whenever it ran beside the Folder Space Map's** (a folder drop
+  that never gave its six files): both suites wrote a real folder named "Shelf" into the run's one temporary folder, and the library read the space map's
+  files too. Ten other names were shared between suites (big.bin, data.bin, notes.txt, notes.md, locked.pdf, mixed.pdf, LibreOffice's profile …). The
+  harness now gives every suite a temporary folder of its own (made afresh when a suite is run again), its downloads in it.
+
 ## Folder Space Map (10 Dec 2026; built — potentials #102)
 Found while building it (unit `spacemap` 51 — d3-hierarchy itself the reference of every box, the lists and groups against JavaScript in the test, a
 million files; e2e `spacemap` 59 — the map sampled against d3's treemap at the canvas's size, duplicates of real contents, Stop, drops, the input,

@@ -304,6 +304,7 @@ export default async ({ base, page: newPage, ok, download, released, devices, in
 
   // ---------------------------------------------------------------- the phone
   const ph = await page(devices['iPhone 13']);
+  await ph.addInitScript(() => { navigator.canShare = () => false; }); // Chrome on Windows has a share sheet: a phone would share; here it downloads, as on Linux
   await open(ph);
   ok(await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone: no sideways scroll');
   const rowScroll = await ph.locator('.wp-picks').evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth, snap: getComputedStyle(e).scrollSnapType }));
