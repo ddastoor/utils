@@ -30,6 +30,7 @@ export function mount(root: HTMLElement) {
   let contents: 'none' | 'date' | 'all' = 'none';
   let A: Scan | null = null, B: Scan | null = null; // what is compared (a side pruned or moved a level down, when it had to be)
   const notesOf = { a: [] as string[], b: [] as string[] };
+  const told: string[] = []; // what the answer says of a folder left out or a comparison made one level down
   let busy = false; // comparing the contents
   let at = new Date();
   let clockOn = true;
@@ -207,17 +208,17 @@ export function mount(root: HTMLElement) {
   async function compareNow(fresh = false) {
     if (!sa.scan || !sb.scan) return;
     if (fresh) {
-      notesOf.a = []; notesOf.b = [];
+      notesOf.a = []; notesOf.b = []; told.length = 0;
       A = sa.scan; B = sb.scan;
       const rel = await relation();
       if (!alive) return;
       if (rel?.kind === 'same') { resetAnswer(); say(sb, 'This is the same folder as the original — choose its copy.', 'err'); return; }
       if (rel?.kind === 'bInA') {
         const f = folderAt(A, rel.path);
-        if (f > 0) { A = reScan(A, 0, f); notesOf.a.push(`the copy is inside it (${relFolder(sa.scan.list, f, SEP)}) and was left out of it`); }
+        if (f > 0) { A = reScan(A, 0, f); notesOf.a.push(`the copy is inside it (${relFolder(sa.scan.list, f, SEP)}) and was left out of it`); told.push(`The copy is inside the original (${relFolder(sa.scan.list, f, SEP)}): it was left out of the original for the comparison.`); }
       } else if (rel?.kind === 'aInB') {
         const f = folderAt(B, rel.path);
-        if (f > 0) { B = reScan(B, 0, f); notesOf.b.push(`the original is inside it (${relFolder(sb.scan.list, f, SEP)}) and was left out of it`); }
+        if (f > 0) { B = reScan(B, 0, f); notesOf.b.push(`the original is inside it (${relFolder(sb.scan.list, f, SEP)}) and was left out of it`); told.push(`The original is inside the copy (${relFolder(sb.scan.list, f, SEP)}): it was left out of the copy for the comparison.`); }
       }
       for (const [s, n] of [[sa, notesOf.a], [sb, notesOf.b]] as const) n.push(...scanNotes(s.scan!).map((t) => t.replace(/\.$/, '')), ...(s.scan!.stopped && !s.scan!.capped ? ['only part of it was read (stopped)'] : []));
     }
@@ -260,11 +261,12 @@ export function mount(root: HTMLElement) {
       h('th', { scope: 'row' }, n && key !== 'same' ? h('a', { href: `#bk-${key}`, onclick: (e: Event) => { e.preventDefault(); openSection(key); } }, label) : label),
       h('td', null, text)))));
     clear(hints);
+    for (const t of told) hints.append(note(t, 'info'));
     if (s.a.files && s.same + s.changed.n + s.date.n === 0) {
       const down = (from: Scan, to: Scan) => { const L = to.list; for (let k = 1; k < L.nf; k++) if (L.fParent[k] === 0 && fold(L.fName[k]) === fold(from.list.fName[0])) return k; return -1; };
       const gb = down(A, B), ga = down(B, A);
-      if (gb > 0) hints.append(note(h('span', null, `Nothing matched — the copy holds a folder “${B.list.fName[gb]}”: is that the copy? `, button(`Compare with ${B.list.fName[0]}${SEP}${B.list.fName[gb]}`, () => { B = reScan(B!, gb); notesOf.b.push(`compared from its folder ${B.name}`); sum = null; compareNow(); }, { small: true })), 'warn'));
-      else if (ga > 0) hints.append(note(h('span', null, `Nothing matched — the original holds a folder “${A.list.fName[ga]}”: is the copy a copy of that? `, button(`Compare ${A.list.fName[0]}${SEP}${A.list.fName[ga]} with the copy`, () => { A = reScan(A!, ga); notesOf.a.push(`compared from its folder ${A.name}`); sum = null; compareNow(); }, { small: true })), 'warn'));
+      if (gb > 0) hints.append(note(h('span', null, `Nothing matched — the copy holds a folder “${B.list.fName[gb]}”: is that the copy? `, button(`Compare with ${B.list.fName[0]}${SEP}${B.list.fName[gb]}`, () => { const from = `${B!.list.fName[0]}${SEP}${B!.list.fName[gb]}`; B = reScan(B!, gb); notesOf.b.push(`compared from its folder ${B.name}`); told.push(`The copy is compared from its folder ${from}.`); sum = null; compareNow(); }, { small: true })), 'warn'));
+      else if (ga > 0) hints.append(note(h('span', null, `Nothing matched — the original holds a folder “${A.list.fName[ga]}”: is the copy a copy of that? `, button(`Compare ${A.list.fName[0]}${SEP}${A.list.fName[ga]} with the copy`, () => { const from = `${A!.list.fName[0]}${SEP}${A!.list.fName[ga]}`; A = reScan(A!, ga); notesOf.a.push(`compared from its folder ${A.name}`); told.push(`The original is compared from its folder ${from}.`); sum = null; compareNow(); }, { small: true })), 'warn'));
       else hints.append(note('Nothing matched: no file of the original is in the copy under the same name and folder. Are these the original and its copy?', 'warn'));
     }
     if (s.date.n > 20 && s.date.newerB > s.date.n * 0.9 && contents === 'none') hints.append(note('Almost every file of another date is newer in the copy: the copy was probably made without keeping the dates (cp without -p, some sync apps). The sizes agree — compare the contents to be sure they are the same.', 'info'));
@@ -326,7 +328,8 @@ export function mount(root: HTMLElement) {
     }
   }
   function openSection(key: string) {
-    const det = lists.querySelector<HTMLDetailsElement>(`#bk-${key}`);
+    // "Moved in the copy" leads to the files that may have moved while none is proven by its contents
+    const det = lists.querySelector<HTMLDetailsElement>(`#bk-${key}`) || (key === 'moved' ? lists.querySelector<HTMLDetailsElement>('#bk-maybe') : null);
     if (!det) return;
     det.open = true;
     det.scrollIntoView({ block: 'start' });
@@ -336,7 +339,7 @@ export function mount(root: HTMLElement) {
   const fa = (f: number) => relFolder(A!.list, f, SEP) + SEP, fb = (g: number) => relFolder(B!.list, g, SEP) + SEP;
   const metaA = (i: number) => `${fmtBytes(A!.list.size[i])} · ${when(A!.list.mtime[i])}`, metaB = (j: number) => `${fmtBytes(B!.list.size[j])} · ${when(B!.list.mtime[j])}`;
   const probWords = (m: number) => PROBLEMS.filter((_, k) => m & (1 << k)).map((p) => p.title).join('; ');
-  const li = (path: string, ...rest: Child[]) => h('li', null, h('span', { class: 'bk-path' }, path), ...rest.map((x) => (typeof x === 'string' ? h('span', { class: 'bk-meta' }, x) : x)));
+  const li = (path: string, ...rest: Child[]) => h('li', null, h('span', { class: 'bk-path' }, path), ...rest.filter((x) => x !== '' && x != null && x !== false).map((x) => (typeof x === 'string' ? h('span', { class: 'bk-meta' }, x) : x)));
   function row(cat: Cat, it: any[]): HTMLElement {
     switch (cat) {
       case 'missing': return it[0]

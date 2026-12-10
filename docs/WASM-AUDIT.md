@@ -2614,3 +2614,24 @@ Looked at first (STANDING RULE #1):
 - **Measured:** 8,723 boxes of 307 random folders d3's to the last bit; the Bruls example; lists and groups of 40 random folders against JavaScript in the
   test; a million files in 20,000 folders loaded in 0.3 s and laid out in 3 ms (`tests/unit/spacemap.test.mjs`); the map in the browser sampled against
   d3's own treemap at the canvas's size (`tests/e2e/spacemap.e2e.mjs`).
+
+### 234. `backup` — Backup Checker (10 Dec 2026; potentials #112)
+- **What it computes:** two folders' trees from their names, sizes and dates (up to 2.5 million files a side): the folders and files paired by name
+  (exact, then another case or Unicode form), each pair's status (the same, another size, another date only, off by a drive's clock — the offset most
+  pairs of one size share, in quarter hours), what is missing or extra (a folder the other lacks as one row), the names Windows or Linux cannot hold, the
+  files that may have moved; then the contents' verdicts and the moves by their hashes; every list in the folder's order, a page at a time.
+- **Existing modules:** no WebAssembly folder comparison. The tools people use are native programs — Beyond Compare, WinMerge, Meld, FreeFileSync,
+  robocopy /L, rsync -n, `diff -r` — not modules; JavaScript has `dir-compare` (npm; Node's file system, sizes and dates or contents, no case or Unicode
+  pairing, no drive clock, no names a system cannot hold). Hashing: **hash-wasm** (on the site since the Hash tab) has BLAKE3, as the owner's row asked.
+- **Decision (rule 2 for the comparison — the owner's row asked for "own Rust in devcore for the comparison"; rule 1 for the hashing):** our Rust in
+  devcore (`wasm/devcore/src/backup.rs`, feature `backup`, 0.35 MB): the pairing, statuses, lists, verdicts and moves, one call each (`backup:load`,
+  `compare`, `summary`, `list`, `work`, `verdict`, `moves`), the folder lists passed as one binary buffer; NFC by the **unicode-normalization** crate (a
+  Mac writes names in NFD); the case folding of the names a Windows drive holds as one is ours (Unicode's simple uppercase, a character at a time, as NTFS
+  compares names). BLAKE3 by hash-wasm in the hash worker, four files at a time.
+- **Our TypeScript** (`src/lib/backup.ts`, the tab, `src/lib/folderscan.ts`): the two lists packed for the engine, its answers typed, the verdict, the
+  report and the list written as text; the folders walked by the browser's File System Access (or entries, or the input's files) — the scanner the Folder
+  Space Map uses, moved to a file of its own —, a read made anew from part of one (a copy found inside the original left out), the handles asked whether
+  one folder is inside the other — glue around devcore-backup and hash-wasm.
+- **Measured:** the hand-made pair and 40 random pairs (3,915 files) against a truth worked out in the test, the drive's clock in five cases, 300,000 files a
+  side loaded in 0.23 s and compared in 0.16 s (`tests/unit/backup.test.mjs`); in the browser 50,000 files a side read and compared in 0.4 s, every list of
+  a pair with each kind of difference as the test works it out (`tests/e2e/backup.e2e.mjs`).

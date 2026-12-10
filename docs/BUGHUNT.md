@@ -4041,6 +4041,28 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Backup Checker (10 Dec 2026; built — potentials #112)
+Found while building it (unit `backup` 112 — a hand-made pair with every case, the drive's clock, 40 random pairs against a truth the test works out
+itself, 300,000 files a side; e2e `backup` 69 — the answer, the table and every list against what the test works out, the contents compared, the
+report and the list read back, Stop, relations, drops, the input, Windows' separators, 50,000 files a side, WCAG 2.2 in both themes, the phone; the
+site-wide sweeps):
+- **The two "compare the contents" buttons had no words** — made with an empty label, `button()` builds an icon-only button whose `setLabel` does
+  nothing: two icons, no text, no name for a screen reader. They say what each reads ("Files whose dates differ (4 files, 82.0 KB)", "Every file (13
+  files, 216 KB)"), and when there is nothing left: "— none to compare", "— all compared".
+- **"Every file" could be pressed again right after a run** — the button helper turns a button off while the promise its click returns is pending and
+  back on when it settles, over the tab's own "nothing left to compare": the click returns nothing now (the tab turns its buttons on and off itself).
+- **A section's count mixed files and folders** — 9 over a list of five rows (a folder the copy lacks is one row with all its files): each count is its
+  list's rows now.
+- **The problems' titles were lower-cased in the lists** ("names windows keeps for devices") and the report's heading said "Names the other system
+  cannot hold": the titles keep their capitals, and the heading names the systems — "Names Windows or Linux cannot hold".
+- **A row's empty details were drawn as empty boxes** (a file with no note: an empty grey span after its path) — left out.
+- **"Moved in the copy" in the table led nowhere** while no move was proven by its contents (only files that may have moved — the same name and size
+  elsewhere): it opens the "may have moved" list then.
+- **What was left out of the comparison was said only under the folder boxes** — a copy inside the original (Home and Home/Backup), the original inside
+  the copy, the copy compared from a folder of it after "Compare with E/Projects": the answer says it too, as the report does.
+- **The suite's own slips:** its checks after a click read the answer the click replaced (it blanks the answer before each click now); dates the
+  suite wrote with Node's Intl did not always match the page's (another ICU) — the suite asks the page to write them.
+
 ## Windows check, run 23 (10 Dec 2026): the suites of everything built since run 22
 Run 23 (Google Chrome on GitHub's Windows runner, 29 suites, head 4a32a2c): 1,773 of 1,781 checks passed. What failed, and why:
 - **Two tabs shared a file where a PC should download it** (Handwriting Analysis' "Save the page", PDF Library Search's "Open" of a Word, Excel or

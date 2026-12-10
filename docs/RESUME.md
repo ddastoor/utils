@@ -15,16 +15,22 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Backup Checker (#112) in progress
-- **Done and pushed:** the engine (devcore-backup.wasm, `wasm/devcore/src/backup.rs`; unit `backup` 112), the folder scanner shared with the Folder Space
-  Map (`src/lib/folderscan.ts`), the report (`src/lib/backup.ts`) and **the tab** (`src/tools/backup.ts` + `.css`; registered in Codes & Files, PC only,
-  keywords and search cases; docs/TOOLS.md 228 tabs). Looked at in the browser on two made-up folders: the answer, the lists, the contents by BLAKE3
-  (moves found), the .txt and .csv reports.
-- **Also pushed:** the fixes of the Windows check's run 23 (docs/BUGHUNT.md) and one temporary folder per e2e suite (two suites read each other's).
-- **Next:** the e2e suite `tests/e2e/backup.e2e.mjs` (made-up handle trees with known differences; same and nested folders via isSameEntry / resolve;
-  the contents compared, moves, Stop; the reports read back; drops and the folder input; lazy; blob URLs; axe in both themes; the phone note), the
-  sweeps, CLAUDE.md (§2, §3 "Backup Checker", §3a devcore row, the size line), docs/WASM-AUDIT.md 234, potentials #112 built; a Windows check of the
-  fixed suites (calendars cleanlink digipin handwriting library nasa spacemap wallpapers + backup). Then 20 Duplicate Photo Finder, 63 Photo Organizer.
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Backup Checker (#112) BUILT
+- **Built:** `backup` (Codes & Files, **PC only**; CLAUDE.md §3 "Backup Checker"; docs/WASM-AUDIT.md 234; docs/BUGHUNT.md "Backup Checker"): the original
+  and its copy chosen (File System Access, read only — an id a side), dropped or through the folder input → only names, sizes and dates read (the
+  scanner shared with the Folder Space Map, `src/lib/folderscan.ts`) → **compared folder by folder** in **devcore-backup.wasm** (Rust, 0.35 MB,
+  `wasm/devcore/src/backup.rs`): the same, another size, another date only, off by a drive's clock (FAT's local time: the offset most pairs share, in
+  quarter hours; a switch), missing (a folder the copy lacks one row), extra, may have moved, names written otherwise (case, Unicode form), **names
+  Windows or Linux cannot hold** (forbidden characters, device names, a space or dot at the end, names differing only in case, 255 / 260 limits, 4 GB
+  for FAT32); the same folder refused, one inside the other left out and said, a copy chosen a level too high offered one level down. **The contents
+  on request** (the files whose dates differ, or every file): BLAKE3 by hash-wasm in the hash worker, a damaged copy found, moves proven by their
+  contents, Stop. **The report** (.txt, CRLF) and **the list** (.csv with a BOM), Windows' "\" on Windows. Size **675.2 MB** (+0.38 MB). 228 tabs (156 PC
+  + mobile, 69 PC only, 3 mobile only). Unit `backup` 112; e2e `backup` 69; sweeps: shell, every-tab, lazy, no-external, touch-targets, a11y,
+  scroll-focus, engine-download, os, other-device, applist, junk-files.
+- **Also pushed:** the fixes of the Windows check's run 23 and one temporary folder per e2e suite (two suites read each other's files).
+- **Next:** a Windows check of the suites fixed after run 23 and the new one (calendars cleanlink digipin handwriting library nasa spacemap wallpapers
+  backup); then group 7 goes on — **20 Duplicate Photo Finder**, then 63 Photo Organizer (the order and sizes the owner agreed on 28 Nov 2026). The PDF
+  → EPUB long tail (to-do #42) stays for later at the owner's word.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Folder Space Map (#102) BUILT: group 7 begun
 - **Built:** `spacemap` (Codes & Files, **PC only**; CLAUDE.md §3 "Folder Space Map"; docs/WASM-AUDIT.md 233; docs/BUGHUNT.md "Folder Space Map"): a
