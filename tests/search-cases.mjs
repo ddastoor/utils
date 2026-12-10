@@ -82,6 +82,7 @@ export default [
   ['calculator', 'calc'], ['scientific calculator', 'calc'], ['calc', 'calc'],
   ['unit converter', 'units'], ['km to miles', 'units'], ['celsius to fahrenheit', 'units'], ['kg to pounds', 'units'],
   ['days between dates', 'dates'], ['age calculator', 'dates'], ['date difference', 'dates'],
+  ['calendar converter', 'calendars'], ['hijri to gregorian', 'calendars'], ['islamic date today', 'calendars'], ['hebrew calendar', 'calendars'], ['jewish date', 'calendars'], ['persian calendar', 'calendars'], ['jalali', 'calendars'], ['chinese new year', 'calendars'], ['lunar calendar', 'calendars'], ['saka calendar', 'calendars'], ['buddhist era', 'calendars'], ['ethiopian calendar', 'calendars'], ['julian day number', 'calendars'], ['ramadan date', 'calendars'], ['hijiri', 'calendars'],
   ['emi', 'emi'], ['loan calculator', 'emi'], ['home loan', 'emi'],
   ['gst', 'gst'], ['gst calculator', 'gst'], ['reverse gst', 'gst'], ['remove gst from price', 'gst'], ['cgst sgst', 'gst'], ['taxable value', 'gst'],
   ['sip', 'sip'], ['mutual fund returns', 'sip'],

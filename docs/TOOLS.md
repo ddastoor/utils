@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**225 tabs** in 11 categories — 155 PC + mobile, 67 PC only, 3 mobile only.
+**226 tabs** in 11 categories — 156 PC + mobile, 67 PC only, 3 mobile only.
 
 ## Images (26)
 
@@ -110,13 +110,14 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `screenshot` | Screenshot | **PC only** | Delayed screenshots of a screen, window, tab or area. | screenshot, screen capture, snip, snipping tool, print screen, delay, delayed capture, window, … |
 | `youtube` | YouTube Clip | **PC only** | Clip a YouTube video between two times to MP4. | youtube, clip, download, cut, video, mp4, yt-dlp, start time, … |
 
-## Calculators (29)
+## Calculators (30)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
 | `calc` | Scientific Calculator | PC + mobile | Scientific calculator with history. | calculator, scientific, math, sin, cos, log, sqrt, power, … |
 | `units` | Unit Converter | PC + mobile | Length, weight, temperature, area, volume, speed, data… | km to miles, miles to km, celsius to fahrenheit, fahrenheit to celsius, kg to pounds, lbs to kg, feet to meters, cm to inches, … |
 | `dates` | Date Calculator | PC + mobile | Days between dates, add days, age, weekday. | date, days between, difference, add days, age, birthday, weekday, duration |
+| `calendars` | Calendar Converter | PC + mobile | A date in the Gregorian, Indian national (Saka), Islamic (Hijri), Hebrew, Persian, Chinese, Buddhist and seven more calendars → the same day in all of them, its month and its days of note. | calendar converter, convert date to another calendar, date converter, hijri, hijri date, hijri to gregorian, gregorian to hijri, hijri date today, … |
 | `emi` | EMI Calculator | PC + mobile | Loan EMI with amortisation schedule. | emi, loan, home loan, car loan, interest, mortgage, amortization, installment |
 | `gst` | GST Calculator | PC + mobile | Add or remove GST at any rate, to the paisa: CGST + SGST or IGST. | gst, tax, india, cgst, sgst, igst, inclusive, exclusive, … |
 | `sip` | SIP Calculator | PC + mobile | Mutual fund SIP / lumpsum returns. | sip, mutual fund, investment, returns, lumpsum, compound, wealth |

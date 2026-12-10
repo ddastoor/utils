@@ -1,0 +1,60 @@
+/* Calendar Converter (src/tools/calendars.ts) */
+.cc-fields { display: grid; gap: 0.6rem 0.8rem; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); align-items: end; }
+.cc-fields .field[hidden] { display: none; }
+.cc-status { min-height: 1.2em; margin-top: 0.4rem; }
+.cc-nav { margin-top: 0.4rem; }
+.cc-headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 0.8rem; margin-bottom: 0.6rem; }
+.cc-hl-date { font-size: 1.3rem; font-weight: 700; }
+.cc-rel { color: var(--hint); }
+.cc-of-note { flex-basis: 100%; font-weight: 600; color: var(--accent); }
+.cc-list { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); }
+.cc-row { border: 1px solid var(--border); border-radius: 0.6rem; padding: 0.6rem 0.8rem; min-width: 0; }
+.cc-name { font-size: 0.85rem; color: var(--hint); font-weight: 600; letter-spacing: 0.02em; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.cc-chosen { font-size: 0.75rem; }
+.cc-date { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin: 0.2rem 0; }
+.cc-big { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+.cc-native { font-size: 1.1rem; margin: 0.1rem 0 0.2rem; }
+.cc-none { color: var(--hint); font-size: 0.95rem; margin-top: 0.2rem; }
+.cc-notes { margin: 0.3rem 0 0; padding-left: 1.1rem; font-size: 0.9rem; color: var(--hint); }
+.cc-notes li { margin: 0.1rem 0; }
+.cc-counts { color: var(--text); }
+.cc-more { margin-top: 0.75rem; }
+.cc-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.cc-more > .cc-list { margin-top: 0.4rem; }
+.cc-about p { margin: 0.4rem 0; font-size: 0.92rem; }
+.cc-tools { margin-top: 0.75rem; flex-wrap: wrap; }
+.cc-mnav { display: flex; align-items: center; gap: 0.5rem; justify-content: space-between; }
+.cc-mtitle, .cc-ytitle { margin: 0; font-size: 1.1rem; text-align: center; flex: 1 1 auto; }
+.cc-under { max-width: 22rem; margin: 0.4rem 0 0.6rem; }
+.cc-grid-box { overflow-x: auto; }
+.cc-grid { border-collapse: separate; border-spacing: 3px; width: 100%; table-layout: fixed; }
+.cc-grid th { font-size: 0.8rem; color: var(--hint); font-weight: 600; padding: 0.2rem 0; text-align: center; }
+.cc-grid td { padding: 0; }
+.cc-day { width: 100%; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.05rem;
+  border: 1px solid var(--border); border-radius: 0.45rem; background: var(--surface); color: var(--text); cursor: pointer; padding: 0.15rem; position: relative; font: inherit; }
+.cc-day:hover:not(:disabled) { border-color: var(--accent); }
+.cc-day:disabled { opacity: 0.45; cursor: default; }
+.cc-day.is-today { box-shadow: inset 0 0 0 2px var(--accent); }
+.cc-day.is-sel { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.cc-day.is-sel .cc-dunder { color: var(--accent-ink); }
+.cc-day.has-feast::after { content: ''; position: absolute; top: 4px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.cc-day.is-sel.has-feast::after { background: var(--accent-ink); }
+.cc-dnum { font-weight: 700; font-size: 1rem; line-height: 1.1; }
+.cc-dunder { font-size: 0.72rem; color: var(--hint); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.1; }
+.cc-table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+.cc-table th, .cc-table td { text-align: left; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.cc-table thead th { color: var(--hint); font-weight: 600; }
+.cc-table tr.is-cur th, .cc-table tr.is-cur td { font-weight: 700; }
+.cc-table td.cc-note { color: var(--hint); }
+.cc-scroll { overflow-x: auto; max-width: 100%; }
+.cc-feasts { margin: 0.3rem 0 0.4rem; padding-left: 1.1rem; }
+.cc-feasts li { margin: 0.15rem 0; }
+.cc-year h4, .cc-every h4 { margin: 0.9rem 0 0.2rem; }
+.cc-every .actions { margin-top: 0.5rem; }
+@media (max-width: 520px) {
+  .cc-mnav .btn > span:not(.ic) { display: none; } /* the arrows alone on phones (their names stay for screen readers) */
+  .cc-mnav .btn { min-width: 44px; min-height: 44px; }
+  .cc-grid { border-spacing: 2px; }
+  .cc-day { min-height: 48px; }
+  .cc-dunder { font-size: 0.66rem; }
+}

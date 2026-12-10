@@ -161,6 +161,7 @@ export const TOOLS: Tool[] = [
   t('calc', 'Scientific Calculator', 'Scientific calculator with history.', 'calculators', 'Calculator', () => import('./tools/calc').then((m) => m.mount)),
   t('units', 'Unit Converter', 'Length, weight, temperature, area, volume, speed, data…', 'calculators', 'ArrowLeftRight', () => calcs().then((m) => m.units)),
   t('dates', 'Date Calculator', 'Days between dates, add days, age, weekday.', 'calculators', 'CalendarDays', () => calcs().then((m) => m.dates)),
+  t('calendars', 'Calendar Converter', 'A date in the Gregorian, Indian national (Saka), Islamic (Hijri), Hebrew, Persian, Chinese, Buddhist and seven more calendars → the same day in all of them, its month and its days of note.', 'calculators', 'Calendars', () => import('./tools/calendars').then((m) => m.mount)),
   t('emi', 'EMI Calculator', 'Loan EMI with amortisation schedule.', 'calculators', 'Landmark', () => calcs().then((m) => m.emi)),
   t('gst', 'GST Calculator', 'Add or remove GST at any rate, to the paisa: CGST + SGST or IGST.', 'calculators', 'Receipt', () => calcs().then((m) => m.gst)),
   t('sip', 'SIP Calculator', 'Mutual fund SIP / lumpsum returns.', 'calculators', 'TrendingUp', () => calcs().then((m) => m.sip)),
