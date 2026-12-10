@@ -35,8 +35,9 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
 - **Found and fixed** (docs/BUGHUNT.md "Credit Report Reader"): the "active" count excluded the closed-but-open ICICI loan (3 vs truth 4) → count by the
   printed status, flag the closed-but-open separately (caught by the unit test); the icon `CreditCard` (present in this Lucide version). The
   dispute-note icons, status colours and DPD cells followed the theming contract from the start, so the a11y sweep was clean.
-- **Status:** unit 125/125, typecheck clean, build clean (creditreport chunk 14 KB JS + 4.2 KB CSS), e2e `creditreport` 29/29; whole-app sweeps running
-  at the time of writing. **Committing and pushing to main.**
+- **Status:** unit 125/125, typecheck clean, build clean (creditreport chunk 14 KB JS + 4.2 KB CSS), e2e `creditreport` 29/29, **all eight whole-app
+  sweeps green** (lazy / no-external / camera / junk-files 1275/1275 — creditreport correctly not in the camera list (a PDF picker) nor the lazy
+  heavy-at-open list; touch-targets / a11y / scroll-focus / engine-download 30/30). **Committed and pushed to main (077f6c2).**
 - **Next steps:** **group 1 continues — #195 Rent Agreement Maker** (a standard rent / leave-and-licence agreement from the details typed → a formatted
   PDF; MuPDF's HTML layout + Noto Sans, the GST Invoice path, ≈ 0 MB), then #196 RTI Application Maker, #197 Affidavits & Annexures, #198 Cheque Writer.
   Then the later groups of `docs/potentials.md`. Deferred at the owner's word: todo #43 (mobile "Hide apps" aesthetic), #44 (Long Screenshot Stitcher
