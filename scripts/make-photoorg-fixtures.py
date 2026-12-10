@@ -70,7 +70,9 @@ exif(p, '-DNGVersion=1 4 0 0', *canon, '-DateTimeOriginal=2026:11:02 18:09:30', 
 add('Canon/IMG_0003.DNG', '2026-11-02 18:09:30.100', 'original', 'Canon EOS 600D')
 open(os.path.join(OUT, 'Canon/IMG_0002.xmp'), 'w').write(
     '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>\n<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
-    '<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:Rating="4"/></rdf:RDF></x:xmpmeta>\n<?xpacket end="w"?>\n')
+    '<rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:exif="http://ns.adobe.com/exif/1.0/"'
+    ' xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" xmp:Rating="4" xmp:CreateDate="2026-11-02T18:08:41"'
+    ' exif:DateTimeOriginal="2026-11-02T18:08:41" photoshop:DateCreated="2026-11-02T18:08:41"/></rdf:RDF></x:xmpmeta>\n<?xpacket end="w"?>\n')
 add('Canon/IMG_0002.xmp')
 
 # a phone with the right clock, in India (+05:30): a photo, a video (its date in UTC), a photo already named by its date

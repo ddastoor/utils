@@ -17,6 +17,7 @@ export default [
   ['annotate screenshot', 'annotate'], ['draw arrow on screenshot', 'annotate'], ['how to guide', 'annotate'], ['blur password in screenshot', 'annotate'], ['screenshot annotator', 'annotate'],
   ['fake payment screenshot', 'realcheck'], ['is this screenshot real', 'realcheck'], ['photoshopped', 'realcheck'], ['error level analysis', 'realcheck'], ['fake upi screenshot', 'realcheck'],
   ['duplicate photos', 'dupphotos'], ['find duplicate images', 'dupphotos'], ['similar photos', 'dupphotos'], ['remove duplicate photos', 'dupphotos'], ['dupeguru', 'dupphotos'], ['clean up gallery', 'dupphotos'],
+  ['rename photos by date', 'photoorg'], ['photo organizer', 'photoorg'], ['fix camera time', 'photoorg'], ['shift photo dates', 'photoorg'], ['photos without date', 'photoorg'], ['date taken', 'photoorg'],
   ['screenshot finder', 'finder'], ['search screenshots', 'finder'], ['find text in photos', 'finder'], ['pnr screenshot', 'finder'], ['search my screenshots', 'finder'],
   ['stitch screenshots', 'stitch'], ['long screenshot', 'stitch'], ['join screenshots', 'stitch'], ['whatsapp chat screenshot', 'stitch'], ['screenshot stitcher', 'stitch'],
   ['exif', 'exif'], ['photo location', 'exif'], ['remove metadata', 'exif'], ['gps from photo', 'exif'],

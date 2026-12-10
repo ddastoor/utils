@@ -2,9 +2,9 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**229 tabs** in 11 categories — 157 PC + mobile, 69 PC only, 3 mobile only.
+**230 tabs** in 11 categories — 157 PC + mobile, 70 PC only, 3 mobile only.
 
-## Images (27)
+## Images (28)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -26,6 +26,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `annotate` | Screenshot Annotator & How-To Guide | PC + mobile | Arrows, boxes, numbered steps, text, highlighter and blur on a screenshot or photo — several with captions make a how-to guide: one PDF or one tall picture. | annotate screenshot, screenshot annotator, mark up a screenshot, markup, draw on screenshot, draw on picture, draw on photo, arrow on screenshot, … |
 | `finder` | Screenshot Finder | PC + mobile | Hundreds of screenshots and photos, or a folder of them, read on the device — then search the words inside them: that PNR, the Wi-Fi password someone sent. | screenshot finder, search screenshots, find screenshot, search photos, find photo, search text in screenshots, search text in images, search words in pictures, … |
 | `dupphotos` | Duplicate Photo Finder | PC + mobile | The same photo saved more than once — resized, sent through WhatsApp, turned, mirrored or edited — found among your photos or a whole folder; the best one kept, the copies marked to clear. | duplicate photo finder, duplicate photos, duplicate pictures, duplicate images, find duplicate photos, find duplicate images, find duplicate pictures, remove duplicate photos, … |
+| `photoorg` | Photo Organizer | **PC only** | A folder of photos and videos renamed by the date they were taken, a camera’s wrong clock put right in its files, the date written into photos that have none — read and changed on this computer. | photo organizer, photo organiser, organize photos, organise photos, rename photos by date, rename pictures by date taken, rename by exif date, batch rename photos, … |
 | `wallpapers` | Wallpapers | PC + mobile | Wikimedia’s best photos and museums’ masterpieces, sized exactly for your phone or monitor. | wallpaper, wallpapers, wallpaper hd, hd wallpaper, 4k wallpaper, phone wallpaper, mobile wallpaper, iphone wallpaper, … |
 | `nasa` | NASA Image Explorer | PC + mobile | NASA’s pictures and videos — missions, planets, astronauts, the Earth from space; any picture as a wallpaper. | nasa, nasa images, nasa pictures, nasa photos, nasa videos, nasa image library, images.nasa.gov, space pictures, … |
 | `exif` | EXIF / Photo Info | PC + mobile | See hidden photo details (camera, date, GPS) and strip them. | gps from photo, photo details, camera info, exif, metadata, gps, location, camera, … |

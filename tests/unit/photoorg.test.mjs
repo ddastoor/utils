@@ -41,7 +41,7 @@ export default async (t, { load }) => {
       const p = join(tmp, f.path); execFileSync('mkdir', ['-p', p.slice(0, p.lastIndexOf('/'))]); writeFileSync(p, bytes);
       return { ...f, bytes, disk: p, name: f.path.split('/').pop(), kind: L.kindOf(f.path), mtime: f.mtime ? Date.parse(f.mtime) : Date.parse('2026-12-01T00:00:00Z') };
     });
-    const readable = files.filter((f) => f.kind && f.kind !== 'sidecar');
+    const readable = files.filter((f) => f.kind);   // sidecars too: Lightroom's .xmp holds the dates (shifted with their photo)
     const t0 = performance.now();
     const tags = await P.readBatch(run, readable.map((f) => ({ data: new Uint8Array(f.bytes), ext: f.name.split('.').pop().toLowerCase() })));
     const ms = performance.now() - t0;
@@ -179,9 +179,9 @@ export default async (t, { load }) => {
     const dates = (bytes, ext) => {
       const p = join(tmp, `d.${ext}`); writeFileSync(p, bytes);
       const o = JSON.parse(execFileSync('exiftool', ['-j', '-G1', '-a', '-time:all', p], { stdio: ['ignore', 'pipe', 'ignore'] }).toString())[0];
-      return Object.fromEntries(Object.entries(o).filter(([k]) => !/^(SourceFile|System:|Composite:|ICC)/.test(k)));
+      return Object.fromEntries(Object.entries(o).filter(([k]) => !/^(SourceFile|System:|Composite:|ICC)/.test(k)).sort(([a], [b]) => (a < b ? -1 : 1)));   // in name order: a rewritten XMP orders its properties otherwise
     };
-    for (const name of ['Canon/IMG_0001.JPG', 'Canon/IMG_0003.DNG', 'Phone/PXL_20261102_191500123.mp4', 'iPhone/IMG_4471.MOV']) {
+    for (const name of ['Canon/IMG_0001.JPG', 'Canon/IMG_0003.DNG', 'Canon/IMG_0002.xmp', 'Phone/PXL_20261102_191500123.mp4', 'iPhone/IMG_4471.MOV']) {
       const f = files.find((x) => x.path === `Holiday/${name}`), ext = name.split('.').pop().toLowerCase(), tg = byPath.get(f.path);
       const ops = L.shiftOps(tg, 3600);
       const r = await P.writeDates(run, new Uint8Array(f.bytes), ext, ops);
@@ -194,7 +194,10 @@ export default async (t, { load }) => {
         const nat = dates(r.bytes, ext), orig = dates(f.bytes, ext);
         const moved = Object.keys(orig).filter((k) => orig[k] !== nat[k]);
         t.eq(moved.sort(), ops.map((o) => o.tag).sort(), `${name}: the native exiftool sees those dates moved and no other (${moved.join(', ')})`);
-        if (/^(mp4|mov)$/.test(ext)) {
+        if (ext === 'xmp') {
+          const rating = (b) => { const p = join(tmp, 'r.xmp'); writeFileSync(p, b); return execFileSync('exiftool', ['-s3', '-XMP-xmp:Rating', p]).toString().trim(); };
+          t.eq([rating(r.bytes), rating(f.bytes)], ['4', '4'], `${name}: the sidecar's other tags kept (its rating)`);
+        } else if (/^(mp4|mov)$/.test(ext)) {
           t.ok(mdat(r.bytes).equals(mdat(f.bytes)), `${name}: the video's media data byte for byte the original's (${mdat(f.bytes).length} bytes)`);
           const sh = streams(f.disk); if (sh) t.eq(streams(r.bytes, ext), sh, `${name}: every stream's packets as the native FFmpeg reads them, the original's`);
         } else t.ok(strip(r.bytes, ext).equals(strip(f.bytes, ext)), `${name}: the picture inside unchanged (stripped of metadata, byte for byte the original's)`);

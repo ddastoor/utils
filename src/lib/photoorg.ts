@@ -337,3 +337,30 @@ export function csvRows(items: Item[], moves: Move[], cameras: string[], done: M
   });
   return rows;
 }
+
+/** Where a date came from, in a table's few words (SOURCE_WORDS in full). */
+export const SOURCE_SHORT: Record<Source, string> = {
+  original: 'Camera', digitized: 'Camera', xmp: 'Photo program', video: 'Video', 'video-utc': 'Video (UTC)', png: 'Picture',
+  name: 'File name', edited: 'Last edit', file: 'File date',
+};
+/** The list as text for a spreadsheet: a value quoted where it holds a comma, a quotation mark or a line break; CRLF; a
+ *  byte-order mark first (Excel then reads it as UTF-8). */
+export function csvText(rows: Array<Array<string | number>>): string {
+  const q = (v: string | number) => { const s = String(v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  return `﻿${rows.map((r) => r.map(q).join(',')).join('\r\n')}\r\n`;
+}
+/** The UTC offsets in use (minutes east), for "the camera was set to one zone, the photos were taken in another". */
+export const ZONES = [-720, -660, -600, -570, -540, -480, -420, -360, -300, -240, -210, -180, -120, -60, 0, 60, 120, 180, 210, 240, 270, 300, 330, 345, 360, 390, 420, 480, 525, 540, 570, 600, 630, 660, 720, 765, 780, 840];
+/** A wall-clock time in a few words: "2 Nov 2026, 18:07:12" ("2 Nov 2026" for a day alone). */
+export function wallWords(w: Wall, timed = true): string {
+  const d = `${w.d} ${MONTHS[w.mo - 1]} ${w.y}`;
+  return timed ? `${d}, ${z2(w.h)}:${z2(w.mi)}:${z2(w.s)}` : d;
+}
+/** The value of an <input type="datetime-local"> ("2026-11-02T19:07" or "…T19:07:12") as a wall-clock time. */
+export function readLocalInput(v: string): Wall | null {
+  const m = v.trim().match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/);
+  if (!m || !valid(+m[1], +m[2], +m[3], +m[4], +m[5], m[6] ? +m[6] : 0)) return null;
+  return { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: +m[5], s: m[6] ? +m[6] : 0, ms: 0 };
+}
+/** A wall-clock time as an <input type="datetime-local">'s value (seconds included). */
+export const localInputValue = (w: Wall) => `${w.y}-${z2(w.mo)}-${z2(w.d)}T${z2(w.h)}:${z2(w.mi)}:${z2(w.s)}`;
