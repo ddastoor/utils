@@ -40,12 +40,13 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
 - **Found and fixed** (docs/BUGHUNT.md "Form 16 / AIS / 26AS Reader"): the AIS JSON classified a §194A "TDS" row as tax only and dropped the interest
   income → record both (caught by the unit test); a single multi-file pick tripped the shared "newest wins" `seq` guard → `onFiles` awaits each file in
   turn; the phone `ready` waited on the hidden file input → switched to the visible `.drop`; `ReceiptText` not in this Lucide → `ReceiptIndianRupee`.
-- **Status:** unit 55/55, typecheck clean, build clean (itforms chunk 18.2 KB JS + 2.75 KB CSS), e2e `itforms` 32/32. **Sweeps running** (lazy,
-  no-external, camera, junk-files). **Not yet committed** — commit and push to main once the sweeps are green.
-- **Next steps:** finish the itforms sweeps (fix + re-run on any surprise), then `npm run docs` and **commit and push `itforms` to main**. Then **group 1
-  continues: #194 Credit Report Reader**, then #195 Rent Agreement Maker, #196 RTI Application Maker, #197 Affidavits & Annexures, #198 Cheque Writer
-  (all ≈ 0 MB — the same on-site engines). Then the later groups of `docs/potentials.md`. Deferred at the owner's word: todo #43 (mobile "Hide apps"
-  aesthetic), #44 (Long Screenshot Stitcher cross-link), the PDF → EPUB #42 long tail.
+- **Status:** unit 55/55, typecheck clean, build clean (itforms chunk 18.2 KB JS + 2.75 KB CSS), e2e `itforms` 32/32, **all eight whole-app sweeps
+  green** (lazy / no-external / camera / junk-files 1269/1269; touch-targets / a11y / scroll-focus / engine-download 30/30). **Committed and pushed to
+  main (10288e0).**
+- **Next steps:** **group 1 continues — #194 Credit Report Reader** (a CIBIL / Experian / Equifax / CRIF consumer credit report PDF → the score, the
+  accounts/loans and their status, enquiries, and what to watch; MuPDF + the PDF Tables engine, ≈ 0 MB), then #195 Rent Agreement Maker, #196 RTI
+  Application Maker, #197 Affidavits & Annexures, #198 Cheque Writer. Then the later groups of `docs/potentials.md`. Deferred at the owner's word:
+  todo #43 (mobile "Hide apps" aesthetic), #44 (Long Screenshot Stitcher cross-link), the PDF → EPUB #42 long tail.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — EPF Passbook Reader (#192) BUILT — third suggestion, group 1 continues
 - **Built:** `epf-passbook` — **EPF Passbook Reader** (Documents, **PC + mobile**; CLAUDE.md §3 "EPF Passbook Reader"; §2 Documents table;
