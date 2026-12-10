@@ -1,0 +1,155 @@
+{
+ "folder": "Holiday",
+ "note": "Made by scripts/make-photoorg-fixtures.py. \"date\": the date taken the tab must find — wall-clock; \"utc …\" a UTC time the tab shows in the computer's zone; \"file …\" the file's own date (mtime, set by the suites). \"src\": where it comes from. The Canon's clock was an hour behind.",
+ "files": [
+  {
+   "path": "Holiday/Canon/IMG_0001.JPG"
+  },
+  {
+   "path": "Holiday/Canon/IMG_0002.JPG"
+  },
+  {
+   "path": "Holiday/Canon/IMG_0003.JPG"
+  },
+  {
+   "path": "Holiday/Canon/IMG_0004.JPG"
+  },
+  {
+   "path": "Holiday/Canon/IMG_0003.DNG"
+  },
+  {
+   "path": "Holiday/Canon/IMG_0002.xmp"
+  },
+  {
+   "path": "Holiday/Phone/PXL_20261102_190912345.jpg"
+  },
+  {
+   "path": "Holiday/Phone/PXL_20261102_191500123.mp4"
+  },
+  {
+   "path": "Holiday/Phone/2026-11-02 19.10.00.jpg"
+  },
+  {
+   "path": "Holiday/iPhone/IMG_4471.HEIC",
+   "from": "images/pug.heic"
+  },
+  {
+   "path": "Holiday/iPhone/IMG_4471.MOV"
+  },
+  {
+   "path": "Holiday/WhatsApp/IMG-20261103-WA0007.jpg"
+  },
+  {
+   "path": "Holiday/WhatsApp/IMG-20261103-WA0008.jpg"
+  },
+  {
+   "path": "Holiday/Screenshots/Screenshot_20261104-101244_Maps.png"
+  },
+  {
+   "path": "Holiday/Scans/scan-001.jpg"
+  },
+  {
+   "path": "Holiday/Downloads/sunset.jpg",
+   "mtime": "2026-11-06T08:00:00Z"
+  },
+  {
+   "path": "Holiday/Downloads/notes.txt"
+  },
+  {
+   "path": "Holiday/Canon/broken.jpg"
+  }
+ ],
+ "truth": {
+  "Holiday/Canon/IMG_0001.JPG": {
+   "date": "2026-11-02 18:07:12",
+   "src": "original",
+   "camera": "Canon EOS 600D"
+  },
+  "Holiday/Canon/IMG_0002.JPG": {
+   "date": "2026-11-02 18:08:41",
+   "src": "original",
+   "camera": "Canon EOS 600D"
+  },
+  "Holiday/Canon/IMG_0003.JPG": {
+   "date": "2026-11-02 18:09:30.100",
+   "src": "original",
+   "camera": "Canon EOS 600D"
+  },
+  "Holiday/Canon/IMG_0004.JPG": {
+   "date": "2026-11-02 18:09:30.550",
+   "src": "original",
+   "camera": "Canon EOS 600D"
+  },
+  "Holiday/Canon/IMG_0003.DNG": {
+   "date": "2026-11-02 18:09:30.100",
+   "src": "original",
+   "camera": "Canon EOS 600D"
+  },
+  "Holiday/Canon/IMG_0002.xmp": {
+   "date": null,
+   "src": null,
+   "camera": ""
+  },
+  "Holiday/Phone/PXL_20261102_190912345.jpg": {
+   "date": "2026-11-02 19:09:12.345",
+   "src": "original",
+   "camera": "Google Pixel 8"
+  },
+  "Holiday/Phone/PXL_20261102_191500123.mp4": {
+   "date": "utc 2026-11-02 13:45:00",
+   "src": "video-utc",
+   "camera": "Google Pixel 8"
+  },
+  "Holiday/Phone/2026-11-02 19.10.00.jpg": {
+   "date": "2026-11-02 19:10:00",
+   "src": "original",
+   "camera": "Google Pixel 8"
+  },
+  "Holiday/iPhone/IMG_4471.HEIC": {
+   "date": "2023-02-21 14:33:08.302",
+   "src": "original",
+   "camera": "Apple iPhone 13 Pro"
+  },
+  "Holiday/iPhone/IMG_4471.MOV": {
+   "date": "2023-02-21 14:33:08",
+   "src": "video",
+   "camera": "Apple iPhone 13 Pro"
+  },
+  "Holiday/WhatsApp/IMG-20261103-WA0007.jpg": {
+   "date": "2026-11-03 00:00:00",
+   "src": "name",
+   "camera": ""
+  },
+  "Holiday/WhatsApp/IMG-20261103-WA0008.jpg": {
+   "date": "2026-11-03 00:00:00",
+   "src": "name",
+   "camera": ""
+  },
+  "Holiday/Screenshots/Screenshot_20261104-101244_Maps.png": {
+   "date": "2026-11-04 10:12:44",
+   "src": "name",
+   "camera": ""
+  },
+  "Holiday/Scans/scan-001.jpg": {
+   "date": "2026-10-01 09:00:00",
+   "src": "edited",
+   "camera": ""
+  },
+  "Holiday/Downloads/sunset.jpg": {
+   "date": "file 2026-11-06T08:00:00Z",
+   "src": "file",
+   "camera": ""
+  },
+  "Holiday/Downloads/notes.txt": {
+   "date": null,
+   "src": null,
+   "camera": ""
+  },
+  "Holiday/Canon/broken.jpg": {
+   "date": null,
+   "src": null,
+   "camera": ""
+  }
+ },
+ "canonShift": 3600
+}
