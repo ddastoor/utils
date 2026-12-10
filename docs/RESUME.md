@@ -15,7 +15,39 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — EPF Passbook Reader (#192) BUILT — third suggestion, group 1 continues
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Form 16 / AIS / 26AS Reader (#191) BUILT — third suggestion, group 1 continues
+- **Built:** `itforms` — **Form 16 / AIS / 26AS Reader** (Documents, **PC + mobile**; CLAUDE.md §3 "Form 16 / AIS / 26AS Reader"; §2 Documents table;
+  docs/WASM-AUDIT.md 237e). A salaried taxpayer's **Form 16, Form 26AS and AIS** (one, two or all three; **PDF**, or the **AIS JSON**) read together on
+  the device → the salary and deductions, the TDS by quarter and by deductor across all three, and **what to put right before filing**. Each PDF is read
+  by the PDF Tables path (`src/lib/itforms.ts`: `linesOf` for the free-text lines + `pageWords` / `rulesOf` / `pageTables` / `joinPages` on MuPDF +
+  textcore), classified (Form 16 / 26AS / AIS), and parsed: Form 16 → AY, employer + TAN, gross salary, section 10 / 16, Chapter VI-A deductions,
+  taxable income, net tax, and the quarterly TDS table; Form 26AS → each deductor (name/TAN paired in order with its TDS table), section, TDS, total;
+  AIS → the TDS rows and the income (salary, interest, dividend). The **AIS JSON folds a §194A row's interest income and its TDS into one record**, so
+  the gross `amount` is classified as income while `taxDeducted` is a TDS entry; the JSON path **declines to null** on an unrecognised shape (never a
+  silent mis-read). **Reconcile** (the headline, with ≥2 documents): salary TDS Form 16 ↔ 26AS (agrees / differs / no such deductor), extra deductors
+  (bank interest, …), income to declare beyond salary. The tab: Documents read (✓ / +), the reconciliation card, a Form 16 card (salary rows, Chapter
+  VI-A, the quarterly-TDS table), a "TDS from every source" card (the employer marked, the total), an "AIS — income reported" card, and **Copy summary** /
+  **Save summary (.txt)**. Everything on the device; nothing uploaded or stored; **no camera** (it takes documents, not photos).
+- **Engine (WASM-first):** all the compute is reused on-site WebAssembly — **MuPDF + textcore** (each PDF's lines and tables, the PDF Tables path); the
+  AIS JSON is the browser's JSON. The reading and reconciliation are TypeScript glue (`src/lib/itforms.ts`, no DOM — the §7 compute rule, as statement.ts,
+  from which it re-uses `paise` / `rupees` / `cellDate`). **≈ 0 MB added** (the tab 18 KB, its styles 3 KB). docs/WASM-AUDIT.md 237e.
+- **Tests:** unit `itforms` 55 (the three fixtures extracted with the real engine and parsed — Form 16 gross ₹18,00,000.00 / taxable ₹14,52,500.00 /
+  net tax ₹2,36,340.00 / TDS ₹1,80,000.00, 26AS two deductors / total ₹1,98,000.00, AIS PDF and JSON interest ₹1,80,000.00 + dividend ₹12,000.00, the
+  JSON agreeing with the PDF and declining to null on an unrecognised object, reconcile agrees / flags; classify; linesOf; a mismatch flagged when
+  Form 16 ≠ 26AS). e2e `itforms` 32 (the three PDFs read together in the browser — every card's figures, the reconciliation, the TDS total across
+  sources —, Copy / Save summary read back, the AIS JSON alone with no reconciliation card, nothing fetched at open, no request off the device, WCAG 2.2
+  A / AA in both themes, the phone). Fixtures `tests/fixtures/itforms/` by `python3 scripts/make-itforms-fixtures.py`.
+- **Found and fixed** (docs/BUGHUNT.md "Form 16 / AIS / 26AS Reader"): the AIS JSON classified a §194A "TDS" row as tax only and dropped the interest
+  income → record both (caught by the unit test); a single multi-file pick tripped the shared "newest wins" `seq` guard → `onFiles` awaits each file in
+  turn; the phone `ready` waited on the hidden file input → switched to the visible `.drop`; `ReceiptText` not in this Lucide → `ReceiptIndianRupee`.
+- **Status:** unit 55/55, typecheck clean, build clean (itforms chunk 18.2 KB JS + 2.75 KB CSS), e2e `itforms` 32/32. **Sweeps running** (lazy,
+  no-external, camera, junk-files). **Not yet committed** — commit and push to main once the sweeps are green.
+- **Next steps:** finish the itforms sweeps (fix + re-run on any surprise), then `npm run docs` and **commit and push `itforms` to main**. Then **group 1
+  continues: #194 Credit Report Reader**, then #195 Rent Agreement Maker, #196 RTI Application Maker, #197 Affidavits & Annexures, #198 Cheque Writer
+  (all ≈ 0 MB — the same on-site engines). Then the later groups of `docs/potentials.md`. Deferred at the owner's word: todo #43 (mobile "Hide apps"
+  aesthetic), #44 (Long Screenshot Stitcher cross-link), the PDF → EPUB #42 long tail.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — EPF Passbook Reader (#192) BUILT — third suggestion, group 1 continues
 - **Built:** `epf-passbook` — **EPF Passbook Reader** (Documents, **PC + mobile**; CLAUDE.md §3 "EPF Passbook Reader"; §2 Documents table;
   docs/WASM-AUDIT.md 237d). An EPFO member passbook as a **PDF** (MuPDF + textcore — the PDF Tables → Excel path, the one table with the most EPF
   rows taken), an **Excel / CSV / ODS** file or a **pasted range** (sheet.wasm; the header row found below the member-info rows), or the **built-in
@@ -41,12 +73,7 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
 - **Found and fixed** (docs/BUGHUNT.md "EPF Passbook Reader"): the FY closing keyed on a balance-point date would shift a late credit's closing to
   the wrong year → a cumulative FY delta (caught by the unit test); the first id `epf` collided with the EPF calculator (TS1117) → renamed
   `epf-passbook`; a too-broad `sed` clobbered the calculator's search cases → reverted, `pf interest` dropped from the reader's keywords.
-- **Status:** unit 74/74, typecheck clean, build clean, e2e `epf` 37/37. **Sweeps running** (lazy, no-external, camera, junk-files) — then
-  touch-targets, a11y, scroll-focus, engine-download. **Not yet committed** — commit and push to main once the sweeps are green.
-- **Next steps:** finish the EPF sweeps (fix + re-run on any surprise), then **commit and push `epf-passbook` to main**. Then **group 1 continues:
-  #191 Form 16 / AIS / 26AS Reader**, then #194 Credit Report Reader, #195 Rent Agreement Maker, #196 RTI Application Maker, #197 Affidavits &
-  Annexures, #198 Cheque Writer (all ≈ 0 MB — the same on-site engines). Then the later groups of `docs/potentials.md`. Deferred at the owner's
-  word: todo #43 (mobile "Hide apps" aesthetic), #44 (Long Screenshot Stitcher cross-link), the PDF → EPUB #42 long tail.
+- **Status:** unit 74/74, build clean, e2e `epf` 37/37, sweeps green. **Committed and pushed to main (611bac3).** (Superseded by #191 above.)
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — UPI & Bank Statement Analyser (#193) BUILT — third suggestion, group 1 continues
 - **Built:** `statement` — **UPI & Bank Statement Analyser** (Documents, **PC + mobile**; CLAUDE.md §3 "UPI & Bank Statement Analyser";

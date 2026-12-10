@@ -123,7 +123,8 @@ that affects it.
 >    Aadhaar Offline e-KYC Reader (0.17 MB — devcore-ekyc.wasm 155 KB with its XML canonicalisation, the tab 12 KB with its styles 1 KB;
 >    7-Zip, MuPDF, devcore-x509 and UIDAI's bundled keys already on the site): **675.6 MB**; with the UPI & Bank Statement Analyser
 >    (34 KB — the tab 31 KB, its styles 3 KB; MuPDF, textcore, sheet.wasm and ECharts already on the site): **675.7 MB**; with the
->    EPF Passbook Reader (34 KB — the tab 31 KB, its styles 3 KB; MuPDF, textcore, sheet.wasm and ECharts already on the site): **675.7 MB**.
+>    EPF Passbook Reader (34 KB — the tab 31 KB, its styles 3 KB; MuPDF, textcore, sheet.wasm and ECharts already on the site): **675.7 MB**; with the
+>    Form 16 / AIS / 26AS Reader (21 KB — the tab 18 KB, its styles 3 KB; MuPDF and textcore already on the site): **675.7 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -427,7 +428,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **234 tabs in 11 categories — 161 PC + mobile, 70 PC only, 3 Mobile only** (regenerate with
+Current total: **235 tabs in 11 categories — 162 PC + mobile, 70 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -545,6 +546,7 @@ warned. Resume: the photo is a JPEG (quality 85); file names are made safe (`saf
 | `idekyc` | Aadhaar Offline e-KYC Reader | both — **BUILT** (10 Dec 2026; potentials #189 — §3 "Aadhaar Offline e-KYC Reader": the share-code ZIP from myAadhaar opened by 7-Zip, the signed XML's fields and photo shown, UIDAI's enveloped XMLDSig checked offline (devcore-ekyc's C14N + WebCrypto), a mobile number or e-mail matched against the file's hashes) |
 | `statement` | UPI & Bank Statement Analyser | both — **BUILT** (10 Dec 2026; potentials #193 — §3 "UPI & Bank Statement Analyser": a statement (PDF, Excel, CSV or a pasted range) → each UPI / IMPS / NEFT / ATM / POS / ACH narration decoded, spending by month and by kind, recurring payments, cash and the biggest payments — graphs and an Excel / CSV export, all on the device) |
 | `epf-passbook` | EPF Passbook Reader | both — **BUILT** (10 Dec 2026; potentials #192 — §3 "EPF Passbook Reader": an EPFO member passbook (PDF, Excel, CSV or a pasted range) → each wage month's employee, employer and pension (EPS) shares, the interest credited each financial year, the months with no contribution or one credited late, the balance over the years as a graph, and the totals — with an Excel / CSV export, all on the device) |
+| `itforms` | Form 16 / AIS / 26AS Reader | both — **BUILT** (10 Dec 2026; potentials #191 — §3 "Form 16 / AIS / 26AS Reader": your Form 16, Form 26AS and AIS read together on the device → the salary and deductions, the TDS by quarter and by deductor across all three, and what to put right before filing — TDS that does not match, a deductor or income Form 16 does not cover (bank interest, dividend); no tax is worked out) |
 | `pdf-protect` | Protect PDF (AES-256) | both |
 | `pdf2text` | PDF → Text | both |
 | `pdf-pagenum` | PDF Page Numbers | both |
@@ -4715,6 +4717,48 @@ CSV / Excel". The tab id is `epf-passbook` (the EPF **retirement calculator** al
   clipboard; and the **real passbook PDF** `tests/fixtures/epf/passbook.pdf` via MuPDF + the PDF Tables engine (PF balance ₹1,26,250.00, Employee
   ₹69,000.00, 23 months, Aug 2022 missing, Jan 2023 credited late, FY closings); WCAG 2.2 A / AA in both themes; the phone.
 
+### Form 16 / AIS / 26AS Reader — BUILT (potentials #191; built 10 Dec 2026 — the fifth of group 1 of the third suggested order)
+(`itforms` in `src/tools/itforms.ts` + `itforms.css`, the reading and reconciliation `src/lib/itforms.ts` (no DOM), each document read by the PDF Tables
+engine (`linesOf` of the lib for the free-text lines + `pageWords` / `rulesOf` / `pageTables` / `joinPages` on MuPDF + textcore); unit `tests/unit/itforms.test.mjs`
+55, e2e `tests/e2e/itforms.e2e.mjs` 32; fixtures `tests/fixtures/itforms/` — a made-up Form 16, Form 26AS and AIS (PDF + JSON) telling one coherent
+story, `truth.json` — made by `python3 scripts/make-itforms-fixtures.py` (reportlab).) The owner's row (potentials #191): "read your Form 16, Form 26AS and
+AIS together — the salary and TDS, what the three agree on, and what to put right before filing". No tax is worked out; nothing leaves the device.
+- **The three documents** (one, two or all three; PDF, or the AIS JSON): read on the device — a PDF through the PDF Tables path (each page's free-text lines
+  `linesOf` and ruled / lined tables `pageTables`, joined over pages), the AIS JSON parsed directly; a password-protected Form 16 or AIS is asked for its
+  password (the shared prompt of the PDF tabs; the AIS PDF's password is the PAN in capitals and the date of birth as ddmmyyyy). **No camera** (no picture
+  picker: it takes documents). Each file is **classified** (`classify`: Form No. 16 / Part B (Annexure) / "certificate under section 203" → Form 16;
+  Form 26AS / "annual tax statement" → 26AS; "annual information statement" / AIS → AIS) and the latest of each kind kept.
+- **Form 16** (`parseForm16`): the assessment year, employer and its TAN; from Part B's label→amount table (falling back to the lines) the gross salary,
+  the exemption under section 10, the deductions under section 16 (its sub-rows summed, or a printed total), the income chargeable, gross total income,
+  the Chapter VI-A deductions (each 80-section row with its amount, and the aggregate), the total taxable income and the net tax payable; from Part A's
+  quarterly table the TDS deducted each quarter (Q1 – Q4) and the total.
+- **Form 26AS** (`parse26AS`): the assessee and PAN; each deductor's name and TAN (the "Name of Deductor … TAN of Deductor …" line above its table, paired
+  in order with the TDS tables — `isTdsTable`), its section, amount paid, TDS and tax deposited (the table's Total row, else the section rows summed); the
+  total TDS.
+- **AIS** (`parseAIS` from the PDF's Category | Source | TAN/PAN | Amount table, `parseAISJson` from the JSON): the TDS rows (source, TAN/PAN, section,
+  tax), and the income reported — salary, interest (§194A / §193 / "interest"), dividend (§194 / "dividend") and anything else. **The JSON folds a §194A
+  row's interest income and its TDS into one record**, so the gross `amount` is classified as income by its description / section while the `taxDeducted`
+  is recorded as a TDS entry. The JSON path **returns null and declines safely** for any shape it does not recognise (the tab then says to use the AIS
+  PDF) — it never silently mis-reads a tax document.
+- **Reconcile** (`reconcile`): the headline when two or more documents are in. **Salary TDS** — Form 16's total against the matching employer block in
+  26AS: "agrees" or "differs … check which is right before filing" (or "no such deductor in Form 26AS — the TDS may not have reached the department").
+  **Extra deductors** — any deductor in 26AS (not the Form 16 employer, not another §192 salary block) or in the AIS that Form 16 does not cover: the
+  income behind it (bank interest, …) may need to be declared. **Income to declare** — the AIS income beyond salary (interest, dividend, …): "Form 16 only
+  covers your salary, so declare this in your return". Each as a plain-words note; a "✓"/"!" icon; the note that it compares the documents, it does not
+  work out the tax.
+- **The tab:** a "Documents read" card (✓ / + per kind, the file names), the reconciliation card, a Form 16 card (the salary rows, the Chapter VI-A
+  deductions, the quarterly-TDS table), a "TDS from every source" card (every deductor across 26AS + AIS, the employer marked, the total), an "AIS —
+  income reported" card, and **Copy summary** / **Save summary (.txt)**. Everything is kept while the page is open; nothing is stored. **Lazy:** at open
+  the tab's code (18 KB, 3 KB of styles) — nothing else; MuPDF and textcore with the first PDF. **≈ 0 MB added** (the engines are already on the site).
+  docs/WASM-AUDIT.md 237e.
+- **Measured:** unit `itforms` 55 — the three fixtures extracted with the real PDF Tables engine and parsed: Form 16 (gross ₹18,00,000.00, taxable
+  ₹14,52,500.00, net tax ₹2,36,340.00, 80C ₹1,50,000.00, four quarters of ₹45,000.00, TDS total ₹1,80,000.00), 26AS (two deductors, total ₹1,98,000.00),
+  AIS PDF and JSON (interest ₹1,80,000.00, dividend ₹12,000.00; the JSON agrees with the PDF, and `parseAISJson` of an unrecognised object is null),
+  reconcile (salary TDS agrees, the bank is an extra deductor, interest + dividend to declare); classify and linesOf; a salary-TDS mismatch flagged when
+  Form 16 ≠ 26AS. e2e `itforms` 32 — the three PDFs read together in the browser (every card's figures, the reconciliation, the TDS total across sources),
+  Copy summary and Save summary read back, the AIS JSON alone (no reconciliation card with one document), nothing fetched at open, no request off the
+  device, WCAG 2.2 A / AA in both themes, the phone.
+
 ### PDF Redact — BUILT (potentials #61; owner's pick of 27 Nov 2026 — group 2 of the suggested order)
 (`pdf-redact` in `src/tools/pdfredact.ts`, the library `src/lib/redact.ts` and `src/lib/redact-pictures.ts` (no DOM: the unit suite
 runs them in Node on the real MuPDF, Tesseract and zxing-cpp); unit `tests/unit/redact.test.mjs` 26, e2e
@@ -7299,6 +7343,13 @@ credits, the interest by FY, the running balance): string parsing and a few sums
 tables, the PDF Tables tab's path), sheet.wasm (Excel / CSV / a pasted range, and the Excel / CSV written; `paise` / `rupees` / `cellDate` re-used from
 `statement.ts`), ECharts (the balance graph). No WebAssembly module reads an EPFO passbook, and nothing here loops over pixels or data
 (`docs/WASM-AUDIT.md`, tab 237d).
+Dec 2026 (Form 16 / AIS / 26AS Reader, potentials #191): `src/lib/itforms.ts` — each document's words grouped into lines (`linesOf`, a sort of the word
+boxes), the document classified by a few keyword tests, Form 16's Part B read from a label→amount table and Part A's quarterly table, Form 26AS's
+deductor name/TAN lines paired in order with its TDS tables, the AIS's Category/Source/TAN/Amount rows classified, the AIS JSON read directly (with a
+safe decline to null for an unrecognised shape), and the three reconciled (a TDS total compared, extra deductors and income-to-declare found): string
+parsing and a few integer-paise sums, glue around the engines that do the work — MuPDF + textcore (each PDF's lines and tables, the PDF Tables tab's
+path; `paise` / `rupees` / `cellDate` re-used from `statement.ts`). No WebAssembly module reads Indian tax documents, and nothing here loops over pixels
+or data (`docs/WASM-AUDIT.md`, tab 237e).
 Dec 2026 (Backup Checker, potentials #112): `src/lib/backup.ts` — the two folders' lists packed for the engine (the browser's TextEncoder), its answers
 typed, the verdict, the report and the list written as text; `src/lib/folderscan.ts` (shared with the Folder Space Map since) — the folders walked with the
 browser's File System Access, entries or the input's files, a read made anew from a part of one (`reScan`: a copy found inside the original left out); the

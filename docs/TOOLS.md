@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**234 tabs** in 11 categories — 161 PC + mobile, 70 PC only, 3 mobile only.
+**235 tabs** in 11 categories — 162 PC + mobile, 70 PC only, 3 mobile only.
 
 ## Images (28)
 
@@ -37,7 +37,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `ocr` | OCR | PC + mobile | Extract text from an image (English, French, Spanish, German). | copy text from image, copy text from photo, extract text from image, text from photo, extract text from photo, handwriting, ocr, text recognition, … |
 | `signature` | Signature Maker | PC + mobile | Draw your signature and save a transparent PNG. | signature, sign, draw signature, transparent signature, signature png, autograph, handwritten, e signature image |
 
-## Documents (39)
+## Documents (40)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -59,6 +59,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `idekyc` | Aadhaar Offline e-KYC Reader | PC + mobile | Open the Aadhaar Paperless Offline e-KYC ZIP from myAadhaar with your Share Code: its name, date of birth, address and photo, whether UIDAI’s digital signature is genuine, and a mobile or e-mail checked against the file — all on your device. | aadhaar offline e-kyc, offline ekyc, offline e-kyc, aadhaar paperless offline e-kyc, paperless ekyc, aadhaar xml, aadhaar offline xml, offline aadhaar xml, … |
 | `statement` | UPI & Bank Statement Analyser | PC + mobile | A bank or card statement (PDF, Excel or CSV) → each UPI, IMPS, NEFT or ATM line decoded (to whom, which bank, the reference), spending by month and by kind, recurring payments and EMIs, cash withdrawals and the biggest payments — graphs and an Excel export, all on your device. | upi bank statement analyser, statement analyser, analyze bank statement, passbook, transaction analyser, upi narration decoder, decode upi, what is this upi payment, … |
 | `epf-passbook` | EPF Passbook Reader | PC + mobile | An EPFO member passbook (PDF, Excel or CSV) → each month’s employee, employer and pension (EPS) shares, the interest credited each financial year, the months with no contribution or one credited late, and the balance over the years as a graph — with an Excel and CSV export, all on your device. | epf passbook reader, epf passbook, pf passbook, provident fund passbook, read epf passbook, epfo passbook pdf, uan passbook, member passbook, … |
+| `itforms` | Form 16 / AIS / 26AS Reader | PC + mobile | Your Form 16, Form 26AS and AIS read together on your device → the salary and deductions, the TDS by quarter and by deductor across all three, and what to put right before filing: TDS that does not match, or a deductor or income the Form 16 does not cover (bank interest, dividend). No tax is worked out; nothing leaves your device. | form 16 reader, form 16, form16, tds certificate, part a part b annexure, form 26as reader, 26as, annual tax statement, … |
 | `pdf-protect` | Protect PDF | PC + mobile | Add a password to a PDF (AES-256). | protect, password, encrypt, lock, pdf, secure |
 | `pdf2text` | PDF → Text | PC + mobile | Extract all text from a PDF. | pdf to text, extract text, txt, copy, pdf |
 | `pdf-pagenum` | PDF Page Numbers | PC + mobile | Add page numbers to a PDF. | page numbers, number pages, pdf, footer, header, bates |

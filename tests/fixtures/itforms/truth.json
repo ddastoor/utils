@@ -1,0 +1,75 @@
+{
+ "ay": "2025-26",
+ "pan": "ABCPI1234K",
+ "employee": "Ananya Iyer",
+ "form16": {
+  "grossSalary": "₹18,00,000.00",
+  "taxableIncome": "₹14,52,500.00",
+  "netTaxPayable": "₹2,36,340.00",
+  "section10": "₹1,20,000.00",
+  "section16": "₹52,500.00",
+  "chapter6a": {
+   "80C": "₹1,50,000.00",
+   "80D": "₹25,000.00",
+   "total": "₹1,75,000.00"
+  },
+  "tdsByQuarter": [
+   "₹45,000.00",
+   "₹45,000.00",
+   "₹45,000.00",
+   "₹45,000.00"
+  ],
+  "tdsTotal": "₹1,80,000.00",
+  "employer": {
+   "name": "Kaveri Software Services Private Limited",
+   "tan": "BLRK01234D"
+  }
+ },
+ "form26as": {
+  "deductors": [
+   {
+    "name": "Kaveri Software Services Private Limited",
+    "tan": "BLRK01234D",
+    "section": "192",
+    "paid": "₹18,00,000.00",
+    "tds": "₹1,80,000.00"
+   },
+   {
+    "name": "State Bank of India",
+    "tan": "MUMS09876F",
+    "section": "194A",
+    "paid": "₹1,80,000.00",
+    "tds": "₹18,000.00"
+   }
+  ],
+  "totalTds": "₹1,98,000.00"
+ },
+ "ais": {
+  "tds": {
+   "BLRK01234D": "₹1,80,000.00",
+   "MUMS09876F": "₹18,000.00"
+  },
+  "interest": "₹1,80,000.00",
+  "dividend": "₹12,000.00"
+ },
+ "reconcile": {
+  "salaryTdsMatches": true,
+  "extraDeductors": [
+   {
+    "name": "State Bank of India",
+    "tan": "MUMS09876F",
+    "tds": "₹18,000.00"
+   }
+  ],
+  "incomeToDeclare": [
+   {
+    "what": "Interest from deposit",
+    "amount": "₹1,80,000.00"
+   },
+   {
+    "what": "Dividend",
+    "amount": "₹12,000.00"
+   }
+  ]
+ }
+}

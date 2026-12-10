@@ -5676,3 +5676,28 @@ fixed while building:
 After the fixes: unit `epf` 74/74, e2e `epf` 37/37 (the sample's known totals, the balance graph, the missing and late months, the
 by-financial-year closings, the filter, the saved CSV and Excel read back by openpyxl, Copy summary, the real passbook PDF through MuPDF + the
 PDF Tables engine, WCAG 2.2 A / AA in both themes, the phone).
+
+## Form 16 / AIS / 26AS Reader (10 Dec 2026; potentials #191)
+Built the same way (MuPDF + textcore for each document's lines and tables, the AIS JSON parsed directly; the reading and reconciliation in
+`src/lib/itforms.ts`, no DOM — it re-uses `paise` / `rupees` / `cellDate` from `statement.ts`). First I **probed the real extraction** of the three
+made-up fixtures (a throwaway `itforms_probe.test.mjs` that dumped MuPDF + the PDF Tables engine's output to the scratchpad — the unit harness swallows
+`console.log`, so it wrote to a file) and designed the parsers against exactly what came out: Form 16 Part A → a clean 5-column quarterly table (Q1 – Q4
++ Total), Part B → a 2-column label→amount table; Form 26AS → one TDS table per deductor with a "Name of Deductor … TAN of Deductor …" line above each;
+the AIS PDF → a 4-column Category | Source | TAN/PAN | Amount table. Then deleted the probe. The `.it-warn` / `.it-ok` note icons and the `.it-doc-on`
+border followed the theming contract from the start (237c), so the a11y sweep was clean with no fix. Found and fixed while building:
+- **The AIS JSON folds income and tax into one record (caught by the unit test):** in the portal JSON a §194A row carries both the **interest income**
+  (`amount` 1,80,000) and its **TDS** (`taxDeducted` 18,000) under `category: "TDS"`. The first `parseAISJson` classified the whole row as TDS and
+  dropped the interest income (interest came out ₹0.00). Fixed to record **both**: the tax as a TDS entry, and the gross `amount` classified as income
+  by its description / section (§194A / §193 → interest, §194 → dividend, §192 → salary) — never by the "TDS" wrapper. The PDF path was already right
+  (interest is its own row there). 55/55.
+- **Uploading three files at once tripped the "newest wins" guard:** the three reads share one `seq` counter (so a newer file cancels a stale in-flight
+  read), but a single multi-file pick fired all three `onFile`s, and each bumped `seq` and made the earlier two bail — only the last document was kept.
+  Fixed the picker's `onFiles` to **await each file in turn** (`for (const f of files) await onFile(f)`), so within one batch they do not overlap and
+  the guard still cancels a genuinely newer pick.
+- **The e2e's phone `ready` selector (15 s timeout):** `phoneLayout`'s `ready` waits for a **visible** element, and `input[type=file]` is `hidden` in
+  the picker — it timed out. Switched the phone `ready` to the picker's visible drop zone, `.drop`. Also tightened the reconcile-interest regex (the
+  line reads "interest from deposit of …", not "interest of …").
+- **The icon:** `ReceiptText` is not in this Lucide version; used `ReceiptIndianRupee` (fitting for an Indian tax tool), which is present.
+After the fixes: unit `itforms` 55/55, e2e `itforms` 32/32 (the three PDFs read together, every card's figures and the reconciliation, Copy / Save
+summary read back, the AIS JSON alone with no reconciliation card, nothing fetched at open, no request off the device, WCAG 2.2 A / AA in both themes,
+the phone).

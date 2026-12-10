@@ -1,0 +1,39 @@
+{
+ "PartA": {
+  "pan": "ABCPI1234K",
+  "name": "Ananya Iyer",
+  "dob": "14-03-1990",
+  "financialYear": "2024-25",
+  "ay": "2025-26"
+ },
+ "PartB": {
+  "information": [
+   {
+    "category": "TDS",
+    "section": "192",
+    "description": "Salary received",
+    "source": "Kaveri Software Services Private Limited",
+    "sourceId": "BLRK01234D",
+    "amount": 1800000.0,
+    "taxDeducted": 180000.0
+   },
+   {
+    "category": "TDS",
+    "section": "194A",
+    "description": "Interest from deposit",
+    "source": "State Bank of India",
+    "sourceId": "MUMS09876F",
+    "amount": 180000.0,
+    "taxDeducted": 18000.0
+   },
+   {
+    "category": "Dividend",
+    "description": "Dividend received",
+    "source": "Infosys Limited",
+    "sourceId": "AAACI1234P",
+    "amount": 12000.0,
+    "taxDeducted": 0.0
+   }
+  ]
+ }
+}

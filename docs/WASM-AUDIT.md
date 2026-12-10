@@ -2778,3 +2778,29 @@ Looked at first (STANDING RULE #1):
 - **Theming done right from the start:** `epf.css`'s money-out colour (`.ep-out`) uses light `#991b1b` on `:root` and the dark `#f87171` under
   **both** `:root[data-theme="dark"]` and `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` — the contract the statement
   tab's a11y bug (237c) taught — so the axe sweep is clean in both themes with no fix needed.
+
+### 237e. `itforms` — Form 16 / AIS / 26AS Reader (10 Dec 2026; potentials #191)
+- **What it computes:** reads a salaried taxpayer's Form 16, Form 26AS and AIS (PDF, or the AIS JSON), classifies each document, extracts its
+  fields (Form 16's salary / deductions / taxable income / net tax and its quarterly TDS; Form 26AS's deductors with their TDS; the AIS's TDS
+  rows and income — salary, interest, dividend), and **reconciles the three** (the salary TDS compared Form 16 ↔ 26AS; deductors in 26AS / AIS
+  that Form 16 does not cover; income to declare beyond salary) — in integer paise.
+- **Existing modules (rule 1):** the same reused set as the UPI & Bank Statement Analyser (237c) and the EPF Passbook Reader (237d) — each PDF's
+  free-text lines and ruled / lined tables by **MuPDF** + **textcore** (the PDF Tables → Excel path — `pageWords`, `rulesOf`, `pageTables`,
+  `joinPages`; the lines grouped by `linesOf` of the lib). The AIS JSON is parsed directly (the browser's JSON). Nothing new is added to the site
+  (**≈ 0 MB**).
+- **What is left for us** is **reading the three documents and reconciling them** — and there is **no WebAssembly module for Indian tax
+  documents**: Form 16's Part A / Part B layout, Form 26AS's deductor blocks, the AIS's categories (including the undocumented AIS JSON, read
+  best-effort with a **safe decline to null**) — read with regular expressions and small heuristics over the extracted cells, the amounts summed
+  in integer paise.
+- **Decision (the §7 compute rule — TypeScript glue):** `src/lib/itforms.ts` is **string parsing and a few sums**, the same shape as `statement.ts`
+  and `epf.ts` (it re-uses `paise` / `rupees` / `cellDate`): classify, parse each document's fields, reconcile. No pixel loop, no parser, no codec,
+  no search, no maths an engine would do — those are MuPDF and textcore. It is pure (no DOM), so the unit suite runs it in Node on the real
+  PDF-Tables extraction.
+- **Measured:** `tests/unit/itforms.test.mjs` 55 (the three fixtures extracted with the real engine and parsed to known answers — Form 16 gross
+  ₹18,00,000.00 / taxable ₹14,52,500.00 / net tax ₹2,36,340.00 / TDS ₹1,80,000.00, 26AS two deductors / total ₹1,98,000.00, AIS PDF and JSON
+  interest ₹1,80,000.00 + dividend ₹12,000.00, the JSON agreeing with the PDF and declining to null on an unrecognised shape, reconcile agrees /
+  flags) and `tests/e2e/itforms.e2e.mjs` 32 (the three PDFs read together in the browser; the AIS JSON alone; Copy / Save summary read back;
+  nothing fetched at open; no request off the device; WCAG 2.2 A / AA both themes; the phone).
+- **Theming done right from the start:** `itforms.css` defines every light colour on `:root` and its dark value under **both**
+  `:root[data-theme="dark"]` and `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` (the `.it-doc-on` border and the `.it-warn` /
+  `.it-ok` note icons) — the statement-tab contract (237c) — so the axe sweep is clean in both themes with no fix needed.
