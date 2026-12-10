@@ -2571,3 +2571,24 @@ Looked at first (STANDING RULE #1):
 - **Measured:** Google's four test files; Google's Python (`openlocationcode` 1.0.1) on 1,414 points, 1,312 encodings, 1,000 decodings, 500
   shortened and 2,000 made-whole codes, 2,000 texts; India Post's `digipin.js` on 38,009 points and 20,000 random codes (`tests/unit/digipin.test.mjs`).
 
+### 232. `calendars` — Calendar Converter (10 Dec 2026; potentials #34)
+- **What it computes:** a date in 14 calendars (Gregorian, Indian National, Umm al-Qura and tabular Hijri, Hebrew, Persian, Chinese, Buddhist,
+  Julian, Japanese, Minguo, Korean, Coptic, Ethiopian) and back, each month's days, leap years, days of note, the same date in other years.
+- **Existing engines:** ICU's calendars, compiled C++ in every browser and reached through `Intl.DateTimeFormat` (the owner's row named them); no
+  WebAssembly calendar module exists that does more (ICU4X compiled to WebAssembly would be ICU again, megabytes of it); Python's convertdate,
+  hijridate, pyluach, lunardate, sxtwl and korean_lunar_calendar, .NET's calendars — not for a page, but references.
+- **ICU measured against them** (`tests/unit/calendars.test.mjs`; Node 22's ICU 78.3 and Chromium 153's agree): Hebrew, tabular Hijri, Indian, Coptic,
+  Ethiopian and Persian exact (Persian: the 33-year rule to 1501 SH, the equinox at Tehran from 1502 — both as their references); **the Chinese
+  calendar a day off in 15 years of 1901 – 2100** against the Hong Kong Observatory (lunardate, sxtwl and .NET agree with the HKO); **the Korean in
+  2017** against KASI (and .NET); **Umm al-Qura in 211 of the 600 months of 1451 – 1500 AH** (hijridate and .NET agree in all 600; before 1420 AH the
+  published copies differ among themselves).
+- **Decision (rule 1 with its tweak: the existing engine for what it does right, the missing part beside it):** ICU through `Intl` for every
+  calendar; the official tables beside it where ICU is wrong — the HKO's Chinese months 1901 – 2100, KASI's Korean months 1901 – 2049, Saudi Arabia's
+  Umm al-Qura 1343 – 1500 AH — as data (`src/lib/calendardata.ts`, 4.9 KB), not as code: a table walked is a sum a month. **Hebrew in Hebrew letters
+  is written by our TypeScript:** Chromium's reduced ICU data has no Hebrew date style in Hebrew ("57870330 12:00 PM") and no Hebrew numbering system
+  — ICU's full data's own rules (gematria, its final pe, its three reordered numbers, its thousands) written out and held to Node's full ICU on
+  100,927 days.
+- **Our TypeScript** (`src/lib/calendars.ts`): Intl read and turned around (a binary search on the year, a scan of the month boundaries; cached), the
+  tables walked, Julian Day Numbers and ISO weeks (a few divisions), gematria — glue around ICU.
+- **Measured:** the references above over every year they cover; 400 random days a calendar there and back; in Chromium 272 dates of 24 days
+  (`tests/e2e/calendars.e2e.mjs`).

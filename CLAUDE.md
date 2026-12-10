@@ -112,7 +112,8 @@ that affects it.
 >    Verifier (33 KB — the tab 30 KB with its readers and UIDAI's three certificates, its styles 1.5 KB, devcore-x509.wasm 0.6 KB more for a key's
 >    bytes; zxing-cpp, MuPDF, devcore-ids and the browser's WebCrypto already there): **673.9 MB**; with DIGIPIN & Plus Codes (0.65 MB — the towns
 >    for short Plus Codes 0.61 MB, fetched with the first short code; geo.wasm 17 KB more with India Post's DIGIPIN and Google's Open Location Code;
->    the tab 23 KB, its styles 2 KB): **674.6 MB**.
+>    the tab 23 KB, its styles 2 KB): **674.6 MB**; with the Calendar Converter (46 KB — the tab 42 KB with its engine and the official Chinese, Korean
+>    and Umm al-Qura tables, its styles 4 KB; the browser's own calendars): **674.6 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -416,7 +417,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **225 tabs in 11 categories — 155 PC + mobile, 67 PC only, 3 Mobile only** (regenerate with
+Current total: **226 tabs in 11 categories — 156 PC + mobile, 67 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -569,7 +570,8 @@ Screenshot Real?": a payment screenshot or a photo checked for signs of editing;
 `ffmpeg` FFmpeg (**PC**, **BUILT**) · `screencast` Screencast (**PC**, **BUILT**) · `screenshot` Screenshot (**PC**, **BUILT**) ·
 `youtube` YouTube Clip (**PC**, **BUILT**)
 
-**Calculators** (all both): `calc` Scientific · `units` Unit Converter · `dates` Date Calculator ·
+**Calculators** (all both): `calc` Scientific · `units` Unit Converter · `dates` Date Calculator · `calendars` Calendar Converter (**BUILT**
+10 Dec 2026, potentials #34 — §3 "Calendar Converter") ·
 `emi` EMI · `gst` GST · `sip` SIP · `fd` FD / RD · `percent` Percentage · `words` Number to Words ·
 `timezone` Time Zone Converter · `bmi` BMI · `calories` Calorie (BMR/TDEE) · `duedate` Pregnancy Due Date ·
 `tip` Tip & Bill Splitter · `billsplit` Bill Splitter by Photo (**BUILT** 28 Nov 2026, potentials #78 — §3 "Bill Splitter by
@@ -2353,6 +2355,68 @@ to share on WhatsApp; 'Save details / Load details' as a file of one's own".
   every kind of split, each share within a paisa of the exact one worked out in the test, the payments the fewest by a subset search written in the
   test, each payment's code read back by **zbar** (the payee, the amount, INR, the note), a details file in another page, 25 people (24 payments, the
   note), WCAG 2.2 A / AA in both themes, the phone.
+
+### Calendar Converter — BUILT (potentials #34; built 10 Dec 2026 — the last of group 6 of the suggested order)
+(`calendars` in `src/tools/calendars.ts` + `.css`, the engine `src/lib/calendars.ts` (no DOM), the official tables `src/lib/calendardata.ts` (`python3
+scripts/make-calendar-data.py`, 4.9 KB); unit `tests/unit/calendars.test.mjs` 76, e2e `tests/e2e/calendars.e2e.mjs` 55; the references
+`tests/fixtures/calendars/reference.json` from `scripts/make-calendar-reference.py` — convertdate 2.4.0, hijridate 2.6.0, pyluach 2.3.0, lunardate 0.3.1,
+sxtwl 2.0.7, korean_lunar_calendar 0.4.0 and jdatetime 6.1.1 in a venv of their own (`python3 -m venv V && V/bin/pip install …`, run with `V/bin/python
+-I`) — and `dotnet.json` from `scripts/calendar-net` (.NET 10's UmAlQura, Chinese and Korean calendars: `dotnet run -c Release --project
+scripts/calendar-net -- tests/fixtures/calendars/dotnet.json`).) The owner's row (potentials #34): "Gregorian ⇄ Indian National (Saka), Hijri, Hebrew,
+Persian, Chinese, Buddhist".
+- **The calendars** (14, 1 – 9999 CE): Gregorian (reckoned backwards before 15 October 1582 — said, with the Julian date of the time), Indian National
+  (Saka), Hijri — Umm al-Qura (Saudi Arabia's) and tabular —, Hebrew, Persian (Solar Hijri), Chinese (lunar), Buddhist (Thai), Julian; under "More
+  calendars": Japanese (its eras, from 1873), Taiwan (Minguo, from 1912), Korean (Dangi), Coptic, Ethiopian.
+- **The engine: the browser's own calendars** — `Intl.DateTimeFormat` (ICU, compiled C++ in every browser), read with `formatToParts` in
+  `en-US-u-ca-<calendar>-nu-latn` at noon UTC (the Chinese and Korean years by `relatedYear`) — and turned around (a date in a calendar → its day) by a
+  binary search on the year and a scan of the month boundaries (each month's end looked for at 28 and 31 days, then by halving), a year built on from
+  the year before. The Julian calendar, Julian Day Numbers and ISO weeks by arithmetic (Fliegel and Van Flandern).
+- **Where ICU is wrong, the official tables** (measured in ICU 78 — Node 22's and Chromium 153's alike): its Chinese calendar is a day off in 15 years of
+  1901 – 2100 against the Hong Kong Observatory (1917, 1922, 1953 – 1955, 1987, 1998, 2012, 2018, 2026, 2027, 2029, 2030, 2057, 2070 — Chinese New Year
+  1954 on 4 February, the HKO's 3rd; 2027 on the 7th, the HKO's 6th; the leap month wrong in 1917, 1922 and 1987), its Korean in 2017 (the 2nd month a
+  day late, KASI), its Umm al-Qura in 211 of the 600 months of 1451 – 1500 AH (hijridate and .NET agree in all 600). So `src/lib/calendardata.ts`
+  carries the HKO's Chinese months of 1901 – 2100 (lunardate; sxtwl agrees 1901 – 2098 and gives 2099 – 2100), KASI's Korean months of 1901 – 2049
+  (korean_lunar_calendar) and Saudi Arabia's Umm al-Qura of 1343 – 1500 AH (1924 – 2077; hijridate, its 28- and 31-day months of 1343 – 1364 as
+  published); ICU outside them (its Umm al-Qura outside 1300 – 1600 AH is the tabular calendar) — said under the date. Where they meet: ICU equals the
+  tables at 1901 and 2101 (Chinese), 1901 and 2050 (Korean), 1500 / 1501 AH; ICU's last month of 1342 AH cut to 28 days to meet the tables' 1343.
+- **"A date in any calendar":** the calendar, its era (Japanese), the year, the month (a Chinese leap month as "Leap 6th month (闰六月)"), the day;
+  **Day before / Today / Day after** (phones: the bar at the foot). A year changed keeps the month by its name — a Hebrew Adar II becomes Adar in a common
+  year, a Chinese leap month the month of its number (said) —; a day past a shorter month's end becomes its last (said); a Japanese date past its era's end
+  is said ("1 May 2019 is in the Reiwa era (Reiwa 1), not Heisei."); a year out of range is said with the calendar's range. Enter and the change event
+  that follows are one change (the second used to clear what the first said — found by the e2e suite).
+- **"The same day in every calendar":** the weekday and date, Today or how many days from today, the days of note on it; each calendar's date in English
+  and **in its own script** — Arabic with Saudi Arabia's digits, Hebrew in Hebrew letters, Persian, Chinese, Thai, Japanese, Minguo, Korean, Coptic in
+  Arabic, Amharic — with its language and direction; Copy each. **Hebrew is written by the tab** (`gematria`, `hebrewYear`): Chromium's reduced ICU
+  data writes "57870330 12:00 PM" for the Hebrew date style in Hebrew, and digits for the fields — the tab writes it as ICU's full data does, its habits
+  included (ט״ו and ט״ז for 15 and 16; a final letter only for pe, תש״ף; רח״צ, ד״ש, שד״מ for 298, 304, 344 — numbers that would spell ill-omened words;
+  the thousands outside the sixth millennium, ה׳ אלפים). The Chinese, Korean and Umm al-Qura forms too (their dates are the tables'). The other natives by
+  Intl's fields, not its date styles (the Coptic era left out: ICU writes "AM" in Latin letters in Arabic text). **Notes:** the Hebrew and Hijri days
+  begin at sunset the evening before; Umm al-Qura is Saudi Arabia's (where the crescent's sighting begins the month, often a day later); outside the
+  tables; the Gregorian before 1582; the Julian's days behind; each year's facts (leap, length, the Chinese cycle — stem, branch, element, animal, yin
+  or yang, its place in the 60). **More calendars and day counts** (Julian Day Number, Modified Julian Date, ISO week, day of the year); **Copy all**,
+  **Share** (phones), **Copy a link to this date** (`#/calendars?date=YYYY-MM-DD&cal=…` — without `cal`, the Gregorian); **About the calendars**.
+- **The month:** a wall calendar of the chosen calendar's month — the week from the reader's own first day (Intl.Locale's week info) —, **a second
+  calendar under each day** (chosen), days of note marked (a dot; their names in the button's), today ringed; a day a button (a roving tab stop):
+  the arrows a day or a week, Page Up / Page Down a month, Home / End; each day's name begins with what it shows ("1 10 Dec — 1 Rajab 1448 AH — …":
+  WCAG 2.5.3). **The year:** its facts and span, its months (first day and length) for the non-Gregorian calendars, its days of note, **the new years** of
+  the other calendars in that Gregorian year; Previous / Next year (the same date). **"The same date every year":** by any calendar, 10 years at a time
+  up to 100 — a Hebrew date in Adar in Adar II of a leap year, a Chinese leap month's date in its number's month, a 30th on a 29-day month's 29th
+  (each said) —, **Copy the list**.
+- **Days of note** (`FEASTS`): Islamic New Year, Ashura, Ramadan begins, Eid al-Fitr, Eid al-Adha; Rosh Hashanah, Yom Kippur, Sukkot, Hanukkah, Purim
+  (Adar II in a leap year), Passover, Shavuot; the Spring Festival, Lantern, Dragon Boat, Qixi, Mid-Autumn, Double Ninth; Seollal, Chuseok; Nowruz,
+  Sizdah Bedar, Yalda; the Indian national calendar's New Year; Nayrouz; Enkutatash, Meskel; Orthodox Christmas and the Old New Year — "by the
+  calendar's dates; a community's own announcement decides".
+- **Kept while the page is open:** the date and its calendar, the calendar under each day, the "every year" one; nothing stored or sent. **Lazy:** at
+  open the tab's code (42 KB with the engine and the tables, 4 KB of styles) — nothing else.
+- **Measured:** unit — Hebrew against pyluach (5000 – 6499), the tabular Hijri against convertdate (1 – 9600 AH), Umm al-Qura against hijridate (exact,
+  28- and 31-day months included) and .NET (1420 – 1500 AH: no month differs; before 1420 the published copies differ — informational), Persian against
+  jdatetime's 33-year rule (1 – 1501) and the equinox at Tehran (convertdate, 1277 – 1699), Indian and Coptic against convertdate, Ethiopian = Coptic +
+  276, Chinese against lunardate, sxtwl and .NET (2057 alone differs — .NET the odd one out), Korean against KASI and .NET, the Julian calendar and JDN
+  against convertdate (2,000 days), ISO weeks against Python's isocalendar; 400 random days a calendar and every day of 2026 there and back; Hebrew in
+  Hebrew letters against Node's full ICU on 100,927 days and every number 1 – 999. e2e (Chromium) — 272 dates of 24 days from 1 CE to 9999 in 14
+  calendars held to the references (months and days worked out in the test from the references' years), convertdate's Julian days, the dates in their
+  own scripts, a Hebrew leap month and a Japanese era typed, the keys of the month, the new years, Chinese New Year 2028 – 2037 as the HKO has them,
+  Copy and the link, kept through another tab, WCAG 2.2 A / AA in both themes, the phone.
 
 ### Text & Dev
 Word/char/line/reading-time counts; case conversion (UPPER, lower, Title, Sentence, camel, snake, kebab);
@@ -6634,7 +6698,7 @@ difference over its detail, the overlap's pixels), **a mosaic that leaves nothin
 | 7-Zip 24.09 (`7zz`, the command line, Emscripten build with WORKERFS) | C++ | use-strict (`7z-wasm` npm 1.2.0) — run in `src/workers/sevenzip.worker.ts`, a fresh instance per archive | zip (zip and 7z with AES-256; `docs/WASM-AUDIT.md`, tab 107), unzip (reads every archive; tab 108), watermark (a Word document taken apart and zipped again: to-do #17), ebook (a CBR or CB7 comic unpacked into a zip for MuPDF) |
 | MediaPipe Tasks (TFLite) | C++ | Google (official) | passport, bgremove, redact; formphoto, wallpapers, nasa and socialsizer (BlazeFace, through the Blur & Redact tab's `detectFaces`); bestshot (the Face Landmarker's blendshapes: eyes shut, smiles); faceblur (BlazeFace on every frame looked at, its tiles and windows) |
 | RNNoise 0.2 (Xiph, BSD-3; the 0.2 model, 8-bit weights — the release as its configure builds it) | C | Jitsi (`@jitsi/rnnoise-wasm` 0.2.1, Emscripten; the "sync" file) — frames, lag and voice probability in `src/wasm/rnnoise.ts`, resampling / scaling / mixing in audio.wasm (`src/workers/noise.worker.ts`) | noise (replaced our own build in Nov 2026: `docs/WASM-AUDIT.md`, tab 144) |
-| Browser-native C++ (WebCodecs, WebCrypto, Web Speech, MediaRecorder, DecompressionStream) | — | the browser | video (H.264/AV1 encode + decode, hardware-accelerated), audio recorder, tts, screencast, pbkdf2; idqr (WebCrypto: UIDAI's and the e-invoice portals' RSA signatures, the SHA-256 of a mobile number or e-mail address; DecompressionStream: the Secure QR's gzip) |
+| Browser-native C++ (WebCodecs, WebCrypto, Web Speech, MediaRecorder, DecompressionStream, Intl's calendars) | — | the browser | video (H.264/AV1 encode + decode, hardware-accelerated), audio recorder, tts, screencast, pbkdf2; idqr (WebCrypto: UIDAI's and the e-invoice portals' RSA signatures, the SHA-256 of a mobile number or e-mail address; DecompressionStream: the Secure QR's gzip); calendars (Intl.DateTimeFormat — ICU's calendars —, with the official Chinese, Korean and Umm al-Qura tables beside it where ICU is wrong: `docs/WASM-AUDIT.md`, tab 232) |
 
 JavaScript-only components (no C/C++ equivalent exists for the job):
 | Library | Why JS | Used by |
@@ -6739,6 +6803,10 @@ Dec 2026 (Aadhaar & e-Invoice QR Verifier, potentials #30): `src/lib/idqr.ts` �
 browser's DecompressionStream (compiled zlib), its fields cut at their 0xFF marks, a token's three parts read (atob, JSON.parse), the signatures and the
 hashes checked by WebCrypto (the browser's own C++), a photo's JPEG 2000 codestream put into JP2's boxes for MuPDF (a few bytes written): no
 WebAssembly module reads Aadhaar QRs, and nothing here loops over pixels or data (`docs/WASM-AUDIT.md`, tab 230).
+Dec 2026 (Calendar Converter, potentials #34): `src/lib/calendars.ts` — Intl's calendars read (formatToParts) and turned around by a binary search
+and a scan of month boundaries (a few hundred formatter calls a year, cached), the tables walked (a sum a month), Julian Day Numbers and ISO weeks (a
+few divisions), gematria (a table look-up a letter); the calendars are ICU's, compiled C++ in every browser — no WebAssembly module would do more
+(`docs/WASM-AUDIT.md`, tab 232).
 Dec 2026 (DIGIPIN & Plus Codes, potentials #31): `src/lib/digipin.ts` — a line read by regular expressions (a code, coordinates, a map link), towns
 looked up in a Map by their folded names and the nearest found by a scan of 18,244 (a subtraction or two a town), the short form, sizes and words; the
 codes are geo.wasm's (codes.c, Google's olc.c), the distances Karney's geodesic.c (`docs/WASM-AUDIT.md`, tab 231).
@@ -7590,6 +7658,12 @@ npm packages (pinned in `package-lock.json`) are bundled by Vite or copied to `p
 
 **The World Clock's cities** (`src/lib/worldcities.json`, `scripts/make-worldclock-cities.py`): GeoNames (geonames.org) — **CC BY 4.0:
 attribution shown in the tab** — as geonamescache 3.0.2 (MIT) carries it. Test only (pip): astral 3.2 (Apache-2.0) — the sun's reference.
+
+**The Calendar Converter's tables** (`src/lib/calendardata.ts`, `scripts/make-calendar-data.py`): the Hong Kong Observatory's Chinese months of
+1901 – 2100 as lunardate 0.3.1 (GPL-3.0-or-later) carries them and sxtwl 2.0.7 (BSD) confirms, KASI's Korean months of 1901 – 2049 as
+korean_lunar_calendar 0.4.0 (MIT) carries them, Saudi Arabia's Umm al-Qura months of 1343 – 1500 AH as hijridate 2.6.0 (MIT) carries them — calendar
+facts (the dates themselves), kept as month lengths. Test only (pip, in a venv of their own): convertdate 2.4.0 (MIT), pyluach 2.3.0 (MIT), jdatetime 6.1.1
+(PSF-2.0) and the packages above make `tests/fixtures/calendars/reference.json`; .NET 10's calendars make `dotnet.json` (`scripts/calendar-net`, MIT).
 
 **The DIGIPIN & Plus Codes tab's towns** (`src/lib/plusplaces.json`, `scripts/make-plus-places.py`): GeoNames (geonames.org) — **CC BY 4.0:
 attribution shown in the tab** — as geonamescache 3.0.2 (MIT) carries it. Built in (geo.wasm): Google's Open Location Code in C 1.0.0 (`wasm/geo/olc/`,

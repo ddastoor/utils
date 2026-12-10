@@ -15,7 +15,24 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — DIGIPIN & Plus Codes (#31) BUILT
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Calendar Converter (#34) BUILT: group 6 done
+- **Built:** `calendars` (Calculators; CLAUDE.md §3 "Calendar Converter"; docs/WASM-AUDIT.md 232; docs/BUGHUNT.md "Calendar Converter"): a date in any
+  of 14 calendars (Gregorian, Indian National, Umm al-Qura and tabular Hijri, Hebrew, Persian, Chinese, Buddhist, Julian; Japanese, Minguo, Korean,
+  Coptic, Ethiopian) → the same day in all of them, in English and in each one's own script, with notes (sunset, Saudi Arabia's Umm al-Qura, the
+  year's facts); day counts (JDN, MJD, ISO week); the month as a wall calendar with a second calendar under each day (keys: arrows, Page Up / Down,
+  Home / End), days of note; the year and the other calendars' new years; the same date every year; Copy, Copy all, Share, a link to the date. The
+  browser's own calendars (Intl, ICU) turned around by a binary search — and the official tables where ICU was measured wrong: the Hong Kong
+  Observatory's Chinese months 1901 – 2100 (ICU a day off in 15 years: Chinese New Year 2027 on the 7th, the HKO's 6th), KASI's Korean 1901 – 2049
+  (ICU wrong in 2017), Saudi Arabia's Umm al-Qura 1343 – 1500 AH (ICU wrong in 211 months of 1451 – 1500). Hebrew in Hebrew letters written by the tab
+  (Chromium's reduced ICU data writes "57870330 12:00 PM"). Size **674.6 MB** (+46 KB). 226 tabs (156 PC + mobile, 67 PC only, 3 mobile only). Unit
+  `calendars` 76 (references from Python's convertdate, hijridate, pyluach, lunardate, sxtwl, korean_lunar_calendar, jdatetime and .NET's calendars:
+  `scripts/make-calendar-reference.py`, `scripts/calendar-net`); e2e `calendars` 55; sweeps: shell, every-tab, lazy, no-external, touch-targets, a11y,
+  scroll-focus, engine-download, os, other-device, applist, junk-files, dates.
+- **Group 6 is done** (111 Trip Settle-Up, 30 Aadhaar & e-Invoice QR, 31 DIGIPIN & Plus Codes, 34 Calendar Converter).
+- **Next:** group 7 — **102 Folder Space Map**, 112 Backup Checker, 20 Duplicate Photo Finder, 63 Photo Organizer (the order and sizes the owner agreed on
+  28 Nov 2026). The PDF → EPUB long tail (to-do #42) stays for later at the owner's word.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — DIGIPIN & Plus Codes (#31) BUILT
 - **Built:** `digipin` (Codes & Files; CLAUDE.md §3 "DIGIPIN & Plus Codes"; docs/WASM-AUDIT.md 231; docs/BUGHUNT.md "DIGIPIN & Plus Codes"): a
   DIGIPIN, a Plus Code (whole, or short beside a town), coordinates (decimals, degrees-minutes-seconds) or a map link (Google Maps, OpenStreetMap, Apple
   Maps, geo:, plus.codes, Bing, Waze) in → the DIGIPIN, the Plus Code and its short form beside a town, the coordinates, links that open it in the map

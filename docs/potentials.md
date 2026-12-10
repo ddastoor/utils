@@ -93,7 +93,7 @@ Kindle, PDF and ID tools for India, the owner's larger asks, camera helpers) was
    whole paise, the fewest payments by a search over every grouping, each with the payee's UPI code; Save / Load details as a file; 27 KB) · ~~30
    Aadhaar & e-Invoice QR Verifier~~ (**built 5 Dec 2026** — CLAUDE.md §3 "Aadhaar & e-Invoice QR Verifier"; the Secure QR of every layout, its
    photo, UIDAI's signature checked with WebCrypto and UIDAI's keys, a mobile number or e-mail against its hashes, the older XML QR, an e-invoice's
-   signed QR; from a picture, the camera, an e-Aadhaar PDF or pasted text; 33 KB) · 31 DIGIPIN & Plus Codes (**built 10 Dec 2026**: a DIGIPIN, a Plus Code — short with a town —, coordinates, a map link or your location → the others, map links, a QR code, several at once; 0.65 MB with the towns) · 34 Calendar Converter. Shared: mathcore, zxing, WebCrypto. ≈ 0 MB.
+   signed QR; from a picture, the camera, an e-Aadhaar PDF or pasted text; 33 KB) · 31 DIGIPIN & Plus Codes (**built 10 Dec 2026**: a DIGIPIN, a Plus Code — short with a town —, coordinates, a map link or your location → the others, map links, a QR code, several at once; 0.65 MB with the towns) · ~~34 Calendar Converter~~ (**built 10 Dec 2026** — CLAUDE.md §3 "Calendar Converter"; 14 calendars, each in English and its own script, the month with a second calendar under each day, days of note, new years, the same date every year; the browser's own calendars, with the official Chinese, Korean and Umm al-Qura tables where ICU is wrong; 46 KB). Shared: mathcore, zxing, WebCrypto. ≈ 0 MB.
 7. **Folders on a PC (Windows and Linux)** — 102 Folder Space Map · 112 Backup Checker · 20 Duplicate Photo Finder · 63 Photo
    Organizer. Shared: File System Access, hash-wasm, ExifTool. ≈ 0 MB.
 All seven: ≈ 2 MB. **Picked by the owner, 28 Nov 2026 ("Ok go ahead with the order you suggest") — being built in this order;
@@ -205,7 +205,7 @@ from the sandbox (GitHub is not reachable there): measure it before building.
 | 31 | **DIGIPIN & Plus Codes**: India Post's 10-character digital address ⇄ latitude/longitude, plus Google Plus Codes | DIGIPIN (India Post, Apache-2.0, `INDIAPOST-gov/digipin`); Open Location Code (Apache-2.0) | own C (tiny) | both | **built 10 Dec 2026** (`digipin` — CLAUDE.md §3 "DIGIPIN & Plus Codes") |
 | 32 | **PDF Digital Signatures**: verify signed PDFs (DSC-signed, Aadhaar eSign) and sign with your own .pfx certificate | MuPDF (on the site) + Mbed TLS (Apache-2.0) | own wasm build of Mbed TLS | both | waiting |
 | 33 | **Phone Number Checker**: valid or not, mobile/landline, country, E.164 / national format | Google libphonenumber (Apache-2.0, C++) | own wasm build | both | waiting |
-| 34 | **Calendar Converter**: Gregorian ⇄ Indian National (Saka), Hijri, Hebrew, Persian, Chinese, Buddhist | ICU (in every browser, compiled C++) | browser `Intl` + own glue | both | waiting |
+| 34 | **Calendar Converter**: Gregorian ⇄ Indian National (Saka), Hijri, Hebrew, Persian, Chinese, Buddhist | ICU (in every browser, compiled C++) | browser `Intl` + own glue | both | **built 10 Dec 2026** (`calendars` — CLAUDE.md §3 "Calendar Converter": 14 calendars; ICU's Chinese, Korean and Umm al-Qura dates measured wrong in some years — the official tables carried beside it) |
 
 ### Documents, images, media
 | # | New tab | Open-source project | Engine | Platform | Status |

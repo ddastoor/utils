@@ -46,8 +46,12 @@ export const mount: Mount = (root) => {
   const qDate = q.get('date'), qCal = q.get('cal') ?? '';
   let cal: CalId = kept?.cal ?? 'gregory';
   let e = kept?.e ?? today;
+  // a link: its date, in the calendar it names (none: the Gregorian, as "Copy a link" writes it)
+  if (qDate && /^\d{4}-\d{2}-\d{2}$/.test(qDate)) {
+    const [y, m, d] = qDate.split('-').map(Number), x = dayOfGreg(y, m, d);
+    if (gregOf(x).m === m && x >= MIN_DAY && x <= MAX_DAY) { e = x; cal = 'gregory'; }
+  }
   if (qCal && isCal(qCal) && supported(qCal)) cal = qCal;
-  if (qDate && /^\d{4}-\d{2}-\d{2}$/.test(qDate)) { const [y, m, d] = qDate.split('-').map(Number); const x = dayOfGreg(y, m, d); if (gregOf(x).m === m && x >= MIN_DAY && x <= MAX_DAY) e = x; }
   let under: CalId = underKept ?? 'islamic-umalqura';
   let every: CalId = everyKept ?? 'islamic-umalqura';
   let everyCount = 10;
@@ -59,8 +63,11 @@ export const mount: Mount = (root) => {
   const eraSel = select<string>([], '', () => fromFields('year'), 'Era');
   const yearInp = input({ type: 'number', attrs: { 'aria-label': 'Year', step: 1 } });
   yearInp.inputMode = 'numeric';
-  yearInp.addEventListener('change', () => fromFields('year'));
-  yearInp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') fromFields('year'); });
+  // Enter and the change that follows it (or a blur) are one change of the year: the second would clear what the first said
+  let yearRead = '';
+  const yearChanged = () => { if (yearInp.value !== yearRead) fromFields('year'); };
+  yearInp.addEventListener('change', yearChanged);
+  yearInp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') yearChanged(); });
   const monthSel = select<string>([], '', () => fromFields('month'), 'Month');
   const daySel = select<string>([], '', () => fromFields('day'), 'Day');
   const eraField = field('Era', eraSel);
@@ -88,7 +95,7 @@ export const mount: Mount = (root) => {
       clear(eraSel).append(...eras.map((x) => h('option', { value: x.name }, x.name)));
       eraSel.value = d.eraName ?? eras[eras.length - 1].name;
     }
-    yearInp.value = String(yearKeyOf(d));
+    yearInp.value = yearRead = String(yearKeyOf(d));
     const [lo, hi] = cal === 'japanese' ? [1, 9999] : yearRange(cal);
     yearInp.min = String(lo); yearInp.max = String(hi);
     fillMonths(yearOf(cal, d.key)!, d.month.index);
@@ -115,6 +122,7 @@ export const mount: Mount = (root) => {
     }
     const y = yearOf(cal, key);
     if (!y) { const [lo, hi] = yearRange(cal); status.textContent = `There is no year ${yearInp.value} here: this calendar’s years run from ${lo} to ${hi} (1 – 9999 CE).`; return; }
+    yearRead = yearInp.value;
     let mi = parseInt(monthSel.value, 10) || 1, day = parseInt(daySel.value, 10) || 1;
     const said: string[] = [];
     if (what === 'year') {
@@ -273,13 +281,15 @@ export const mount: Mount = (root) => {
     for (let i = 0; i < lead; i++) tr.append(h('td', { class: 'cc-empty' }));
     for (let k = 0; k < m.days; k++) {
       const x = m.start + k, ok = x >= Math.max(MIN_DAY, firstDay(cal)) && x <= MAX_DAY;
-      const fe = feasts.get(x);
+      const fe = feasts.get(x), ul = underLabel(x, k === 0), u = dateOf(under, x), here = dateOf(cal, x);
+      // the name begins with what the button shows ("1 10 Dec": WCAG 2.5.3, Label in Name), then says it in full
+      const name = [`${k + 1}${ul ? ` ${ul}` : ''}`, isDate(here) ? writeDate(here) : '', writeGreg(x),
+        under !== 'gregory' && isDate(u) ? `${specOf(under).short}: ${writeDate(u)}` : '', x === today ? 'today' : '', ...(fe ?? [])].filter(Boolean).join(' — ');
       const btn = h('button', {
         type: 'button', class: ['cc-day', x === e && 'is-sel', x === today && 'is-today', fe && 'has-feast'],
         tabindex: x === e ? 0 : -1, 'aria-pressed': x === e ? 'true' : 'false', 'aria-current': x === today ? 'date' : null, disabled: ok ? null : '',
-        'aria-label': `${k + 1} ${m.name}${x === today ? ' — today' : ''} — ${writeGreg(x)}${under !== 'gregory' ? ` — ${specOf(under).short}: ${(() => { const u = dateOf(under, x); return isDate(u) ? writeDate(u) : '—'; })()}` : ''}${fe ? ` — ${fe.join(', ')}` : ''}`,
-        title: fe ? fe.join(', ') : null, 'data-day': x,
-      }, h('span', { class: 'cc-dnum' }, String(k + 1)), h('span', { class: 'cc-dunder' }, underLabel(x, k === 0)));
+        'aria-label': name, title: fe ? fe.join(', ') : null, 'data-day': x,
+      }, h('span', { class: 'cc-dnum' }, String(k + 1)), ' ', h('span', { class: 'cc-dunder' }, ul));
       btn.addEventListener('click', () => { e = x; fillFields(); renderAll(true); });
       btn.addEventListener('keydown', (ev) => {
         const step: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };

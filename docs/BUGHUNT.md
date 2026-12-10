@@ -4041,6 +4041,37 @@ Found while building it (unit `handwriting` 172, e2e `handwriting` 53; screensho
 - **Known limit, said in CLAUDE.md:** the words of a joined hand whose entry and exit strokes overlap have no gap between them to find (dancing
   83 %, homemade 71 – 73 % of their words).
 
+## Calendar Converter (10 Dec 2026; built — potentials #34)
+Found while building it (unit `calendars` 76 — the Python references, .NET's calendars, Node's full ICU; e2e `calendars` 55 — 272 dates in Chromium
+held to the references, the scripts, the keys, WCAG 2.2 in both themes, the phone; the site-wide sweeps):
+- **ICU's Chinese calendar is a day off in 15 years of 1901 – 2100** (1917, 1922, 1953 – 1955, 1987, 1998, 2012, 2018, 2026, 2027, 2029, 2030, 2057,
+  2070), the leap month wrong in 1917, 1922 and 1987 — Chinese New Year 2027 on 7 February where the Hong Kong Observatory, lunardate, sxtwl and .NET
+  say the 6th; **its Korean calendar a day late in 2017** (KASI's 2nd month begins on 26 February); **its Umm al-Qura in 211 of the 600 months of
+  1451 – 1500 AH** (hijridate and .NET agree in all 600). The official tables are carried beside it (`src/lib/calendardata.ts`, 4.9 KB).
+- **Where ICU and the tables meet, a day lost:** ICU's Umm al-Qura begins 1343 AH on 2 August 1924, the tables on the 1st — ICU's last month of 1342
+  is cut to 28 days and an orphan day joins its neighbour's month (`[true, 12, 28, true]`).
+- **hijridate's months of 1343 – 1364 AH have 28 and 31 days** (as published then): the reference keeps each month's length, not a 29 / 30 flag.
+- **Chromium writes a Hebrew date in Hebrew as "57870330 12:00 PM"** (its reduced ICU data has no Hebrew date style in Hebrew; Node's full data writes
+  "ל׳ בכסלו תשפ״ז") and its fields in digits: the tab writes Hebrew dates itself, as ICU's full data does — and ICU has habits: a final letter only for
+  pe (תש״ף, but תש״כ), 298, 304 and 344 reordered (רח״צ, ד״ש, שד״מ — they would spell murder, demon, destruction), the thousands outside the sixth
+  millennium (ד׳תתקצ״ט, ה׳ אלפים, י״ג׳תש״ס). Held to Node on 100,927 days and every number 1 – 999.
+- **The other own-script dates came by Intl's date style**, which Chromium's data may lack the same way: they come by its fields now, and a result
+  with a time or a run of six digits is no date. The Coptic era came out "AM" in Latin letters inside Arabic text — left out; the tabular Hijri in
+  Latin digits beside Umm al-Qura's Arabic ones — both in Saudi Arabia's.
+- **The year box was read twice** — Enter, then the change event that follows it: the second read cleared what the first said ("5788 is a common year:
+  Adar.", "Cheshvan 5786 has 29 days: the 29th."). Found by the e2e suite; a year already read is not read again.
+- **A link without a calendar opened in the last calendar used** (kept while the page is open) — "Copy a link" leaves out `cal` for the Gregorian:
+  such a link opens in the Gregorian now.
+- **On a phone every row of buttons became the bar at the foot** (the site's `.actions` is that bar there), one over the other: only Day before /
+  Today / Day after are the bar; the others are rows (`actions inline`).
+- **Accessibility (axe-core):** the "the date you chose" chip's hint text on its fill fell below 4.5 : 1; the days of the month were named "1 Rajab —
+  …" while they show "1" and "10 Dec" (WCAG 2.5.3, Label in Name) — each day's name begins with what it shows now ("1 10 Dec — 1 Rajab 1448 AH — …").
+  A colour token that does not exist (`--on-accent`) was caught by the CSS-variables suite.
+- **The suites' own slips:** dates typed by hand into the unit suite's expectations (11 Adar 5788 is 9 March 2028; the first Chinese month of 2026
+  has 30 days; the tabular Hijri's epoch is 16 July 622 in the Julian calendar) were put right from the references; the e2e suite numbered a Chinese
+  leap month one too high (the leap month follows the month of its number), read a closed section's rows with Chromium's `innerText` (which gives
+  nothing there) and expected the wrong month after the arrow keys crossed a month's end.
+
 ## DIGIPIN & Plus Codes (10 Dec 2026; built — potentials #31)
 Found while building it (unit `digipin` 55 — Google's test data, Google's Python, India Post's own code; e2e `digipin` 52 — every example held to India
 Post's code and to a Plus Code decoder written in the test, the QR code read back by zbar, your location, the CSV, WCAG 2.2 in both themes, the phone;

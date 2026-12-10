@@ -10,7 +10,7 @@
 .cc-list { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); }
 .cc-row { border: 1px solid var(--border); border-radius: 0.6rem; padding: 0.6rem 0.8rem; min-width: 0; }
 .cc-name { font-size: 0.85rem; color: var(--hint); font-weight: 600; letter-spacing: 0.02em; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-.cc-chosen { font-size: 0.75rem; }
+.cc-chosen { font-size: 0.75rem; color: var(--text); }
 .cc-date { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin: 0.2rem 0; }
 .cc-big { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
 .cc-native { font-size: 1.1rem; margin: 0.1rem 0 0.2rem; }
