@@ -36,7 +36,70 @@ Every candidate:
 
 Platform: "both" = PC + mobile.
 
-## Suggested order (28 Nov 2026 — Claude's second suggestion, at the owner's request; nothing accepted until the owner picks)
+## Suggested order (10 Dec 2026 — Claude's third suggestion, once the seven groups of 28 Nov were built; nothing accepted until the owner picks)
+The site: **675.4 MB** of 1 GB (≈ 325 MB of room). Every app still waiting is in one of the lines below, grouped by what it shares
+with the others; the groups in the order suggested — India first and what costs nothing, then the phone, then the PC. Each pick gets
+its size check before it is built (CLAUDE.md, top).
+1. **India's files and papers** (PC + phone; ≈ 0.2 MB — MuPDF, PDF Tables' engine, SliceDiceGrapher, the Resume Builder's layout and
+   mathcore's number to words, all on the site): 190 Statement PDF Unlocker · 189 Aadhaar Offline e-KYC Reader · 193 UPI & Bank
+   Statement Analyser · 192 EPF Passbook Reader · 191 Form 16 / AIS / 26AS Reader · 194 Credit Report Reader · 195 Rent Agreement Maker
+   · 196 RTI Application Maker · 197 Affidavits & Annexures · 198 Cheque Writer.
+2. **India: look-ups, money and dates** (≈ 0.6 MB — devcore-ids' tables, textcore's search, mathcore, Paper Deadlines' readers): 199
+   Bank Branch & IFSC Finder · 200 Post Office & PIN Finder · 201 Official Helpline Check · 212 Official Links for Government Services
+   · 202 HSN / SAC Code Finder · 203 Land Measure Converter · 204 Small Savings Calculator · 205 Gratuity & Leave Encashment · 206 Exam
+   Age Calculator · 207 Child Vaccination Schedule · 208 Train Ticket → Calendar.
+3. **The camera reads it** (phones first; ≈ 1 MB — the OCR's reading path, devcore-ids, zxing, imgproc, the voices): 125 Medicine
+   Expiry Check · 209 ID Card Reader · 210 Cheque Details Reader · 127 Vehicle Number → RTO · 126 Meter Reading Snap · 128 Sudoku from
+   a Photo · 123 Object Counter · 122 Colour Picker & Namer · 141 Stock Counter · 142 QR Treasure Hunt; 211 Rupee Note Reader (≈ 2 MB
+   more: a small classifier).
+4. **Times and calendars of the world's faiths** (≈ 5 MB, the texts the most, each fetched when opened — Astronomy Engine, our
+   WebAssembly build, shared): 215 Panchang & Hindu Calendar · 213 Prayer Times & Ramadan Timetable · 217 Parsi Calendar & Gahs · 218
+   Sikh Calendar & Nitnem · 220 Jewish Calendar & Zmanim · 219 Christian Calendar & Daily Readings · 221 Buddhist Calendar · 222 Jain
+   Calendar & Pachchakkhan Times · 223 Bahá'í Calendar · 214 Crescent Moon Watch · 216 Religious Anniversaries · 224 World Festivals
+   Calendar · 225 Prayer Bead Counter · 228 Visiting a Place of Worship · 226 Sacred Texts Library.
+5. **Location on the phone** (mobile only; ≈ 2 MB, the EGM96 geoid — Window Seat's places 3 – 6 more): 159 Train Stop Alarm · 160
+   Field Area by Walking · 161 Auto & Taxi Fare Meter · 162 GPS Speedometer & Trip Meter · 163 Back to My Spot · 229 Walk, Run & Ride
+   Tracker · 233 Wikipedia Around Me (its host approved already) · 238 Point to Any Place & Find Each Other · 239 GPS Treasure Hunt ·
+   240 Compass Darts · 242 Waypoint Logger · 243 Altitude & Trek Helper · 244 True North · 245 Solar Time & Sundial Maker · 246
+   Location Test · 164 Qibla (with 213's times) · 165 Solar Panel Helper · 166 Sun Path AR · 172 Lightning Distance · 230 Window Seat.
+6. **Sound, light and motion on the phone** (mobile only; ≈ 4 MB, YAMNet the most): 120 Torch, SOS & Morse Light · 121 Morse Reader ·
+   181 Light Panel · 145 Hearing Test · 148 Sound Share · 150 RPM from Sound · 147 Echo Ruler · 143 Sound Identifier · 146 Sleep
+   Sounds Log · 149 Noise Evidence · 152 Height Meter · 153 G-Force Meter · 154 Vibration Meter · 155 Jump Meter · 156 Walk Counter ·
+   151 Pothole Mapper · 158 Tilt Maze · 157 Metal Detector.
+7. **More from the phone's camera** (mobile only; ≈ 19 MB, MediaPipe's hand, pose and object models — the rest ≈ 0): 129 Light
+   Painting & Long Exposure · 130 Time-lapse Camera · 131 Motion Watch · 132 Clap or Smile Shutter · 133 Funny Face Camera · 137 Drowsy
+   Driver Alert · 140 Level Line · 124 Bowling Speed · 94 Pulse from Your Fingertip · 182 Remote Control Tester · 183 Hidden Camera
+   Finder · 232 Dashcam with GPS · 241 Geotag Photo Camera (an address only where Nominatim is approved) · 134 Air Drawing · 135 Rep
+   Counter & Yoga Check · 136 What's in Front of Me?
+8. **Phone hardware only Android's Chrome gives a page** (mobile; ≈ 0 MB — iPhones show the "sorry" message): 173 Heart-Rate Monitor ·
+   174 Bluetooth Health Gadgets · 175 Bluetooth Explorer · 176 NFC Tags · 177 Charger Speed Test · 179 Contact → QR · 180 Phone Health
+   Check · 138 AR Tape Measure · 139 Will It Fit? · 185 Depth Camera · 186 Thermal Camera Viewer · 184 TV & AC Remote by the Headphone
+   Socket (≈ 1 – 5 MB).
+9. **Small tools for a PC** (≈ 7 MB; CyberChef 9 more): 9 Shamir Secret Split · 8 age Encrypt · 62 Authenticator Export Reader · 68
+   KeePass Vault Viewer · 27 WireGuard Config · 95 Regex from Examples · 41 Favicon & App-Icon Maker · 26 Certificate Maker and 32 PDF
+   Digital Signatures (one Mbed TLS build) · 36 Metadata Remover · 60 Code Screenshot · 70 CyberChef.
+10. **Media and file formats** (≈ 15 MB): 7 AVIF / JPEG XL · 38 RAW Photo Developer · 19 Music Tag Editor · 11 BPM & Key · 42 Audio
+    Effects · 57 Lottie Viewer · 35 DjVu · 37 Hidden Message · U4 JBIG2 in Compress PDF · U5 unpaper in the Doc Scanner · 188 Song ID
+    for your own music.
+11. **Between devices** (≈ 2 MB): 79 Phone ⇄ PC Beam · 105 Air-Gap File Transfer (148 Sound Share is group 6's).
+12. **Science and makers** (≈ 35 – 45 MB): 45 PARI/GP · U6 GMP in Prime / LCM / GCD · U7 PROJ in Coordinates · 23 Circuit Simulator ·
+    46 OpenSCAD → STL · 48 ESP32 Flasher · 47 Offline Wikipedia Reader · 86 Your Handwriting as a Font.
+
+**Bigger — each after its size check:** U3 our own FFmpeg (+ 5 – 15 MB) · 4 Document Converter (Pandoc, 58.6) · 2 Photo Upscaler (4.8;
+the best model 33.7) · 55 Cut Out Anything (14 – 34) · 21 Whiteboard (17.7) · 104 Typst Studio (≈ 15) · 107 Simple Video Editor (5 –
+10) · 108 Audio Editor (10 – 20) · 39 Image Converter (16.3) · 40 Panorama Stitcher (10 – 15) · 43 MIDI → MP3 (9 – 33) · 12 CSV / Excel
+SQL (37) · 24 Sky Map (20 – 50) · 144 Bird Song ID (≈ 50) · 28 Code Runner (Lua 0.5; Ruby, PHP and C 30 – 70 each) · 56 Flash Player
+(15.3) · 59 Retro DOS (8 – 18) · 58 Map Converter (40) · U2 Full Python (≈ 45) · 49 R Console (48.7) · 69 Data Notebook (≈ 70) · 50
+Packet Capture (76) · 51 Scratch (87). **Held back for room:** 5 Vocal Remover (180), 67 Object Eraser (208), 22 LaTeX (≈ 175).
+**A data host to approve first:** 29 Breach Check · 52 Food Label · 53 Book Lookup · 167 ISS Overhead · 168 Earthquakes · 169 Air
+Quality · 170 Where Am I? · 171 Nearby by Compass · 178 Wi-Fi Dead-Spot Finder · 187 Song ID (and a key of your own) · 227 Places of
+Worship Nearby · 231 Route Watch · 234 Nature Around Me · 235 Planes Overhead · 236 Peak Finder · 237 Talking Surroundings. **Not tabs:**
+74 the JS/TS → WebAssembly sweep · 119 Fetch ahead (needs the owner's word on lazy loading). **Not suggested:** 118 (no gain), 33 (the
+Number Detective reads phone numbers). **From the older `docs/IDEAS.md`, not above:** 1 Office → PDF (MuPDF, ≈ 0), 8 Grammar Check
+(Harper), 10 Symbolic Maths (Giac, ≈ 12 MB), and its shorter list (Image Compare, Minisign, Braille, Sheet Music, 3D and DWG viewers,
+Font Converter, Gamepad and Mouse tests …).
+
+## Suggested order (28 Nov 2026 — Claude's second suggestion, at the owner's request; nothing accepted until the owner picks; all seven groups built by 10 Dec 2026)
 The owner, 28 Nov 2026: "Suggest what to do next from potentials.md.. you can group if you want based on shared functionality".
 The site: **668.4 MB** of 1 GB (≈ 332 MB of room). The first suggestion (27 Nov 2026: four groups — reading on the phone and the
 Kindle, PDF and ID tools for India, the owner's larger asks, camera helpers) was picked whole and built 27 – 28 Nov 2026.

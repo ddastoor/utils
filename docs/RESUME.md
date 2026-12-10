@@ -27,11 +27,16 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   name, its file's date or one typed written in (EXIF, its zone). Every change undone; Stop; the list (.csv). A large file's dates are written in place in
   a buffer sized beforehand (a 92 MB video 0.8 s and 48 MB — it was 15.6 s and 3 GB). Size **675.4 MB** (+47 KB). 230 tabs (157 PC + mobile, 70 PC
   only, 3 mobile only). Unit `photoorg` 67; e2e `photoorg` 73 (every change read back by the native exiftool).
-- **Next:** the Windows check with the `photoorg` suite (and the sweeps' results recorded); then **group 7 is done — the seven groups the owner picked on
-  28 Nov 2026 are all built**: show the owner the list of `docs/potentials.md` again (CLAUDE.md, "The process": the owner picks one or several → the size
-  check → build → take them off the list). Still to tell the owner: a stray `/build.log` at the file system's root of this container (not ours to delete);
-  UIDAI's 2026 certificate and the e-invoice portals' keys cannot be fetched from here (the Aadhaar & e-Invoice QR Verifier takes them added by hand).
-  The PDF → EPUB long tail (to-do #42) stays for later at the owner's word.
+- **Windows check run 27** (`photoorg`): 73 / 73 in Google Chrome on Windows. **Sweeps with the new tab:** 1,494 / 1,494 checks in 14 suites — a11y (WCAG 2.2 A / AA on every page), lazy 1,128, junk-files, engine-download, no-external, every-tab (387 tab views, 2,301 buttons), scroll-focus, camera (the folder tab has no picture picker), os (227 PC tabs as Windows, X11 and Wayland), other-device, shell, touch-targets, tosvg, dupphotos; a11y, os, every-tab and camera crashed under the load of eight suites at once (a page out of resources) and passed when run again alone.
+- **Group 7 is done — the seven groups the owner picked on 28 Nov 2026 are all built.** The list went back to the owner (CLAUDE.md, "The process"):
+  **Claude's third suggestion** is at the top of `docs/potentials.md` ("Suggested order (10 Dec 2026)") — every app still waiting, in twelve groups
+  (India's files and papers · India's look-ups, money and dates · the camera reads it · the faiths' calendars and times · location · sound, light and
+  motion · more from the phone's camera · Android-only hardware · small PC tools · media and file formats · between devices · science and makers), then
+  the bigger ones (each after its size check), those held back for room and those that need a data host approved. **Next: the owner's pick — build
+  nothing until then**; the pick gets its size check (CLAUDE.md, top). Told the owner: the stray `/build.log` at this container's root was written by one
+  of our commands (an unset scratchpad variable; the safety check leaves a removal at `/` to a person — harmless, the container is thrown away); UIDAI's
+  2026 certificate and the e-invoice portals' keys cannot be fetched from here (the Aadhaar & e-Invoice QR Verifier takes them added by hand). The
+  PDF → EPUB long tail (to-do #42) stays for later at the owner's word.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Duplicate Photo Finder (#20) BUILT
 - **Built:** `dupphotos` (Images, PC + mobile; CLAUDE.md §3 "Duplicate Photo Finder"; docs/WASM-AUDIT.md 235; docs/BUGHUNT.md "Duplicate Photo Finder"):
