@@ -30,9 +30,18 @@ merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site 
   Unit `pdfpass` 34 (every rule re-derived and held to each fixture's password); e2e `pdfpass` 32 (every unlocked copy read back by
   pypdf in Node — no encryption, its marker kept). Fixtures `tests/fixtures/pdfpass/` — 15 locked PDFs + truth.json by
   `scripts/make-pdfpass-pdfs.py` (reportlab + pypdf).
-- **Next:** run the sweeps with the new tab (lazy, no-external, a11y, every-tab, camera, touch-targets, shell, junk-files,
-  engine-download) and the Windows check with the `statement-unlock` suite; record the results here. Then group 1 carries on — **189
-  Aadhaar Offline e-KYC Reader**, then 193, 192, 191, 194, 195, 196, 197, 198. The PDF → EPUB long tail (to-do #42) stays for later at
+- **Sweeps (all green):** lazy 1134, no-external 45, shell 72, junk-files 6, engine-download 8, every-tab 7, touch-targets 4, a11y 8,
+  camera 68 (40 PC pickers, 38 phone pickers with a camera; the unlocker has no picture picker). **Windows check run 28** (`pdfpass`):
+  32 / 32 in Google Chrome on Windows (commit e2ddced). Pushed to main (e2ddced); the deploy follows.
+- **A bug the sweep caught, fixed (d7759d8; docs/BUGHUNT.md "DIGIPIN & Plus Codes: a textarea 28 px wide"):** the every-tab sweep flagged
+  the DIGIPIN tab's input textarea at 28 × 96 px on a phone — a **class-name collision**. Tab CSS is global and accumulates across the
+  sweep's tab visits; the Duplicate Photo Finder's `.dp-box` (position:absolute; width:6.25% — a face box) clobbered DIGIPIN's textarea,
+  which also had class `dp-box`. Renamed DIGIPIN's colliding classes `dp-box` → `dgp-box` and `dp-none` → `dgp-none`. Lesson: a tab's own
+  classes must be unique across tabs. Re-ran green: digipin 52/52, every-tab 7/7, touch-targets 4/4, a11y 8/8, camera 68/68.
+- **Next:** group 1 carries on — **189 Aadhaar Offline e-KYC Reader** (read the UIDAI offline e-KYC XML / ZIP the resident downloads,
+  verify its signature and the share-code, show the fields and photo; ≈ 0 MB — reuses the Aadhaar QR tab's readers and keys), then 193
+  UPI & Bank Statement Analyser, 192 EPF Passbook Reader, 191 Form 16 / AIS / 26AS Reader, 194 Credit Report Reader, 195 Rent Agreement
+  Maker, 196 RTI Application Maker, 197 Affidavits & Annexures, 198 Cheque Writer. The PDF → EPUB long tail (to-do #42) stays for later at
   the owner's word.
 
 ## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Photo Organizer (#63) BUILT — group 7 done
