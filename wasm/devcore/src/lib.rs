@@ -10,6 +10,8 @@ mod bin;
 mod cidr;
 #[cfg(feature = "enc")]
 mod enc;
+#[cfg(feature = "folders")]
+mod folders;
 #[cfg(feature = "ids")]
 mod ids;
 #[cfg(feature = "ids")]
@@ -101,6 +103,22 @@ pub unsafe extern "C" fn dc_call(op: *const u8, op_n: usize, inp: *const u8, in_
         "ids:card" => ids::card_info(input),
         #[cfg(feature = "ids")]
         "ids:scan" => ids::scan(input),
+        #[cfg(feature = "folders")]
+        "folders:load" => folders::load(input),
+        #[cfg(feature = "folders")]
+        "folders:layout" => folders::layout(input),
+        #[cfg(feature = "folders")]
+        "folders:kids" => folders::kids(input),
+        #[cfg(feature = "folders")]
+        "folders:top" => folders::top(input),
+        #[cfg(feature = "folders")]
+        "folders:kinds" => folders::kinds(input),
+        #[cfg(feature = "folders")]
+        "folders:exts" => folders::exts(input),
+        #[cfg(feature = "folders")]
+        "folders:same" => folders::same(input),
+        #[cfg(feature = "folders")]
+        "folders:dupes" => folders::dupes(input),
         #[cfg(feature = "links")]
         "links:analyse" => links::analyse(input),
         #[cfg(feature = "links")]

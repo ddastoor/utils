@@ -7,12 +7,13 @@
 # formatter, the JSON → types generator, the SQL formatter and the Number Detective's checks (ids: its tables from
 # scripts/make-ids-data.py, its references from scripts/make-numcheck-reference.py) are our own code; the link checker (links:
 # url, idna, psl, unicode-security, linkify, ClearURLs' rules in data/links/) is our own code on those crates. Target wasm32-wasip1.
+# folders (the Folder Space Map): totals, d3-hierarchy's squarified treemap ported, top lists, groups — no crate.
 #   wasm/devcore/build.sh        (needs: rustup target add wasm32-wasip1)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
 cd "$HERE"
 rm -f "$ROOT/src/wasm/bin/devcore.wasm"
-for f in cidr cron semver glob patch sqlfmt x509 enc bin hex jsondiff json xml j2t ids links; do
+for f in cidr cron semver glob patch sqlfmt x509 enc bin hex jsondiff json xml j2t ids links folders; do
   cargo build --release --locked --target wasm32-wasip1 --no-default-features --features "$f"
   cp target/wasm32-wasip1/release/devcore.wasm "$ROOT/src/wasm/bin/devcore-$f.wasm"
   ls -l "$ROOT/src/wasm/bin/devcore-$f.wasm"

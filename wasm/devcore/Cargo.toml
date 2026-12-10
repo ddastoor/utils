@@ -3,7 +3,7 @@ name = "devcore"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "SuperUtils developer-tool engine for wasm32: CIDR, cron, semver, glob, base encodings, binary decoders, X.509, patch, SQL formatting, hex dump, JSON formatter / diff / types, XML formatter, Indian IDs, links"
+description = "SuperUtils developer-tool engine for wasm32: CIDR, cron, semver, glob, base encodings, binary decoders, X.509, patch, SQL formatting, hex dump, JSON formatter / diff / types, XML formatter, Indian IDs, links, folder space map"
 
 [lib]
 crate-type = ["cdylib"]
@@ -50,6 +50,7 @@ json = []
 xml = []
 j2t = ["dep:unicode-ident", "dep:unicode-general-category"]
 ids = ["dep:regex-lite"]
+folders = []
 links = ["dep:url", "dep:idna", "dep:idna_adapter", "dep:psl", "dep:unicode-security", "dep:unicode-script", "dep:linkify", "dep:regex-lite"]
 
 [profile.release]
