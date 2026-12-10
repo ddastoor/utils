@@ -41,6 +41,7 @@ export default [
   ['upi statement analyser', 'statement'], ['analyse bank statement', 'statement'], ['decode upi narration', 'statement'], ['spending by category', 'statement'], ['categorise transactions', 'statement'], ['recurring payments statement', 'statement'],
   ['epf passbook reader', 'epf-passbook'], ['read epf passbook', 'epf-passbook'], ['epfo passbook pdf', 'epf-passbook'], ['provident fund passbook', 'epf-passbook'], ['employer not depositing pf', 'epf-passbook'], ['epf interest credited', 'epf-passbook'],
   ['form 16 reader', 'itforms'], ['read form 16', 'itforms'], ['form 26as reader', 'itforms'], ['annual information statement', 'itforms'], ['reconcile form 16 26as ais', 'itforms'], ['tds not matching', 'itforms'], ['income to declare', 'itforms'],
+  ['credit report reader', 'creditreport'], ['cibil report', 'creditreport'], ['cibil score', 'creditreport'], ['experian report', 'creditreport'], ['dispute credit report', 'creditreport'], ['days past due', 'creditreport'], ['account not mine', 'creditreport'], ['check credit report for errors', 'creditreport'],
   ['protect pdf', 'pdf-protect'], ['password protect pdf', 'pdf-protect'], ['encrypt pdf', 'pdf-protect'],
   ['pdf to text', 'pdf2text'], ['extract text from pdf', 'pdf2text'],
   ['page numbers', 'pdf-pagenum'], ['number pdf pages', 'pdf-pagenum'],

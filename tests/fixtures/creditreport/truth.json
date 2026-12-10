@@ -1,0 +1,109 @@
+{
+ "bureau": "TransUnion CIBIL",
+ "score": 712,
+ "band": "Good",
+ "reportDate": "2026-12-01",
+ "name": "Ravi Kumar",
+ "pan": "ABCPK1234L",
+ "accounts": [
+  {
+   "lender": "HDFC Bank",
+   "type": "Credit Card",
+   "limit": 200000,
+   "balance": 150000,
+   "overdue": 0,
+   "status": "Active",
+   "worstDpd": 0,
+   "utilisation": 75,
+   "highUtil": true,
+   "dispute": false
+  },
+  {
+   "lender": "SBI",
+   "type": "Home Loan",
+   "limit": 4000000,
+   "balance": 2500000,
+   "overdue": 0,
+   "status": "Active",
+   "worstDpd": 0,
+   "dispute": false
+  },
+  {
+   "lender": "Bajaj Finance",
+   "type": "Personal Loan",
+   "limit": 300000,
+   "balance": 120000,
+   "overdue": 5000,
+   "status": "Active",
+   "worstDpd": 30,
+   "dispute": true
+  },
+  {
+   "lender": "ICICI Bank",
+   "type": "Auto Loan",
+   "limit": 600000,
+   "balance": 0,
+   "overdue": 0,
+   "closed": "2023-08-20",
+   "status": "Active",
+   "worstDpd": 0,
+   "dispute": true
+  },
+  {
+   "lender": "Kotak Mahindra Bank",
+   "type": "Consumer Loan",
+   "limit": 50000,
+   "balance": 15000,
+   "overdue": 15000,
+   "status": "Written Off",
+   "worstDpd": "XXX",
+   "dispute": true
+  }
+ ],
+ "totals": {
+  "accounts": 5,
+  "active": 4,
+  "overdueTotal": 20000,
+  "totalBalance": 2785000
+ },
+ "enquiries": [
+  {
+   "date": "2026-11-12",
+   "lender": "HDFC Bank",
+   "purpose": "Credit Card",
+   "amount": 200000,
+   "recent": true
+  },
+  {
+   "date": "2026-10-02",
+   "lender": "Bajaj Finance",
+   "purpose": "Personal Loan",
+   "amount": 300000,
+   "recent": true
+  },
+  {
+   "date": "2024-02-15",
+   "lender": "SBI",
+   "purpose": "Home Loan",
+   "amount": 4000000,
+   "recent": false
+  }
+ ],
+ "recentEnquiries": 2,
+ "flags": {
+  "overdue": [
+   "Bajaj Finance",
+   "Kotak Mahindra Bank"
+  ],
+  "writtenOffOrSettled": [
+   "Kotak Mahindra Bank"
+  ],
+  "highUtilisation": [
+   "HDFC Bank"
+  ],
+  "closedButOpen": [
+   "ICICI Bank"
+  ],
+  "manyRecentEnquiries": false
+ }
+}

@@ -15,7 +15,34 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Form 16 / AIS / 26AS Reader (#191) BUILT — third suggestion, group 1 continues
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Credit Report Reader (#194) BUILT — third suggestion, group 1 continues
+- **Built:** `creditreport` — **Credit Report Reader** (Documents, **PC + mobile**; CLAUDE.md §3 "Credit Report Reader"; §2 Documents table;
+  docs/WASM-AUDIT.md 237f). A **CIBIL / Experian / Equifax / CRIF** consumer report **PDF** (free once a year from each bureau) read on the device
+  → the **score** and band, **every loan and card** (lender, type, status, limit, balance, overdue, card utilisation), the **payment history month by
+  month** (days past due), the **enquiries**, and — the owner's focus — **what to dispute flagged**: an account reported overdue, a status that hurts
+  the score (written off / settled / suit filed / doubtful), a **closed-but-open** account (a closed date printed yet the status still active), with a
+  reminder to dispute any account or enquiry you do not recognise and the **bureau's own dispute page linked**. No score is worked out; nothing is sent.
+- **Engine (WASM-first):** all the compute is reused on-site WebAssembly — **MuPDF + textcore** (the report's free-text header lines by `linesOf` of the
+  Form 16 lib + the two ruled grids by the PDF Tables path: `pageWords` / `rulesOf` / `pageTables` / `joinPages`). The reading and the flags are
+  TypeScript glue (`src/lib/creditreport.ts`, no DOM — the §7 compute rule; it re-uses `cellDate` / `paise` from `statement.ts`). **≈ 0 MB added** (the
+  tab 14 KB, its styles 4 KB). docs/WASM-AUDIT.md 237f.
+- **Tests:** unit `creditreport` 125 (bureau detection for all four + none; score bands; `parseDpd` days / STD / XXX; rupee amounts; closed-but-open and
+  written-off detection; the made-up CIBIL fixture extracted with the real engine — every account's figures, status, worst DPD, utilisation and dispute
+  flag, the totals (5 accounts, 4 active, overdue ₹20,000, balance ₹27,85,000), the enquiries (3, 2 recent), every flag, the summary). e2e `creditreport`
+  29 (the report read in the browser — the score tile 712 Good, the dispute card with its three candidates and the CIBIL dispute link, the accounts
+  table with HDFC's 75 % used and three flagged rows, the DPD history, the enquiries, Copy / Save summary read back, nothing fetched at open, no request
+  off the device, WCAG 2.2 A / AA both themes, the phone). Fixture `tests/fixtures/creditreport/` by `python3 scripts/make-creditreport-fixtures.py`.
+- **Found and fixed** (docs/BUGHUNT.md "Credit Report Reader"): the "active" count excluded the closed-but-open ICICI loan (3 vs truth 4) → count by the
+  printed status, flag the closed-but-open separately (caught by the unit test); the icon `CreditCard` (present in this Lucide version). The
+  dispute-note icons, status colours and DPD cells followed the theming contract from the start, so the a11y sweep was clean.
+- **Status:** unit 125/125, typecheck clean, build clean (creditreport chunk 14 KB JS + 4.2 KB CSS), e2e `creditreport` 29/29; whole-app sweeps running
+  at the time of writing. **Committing and pushing to main.**
+- **Next steps:** **group 1 continues — #195 Rent Agreement Maker** (a standard rent / leave-and-licence agreement from the details typed → a formatted
+  PDF; MuPDF's HTML layout + Noto Sans, the GST Invoice path, ≈ 0 MB), then #196 RTI Application Maker, #197 Affidavits & Annexures, #198 Cheque Writer.
+  Then the later groups of `docs/potentials.md`. Deferred at the owner's word: todo #43 (mobile "Hide apps" aesthetic), #44 (Long Screenshot Stitcher
+  cross-link), the PDF → EPUB #42 long tail.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Form 16 / AIS / 26AS Reader (#191) BUILT — third suggestion, group 1 continues
 - **Built:** `itforms` — **Form 16 / AIS / 26AS Reader** (Documents, **PC + mobile**; CLAUDE.md §3 "Form 16 / AIS / 26AS Reader"; §2 Documents table;
   docs/WASM-AUDIT.md 237e). A salaried taxpayer's **Form 16, Form 26AS and AIS** (one, two or all three; **PDF**, or the **AIS JSON**) read together on
   the device → the salary and deductions, the TDS by quarter and by deductor across all three, and **what to put right before filing**. Each PDF is read

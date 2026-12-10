@@ -2804,3 +2804,27 @@ Looked at first (STANDING RULE #1):
 - **Theming done right from the start:** `itforms.css` defines every light colour on `:root` and its dark value under **both**
   `:root[data-theme="dark"]` and `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` (the `.it-doc-on` border and the `.it-warn` /
   `.it-ok` note icons) — the statement-tab contract (237c) — so the axe sweep is clean in both themes with no fix needed.
+
+### 237f. `creditreport` — Credit Report Reader (10 Dec 2026; potentials #194)
+- **What it computes:** reads a consumer credit report (CIBIL / Experian / Equifax / CRIF High Mark, PDF), detects the bureau and the 3-digit score,
+  extracts every account (lender, type, status, limit, balance, overdue, the month-by-month DPD history) and every enquiry, and **flags what to
+  dispute** — an account reported overdue, a status that hurts the score (written off, settled, suit filed, doubtful), a **closed-but-open** account (a
+  closed date printed yet the status still active), high card utilisation, many recent enquiries — with the bureau's own dispute page linked.
+- **Existing modules (rule 1):** the same reused set as the India-document readers (237c–e) — the report's free-text header lines and its two ruled grids
+  (Accounts, Enquiries) by **MuPDF** + **textcore** (the PDF Tables → Excel path — `pageWords`, `rulesOf`, `pageTables`, `joinPages`; the header lines by
+  `linesOf` of the Form 16 lib). Dates and amounts by `cellDate` / `paise` of `statement.ts`. Nothing new is added to the site (**≈ 0 MB**).
+- **What is left for us** is **reading the report and judging the flags** — and there is **no WebAssembly module for a consumer credit report**: the
+  bureau and score from the header, the accounts and enquiries matched to the ruled tables' columns, the DPD string parsed, and the dispute candidates
+  (overdue / bad status / closed-but-open) decided with regular expressions and a handful of comparisons.
+- **Decision (the §7 compute rule — TypeScript glue):** `src/lib/creditreport.ts` is **string parsing and a few sums** in rupees, the same shape as
+  `statement.ts` / `itforms.ts` (it re-uses `cellDate` / `paise` and `linesOf`). No pixel loop, no parser, no codec, no search, no maths an engine would
+  do — those are MuPDF and textcore. It is pure (no DOM), so the unit suite runs it in Node on the real PDF-Tables extraction.
+- **Measured:** `tests/unit/creditreport.test.mjs` 125 (bureau detection for all four + none; score bands; `parseDpd` days / STD / XXX; rupee amounts;
+  closed-but-open and written-off detection; the fixture report extracted with the real engine — every account's figures, status, worst DPD, utilisation
+  and dispute flag, the totals, the enquiries, every flag, the summary) and `tests/e2e/creditreport.e2e.mjs` 29 (the report read in the browser; the
+  score tile; the dispute card with its three candidates and the CIBIL dispute link opening safely; the accounts table; the DPD history; the enquiries;
+  Copy / Save summary read back; nothing fetched at open; no request off the device; WCAG 2.2 A / AA both themes; the phone).
+- **Theming done right from the start:** `creditreport.css` defines every light colour on `:root` and its dark value under **both**
+  `:root[data-theme="dark"]` and `@media (prefers-color-scheme: dark) :root:not([data-theme="light"])` (the dispute-note icons, the status colours, the
+  flagged-row tints, the DPD cells) — the statement-tab contract (237c) — so the axe sweep is clean in both themes with no fix needed. The DPD cells and
+  status colours carry their meaning in text too (the number in each box, the status word), colour secondary (dataviz).

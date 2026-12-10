@@ -5701,3 +5701,24 @@ border followed the theming contract from the start (237c), so the a11y sweep wa
 After the fixes: unit `itforms` 55/55, e2e `itforms` 32/32 (the three PDFs read together, every card's figures and the reconciliation, Copy / Save
 summary read back, the AIS JSON alone with no reconciliation card, nothing fetched at open, no request off the device, WCAG 2.2 A / AA in both themes,
 the phone).
+
+## Credit Report Reader (10 Dec 2026; potentials #194)
+Built the same way (MuPDF + textcore for the report's header lines and its two ruled grids — the Accounts table and the Enquiries table; the reading and
+the flags in `src/lib/creditreport.ts`, no DOM — it re-uses `cellDate` / `paise` from `statement.ts` and `linesOf` from `itforms.ts`). As with the Form 16
+tab I **probed the real extraction** of the made-up CIBIL-style fixture first (a throwaway `creditreport_probe.test.mjs` dumping MuPDF + the PDF Tables
+engine's output to the scratchpad) and designed the parsers against exactly what came out — two clean ruled tables (Accounts: Lender | Type | Owner |
+Opened | Closed | Limit | Balance | Overdue | Status | DPD; Enquiries: Date | Lender | Purpose | Amount) and the free-text header carrying the bureau,
+the CIBIL score, the name and PAN. Then deleted the probe. The dispute-note icons, status colours, flagged-row tints and DPD cells followed the theming
+contract from the start (237c), so the a11y sweep was clean with no fix. Found and fixed while building:
+- **The "active accounts" count (caught by the unit test):** the first `analyse` counted an account active only when it had no closed date, so the ICICI
+  auto loan — the closed-but-open dispute case (a closed date printed, yet the status still "Active") — was dropped from the active count (3, truth 4).
+  But the report itself claims it active, and that is exactly the thing the dispute flag catches; silently excluding it would hide what the reader should
+  see. Fixed the count to follow the **printed status** (active ⇔ the status reads active and is not a closed or bad one), so the closed-but-open account
+  still counts in what the report claims is active and is flagged separately. 125/125.
+- **The payment-history DPD string:** the report draws each account's history as a dash-joined string (recent → old; digits are days past due, "XXX" the
+  not-reported / written-off marker). `parseDpd` splits it into the list + the worst (the max number, or "XXX" if any XXX — the worst state), so a
+  written-off account reads as worst-XXX even though its later months show no number.
+- **The icon:** used `CreditCard` (present in this Lucide version; `gen-icons` then put it in `src/icons.gen.ts`, so the lazy missing-icon check passes).
+After the fixes: unit `creditreport` 125/125, e2e `creditreport` 29/29 (the report read in the browser — the score tile, the dispute card with its three
+candidates and the CIBIL dispute link, the accounts table with HDFC's 75 % utilisation and the three flagged rows, the DPD history, the enquiries, Copy /
+Save summary read back, nothing fetched at open, no request off the device, WCAG 2.2 A / AA in both themes, the phone).

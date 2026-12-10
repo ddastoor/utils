@@ -124,7 +124,8 @@ that affects it.
 >    7-Zip, MuPDF, devcore-x509 and UIDAI's bundled keys already on the site): **675.6 MB**; with the UPI & Bank Statement Analyser
 >    (34 KB — the tab 31 KB, its styles 3 KB; MuPDF, textcore, sheet.wasm and ECharts already on the site): **675.7 MB**; with the
 >    EPF Passbook Reader (34 KB — the tab 31 KB, its styles 3 KB; MuPDF, textcore, sheet.wasm and ECharts already on the site): **675.7 MB**; with the
->    Form 16 / AIS / 26AS Reader (21 KB — the tab 18 KB, its styles 3 KB; MuPDF and textcore already on the site): **675.7 MB**.
+>    Form 16 / AIS / 26AS Reader (21 KB — the tab 18 KB, its styles 3 KB; MuPDF and textcore already on the site): **675.7 MB**; with the
+>    Credit Report Reader (18 KB — the tab 14 KB, its styles 4 KB; MuPDF and textcore already on the site): **675.7 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -428,7 +429,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **235 tabs in 11 categories — 162 PC + mobile, 70 PC only, 3 Mobile only** (regenerate with
+Current total: **236 tabs in 11 categories — 163 PC + mobile, 70 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -547,6 +548,7 @@ warned. Resume: the photo is a JPEG (quality 85); file names are made safe (`saf
 | `statement` | UPI & Bank Statement Analyser | both — **BUILT** (10 Dec 2026; potentials #193 — §3 "UPI & Bank Statement Analyser": a statement (PDF, Excel, CSV or a pasted range) → each UPI / IMPS / NEFT / ATM / POS / ACH narration decoded, spending by month and by kind, recurring payments, cash and the biggest payments — graphs and an Excel / CSV export, all on the device) |
 | `epf-passbook` | EPF Passbook Reader | both — **BUILT** (10 Dec 2026; potentials #192 — §3 "EPF Passbook Reader": an EPFO member passbook (PDF, Excel, CSV or a pasted range) → each wage month's employee, employer and pension (EPS) shares, the interest credited each financial year, the months with no contribution or one credited late, the balance over the years as a graph, and the totals — with an Excel / CSV export, all on the device) |
 | `itforms` | Form 16 / AIS / 26AS Reader | both — **BUILT** (10 Dec 2026; potentials #191 — §3 "Form 16 / AIS / 26AS Reader": your Form 16, Form 26AS and AIS read together on the device → the salary and deductions, the TDS by quarter and by deductor across all three, and what to put right before filing — TDS that does not match, a deductor or income Form 16 does not cover (bank interest, dividend); no tax is worked out) |
+| `creditreport` | Credit Report Reader | both — **BUILT** (10 Dec 2026; potentials #194 — §3 "Credit Report Reader": a CIBIL / Experian / Equifax / CRIF report PDF read on the device → every loan and card, the payment history month by month (days past due), the enquiries, and what to dispute flagged — an account overdue, a status that hurts the score, a closed loan still shown open — with the bureau's own dispute page linked; no score is worked out) |
 | `pdf-protect` | Protect PDF (AES-256) | both |
 | `pdf2text` | PDF → Text | both |
 | `pdf-pagenum` | PDF Page Numbers | both |
@@ -4759,6 +4761,47 @@ AIS together — the salary and TDS, what the three agree on, and what to put ri
   Copy summary and Save summary read back, the AIS JSON alone (no reconciliation card with one document), nothing fetched at open, no request off the
   device, WCAG 2.2 A / AA in both themes, the phone.
 
+### Credit Report Reader — BUILT (potentials #194; built 10 Dec 2026 — the sixth of group 1 of the third suggested order)
+(`creditreport` in `src/tools/creditreport.ts` + `creditreport.css`, the reading and the flags `src/lib/creditreport.ts` (no DOM), the report read by the
+PDF Tables engine (`pageWords` / `rulesOf` / `pageTables` / `joinPages` on MuPDF + textcore), the free-text header lines by `linesOf` (the Form 16
+tab's), dates and amounts by statement.ts's `cellDate` / `paise`; unit `tests/unit/creditreport.test.mjs` 125, e2e `tests/e2e/creditreport.e2e.mjs`
+29; fixture `tests/fixtures/creditreport/` — a made-up CIBIL-style report PDF with a coherent dispute story and `truth.json`, made by `python3
+scripts/make-creditreport-fixtures.py` (reportlab).) The owner's row (potentials #194): "a CIBIL, Experian, Equifax or CRIF report PDF (free once a
+year) → every loan and card, the payment history month by month (days past due), the enquiries; what to dispute flagged (an account not yours, a
+closed loan still open, a wrong amount), the bureau's dispute page linked". **Nothing is scored, nothing is sent; the user's own report, read on the
+device, with what to dispute flagged — a mistake on a credit report can cost a loan.**
+- **What it reads:** a consumer credit report as a **PDF** (CIBIL's CIR, Experian, Equifax, CRIF High Mark — each free once a year from the bureau),
+  read the PDF Tables way: the free-text header lines carry the bureau, the score, the name and PAN; two ruled grids — the **Accounts** table and the
+  **Enquiries** table — extract cleanly (confirmed on the fixture: two tables, exact headers and rows). A scanned report (a page that is a picture) is
+  skipped and the tab says it needs the text PDF; a password-protected report asks for its password (the shared PDF prompt). **No camera** (no picture
+  picker: it takes a report PDF).
+- **The bureau and score** (`detectBureau`, `scoreOf`, `bandOf`): the bureau from the header (and its own consumer **dispute page** — a link the tab
+  opens, nothing fetched: CIBIL `cibil.com/dispute`, Experian, Equifax, CRIF High Mark); the 3-digit score (300–900) after the word "score", in an
+  indicative band (Poor < 550, Fair < 650, Good < 750, Very good < 800, Excellent).
+- **The accounts** (`accountsFrom`, columns matched by their header — lender, type, owner, opened, closed, limit, balance, overdue, status, DPD): each
+  account's figures (rupees via `paise` ÷ 100), its status as printed, and the **payment history** parsed from a compact DPD string (`parseDpd`:
+  recent → old, digits are days past due, "XXX" = not reported / written off = the worst state; `worstDpd` the max or XXX). **Flags:** credit-card
+  **utilisation** (balance ÷ limit; ≥ 30 % is high — hurts the score); a **bad status** (written off, settled, suit filed, doubtful, or worst DPD XXX);
+  **closed-but-open** (a closed date is printed yet the status still reads active — a closed loan shown open). **A dispute candidate** = overdue, a bad
+  status, or closed-but-open; the active count follows the printed status (a closed-but-open account still counts as what the report claims is active).
+- **The enquiries** (`enquiriesFrom`): date, lender, purpose, amount; **recent** = within 6 months of the report date; "many recent enquiries" ≥ 3 (can
+  lower the score and may mean someone applied in your name).
+- **The tab:** a header card (bureau, name, PAN, report date, the score as a big number with its band and a 300–900 track, the account totals); **What to
+  dispute** first (the owner's focus) — each candidate with its reasons (overdue, status that hurts, closed-but-open), a reminder to dispute any account
+  or enquiry you do not recognise, and the bureau's dispute page linked (new tab, `noopener`); **Loans and cards** (a table — lender, type, status, limit,
+  balance, overdue, used %, worst DPD; dispute rows marked); **Payment history** (a DPD strip per account — a box a month, recent on the left, 0 on time,
+  a number late, XX written off; the box's number carries the meaning, colour secondary — dataviz); **Enquiries**; **Copy summary** / **Save summary
+  (.txt)** (`summaryText`, shared). The report is kept while the page is open; nothing is stored or sent. **Lazy:** at open the tab's code (14 KB, 4 KB of
+  styles) — nothing else; MuPDF and textcore with the first PDF. **≈ 0 MB added** (the engines are already on the site). docs/WASM-AUDIT.md 237f.
+- **Measured:** unit `creditreport` 125 — bureau detection (all four + none), score bands, `parseDpd` (days, STD, XXX), rupee amounts, `money` grouping,
+  closed-but-open and written-off detection on hand-made tables; the fixture report extracted with the real PDF Tables engine — every account's figures,
+  status, worst DPD, utilisation and dispute flag, the totals (5 accounts, 4 active, overdue ₹20,000, balance ₹27,85,000), the enquiries (3, 2 recent),
+  every flag (overdue Bajaj + Kotak, written-off Kotak, high-utilisation HDFC, closed-but-open ICICI, not many recent), and the summary (names the three
+  dispute candidates, gives the dispute page, reminds about unrecognised accounts). e2e `creditreport` 29 — the report read in the browser: the header
+  (score 712 Good, name, PAN, 5 accounts / 4 active), the dispute card (3 things, the three lenders, the CIBIL dispute link opening safely), the accounts
+  table (HDFC 75 % used, Bajaj ₹5,000 overdue, Kotak Written Off, 3 rows flagged), the payment history (Bajaj's 30, a written-off XX), the enquiries,
+  Copy summary (clipboard) and Save summary (.txt) read back, nothing fetched at open, no request off the device, WCAG 2.2 A / AA in both themes, the phone.
+
 ### PDF Redact — BUILT (potentials #61; owner's pick of 27 Nov 2026 — group 2 of the suggested order)
 (`pdf-redact` in `src/tools/pdfredact.ts`, the library `src/lib/redact.ts` and `src/lib/redact-pictures.ts` (no DOM: the unit suite
 runs them in Node on the real MuPDF, Tesseract and zxing-cpp); unit `tests/unit/redact.test.mjs` 26, e2e
@@ -7350,6 +7393,12 @@ safe decline to null for an unrecognised shape), and the three reconciled (a TDS
 parsing and a few integer-paise sums, glue around the engines that do the work — MuPDF + textcore (each PDF's lines and tables, the PDF Tables tab's
 path; `paise` / `rupees` / `cellDate` re-used from `statement.ts`). No WebAssembly module reads Indian tax documents, and nothing here loops over pixels
 or data (`docs/WASM-AUDIT.md`, tab 237e).
+Dec 2026 (Credit Report Reader, potentials #194): `src/lib/creditreport.ts` — the bureau and score read from the header lines by a few regular
+expressions, each account's and enquiry's columns matched to the ruled table's header, the payment-history DPD string split, the flags worked out by a
+handful of comparisons (overdue, a bad status, a closed date on an active account, card utilisation, recent enquiries): string parsing and a few sums
+in rupees, glue around the engines that do the work — MuPDF + textcore (the report's lines and ruled tables, the PDF Tables tab's path; `cellDate` /
+`paise` re-used from `statement.ts`, `linesOf` from `itforms.ts`). No WebAssembly module reads a consumer credit report, and nothing here loops over
+pixels or data (`docs/WASM-AUDIT.md`, tab 237f).
 Dec 2026 (Backup Checker, potentials #112): `src/lib/backup.ts` — the two folders' lists packed for the engine (the browser's TextEncoder), its answers
 typed, the verdict, the report and the list written as text; `src/lib/folderscan.ts` (shared with the Folder Space Map since) — the folders walked with the
 browser's File System Access, entries or the input's files, a read made anew from a part of one (`reScan`: a copy found inside the original left out); the
