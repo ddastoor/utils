@@ -278,6 +278,7 @@ export const TOOLS: Tool[] = [
   t('wifiqr', 'Router Sticker → Wi-Fi QR', 'Photograph the label under your router: its network name and password read, and a Wi-Fi QR code made for guests.', 'codes', 'Wifi', () => import('./tools/wifiqr').then((m) => m.mount)),
   t('numcheck', 'Number Detective', 'Paste any number or code: what it is and whether it is valid — Aadhaar, PAN, GSTIN, IFSC, UPI, PIN, phone, IMEI, card, ISBN, IBAN …', 'codes', 'SearchCheck', () => import('./tools/numcheck').then((m) => m.mount)),
   t('idqr', 'Aadhaar & e-Invoice QR Verifier', 'Scan the Secure QR of an Aadhaar card or e-Aadhaar, or a GST e-invoice’s QR: what it holds, the photo, and whether UIDAI’s signature is genuine — offline.', 'codes', 'IdCard', () => import('./tools/idqr').then((m) => m.mount)),
+  t('digipin', 'DIGIPIN & Plus Codes', 'India Post’s 10-character digital address and Google’s Plus Codes ⇄ latitude and longitude: type a code, coordinates or a map link, or use your location — map links, a QR code, several at once.', 'codes', 'MapPinHouse', () => import('./tools/digipin').then((m) => m.mount)),
   t('zip', 'Create Zip', 'Zip files, optionally with a password.', 'codes', 'FileArchive', () => files().then((m) => m.zip)),
   t('unzip', 'Extract Archive', 'Open zip, 7z, rar, tar, gz files.', 'codes', 'PackageOpen', () => files().then((m) => m.unzip)),
 

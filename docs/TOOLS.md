@@ -2,7 +2,7 @@
 
 Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 
-**224 tabs** in 11 categories — 154 PC + mobile, 67 PC only, 3 mobile only.
+**225 tabs** in 11 categories — 155 PC + mobile, 67 PC only, 3 mobile only.
 
 ## Images (26)
 
@@ -235,7 +235,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `svgo` | SVG Optimizer | **PC only** | Minify SVG files. | svg, optimize, minify, svgo, compress svg, clean svg |
 | `patch` | Patch Applier | **PC only** | Apply a unified diff to text. | patch, diff, unified diff, apply patch, git diff |
 
-## Codes & Files (9)
+## Codes & Files (10)
 
 | id | Tab | Platform | What it does | Search keywords |
 |---|---|---|---|---|
@@ -246,6 +246,7 @@ Generated from `src/registry.ts` by `npm run docs` — do not edit by hand.
 | `wifiqr` | Router Sticker → Wi-Fi QR | PC + mobile | Photograph the label under your router: its network name and password read, and a Wi-Fi QR code made for guests. | router sticker, router label, wifi password from router, wi-fi password on router, router password photo, wifi qr from label, wifi qr for guests, guest wifi qr, … |
 | `numcheck` | Number Detective | PC + mobile | Paste any number or code: what it is and whether it is valid — Aadhaar, PAN, GSTIN, IFSC, UPI, PIN, phone, IMEI, card, ISBN, IBAN … | number detective, what is this number, vehicle number state, state code, which state, which bank, identify number, check number, … |
 | `idqr` | Aadhaar & e-Invoice QR Verifier | PC + mobile | Scan the Secure QR of an Aadhaar card or e-Aadhaar, or a GST e-invoice’s QR: what it holds, the photo, and whether UIDAI’s signature is genuine — offline. | aadhaar qr, aadhaar qr code, aadhar qr, adhar qr, verify aadhaar, aadhaar verification, verify aadhaar card, is aadhaar genuine, … |
+| `digipin` | DIGIPIN & Plus Codes | PC + mobile | India Post’s 10-character digital address and Google’s Plus Codes ⇄ latitude and longitude: type a code, coordinates or a map link, or use your location — map links, a QR code, several at once. | digipin, digi pin, digital pin, digipin code, my digipin, find my digipin, what is my digipin, digipin of my house, … |
 | `zip` | Create Zip | PC + mobile | Zip files, optionally with a password. | zip, compress, archive, password zip, aes |
 | `unzip` | Extract Archive | PC + mobile | Open zip, 7z, rar, tar, gz files. | unzip, extract, open, zip, 7z, rar, tar, gz, … |
 

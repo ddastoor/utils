@@ -1,0 +1,31 @@
+/* DIGIPIN & Plus Codes (src/tools/digipin.ts) */
+.dp-box { font-family: var(--mono); font-size: 1.05rem; }
+.dp-row { margin-top: 0.5rem; }
+.dp-examples { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-top: 0.5rem; }
+.dp-read { margin: 0 0 0.5rem; }
+.dp-codes { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin: 0.75rem 0; }
+.dp-code { border: 1px solid var(--border); border-radius: 0.6rem; padding: 0.7rem 0.8rem; background: var(--surface-2); min-width: 0; }
+.dp-label { font-size: 0.85rem; color: var(--hint); font-weight: 600; letter-spacing: 0.02em; }
+.dp-value { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin: 0.2rem 0; }
+.dp-big { font-size: 1.45rem; font-weight: 700; letter-spacing: 0.06em; overflow-wrap: anywhere; }
+.dp-code[data-kind='coords'] .dp-big { font-size: 1.15rem; letter-spacing: 0; }
+.dp-sub, .dp-none { font-size: 0.9rem; color: var(--hint); }
+.dp-alt { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.35rem; font-size: 0.95rem; }
+.dp-alt-label { color: var(--hint); font-weight: 600; }
+.dp-from { margin: 0.25rem 0 0.5rem; font-weight: 600; }
+.dp-links { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; align-items: center; margin: 0.5rem 0; }
+.dp-link { display: inline-flex; align-items: center; min-height: 44px; }
+.dp-qr { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; margin: 0.75rem 0; }
+.dp-qr-img { width: 200px; height: 200px; image-rendering: pixelated; background: #fff; border-radius: 0.4rem; border: 1px solid var(--border); }
+.dp-qr-side { flex: 1 1 14rem; min-width: 0; }
+.dp-qr-what { overflow-wrap: anywhere; }
+.dp-tools { flex-wrap: wrap; }
+.dp-levels { margin-top: 0.75rem; }
+.dp-levels > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.dp-table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.dp-table th, .dp-table td { text-align: left; padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.dp-scroll { overflow-x: auto; max-width: 100%; }
+.dp-rows td { white-space: nowrap; }
+.dp-rows td.dp-note { white-space: normal; min-width: 14rem; color: var(--hint); }
+.dp-sources { margin-top: 0.5rem; }
+@media (pointer: coarse) { .dp-examples .chip-btn { min-height: 44px; } }

@@ -146,4 +146,96 @@ export default async (t, { load, wasm, root }) => {
   t.eq(['', '4T396F42L', '4T396F42L77', '4T396F42L0', '4T3-96F-42L7', '4T396F42LA'].map((s) => String(g.digipinCell(s))).join(' '), 'null null null null null null', 'nine or eleven characters, a 0, hyphens, a letter DIGIPIN does not use: not a DIGIPIN (the tab reads spaces and hyphens before it asks)');
   t.eq(['F', 'C', '9', '8', 'J', '3', '2', '7', 'K', '4', '5', '6', 'L', 'M', 'P', 'T'].map((ch) => g.digipin(...(() => { const c = g.digipinCell(ch.repeat(10)); return [c.lat, c.lon]; })())[0]).join(''), 'FC98J327K456LMPT', 'each of the 16 characters stands for its square of the 4 × 4 grid (north-west F … south-east T)');
   t.eq(g.version(), 20200, 'the geodesic part of the module is still there (geodesic.c 2.2.0)');
+
+  // ================================================================== the tab's reading (src/lib/digipin.ts)
+  const D = await load('/src/lib/digipin.ts');
+  const r = (text) => D.readInput(text, g);
+  const kindOf = (x) => (x ? (x.kind === 'problem' ? `problem: ${x.message}` : x.kind === 'coords' ? `coords ${x.lat}, ${x.lon}` : x.kind === 'plus' ? `plus ${x.code}${x.short ? ` short "${x.locality}"` : ''}` : `digipin ${x.code}`) : 'nothing');
+  const reads = [
+    ['4T396F42L7', 'digipin 4T396F42L7'], ['4t396f42l7', 'digipin 4T396F42L7'], ['4T3-96F-42L7', 'digipin 4T396F42L7'], ['4T3 96F 42L7', 'digipin 4T396F42L7'], ['DIGIPIN: 4T396F42L7', 'digipin 4T396F42L7'], ['Digi Pin 4T3-96F-42L7', 'digipin 4T396F42L7'],
+    ['7JWVJ675+HJ', 'plus 7JWVJ675+HJ'], ['7jwvj675+hj', 'plus 7JWVJ675+HJ'], ['7JWVJ675+HJ New Delhi', 'plus 7JWVJ675+HJ'], ['J675+HJ New Delhi', 'plus J675+HJ short "New Delhi"'], ['Plus Code: J675+HJ, New Delhi, Delhi', 'plus J675+HJ short "New Delhi, Delhi"'],
+    ['New Delhi J675+HJ', 'plus J675+HJ short "New Delhi"'], ['J675+HJ', 'plus J675+HJ short ""'], ['7JWV0000+', 'plus 7JWV0000+'],
+    ['28.6139, 77.2090', 'coords 28.6139, 77.209'], ['28° 36′ 50″ N, 77° 12′ 32″ E', `coords ${28 + 36 / 60 + 50 / 3600}, ${77 + 12 / 60 + 32 / 3600}`], ['lat 28.6139 lon 77.2090', 'coords 28.6139, 77.209'], ['Latitude: 28.6139, Longitude: 77.2090', 'coords 28.6139, 77.209'],
+    ['-33.8688, 151.2093', 'coords -33.8688, 151.2093'], ['@28.6139,77.2090', 'coords 28.6139, 77.209'],
+    ['https://www.google.com/maps/place/Gateway+of+India/@18.9219,72.8320,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d18.9219841!4d72.8346543', 'coords 18.9219841, 72.8346543'],
+    ['https://www.google.com/maps/@28.6139,77.2090,15z', 'coords 28.6139, 77.209'], ['https://www.google.com/maps/search/?api=1&query=28.6139%2C77.2090', 'coords 28.6139, 77.209'],
+    ['https://maps.google.com/?q=28.6139,77.2090', 'coords 28.6139, 77.209'], ['https://www.google.com/maps/place/7JWVJ675%2BHJ', 'plus 7JWVJ675+HJ'], ['https://www.google.com/maps/place/J675%2BHJ+New+Delhi,+Delhi', 'plus J675+HJ short "New Delhi, Delhi"'],
+    ['https://www.google.com/maps/search/28.6139,+77.2090', 'coords 28.6139, 77.209'],
+    ['https://www.openstreetmap.org/?mlat=28.6139&mlon=77.2090#map=18/28.6139/77.2090', 'coords 28.6139, 77.209'], ['https://www.openstreetmap.org/#map=15/28.6139/77.2090', 'coords 28.6139, 77.209'],
+    ['https://maps.apple.com/?ll=28.6139,77.2090&q=Here', 'coords 28.6139, 77.209'], ['geo:28.6139,77.2090', 'coords 28.6139, 77.209'], ['geo:0,0?q=28.6139,77.2090(Home)', 'coords 28.6139, 77.209'],
+    ['https://plus.codes/7JWVJ675+HJ', 'plus 7JWVJ675+HJ'], ['https://www.bing.com/maps?cp=28.6139~77.2090&lvl=15', 'coords 28.6139, 77.209'], ['https://www.waze.com/ul?ll=28.6139%2C77.2090&navigate=yes', 'coords 28.6139, 77.209'],
+    ['', 'nothing'], ['   ', 'nothing'],
+  ];
+  let bad = reads.filter(([text, want]) => kindOf(r(text)) !== want).map(([text, want]) => `${JSON.stringify(text)} → ${kindOf(r(text))} (want ${want})`);
+  t.ok(!bad.length, `${reads.length} ways of giving a place: DIGIPINs as India Post writes them now and as they were written (hyphens, spaces, a label), Plus Codes whole and short with the town before or after, coordinates in decimals, degrees and with words, links of Google Maps (the place's own point before the map's middle), OpenStreetMap, Apple Maps, geo:, plus.codes, Bing, Waze${show(bad)}`);
+  const problems = [
+    ['4T396F42L0', '“0” is not a DIGIPIN character'], ['4T396F42L', 'A DIGIPIN has 10 characters; this has 9.'], ['4T396F42L77', 'A DIGIPIN has 10 characters; this has 11.'], ['4T396F4AB7', 'are not DIGIPIN characters'],
+    ['XY12+34', 'is not a Plus Code'], ['120.5, 28.6', 'If the longitude came first, as GeoJSON writes it, swap them: 28.6, 120.5.'], ['95, 200', 'are not a latitude and a longitude'],
+    ['https://maps.app.goo.gl/abc123', 'This is a short link'], ['https://goo.gl/maps/xyz', 'This is a short link'], ['https://what3words.com/filled.count.soap', 'what3words addresses'], ['///filled.count.soap', 'what3words addresses'],
+    ['https://example.com/page', 'This link names no place'], ['hello there', 'Cannot read “hello there”'],
+  ];
+  bad = problems.filter(([text, part]) => { const x = r(text); return !(x && x.kind === 'problem' && x.message.includes(part)); }).map(([text, part]) => `${JSON.stringify(text)} → ${kindOf(r(text))} (want a problem with "${part}")`);
+  t.ok(!bad.length, `${problems.length} lines that are no place, each said in words: a 0 in a DIGIPIN, nine and eleven characters, letters DIGIPIN does not use, a "+" code of the wrong letters, the longitude first, numbers out of range, short links (they cannot be followed: nothing is sent), what3words, a page without a place, words${show(bad)}`);
+  t.ok(r('4T3-96F-42L7').notes.some((n) => /older way/.test(n)) && r('4T3 96F 42L7').notes.some((n) => /one run of its 10 characters/.test(n)) && !r('4T396F42L7').notes.length, 'a DIGIPIN written the older way (XXX-XXX-XXXX) or with spaces is read, and the tab says India Post writes it as one run of 10 now');
+  t.ok(r('https://www.google.com/maps/@28.6139,77.2090,15z').notes.some((n) => /middle of the map/.test(n)) && r('https://www.google.com/maps/place/x/@1,2,17z/data=!3d18.92!4d72.83').notes.every((n) => !/middle/.test(n)), 'a link that names only the map’s middle says so; the place’s own point does not');
+
+  // ================================================================== towns, short codes, sizes
+  const P = await D.loadPlaces();
+  t.ok(P.towns.length > 18000 && P.towns.filter((x) => x.cc === 'IN').length > 7000, `${P.towns.length.toLocaleString('en')} towns (${P.towns.filter((x) => x.cc === 'IN').length.toLocaleString('en')} in India) from GeoNames`);
+  const fp = (text) => { const f = D.findPlace(P, text); return f ? `${f.town.name} ${f.town.cc}` : 'none'; };
+  const finds = [['New Delhi', 'New Delhi IN'], ['new delhi', 'New Delhi IN'], ['New Delhi, Delhi', 'New Delhi IN'], ['Connaught Place, New Delhi, Delhi, India', 'New Delhi IN'], ['Bombay', 'Mumbai IN'], ['bengaluru', 'Bengaluru IN'], ['Bangalore', 'Bengaluru IN'],
+    ['Paris', 'Paris FR'], ['Paris France', 'Paris FR'], ['Cambridge, United States', 'Cambridge US'], ['Cambridge, UK', 'Cambridge GB'], ['São Paulo', 'São Paulo BR'], ['sao paulo', 'São Paulo BR'], ['Zurich', 'Zürich CH'], ['Xyzzyville', 'none']];
+  bad = finds.filter(([text, want]) => fp(text) !== want).map(([text, want]) => `${text} → ${fp(text)} (want ${want})`);
+  t.ok(!bad.length, `${finds.length} towns found as people write them: the first part that names one ("Connaught Place, New Delhi …"), other names (Bombay, Bangalore), accents or not, a country after it (Cambridge, UK)${show(bad)}`);
+  const sf = D.shortForm(g, P, '7JWVJ675+HJ');
+  t.ok(sf && sf.short === 'J675+HJ' && Math.abs(sf.town.lat - 28.6139) < 0.3 && Math.abs(sf.town.lon - 77.209) < 0.3 && g.plusRecover(sf.short, sf.town.lat, sf.town.lon) === '7JWVJ675+HJ', `7JWVJ675+HJ made short beside the nearest town: ${sf?.text} — and that town gives the whole code back`);
+  {
+    const named = [[13.11179621, 80.20264269, 'Chennai'], [28.6139, 77.209, 'Delhi'], [28.4595, 77.0266, 'Gurugram'], [28.57, 77.32, 'Noida'], [18.9219841, 72.8346543, 'Mumbai'], [12.9716, 77.5946, 'Bengaluru'], [51.5007, -0.1246, 'London, United Kingdom'], [40.7484, -73.9857, 'New York, United States']];
+    const got = named.map(([la, lo]) => D.shortForm(g, P, g.plus(la, lo))?.text.replace(/^\S+ /, '') ?? 'none');
+    t.eq(got.join(' | '), named.map((x) => x[2]).join(' | '), 'a short code is named after the city its point lies in (India Post’s own example in Chennai, not a village GeoNames lists inside the city; Westminster in London), a satellite town after itself (Gurugram, Noida — not Delhi), the country after a town abroad');
+  }
+  t.eq(D.shortForm(g, P, g.plus(0, 0, 10)), null, 'in the Gulf of Guinea at 0°, 0° no town is within 0.3°: no short code');
+  t.eq(D.shortForm(g, P, '7JWV0000+'), null, 'a padded code is not made short');
+  {
+    let fails = [], made = 0;
+    for (let i = 0; i < 400; i++) {
+      const town = P.towns[Math.floor(Math.random() * P.towns.length)];
+      const lat = town.lat + (Math.random() - 0.5) * 0.4, lon = town.lon + (Math.random() - 0.5) * 0.4;
+      if (Math.abs(lat) > 85) continue;
+      const code = g.plus(lat, lon, 10 + (i % 3)), f = D.shortForm(g, P, code);
+      if (!f) continue;
+      made++;
+      const back = D.findPlace(P, `${f.town.name}${f.town.cc === 'IN' ? '' : `, ${P.countries[f.town.cc]}`}`);
+      const whole = back && g.plusRecover(f.short, back.town.lat, back.town.lon);
+      if (g.plusRecover(f.short, f.town.lat, f.town.lon) !== code) fails.push(`${code}: ${f.text} does not give it back`);
+      else if (back && back.town === f.town && whole !== code) fails.push(`${code}: ${f.text} found again gives ${whole}`);
+    }
+    t.ok(made > 300 && !fails.length, `${made} codes near random towns made short beside the nearest town: each short code with its town gives the whole code back${show(fails)}`);
+  }
+  {
+    const s = await D.resolveInput(r('J675+HJ New Delhi'), g, null, D.loadPlaces);
+    t.ok(s.plus === '7JWVJ675+HJ' && /beside New Delhi/.test(s.read), `J675+HJ New Delhi → ${s.plus} (${s.read})`);
+    const s2 = await D.resolveInput(r('J675+HJ'), g, null, D.loadPlaces), s3 = await D.resolveInput(r('J675+HJ'), g, { lat: 28.5, lon: 77.3 }, D.loadPlaces);
+    t.ok(/short Plus Code: it names a place only beside a town/.test(s2.problem) && s3.plus === '7JWVJ675+HJ' && /near your location/.test(s3.read), 'a short code alone asks for a town or your location; with your location it is made whole from there');
+    const s4 = await D.resolveInput(r('J675+HJ Xyzzyville'), g, null, D.loadPlaces);
+    t.ok(/“Xyzzyville” is not a town this tab knows/.test(s4.problem), 'a town the list does not have is said');
+    const s5 = await D.resolveInput(r('4T396F42L7'), g, null, D.loadPlaces);
+    t.ok(s5.digipin === '4T396F42L7' && g.digipin(s5.lat, s5.lon) === '4T396F42L7' && s5.plus === g.plus(s5.lat, s5.lon, 10), `a DIGIPIN → the middle of its square (${s5.lat}, ${s5.lon}), its Plus Code ${s5.plus}`);
+    const s6 = await D.resolveInput(r('51.5007, -0.1246'), g, null, D.loadPlaces);
+    t.ok(s6.digipin === null && s6.plus === g.plus(51.5007, -0.1246), 'London: no DIGIPIN (outside India Post’s grid), its Plus Code');
+    const rows = await Promise.all(['4T396F42L7', 'J675+HJ New Delhi', 'hello', '51.5007, -0.1246'].map((l) => D.rowOf(l, g, null, D.loadPlaces)));
+    t.eq(rows.map((x) => [x.read, x.digipin, x.plus, x.lat == null ? '' : 'yes'].join('/')).join(' | '), `DIGIPIN/4T396F42L7/${s5.plus}/yes | Short Plus Code/${g.digipin(...(() => { const c = g.plusCell('7JWVJ675+HJ'); return [c.lat, c.lon]; })())}/7JWVJ675+HJ/yes | —/// | Coordinates//${s6.plus}/yes`, 'several lines → a row each');
+    const csv = D.rowsCsv([...rows, { input: 'a "quoted", line', read: '—', lat: null, lon: null, digipin: '', plus: '', note: 'x' }]);
+    t.ok(csv.startsWith('﻿Input,Read as,Latitude,Longitude,DIGIPIN,Plus Code,Note\r\n') && csv.includes('"a ""quoted"", line"') && csv.endsWith('\r\n'), 'the CSV: a byte-order mark for Excel, the header, quotes doubled, CRLF');
+  }
+  {
+    const c = g.digipinCell('4T396F42L7'), s = D.cellSize(g, c);
+    t.ok(Math.abs(s.h - 3.8) < 0.05 && Math.abs(s.w - 3.8 * Math.cos(c.lat * Math.PI / 180)) < 0.06, `a DIGIPIN’s square at ${c.lat.toFixed(2)}° N: ${D.sizeText(s)} (36° ÷ 4¹⁰ of latitude and of longitude)`);
+    const p = D.cellSize(g, g.plusCell('7JWVJ675+HJ')), p11 = D.cellSize(g, g.plusCell('7JWVJ675+HJ6'));
+    t.ok(Math.abs(p.h - 13.85) < 0.1 && Math.abs(p.w - 12.2) < 0.2 && Math.abs(p11.h - 2.77) < 0.05 && Math.abs(p11.w - 3.05) < 0.1, `a 10-digit Plus Code at New Delhi: ${D.sizeText(p)}; 11 digits: ${D.sizeText(p11)}`);
+    t.eq([0.0044, 0.05, 0.5, 3.81, 13.9, 244, 3900, 62500, 1001000].map(D.fmtLen).join(' | '), '4.4 mm | 5.0 cm | 50 cm | 3.8 m | 14 m | 244 m | 3.9 km | 63 km | 10,01 km'.replace('10,01 km', (1001).toLocaleString('en-IN') + ' km'), 'lengths in words');
+    t.eq(D.fromYou(g, { lat: 28.6139, lon: 77.209 }, 28.6239, 77.219), `${D.fmtLen(g.inverse(28.6139, 77.209, 28.6239, 77.219).metres)} from your location, to the north-east.`, 'how far from you, and which way');
+  }
+  t.eq(D.mapLinks(28.6139, 77.209, '4T396F42L7').map((x) => x[1]).join(' '), 'https://www.google.com/maps/search/?api=1&query=28.613900%2C77.209000 https://www.openstreetmap.org/?mlat=28.613900&mlon=77.209000#map=18/28.613900/77.209000 https://maps.apple.com/?ll=28.613900,77.209000&q=4T396F42L7', 'the map links');
+  t.eq(D.qrText('geo', { lat: 28.6139, lon: 77.209, plus: '7JWVJ675+HJ', digipin: null }) + ' ' + D.qrText('digipin', { lat: 28.6139, lon: 77.209, plus: '7JWVJ675+HJ', digipin: null }), 'geo:28.613900,77.209000 https://www.google.com/maps/search/?api=1&query=28.613900%2C77.209000', 'the QR code’s text: a geo: link; a DIGIPIN where there is none falls back to the map link');
 };
