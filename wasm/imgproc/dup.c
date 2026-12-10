@@ -182,7 +182,7 @@ static dup_cand dup_search(dup_work *k, int l, float s, float step, float lo, fl
  * saved again, resized, turned and with their tones changed: none had such a block but two brightened copies before the
  * clipped blocks were left out; 29 of the 44 copies with a sticker or a stamp of the same place had one (the others: a patch
  * of the very brightness it covers — the pictures are compared in grey). Each such block marks its block of the 16 × 16 map as
- * differing. Returns how many there are (0 when the memory could not be had). */
+ * 3 (something put on one there). Returns how many there are (0 when the memory could not be had). */
 #define DUP_ADD_SOFTER 0.6
 /* how sharp along one direction (ax 0 across, 1 down): the mean squared step between neighbours — a blurred edge's falls with
  * its width (the sum of its steps does not). Each direction on its own: a tall screenshot squeezed into the square is enlarged
@@ -265,7 +265,7 @@ static int dup_added(const dup_work *k, int n, int dx, int dy, int x0, int y0, i
       double sa = sqrt(fmax(0, a2 / m - (a1 / m) * (a1 / m))), sb = sqrt(fmax(0, b2 / m - (b1 / m) * (b1 / m)));
       if (dm >= DUP_ADD_SHIFT || (fmax(sa, sb) >= 12 && fmin(sa, sb) < 2)) {
         added++;
-        if (map && map[(gy / 2) * 16 + gx / 2] != 255) map[(gy / 2) * 16 + gx / 2] = 0;
+        if (map && map[(gy / 2) * 16 + gx / 2] != 255) map[(gy / 2) * 16 + gx / 2] = 3;
       }
     }
   free(fa); free(fb); free(ft);
@@ -281,8 +281,8 @@ static int dup_added(const dup_work *k, int n, int dx, int dy, int x0, int y0, i
  * correlation at n, out[5] the share of the blocks (a 16 × 16 grid's) of the overlap that agree, out[6] the share of A the
  * overlap covers, out[7] the blocks compared, out[8] the share of the blocks with detail in both that agree, out[9] the small
  * blocks (n / 32) where something was put on one of them (dup_added: a sticker, a stamp). map (256 bytes, or NULL): each block
- * of A's 16 × 16 grid — 255 outside the overlap, 0 the two differ there (or something was put on one), 1 both flat and alike,
- * 2 both with detail and alike. Returns 0, 1 when it stopped at 64 × 64, or -1 if n will not do or the memory could not be had. */
+ * of A's 16 × 16 grid — 255 outside the overlap, 0 the two differ there, 1 both flat and alike, 2 both with detail and alike,
+ * 3 something was put on one there (dup_added — a block that may agree otherwise: a sticker of the colour under it). Returns 0, 1 when it stopped at 64 × 64, or -1 if n will not do or the memory could not be had. */
 API int p_dup_check(const uint8_t *ga, const uint8_t *gb, int n, int turn, int wide, float stop, float *out, uint8_t *map) {
   for (int q = 0; q < DUP_OUT; q++) out[q] = 0;
   if (map) memset(map, 255, 256);

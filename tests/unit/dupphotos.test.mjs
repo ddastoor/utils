@@ -123,10 +123,11 @@ export default async (t, { load, wasm }) => {
       const n = ip.dupCheck(gp, grey(Q), N, m.turn, false, -3);
       if (what === 'with a sticker') {
         // where something was put on it: on the 16 × 16 map, only under the sticker (x 210 – 290, y 30 – 90 of 320 → parts 10 – 14, 1 – 4)
-        const off = Array.from(n.map).map((v, q) => [v, q % 16, Math.floor(q / 16)]).filter(([v, x, y]) => v === 0 && !(x >= 10 && x <= 14 && y >= 1 && y <= 4));
-        t.ok(n.blocks >= 0.8 && n.added >= 1 && !off.length, `check: the sticker at the same place — ${Math.round(n.blocks * 100)} % of the blocks alike, as the same picture, but ${n.added} small blocks with something put on them, all under it (${off.length} elsewhere): an edited copy`);
+        const put = Array.from(n.map).map((v, q) => [v, q % 16, Math.floor(q / 16)]).filter(([v]) => v === 3);
+        const off = put.filter(([, x, y]) => !(x >= 10 && x <= 14 && y >= 1 && y <= 4));
+        t.ok(n.blocks >= 0.8 && n.added >= 1 && put.length >= 1 && !off.length, `check: the sticker at the same place — ${Math.round(n.blocks * 100)} % of the blocks alike, as the same picture, but ${n.added} small blocks with something put on them, marked 3 on the map in ${put.length} parts, all under it (${off.length} elsewhere): an edited copy`);
       }
-      else if (!wide) t.eq(n.added, 0, `check: a copy ${what} has nothing put on it (dup_added)`);
+      else if (!wide) t.ok(n.added === 0 && !n.map.includes(3), `check: a copy ${what} has nothing put on it (dup_added: ${n.added})`);
       if (what === 'with a sticker') {
         // the sticker covers x 210 – 290, y 30 – 90 of 320: blocks 11 – 13 across and 2 – 3 down whole (blocks of 20 px)
         const under = [], far = [];
@@ -135,7 +136,7 @@ export default async (t, { load, wasm }) => {
           if (gx >= 11 && gx <= 13 && gy >= 2 && gy <= 3) under.push(v);
           else if (gx <= 8 || gy >= 6) far.push(v);
         }
-        t.ok(under.every((v) => v === 0) && far.every((v) => v === 1 || v === 2), `check: the block map marks the six blocks under the sticker as different (${under.join('')}) and every block far from it as alike (${far.filter((v) => v === 0).length} differ)`);
+        t.ok(under.every((v) => v === 0 || v === 3) && far.every((v) => v === 1 || v === 2), `check: the block map marks the six blocks under the sticker as different or with something put on them (${under.join('')}) and every block far from it as alike (${far.filter((v) => v === 0 || v === 3).length} differ)`);
         t.eq(c.map.filter((v) => v !== 255).length, c.nblocks, 'check: the map holds the blocks compared');
       }
     }

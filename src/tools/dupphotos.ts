@@ -570,15 +570,18 @@ export function mount(root: HTMLElement) {
     try {
       const c = await call(0, 'check', g.keeper, a.stand ?? a.file, m.idx, b.stand ?? b.file, back, m.kind === 'edited', -3);
       if (!c || !d.open) return;
-      const map = Uint8Array.from(c.map as Uint8Array);
-      // two at the same place: the finer look's parts too (what the list's verdict was made of — a few characters changed)
+      // the parts that differ: where the check found the two unlike (0) or something put on one (3); two at the same place
+      // are judged as the list judged them — what was put on one, and what the finer look found changed at their own
+      // resolution (a few characters): at 320 × 320 the small text of a copy two thirds the size differs block by block
+      const cm = c.map as Uint8Array;
+      let differs: (v: number, k: number) => boolean = (v) => v === 0 || v === 3;
       if (m.kind !== 'file' && D.samePlace(c)) {
         const f = await fineLook(run, 0, g.keeper, m.idx, back).catch(() => null);
         if (!d.open) return;
-        if (f) f.map.forEach((v, k) => { if (v === 0 && map[k] !== 255) map[k] = 0; });
+        if (f) differs = (v, k) => v === 3 || (v !== 255 && f.map[k] === 0);
       }
-      const diff = Array.from(map).map((v, k) => [v, k]).filter(([v]) => v === 0);
-      const seen = Array.from(map).filter((v) => v !== 255).length;
+      const diff = Array.from(cm).map((v, k) => [v, k]).filter(([v, k]) => differs(v, k));
+      const seen = Array.from(cm).filter((v) => v !== 255).length;
       said.textContent = !diff.length ? `Every part compared is alike (${plural(seen, 'part')} of 256).`
         : `${plural(diff.length, 'part')} of ${seen} differ${diff.length === 1 ? 's' : ''} — outlined on the photo kept.`;
       if (stageA) for (const [, k] of diff) stageA.append(h('span', { class: 'dp-box', style: `left:${(k % 16) * 6.25}%;top:${Math.floor(k / 16) * 6.25}%` }));

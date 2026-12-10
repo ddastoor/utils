@@ -315,7 +315,8 @@ export function bindImgproc(e: any) {
     /** Two pictures compared pixel by pixel (p_dup_check, wasm/imgproc/dup.c): a and b n × n grey; b turned by `turn`, placed on a
      *  (wide: scales 0.88 – 1.14 and shifts of an eighth; else only round the same place), then block by block. stopped: the
      *  correlation at 64 × 64 was below `stop`. added: the small blocks (n / 32) where something was put on one of them — a
-     *  sticker, a stamp — beyond a change of its tones. map: a's 16 × 16 blocks — 255 outside the overlap, 0 differ, 1 / 2 alike. */
+     *  sticker, a stamp — beyond a change of its tones. map: a's 16 × 16 blocks — 255 outside the overlap, 0 differ, 1 / 2 alike,
+     *  3 something put on it there (`added`). */
     dupCheck(a: Uint8Array, b: Uint8Array, n: number, turn: number, wide: boolean, stop = -3) {
       const pa = put(a), pb = put(b), o = e.p_malloc(40 + 256);
       try {
