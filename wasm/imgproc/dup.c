@@ -170,17 +170,121 @@ static dup_cand dup_search(dup_work *k, int l, float s, float step, float lo, fl
   return best;
 }
 
+#define DUP_ADD_SHIFT 24.0
+
+/* Parts where something was put on one of the two — a sticker, a stamp, a caption — and not only its tones changed: B's grey
+ * levels mapped onto A's by the conditional mean E[A | B] over the overlap (a curve: brightness, contrast, gamma and the like
+ * are taken out, which a gain and an offset do not do); the sharper of the two smoothed (3 × 3 boxes) until it is no sharper
+ * than the other, where one is clearly softer — a copy smaller than the square is enlarged to it, and its fine texture is gone
+ * (measured: copies of 64 – 160 px had such a block 2 – 6 times in 45 before); then blocks of n / 32 (10 px at 320) compared —
+ * their mean levels apart by DUP_ADD_SHIFT and more, or detail in one where the other is flat. Blocks mostly clipped to black or
+ * white in either are left out (a brightened copy loses its highlights' detail there). Measured on 949 copies of 45 pictures
+ * saved again, resized, turned and with their tones changed: none had such a block but two brightened copies before the
+ * clipped blocks were left out; 29 of the 44 copies with a sticker or a stamp of the same place had one (the others: a patch
+ * of the very brightness it covers — the pictures are compared in grey). Each such block marks its block of the 16 × 16 map as
+ * differing. Returns how many there are (0 when the memory could not be had). */
+#define DUP_ADD_SOFTER 0.6
+/* how sharp along one direction (ax 0 across, 1 down): the mean squared step between neighbours — a blurred edge's falls with
+ * its width (the sum of its steps does not). Each direction on its own: a tall screenshot squeezed into the square is enlarged
+ * across far more than down. */
+static double dup_sharp(const float *f, int w, int h, int ax) {
+  double s = 0;
+  int sx = ax ? 0 : 1, sy = ax ? 1 : 0;
+  for (int y = 0; y + sy < h; y++)
+    for (int x = 0; x + sx < w; x++) { const float *p = f + (size_t)y * w + x; double u = p[sy * w + sx] - p[0]; s += u * u; }
+  return w > sx && h > sy ? s / ((double)(w - sx) * (h - sy)) : 0;
+}
+/* a 3-tap box along one direction (the ends: the mean of what is there) */
+static void dup_box3f(float *f, float *t, int w, int h, int ax) {
+  for (int y = 0; y < h; y++)
+    for (int x = 0; x < w; x++) {
+      float s = f[(size_t)y * w + x]; int c = 1;
+      if (ax) { if (y > 0) { s += f[(size_t)(y - 1) * w + x]; c++; } if (y + 1 < h) { s += f[(size_t)(y + 1) * w + x]; c++; } }
+      else { if (x > 0) { s += f[(size_t)y * w + x - 1]; c++; } if (x + 1 < w) { s += f[(size_t)y * w + x + 1]; c++; } }
+      t[(size_t)y * w + x] = s / c;
+    }
+  memcpy(f, t, (size_t)w * h * sizeof(float));
+}
+static int dup_added(const dup_work *k, int n, int dx, int dy, int x0, int y0, int x1, int y1, uint8_t *map) {
+  const uint8_t *A = k->a[3];
+  const dup_scaled *sc = &k->sc;
+  double sA[256], cN[256];
+  float lut[256];
+  memset(sA, 0, sizeof sA); memset(cN, 0, sizeof cN);
+  for (int y = y0; y < y1; y++) {
+    const uint8_t *ra = A + (size_t)y * n, *rb = sc->bs + (size_t)(y - dy - sc->v0) * sc->w - dx - sc->v0;
+    for (int x = x0; x < x1; x++) { sA[rb[x]] += ra[x]; cN[rb[x]] += 1; }
+  }
+  for (int v = 0; v < 256; v++) {
+    double s2 = 0, c2 = 0;
+    for (int u = v - 3; u <= v + 3; u++) if (u >= 0 && u < 256) { s2 += sA[u]; c2 += cN[u]; }
+    lut[v] = c2 >= 4 ? (float)(s2 / c2) : -1.f;
+  }
+  for (int v = 0; v < 256; v++) if (lut[v] < 0) { /* between the nearest levels that have pixels */
+    int lo = v, hi = v;
+    while (lo >= 0 && lut[lo] < 0) lo--;
+    while (hi < 256 && lut[hi] < 0) hi++;
+    lut[v] = lo < 0 ? (hi < 256 ? lut[hi] : (float)v) : hi >= 256 ? lut[lo] : lut[lo] + (lut[hi] - lut[lo]) * (float)(v - lo) / (float)(hi - lo);
+  }
+  /* the overlap as floats (B through the curve), the sharper one smoothed to the softer one's sharpness */
+  int W = x1 - x0, H = y1 - y0;
+  if (W < 2 || H < 2) return 0;
+  float *fa = (float *)malloc((size_t)W * H * sizeof(float)), *fb = (float *)malloc((size_t)W * H * sizeof(float));
+  float *ft = (float *)malloc((size_t)W * H * sizeof(float));
+  if (!fa || !fb || !ft) { free(fa); free(fb); free(ft); return 0; }
+  for (int y = y0; y < y1; y++) {
+    const uint8_t *ra = A + (size_t)y * n, *rb = sc->bs + (size_t)(y - dy - sc->v0) * sc->w - dx - sc->v0;
+    for (int x = x0; x < x1; x++) { fa[(size_t)(y - y0) * W + x - x0] = ra[x]; fb[(size_t)(y - y0) * W + x - x0] = lut[rb[x]]; }
+  }
+  for (int ax = 0; ax < 2; ax++) {
+    double sa = dup_sharp(fa, W, H, ax), sb = dup_sharp(fb, W, H, ax);
+    float *sharp = sb < DUP_ADD_SOFTER * sa ? fa : sa < DUP_ADD_SOFTER * sb ? fb : NULL;
+    double soft = sharp == fa ? sb : sa;
+    for (int pass = 0; sharp && pass < 12 && dup_sharp(sharp, W, H, ax) > 1.1 * soft; pass++) dup_box3f(sharp, ft, W, H, ax);
+  }
+  int b = n / 32, added = 0;
+  double m = (double)b * b;
+  for (int gy = 0; gy < 32; gy++)
+    for (int gx = 0; gx < 32; gx++) {
+      int x = gx * b, y = gy * b;
+      if (x < x0 || y < y0 || x + b > x1 || y + b > y1) continue;
+      double a1 = 0, b1 = 0, a2 = 0, b2 = 0;
+      int clip = 0;
+      for (int j = 0; j < b; j++) {
+        const uint8_t *ra = A + (size_t)(y + j) * n + x;
+        const uint8_t *rb = sc->bs + (size_t)(y + j - dy - sc->v0) * sc->w + (x - dx - sc->v0);
+        const float *pa = fa + (size_t)(y + j - y0) * W + (x - x0), *pb = fb + (size_t)(y + j - y0) * W + (x - x0);
+        for (int i = 0; i < b; i++) {
+          double a = pa[i], v = pb[i];
+          a1 += a; b1 += v; a2 += a * a; b2 += v * v;
+          if (rb[i] >= 250 || rb[i] <= 5 || ra[i] >= 250 || ra[i] <= 5) clip++;
+        }
+      }
+      if (clip * 2 >= b * b) continue;
+      double dm = fabs(a1 - b1) / m;
+      double sa = sqrt(fmax(0, a2 / m - (a1 / m) * (a1 / m))), sb = sqrt(fmax(0, b2 / m - (b1 / m) * (b1 / m)));
+      if (dm >= DUP_ADD_SHIFT || (fmax(sa, sb) >= 12 && fmin(sa, sb) < 2)) {
+        added++;
+        if (map && map[(gy / 2) * 16 + gx / 2] != 255) map[(gy / 2) * 16 + gx / 2] = 0;
+      }
+    }
+  free(fa); free(fb); free(ft);
+  return added;
+}
+#define DUP_OUT 10
+
 /* The check: ga, gb n × n grey (n a multiple of 64, 128 … 512); turn as above; wide = 1 searches scales 0.88 – 1.14 and
  * shifts of an eighth (a copy cropped or framed a little otherwise), 0 only a little round the same place (a copy resized or
  * saved again). The search goes from coarse to fine: 32 × 32 (wide only: every scale, the three best places that differ),
  * 64 × 64, n / 2, n. stop: when the best correlation at 64 × 64 is below it, the check ends there (out[4] … out[8] 0).
  * out[0] the best correlation of the two at 64 × 64, out[1] its scale, out[2] / out[3] its shift (in n px), out[4] the
  * correlation at n, out[5] the share of the blocks (a 16 × 16 grid's) of the overlap that agree, out[6] the share of A the
- * overlap covers, out[7] the blocks compared, out[8] the share of the blocks with detail in both that agree. map (256 bytes, or
- * NULL): each block of A's 16 × 16 grid — 255 outside the overlap, 0 the two differ there, 1 both flat and alike, 2 both with
- * detail and alike. Returns 0, 1 when it stopped at 64 × 64, or -1 if n will not do or the memory could not be had. */
+ * overlap covers, out[7] the blocks compared, out[8] the share of the blocks with detail in both that agree, out[9] the small
+ * blocks (n / 32) where something was put on one of them (dup_added: a sticker, a stamp). map (256 bytes, or NULL): each block
+ * of A's 16 × 16 grid — 255 outside the overlap, 0 the two differ there (or something was put on one), 1 both flat and alike,
+ * 2 both with detail and alike. Returns 0, 1 when it stopped at 64 × 64, or -1 if n will not do or the memory could not be had. */
 API int p_dup_check(const uint8_t *ga, const uint8_t *gb, int n, int turn, int wide, float stop, float *out, uint8_t *map) {
-  for (int q = 0; q < 9; q++) out[q] = 0;
+  for (int q = 0; q < DUP_OUT; q++) out[q] = 0;
   if (map) memset(map, 255, 256);
   if (n % 64 || n < 128 || n > 512) return -1;
   dup_work k;
@@ -305,10 +409,117 @@ API int p_dup_check(const uint8_t *ga, const uint8_t *gb, int n, int turn, int w
     out[6] = (float)(cnt / ((double)n * n));
     out[7] = (float)blocks;
     out[8] = detail ? (float)dagree / detail : 1;
+    out[9] = (float)dup_added(&k, n, c3.dx, c3.dy, x0, y0, x1, y1, map);
   }
   ret = 0;
 done:
   free(tb); free(k.tmp); free(k.wt); free(k.i0); free(k.sc.bs); free(k.sc.I); free(k.sc.I2);
   for (int l = 0; l < 4; l++) { free(k.a[l]); free(k.b[l]); free(k.IA[l]); free(k.IA2[l]); }
   return ret;
+}
+
+/* A second, finer look at two pictures the check above found to be the same at 320 × 320, which is too coarse to see a few
+ * characters changed: two screenshots of one app screen — two payments, two balances — squeezed to 320 × 320 are alike. Both
+ * w × h grey at the smaller one's own resolution (at most 1024 px long), b already turned to match a; both smoothed by a 3 × 3
+ * box (a JPEG's blurred colours on small coloured text change its grey levels: unsmoothed, a plain JPEG copy of a chat looked
+ * changed). B's tones mapped onto A's (E[A | B], as dup_added does); the shift that fits best (up to DUP_FINE_R px, every
+ * second pixel); then blocks of a 48th of the longer side, each at its best shift within a pixel of that: a block is unlike
+ * when both have detail and their correlation is below DUP_FINE_CORR, its mean level moved by DUP_ADD_SHIFT and more, or
+ * detail stands in one where the other is flat. Blocks where one is clipped to black or white and the other is not, over half
+ * of them, are left out (a brightened copy's lost highlights); a white page in both is compared. Measured on 972 copies of 46
+ * pictures (re-saved, resized, turned, their tones changed, blurred, sharpened) at their own resolution: 7 had an unlike block
+ * (blurred, sharpened, brightened, a JPEG at quality 20 and a WebP); a receipt with another amount, one digit changed, another
+ * payee or another payment — also each sent through WhatsApp — had one, and so did 68 of 92 copies with a sticker or a stamp.
+ * out[0] the unlike blocks, out[1] the blocks compared, out[2] / out[3] the shift. map (256 bytes or NULL): a's 16 × 16
+ * cells, 0 where an unlike block lies, else 1 (255 where none was compared). Returns 0, or -1 when the pictures are too small
+ * or the memory could not be had. */
+#define DUP_FINE_R 4
+#define DUP_FINE_CORR 0.3
+static uint8_t *dup_smooth(const uint8_t *g, int w, int h) {
+  uint8_t *o = (uint8_t *)malloc((size_t)w * h);
+  if (!o) return NULL;
+  for (int y = 0; y < h; y++)
+    for (int x = 0; x < w; x++) {
+      unsigned s = 0, c = 0;
+      for (int j = -1; j <= 1; j++)
+        for (int i = -1; i <= 1; i++) {
+          int X = x + i, Y = y + j;
+          if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+          s += g[(size_t)Y * w + X]; c++;
+        }
+      o[(size_t)y * w + x] = (uint8_t)((s + c / 2) / c);
+    }
+  return o;
+}
+API int p_dup_fine(const uint8_t *ga0, const uint8_t *gb0, int w, int h, float *out, uint8_t *map) {
+  out[0] = out[1] = out[2] = out[3] = 0;
+  if (map) memset(map, 255, 256);
+  if (w < 48 || h < 48) return -1;
+  uint8_t *ga = dup_smooth(ga0, w, h), *gb = dup_smooth(gb0, w, h);
+  if (!ga || !gb) { free(ga); free(gb); return -1; }
+  /* the tone curve */
+  double sA[256], cN[256];
+  float lut[256];
+  memset(sA, 0, sizeof sA); memset(cN, 0, sizeof cN);
+  for (size_t p = 0; p < (size_t)w * h; p++) { sA[gb[p]] += ga[p]; cN[gb[p]] += 1; }
+  for (int v = 0; v < 256; v++) {
+    double s2 = 0, c2 = 0;
+    for (int u = v - 3; u <= v + 3; u++) if (u >= 0 && u < 256) { s2 += sA[u]; c2 += cN[u]; }
+    lut[v] = c2 >= 4 ? (float)(s2 / c2) : -1.f;
+  }
+  for (int v = 0; v < 256; v++) if (lut[v] < 0) {
+    int lo = v, hi = v;
+    while (lo >= 0 && lut[lo] < 0) lo--;
+    while (hi < 256 && lut[hi] < 0) hi++;
+    lut[v] = lo < 0 ? (hi < 256 ? lut[hi] : (float)v) : hi >= 256 ? lut[lo] : lut[lo] + (lut[hi] - lut[lo]) * (float)(v - lo) / (float)(hi - lo);
+  }
+  /* the shift that fits best: b(x + sx, y + sy) on a(x, y) */
+  const int R = DUP_FINE_R;
+  int sx = 0, sy = 0;
+  double best = 1e300;
+  for (int dy = -R; dy <= R; dy++)
+    for (int dx = -R; dx <= R; dx++) {
+      double sad = 0;
+      for (int y = R + 1; y < h - R - 1; y += 2) {
+        const uint8_t *ra = ga + (size_t)y * w, *rb = gb + (size_t)(y + dy) * w + dx;
+        for (int x = R + 1; x < w - R - 1; x += 2) sad += fabs(ra[x] - lut[rb[x]]);
+      }
+      if (sad < best) { best = sad; sx = dx; sy = dy; }
+    }
+  out[2] = (float)sx; out[3] = (float)sy;
+  /* the blocks */
+  int L = w > h ? w : h, bs = L / 48 < 8 ? 8 : L / 48, unlike = 0, blocks = 0, m0 = R + 2;
+  double m = (double)bs * bs;
+  for (int y = m0; y + bs <= h - m0; y += bs)
+    for (int x = m0; x + bs <= w - m0; x += bs) {
+      double bc = -2, bdm = 0, bsa = 0, bsb = 0;
+      int clipped = 0;
+      for (int ey = -1; ey <= 1; ey++)
+        for (int ex = -1; ex <= 1; ex++) {
+          double a1 = 0, b1 = 0, a2 = 0, b2 = 0, ab = 0;
+          int clip = 0;
+          for (int j = 0; j < bs; j++) {
+            const uint8_t *ra = ga + (size_t)(y + j) * w + x, *rb = gb + (size_t)(y + j + sy + ey) * w + x + sx + ex;
+            for (int i = 0; i < bs; i++) {
+              double a = ra[i], v = lut[rb[i]];
+              a1 += a; b1 += v; a2 += a * a; b2 += v * v; ab += a * v;
+              if ((ra[i] >= 250 || ra[i] <= 5) != (rb[i] >= 250 || rb[i] <= 5)) clip++;
+            }
+          }
+          double sa = sqrt(fmax(0, a2 / m - (a1 / m) * (a1 / m))), sb = sqrt(fmax(0, b2 / m - (b1 / m) * (b1 / m)));
+          double c = sa >= 1 && sb >= 1 ? (ab / m - (a1 / m) * (b1 / m)) / (sa * sb) : (fabs(sa - sb) < 2 ? 1 : 0);
+          if (c > bc) { bc = c; bdm = fabs(a1 - b1) / m; bsa = sa; bsb = sb; clipped = clip * 2 >= bs * bs; }
+        }
+      if (clipped) continue;
+      blocks++;
+      int bad = (fmin(bsa, bsb) >= 8 && bc < DUP_FINE_CORR) || bdm >= DUP_ADD_SHIFT || (fmax(bsa, bsb) >= 12 && fmin(bsa, bsb) < 2);
+      if (bad) unlike++;
+      if (map) {
+        int cell = ((y + bs / 2) * 16 / h) * 16 + (x + bs / 2) * 16 / w;
+        if (bad) map[cell] = 0; else if (map[cell] == 255) map[cell] = 1;
+      }
+    }
+  out[0] = (float)unlike; out[1] = (float)blocks;
+  free(ga); free(gb);
+  return 0;
 }

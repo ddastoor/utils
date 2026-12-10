@@ -1,6 +1,6 @@
 // Duplicate Photo Finder (potentials #20): photos chosen, dropped or a whole folder (a PC) — the same photo saved more than
 // once found: the same file, the same picture saved again (resized, sent through a chat app, its colours changed, turned or
-// mirrored) and, if asked, edited copies (cropped a little, a sticker or a stamp). Each photo decoded by the browser and
+// mirrored) and, if asked, edited copies (cropped a little, something added or changed). Each photo decoded by the browser and
 // hashed with Meta's PDQ in imgproc.wasm (several workers at once); each photo's nearest photos compared pixel by pixel;
 // the groups shown with the photo to keep, the copies marked to remove, a side-by-side view with the parts that differ. On a
 // PC, a folder chosen: the marked copies moved into a folder of their own (and back). Nothing is deleted, stored or sent.
@@ -27,6 +27,23 @@ interface Rec extends D.Photo {
 type Phase = 'idle' | 'exact' | 'hash' | 'near' | 'check' | 'thumbs' | 'done';
 
 const MAX = isMobile ? 3000 : 20000;
+
+/** PDQ's notice, which its licence asks a binary to carry (wasm/imgproc/pdq.c holds the same text). */
+const PDQ_LICENCE = `Copyright (c) 2017- Meta Platforms, Inc. and affiliates.
+
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+This software is provided by the copyright holders and contributors "as is" and any express or implied warranties, including, but not limited to, the implied warranties of merchantability and fitness for a particular purpose are disclaimed. In no event shall the copyright holder or contributors be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of the use of this software, even if advised of the possibility of such damage.`;
+const licence = () => h('details', { class: 'dp-lic small' },
+  h('summary', null, 'How photos are compared'),
+  h('p', null, 'Each photo is squeezed to 320 × 320 and given a 256-bit fingerprint by PDQ, Meta’s perceptual hash (from its ThreatExchange project), here compiled to WebAssembly; photos whose fingerprints are near — also turned or mirrored — are then compared part by part. PDQ’s licence:'),
+  h('pre', null, PDQ_LICENCE));
 const MOVED_DIR = 'Duplicates';
 const SHOWN = 30, THUMB = 256, BIG = 720;
 
@@ -39,6 +56,8 @@ export function mount(root: HTMLElement) {
   // stopRead: Stop while the photos are read — the photos read are compared; stopped: Stop while comparing — the copies found
   // so far are shown
   let phase: Phase = 'idle', stopRead = false, stopped = false, pendingAgain = false, run = 0, shown = SHOWN, filter: 'all' | D.Kind = 'all';
+  let unchecked = 0; // pairs that look alike which could not be compared (said)
+  let rough = 0;     // … the same picture at 320 × 320 whose finer look could not be had: shown as edited copies (said)
   let turns = true, edited = true;
   const urls = new Set<string>();
 
@@ -60,11 +79,22 @@ export function mount(root: HTMLElement) {
     }
     return p;
   };
-  const call = <T = any>(k: number, op: string, ...args: unknown[]) => new Promise<T>((res, rej) => {
+  const call = <T = any>(k: number, op: string, ...args: unknown[]) => callT<T>(k, op, args, []);
+  const callT = <T = any>(k: number, op: string, args: unknown[], transfer: Transferable[]) => new Promise<T>((res, rej) => {
     const p = worker(k), id = ++rid;
     p.pend.set(id, { res, rej });
-    p.w.postMessage({ id, op, args });
+    try { p.w.postMessage({ id, op, args }, transfer); } catch { p.w.postMessage({ id, op, args }); }
   });
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  /** Tried again once, after a pause, when it failed or gave nothing — a photo the browser could not decode at a moment its
+   *  memory ran short, a worker that ended: the answer must not depend on how busy the device is. */
+  const twice = async <T>(me: number, f: () => Promise<T | null | undefined>): Promise<T | null> => {
+    for (let a = 0; a < 2; a++) {
+      if (a) { await pause(400); if (!live(me)) return null; }
+      try { const r = await f(); if (r) return r; } catch { if (!live(me)) return null; }
+    }
+    return null;
+  };
   const endWorkers = () => { for (let k = 0; k < W; k++) { const p = pool[k]; if (p) { p.w.terminate(); for (const x of p.pend.values()) x.rej(new Error('Stopped.')); pool[k] = null; } } };
 
   onLeave('dupphotos', () => {
@@ -88,7 +118,8 @@ export function mount(root: HTMLElement) {
   const filesIn = h('input', { type: 'file', multiple: true, accept: 'image/*,.heic,.heif', hidden: true }) as HTMLInputElement;
   filesIn.addEventListener('change', () => { start([...(filesIn.files || [])].map((f) => ({ file: f, path: f.name })), null); filesIn.value = ''; });
   const dropTitle = h('strong', null, 'Choose photos');
-  const drop = h('div', { class: 'drop dp-drop', tabindex: '0', role: 'button', 'aria-label': 'Choose photos' },
+  // named by its words, as the shared drop zone is (an aria-label short of the words shown breaks WCAG 2.5.3, label in name)
+  const drop = h('div', { class: 'drop dp-drop', tabindex: '0', role: 'button' },
     ic('Images', 'drop-ic'),
     h('div', { class: 'drop-text' }, dropTitle,
       h('span', { class: 'drop-hint' }, phone ? 'as many as you like — compared on this phone' : 'or drop photos or a whole folder here — compared on this computer')),
@@ -103,7 +134,7 @@ export function mount(root: HTMLElement) {
     if (fs.length) start(fs.map((f) => ({ file: f, path: f.name })), null);
   });
   const turnsT = toggle('Turned and mirrored copies too', true, (v) => { turns = v; again(); });
-  const editT = toggle('Edited copies too — cropped a little, a sticker or a stamp added (slower)', true, (v) => { edited = v; again(); });
+  const editT = toggle('Edited copies too — cropped a little, something added or changed (slower)', true, (v) => { edited = v; again(); });
   const opts = h('div', { class: 'dp-opts stack' }, turnsT, editT);
   const notes = h('div', { class: 'dp-notes stack' });
   const pickCard = card('Your photos', h('div', { class: 'stack' },
@@ -111,7 +142,8 @@ export function mount(root: HTMLElement) {
     h('div', { class: 'row dp-status-row' }, status, stopB), bar, notes,
     note(phone
       ? 'Read on this phone and forgotten when you leave this tab — nothing is stored or sent, and nothing is deleted: the list shows which copies to remove in your Photos app.'
-      : 'Read on this computer and forgotten when you leave this tab — nothing is stored or sent, and nothing is deleted. With a folder chosen, the copies marked can be moved into a folder of their own.')));
+      : 'Read on this computer and forgotten when you leave this tab — nothing is stored or sent, and nothing is deleted. With a folder chosen, the copies marked can be moved into a folder of their own.'),
+    licence()));
 
   // ---------------------------------------------------------------- the page: the groups
   const sumLine = h('p', { class: 'dp-sum', 'aria-live': 'polite' });
@@ -234,7 +266,8 @@ export function mount(root: HTMLElement) {
     for (let k = 0; k < same.length && !stopRead; k++) {
       if (!live(me)) return;
       progress(k, same.length, `Reading the photos of the same size whole: ${k + 1} of ${same.length}`);
-      try { xxh.set(same[k], (await hashData(recs[same[k]].file, ['XXH128'])).XXH128); } catch { if (!live(me) || stopRead) break; }
+      const x = await twice(me, async () => (stopRead ? null : (await hashData(recs[same[k]].file, ['XXH128'])).XXH128));
+      if (x) xxh.set(same[k], x);
     }
     if (!live(me)) return;
     const firstOf = new Map<string, number>();
@@ -253,15 +286,10 @@ export function mount(root: HTMLElement) {
     const one = async (k: number) => {
       while (next < todo.length && !stopRead && live(me)) {
         const i = todo[next++], r = recs[i];
-        try {
-          let got = await call(k, 'hash', r.file);
-          if (!got) got = await heic(k, r);
-          if (got) Object.assign(r, { quality: got.quality, w: got.w, h: got.h, hashed: true, hash: got.hashes as Uint8Array });
-          else r.failed = true;
-        } catch (err) {
-          if (!live(me)) return;
-          r.failed = true;
-        }
+        const got = await twice(me, async () => (await call(k, 'hash', r.file).catch(() => null)) ?? (await heic(k, r)));
+        if (!live(me)) return;
+        if (got) Object.assign(r, { quality: got.quality, w: got.w, h: got.h, hashed: true, hash: got.hashes as Uint8Array });
+        else r.failed = true;
         done++;
         if (live(me)) progress(done, todo.length, `Reading the photos: ${done.toLocaleString('en-GB')} of ${todo.length.toLocaleString('en-GB')} · ${W} at a time${left(t0, done, todo.length)}`);
       }
@@ -277,11 +305,25 @@ export function mount(root: HTMLElement) {
     try {
       const { loadImg } = await import('../lib/imgio');
       const im = await loadImg(r.file);
-      const got = await call(k, 'hashRgba', im.data, im.width, im.height, THUMB);
+      // handed over, not copied (a 12-megapixel photo is 48 MB of pixels)
+      const own = im.data.byteOffset === 0 && im.data.byteLength === im.data.buffer.byteLength;
+      const got = await callT(k, 'hashRgba', [im.data, im.width, im.height, THUMB], own ? [im.data.buffer] : []);
       r.stand = got.standIn;
       const u = URL.createObjectURL(got.thumb); urls.add(u); r.thumb = u;
       return got;
     } catch { return null; }
+  }
+
+  /** What the worker reads of a photo: the photo, or the stand-in kept for one it cannot decode (HEIC). */
+  const blob = (i: number) => recs[i].stand ?? recs[i].file;
+  /** A photo's long side as the worker decodes it. */
+  const longOf = (i: number) => { const r = recs[i], L = Math.max(r.w, r.h); return r.stand ? Math.min(D.STAND, L) : L; };
+  /** The finer look at i and j (j turned by `turn` looks like i), on worker k: its answer, null when it could not be had,
+   *  undefined when the photos are too small for it (nothing to read in them). */
+  async function fineLook(me: number, k: number, i: number, j: number, turn: number): Promise<D.Fine | null | undefined> {
+    const sz = D.fineSize(recs[i].w, recs[i].h, longOf(i), longOf(j));
+    if (!sz) return undefined;
+    return twice(me, () => call<D.Fine | null>(k, 'fine', blob(i), blob(j), turn, sz[0], sz[1]));
   }
 
   async function compare(me: number) {
@@ -293,13 +335,17 @@ export function mount(root: HTMLElement) {
     const pairs = new Map<number, D.Pair>();
     const maxd = edited ? D.NEAR : D.SAME, nt = turns ? 8 : 1;
     try {
-      await call(0, 'setHashes', hs, q);
+      await twice(me, () => call(0, 'setHashes', hs, q));
       const step = 256;
       for (let i0 = 0; i0 < n && !stopped; i0 += step) {
         if (!live(me)) return;
         const i1 = Math.min(n, i0 + step);
         progress(i0, n, `Looking for photos that look alike: ${i0.toLocaleString('en-GB')} of ${n.toLocaleString('en-GB')}`);
-        D.addNear(pairs, n, await call<Int32Array>(0, 'near', i0, i1, maxd, nt, D.K), i0, i1, D.K, maxd);
+        // tried again on the hashes sent anew (a worker that ended took them with it)
+        let again1 = false;
+        const got = await twice(me, async () => { if (again1) await call(0, 'setHashes', hs, q); again1 = true; return call<Int32Array>(0, 'near', i0, i1, maxd, nt, D.K); });
+        if (!got) throw new Error('the engine did not answer');
+        D.addNear(pairs, n, got, i0, i1, D.K, maxd);
       }
     } catch (err) {
       if (!live(me)) return;
@@ -324,17 +370,26 @@ export function mount(root: HTMLElement) {
       }
     }
     let done = 0;
+    unchecked = rough = 0;
     const total = order.length, t0 = performance.now();
-    const blob = (i: number) => recs[i].stand ?? recs[i].file;
     const one = async (k: number) => {
       for (const p of queues[k]) {
         if (stopped || !live(me)) return;
         if (!J.same(p.i, p.j)) {
-          try {
-            const c = await call(k, 'check', p.i, blob(p.i), p.j, blob(p.j), p.turn, p.wide, p.wide ? D.EDIT_COARSE : -3);
-            const v = c ? D.verdict(p, c) : null;
-            if (v && live(me)) { links.push({ i: p.i, j: p.j, kind: v, turn: p.turn, d: p.d, blocks: c.blocks }); J.join(p.i, p.j); }
-          } catch { if (!live(me)) return; }
+          const c = await twice(me, () => call<D.Check | null>(k, 'check', p.i, blob(p.i), p.j, blob(p.j), p.turn, p.wide, p.wide ? D.EDIT_COARSE : -3));
+          if (!live(me)) return;
+          let v = c ? D.verdict(p, c) : null;
+          // the same picture at 320 × 320: looked at again at the photos' own resolution (a few characters changed — two
+          // payments of one app — is too small to see there)
+          if (v === 'same' && c) {
+            const f = await fineLook(me, k, p.i, p.j, p.turn);
+            if (!live(me)) return;
+            if (f !== undefined) v = D.verdict(p, c, f);
+            if (f === null) { if (edited) rough++; else { v = null; if (!stopped) unchecked++; } }
+          }
+          if (v === 'edited' && !edited) v = null; // only the same picture was asked for
+          if (v && c) { links.push({ i: p.i, j: p.j, kind: v, turn: p.turn, d: p.d, blocks: c.blocks }); J.join(p.i, p.j); }
+          else if (!c && !stopped) unchecked++;
         }
         done++;
         if (live(me) && (done % 4 === 0 || done === total)) progress(done, total, `Comparing the photos that look alike: ${done.toLocaleString('en-GB')} of ${plural(total, 'pair')}${left(t0, done, total)}`);
@@ -351,10 +406,8 @@ export function mount(root: HTMLElement) {
     const thumbs = async (k: number) => {
       while (ti < need.length && live(me)) {
         const i = need[ti++];
-        try {
-          const b = await call<Blob | null>(k, 'thumb', blob(i), THUMB);
-          if (b && live(me)) { const u = URL.createObjectURL(b); urls.add(u); recs[i].thumb = u; }
-        } catch { /* shown without a picture */ }
+        const b = await twice(me, () => call<Blob | null>(k, 'thumb', blob(i), THUMB));
+        if (b && live(me)) { const u = URL.createObjectURL(b); urls.add(u); recs[i].thumb = u; } // else shown without a picture
         td++;
         if (live(me)) progress(td, need.length, `Making the small pictures: ${td} of ${need.length}`);
       }
@@ -365,7 +418,7 @@ export function mount(root: HTMLElement) {
     stopB.hidden = true; bar.hidden = true;
     const read = recs.filter((r) => r.hashed).length, failed = recs.filter((r) => r.failed).length;
     const unread = recs.length - read - failed;
-    say(`${stopRead ? `Stopped reading: the ${plural(read, 'photo')} read compared (${plural(unread, 'photo')} not read)` : stopped ? `Stopped comparing: the copies found among ${plural(read, 'photo')} so far` : `${plural(read, 'photo')} compared`}${failed ? ` · ${plural(failed, 'photo')} could not be read` : ''}.`, stopRead || stopped ? 'warn' : 'info');
+    say(`${stopRead ? `Stopped reading: the ${plural(read, 'photo')} read compared (${plural(unread, 'photo')} not read)` : stopped ? `Stopped comparing: the copies found among ${plural(read, 'photo')} so far` : `${plural(read, 'photo')} compared`}${failed ? ` · ${plural(failed, 'photo')} could not be read` : ''}${unchecked ? ` · ${plural(unchecked, 'pair')} of photos that look alike could not be compared — the device may have run short of memory: compare fewer at a time` : ''}${rough ? ` · ${plural(rough, 'pair')} could only be compared roughly: shown as edited copies — look before removing` : ''}.`, stopRead || stopped || unchecked || rough ? 'warn' : 'info');
     if (failed) {
       const names = recs.filter((r) => r.failed).slice(0, 50).map((r) => r.path);
       notes.append(h('details', { class: 'dp-failed' }, h('summary', null, `${plural(failed, 'photo')} could not be read`), h('ul', null, names.map((x) => h('li', null, x)))));
@@ -403,7 +456,8 @@ export function mount(root: HTMLElement) {
     moveNote.textContent = !groups.length ? '' : canMove
       ? `Moved, not deleted: into a folder “${MOVED_DIR}” inside ${folder.name} — look through it, then delete it yourself. The browser asks once for leave to change the folder.`
       : phone ? 'A page cannot delete photos from your gallery: remove the marked ones in your Photos app — the list (.csv) names them.'
-        : 'To move the marked copies into a folder of their own, choose the folder with “Choose a folder”. The list (.csv) names them.';
+        : folderPicker() ? 'To move the marked copies into a folder of their own, choose their folder with “Choose a folder”. The list (.csv) names them.'
+          : 'This browser cannot move files for you (Chrome and Edge can): remove the marked ones yourself — the list (.csv) names them.';
   }
   function drawGroups() {
     const show = groups.filter((g) => filter === 'all' || g.kind === filter);
@@ -516,8 +570,15 @@ export function mount(root: HTMLElement) {
     try {
       const c = await call(0, 'check', g.keeper, a.stand ?? a.file, m.idx, b.stand ?? b.file, back, m.kind === 'edited', -3);
       if (!c || !d.open) return;
-      const diff = Array.from(c.map as Uint8Array).map((v, k) => [v, k]).filter(([v]) => v === 0);
-      const seen = Array.from(c.map as Uint8Array).filter((v) => v !== 255).length;
+      const map = Uint8Array.from(c.map as Uint8Array);
+      // two at the same place: the finer look's parts too (what the list's verdict was made of — a few characters changed)
+      if (m.kind !== 'file' && D.samePlace(c)) {
+        const f = await fineLook(run, 0, g.keeper, m.idx, back).catch(() => null);
+        if (!d.open) return;
+        if (f) f.map.forEach((v, k) => { if (v === 0 && map[k] !== 255) map[k] = 0; });
+      }
+      const diff = Array.from(map).map((v, k) => [v, k]).filter(([v]) => v === 0);
+      const seen = Array.from(map).filter((v) => v !== 255).length;
       said.textContent = !diff.length ? `Every part compared is alike (${plural(seen, 'part')} of 256).`
         : `${plural(diff.length, 'part')} of ${seen} differ${diff.length === 1 ? 's' : ''} — outlined on the photo kept.`;
       if (stageA) for (const [, k] of diff) stageA.append(h('span', { class: 'dp-box', style: `left:${(k % 16) * 6.25}%;top:${Math.floor(k / 16) * 6.25}%` }));

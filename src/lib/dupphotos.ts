@@ -32,7 +32,30 @@ export interface Photo {
 export interface Pair { i: number; j: number; d: number; turn: number; wide: boolean }
 /** Two photos found to be copies of each other. */
 export interface Link { i: number; j: number; kind: Kind; turn: number; d: number; blocks: number }
-export interface Check { coarse: number; blocks: number; stopped: boolean }
+/** A check's answer (dup.c): added — the small blocks where something was put on one of the two (a sticker, a stamp). */
+export interface Check { coarse: number; blocks: number; added?: number; stopped: boolean }
+/** The finer look's answer (dup.c's p_dup_fine): the blocks that differ at the photos' own resolution — a few characters
+ *  changed, something added — and its map of the photo kept's 16 × 16 parts (0 differs, 1 alike, 255 not compared). */
+export interface Fine { unlike: number; blocks: number; dx: number; dy: number; map: Uint8Array }
+
+/** Two photos the check finds to be the same picture are looked at again at the smaller one's own resolution, at most FINE px
+ *  long (at 320 × 320 two screenshots of one app — two payments, two balances — are alike: a few characters changed is too
+ *  small to see there). */
+export const FINE = 1024;
+/** The long side of the stand-in the worker keeps for a photo it cannot decode itself (HEIC: the page decodes it) — the finer
+ *  look reads the stand-in (src/workers/dupphotos.worker.ts keeps the same number). */
+export const STAND = 640;
+/** The size the finer look draws both photos at: the smaller one's own resolution (each photo's long side as the worker will
+ *  decode it: aLong, bLong), at most FINE px long, in the shape of photo a (aw × ah upright; the other is drawn to it); null
+ *  when that is under 48 px — nothing to read in it. */
+export function fineSize(aw: number, ah: number, aLong: number, bLong: number): [number, number] | null {
+  const L = Math.min(FINE, Math.round(aLong), Math.round(bLong));
+  if (!(aw > 0 && ah > 0) || !(L >= 48)) return null;
+  return aw >= ah ? [L, Math.max(48, Math.round((L * ah) / aw))] : [Math.max(48, Math.round((L * aw) / ah)), L];
+}
+/** Whether a check found the two at the same place and size (the finer look compares them there, a few pixels either way):
+ *  its scale within 2 % of 1 and its shift within 1.5 of the 320 px. */
+export const samePlace = (c: { scale: number; dx: number; dy: number }) => Math.abs(c.scale - 1) < 0.02 && Math.abs(c.dx) <= 1.5 && Math.abs(c.dy) <= 1.5;
 
 /** The turn that undoes each turn (a quarter left ⇄ a quarter right; the others undo themselves). */
 export const INV = [0, 3, 2, 1, 4, 5, 6, 7];
@@ -57,10 +80,15 @@ export function addNear(pairs: Map<number, Pair>, n: number, near: Int32Array, i
     }
 }
 
-/** What a checked pair is: the same picture, an edited copy, or nothing (they only look alike). */
-export function verdict(p: Pair, c: Check): Kind | null {
+/** What a checked pair is: the same picture, an edited copy, or nothing (they only look alike). A copy as near as the same
+ *  picture with something put on it — a sticker, a stamp: dup.c's `added` — is an edited copy (not marked at first); so is
+ *  one the finer look finds changed (`fine`: its answer, null when it could not be had, undefined when not looked at). */
+export function verdict(p: Pair, c: Check, fine?: Fine | null): Kind | null {
   if (c.stopped) return null;
-  if (!p.wide) return c.blocks >= SAME_BLOCKS ? 'same' : null;
+  if (!p.wide) {
+    if (c.blocks < SAME_BLOCKS) return null;
+    return (c.added ?? 0) > 0 || fine === null || (fine && fine.unlike > 0) ? 'edited' : 'same';
+  }
   return c.coarse >= EDIT_COARSE && c.blocks >= EDIT_BLOCKS ? 'edited' : null;
 }
 
@@ -163,7 +191,7 @@ export function relationText(m: Member, g: Group): string {
 export const GROUP_WORDS: Record<Kind, string> = {
   file: 'Exact copies — the same file more than once',
   same: 'The same picture — saved again, resized, its colours changed, turned or mirrored',
-  edited: 'Edited copies — cropped a little, a sticker or a stamp added: look before removing',
+  edited: 'Edited copies — cropped a little, something added or changed: look before removing',
 };
 
 /** The groups' numbers: how many, the extra copies, and the bytes the marked ones take. */

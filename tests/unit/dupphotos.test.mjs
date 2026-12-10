@@ -119,6 +119,14 @@ export default async (t, { load, wasm }) => {
     for (const [what, Q, wide] of cases) {
       const m = nearest(hp, ip.pdq(Q)), c = ip.dupCheck(gp, grey(Q), N, m.turn, wide, wide ? 0.9 : -3);
       t.ok(c.coarse >= 0.9 && c.blocks >= (wide ? 0.93 : 0.8), `check: a copy ${what} (${m.d} bits) — correlation ${c.coarse.toFixed(3)}, ${Math.round(c.blocks * 100)} % of its blocks agree`);
+      // at the same place (as near as the same picture): something put on it — dup_added — or nothing
+      const n = ip.dupCheck(gp, grey(Q), N, m.turn, false, -3);
+      if (what === 'with a sticker') {
+        // where something was put on it: on the 16 × 16 map, only under the sticker (x 210 – 290, y 30 – 90 of 320 → parts 10 – 14, 1 – 4)
+        const off = Array.from(n.map).map((v, q) => [v, q % 16, Math.floor(q / 16)]).filter(([v, x, y]) => v === 0 && !(x >= 10 && x <= 14 && y >= 1 && y <= 4));
+        t.ok(n.blocks >= 0.8 && n.added >= 1 && !off.length, `check: the sticker at the same place — ${Math.round(n.blocks * 100)} % of the blocks alike, as the same picture, but ${n.added} small blocks with something put on them, all under it (${off.length} elsewhere): an edited copy`);
+      }
+      else if (!wide) t.eq(n.added, 0, `check: a copy ${what} has nothing put on it (dup_added)`);
       if (what === 'with a sticker') {
         // the sticker covers x 210 – 290, y 30 – 90 of 320: blocks 11 – 13 across and 2 – 3 down whole (blocks of 20 px)
         const under = [], far = [];
@@ -140,8 +148,45 @@ export default async (t, { load, wasm }) => {
     }
   }
 
-  // ---------------------------------------------------------------- the reckoning (src/lib/dupphotos.ts)
+  // ---------------------------------------------------------------- the finer look (p_dup_fine)
   const L = await load('/src/lib/dupphotos.ts');
+  {
+    const mupdf = await import('mupdf');
+    const decode = (b) => { const pm = new mupdf.Image(b).toPixmap(), W = pm.getWidth(), H = pm.getHeight(), n = pm.getNumberOfComponents(), px = pm.getPixels(); const data = new Uint8ClampedArray(W * H * 4); for (let i = 0, j = 0; j < data.length; i += n, j += 4) { data[j] = px[i]; data[j + 1] = px[n >= 3 ? i + 1 : i]; data[j + 2] = px[n >= 3 ? i + 2 : i]; data[j + 3] = 255; } return { data, width: W, height: H }; };
+    const RC = (n) => (n.endsWith('.png') ? FX(`realcheck/${n}`) : decode(readFileSync(new URL(`../fixtures/realcheck/${n}`, import.meta.url))));
+    // both drawn at the size the tab draws them in (fineSize: the smaller one's own, at most 1024 px long, a's shape)
+    const look = (A, B) => { const [w, h] = L.fineSize(A.width, A.height, Math.max(A.width, A.height), Math.max(B.width, B.height)); return ip.dupFine(grey(ip.resize(A, w, h)), grey(ip.resize(B, w, h)), w, h); };
+    const genuine = RC('receipt-genuine.png');
+    // the WhatsApp copy (two thirds the size, a JPEG at quality 78), "Photoshop"'s (₹1,250 made ₹7,250), and one that cannot be
+    // (another clock, weekday, reference and amount on its row) — "Is This Screenshot Real?"'s test pictures
+    const wa = look(genuine, RC('IMG-20261106-WA0007.jpg'));
+    t.ok(wa.unlike === 0 && wa.blocks > 1000, `finer look: a receipt and its WhatsApp copy (720 × 1600, a JPEG) — every one of ${wa.blocks} blocks alike at 461 × 1024`);
+    for (const [n, what] of [['receipt-photoshop.png', 'its amount changed'], ['receipt-impossible.png', 'its clock, weekday, reference and amount changed']]) {
+      const f = look(genuine, RC(n));
+      // the amount's box on the receipt (1080 × 2400): x 328 – 752, y 734 – 863 → the 16 × 16 parts x 4 – 11, y 4 – 5
+      const at = Array.from(f.map).map((v, k) => [v, k % 16, Math.floor(k / 16)]).filter(([v]) => v === 0);
+      const onAmount = at.filter(([, x, y]) => x >= 3 && x <= 12 && y >= 3 && y <= 6).length;
+      t.ok(f.unlike >= 1 && (n !== 'receipt-photoshop.png' || onAmount === at.length), `finer look: a receipt and a copy with ${what} — ${f.unlike} of ${f.blocks} blocks differ (${onAmount} of the ${at.length} parts that differ on the amount), at the same place (shift ${f.dx}, ${f.dy})`);
+    }
+    // a photo at its own resolution: copies that change nothing in it, and one with a little of it changed (two 16-px patches swapped)
+    const P0 = FX('images/coffee.png'), W0 = P0.width, H0 = P0.height;
+    const swapped = (() => { const d = new Uint8ClampedArray(P0.data); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const a = ((150 + y) * W0 + 200 + x) * 4, b = ((250 + y) * W0 + 420 + x) * 4; for (let c = 0; c < 4; c++) { const v = d[a + c]; d[a + c] = d[b + c]; d[b + c] = v; } } return { data: d, width: W0, height: H0 }; })();
+    for (const [what, Q, changed] of [
+      ['made two thirds the size', ip.resize(P0, Math.round(W0 * 2 / 3), Math.round(H0 * 2 / 3)), false],
+      ['darker', ip.adjust(P0, { bright: -0.12 }), false],
+      ['two small patches swapped', swapped, true],
+    ]) {
+      const f = look(P0, Q);
+      t.ok(changed ? f.unlike >= 1 : f.unlike === 0, `finer look: the coffee photo and a copy ${what} — ${f.unlike} of ${f.blocks} blocks differ`);
+    }
+    t.throws(() => ip.dupFine(new Uint8Array(40 * 40), new Uint8Array(40 * 40), 40, 40), 'finer look: pictures under 48 px are refused');
+    // its size, its place in the verdict
+    t.eq([L.fineSize(1080, 2400, 2400, 1600), L.fineSize(4032, 3024, 640, 1600), L.fineSize(600, 400, 600, 1200), L.fineSize(100, 40, 100, 100), L.fineSize(40, 40, 40, 900), L.fineSize(0, 0, 0, 0)],
+      [[461, 1024], [640, 480], [600, 400], [100, 48], null, null], 'finer look: at the smaller one\'s own resolution (a stand-in\'s 640 px), at most 1024 px long, in the photo kept\'s shape, at least 48 px; none under 48');
+    t.eq([L.samePlace({ scale: 1, dx: 0, dy: 0 }), L.samePlace({ scale: 1.01, dx: -1, dy: 1.5 }), L.samePlace({ scale: 1.03, dx: 0, dy: 0 }), L.samePlace({ scale: 1, dx: 2, dy: 0 })], [true, true, false, false], 'finer look: only where the check found the two at the same place and size');
+  }
+
+  // ---------------------------------------------------------------- the reckoning (src/lib/dupphotos.ts)
   {
     // addNear: each pair once, its turn read from the lower photo's side
     const pairs = new Map(), k = 2;
@@ -158,6 +203,10 @@ export default async (t, { load, wasm }) => {
     // verdict
     const v = (wide, coarse, blocks, stopped = false) => L.verdict({ i: 0, j: 1, d: wide ? 50 : 10, turn: 0, wide }, { coarse, blocks, stopped });
     t.eq([v(false, 0.99, 0.8), v(false, 0.99, 0.79), v(true, 0.9, 0.93), v(true, 0.89, 0.99), v(true, 0.95, 0.92), v(true, 0.99, 0.99, true)], ['same', null, 'edited', null, null, null], 'verdict: the same picture from 80 % of the blocks alike; an edited copy from a correlation of 0.9 and 93 % of the blocks; a check stopped early is no copy');
+    const near = { i: 0, j: 1, d: 10, turn: 0, wide: false }, ok9 = { coarse: 0.99, blocks: 0.9, stopped: false };
+    const fine = (unlike) => ({ unlike, blocks: 400, dx: 0, dy: 0, map: new Uint8Array(256) });
+    t.eq([L.verdict(near, { ...ok9, added: 0 }), L.verdict(near, { ...ok9, added: 4 }), L.verdict(near, ok9, fine(0)), L.verdict(near, ok9, fine(2)), L.verdict(near, ok9, null), L.verdict(near, { ...ok9, blocks: 0.7 }, fine(0))],
+      ['same', 'edited', 'same', 'edited', 'edited', null], 'verdict: as near as the same picture — something put on it (added), or the finer look finding it changed, makes an edited copy; a finer look that could not be had too (never marked unseen); too few blocks alike, nothing');
   }
   {
     // the order of the checks and the union-find

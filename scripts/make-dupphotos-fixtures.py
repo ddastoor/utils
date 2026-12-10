@@ -2,7 +2,7 @@
 """The Duplicate Photo Finder's test gallery: tests/fixtures/dupphotos/gallery/ and truth.json.
 
 A folder "Photos" as a phone or a PC holds one: the camera's photos, WhatsApp's copies, downloads, edited copies, screenshots —
-and in it five groups of copies made here from the repository's own test pictures, and pictures that only look alike (two
+and in it six groups of copies made here from the repository's own test pictures, and pictures that only look alike (two
 screenshots of one app, two chats, two photos of one desk with a different card on it). truth.json says what each group is,
 the photo each keeps and each member's relation to it, as the tab must say it.
 
@@ -69,8 +69,10 @@ k1 = f('Camera/IMG_20261102_190712.jpg', '2026-11-02T19:07:12Z', **{'from': 'ima
 c1 = f('Camera/IMG_20261102_190712 (1).jpg', '2026-11-20T10:00:00Z', **{'from': 'images/coffee.jpg'})
 c2 = f(save('WhatsApp Images/IMG-20261103-WA0007.jpg', coffee.resize((360, 240), Image.LANCZOS), q=70), '2026-11-03T08:15:00Z')
 c3 = f('Downloads/coffee.png', '2026-11-04T12:00:00Z', **{'from': 'images/coffee.png'})
+# … and a copy whose pixels are stored sideways with an EXIF turn (6: shown upright): the same picture, upright, no turn
+c9 = f('Downloads/IMG_20261102_190712-exif.jpg', '2026-11-05T09:00:00Z', **{'from': 'images/coffee-orientation6.jpg'})
 groups.append({'name': 'coffee', 'keeper': k1, 'kind': 'same', 'members': {
-    c1: 'The same file', c2: 'The same picture', c3: 'The same picture'}, 'marked': [c1, c2, c3]})
+    c1: 'The same file', c2: 'The same picture', c3: 'The same picture', c9: 'The same picture'}, 'marked': [c1, c2, c3, c9]})
 
 # ---- 2. the cat: its photo, a copy turned a quarter to the right (the phone held sideways), and an edited copy (cropped 3 %,
 #         a sticker on it — never marked at first)
@@ -99,6 +101,14 @@ k5 = f('Camera/IMG_4471.HEIC', '2026-11-12T16:20:00Z', **{'from': 'images/pug.he
 s = 1024 / max(pug.size)
 c8 = f(save('WhatsApp Images/IMG-20261112-WA0031.jpg', pug.resize((round(pug.width * s), round(pug.height * s)), Image.LANCZOS), q=78), '2026-11-12T16:25:00Z')
 groups.append({'name': 'pug', 'keeper': k5, 'kind': 'same', 'members': {c8: 'The same picture'}, 'marked': [c8]})
+
+# ---- 6. a payment app's receipt, the copy WhatsApp made of it (two thirds the size, a JPEG) and the same screen with another
+#         amount (₹1,250 made ₹7,250 — "Is This Screenshot Real?"'s test pictures): at 320 × 320 the three are the same picture;
+#         the finer look at their own resolution sees the amount changed — an edited copy, never marked at first
+k6 = f('Screenshots/Screenshot_20261106-090130_KaveriPay.png', '2026-11-06T09:01:30Z', **{'from': 'realcheck/receipt-genuine.png'})
+c10 = f('WhatsApp Images/IMG-20261106-WA0007.jpg', '2026-11-06T09:20:00Z', **{'from': 'realcheck/IMG-20261106-WA0007.jpg'})
+c11 = f('Screenshots/Screenshot_20261106-091544_KaveriPay.png', '2026-11-06T09:15:44Z', **{'from': 'realcheck/receipt-photoshop.png'})
+groups.append({'name': 'receipt', 'keeper': k6, 'kind': 'edited', 'members': {c10: 'The same picture', c11: 'An edited copy'}, 'marked': [c10]})
 
 # ---- pictures that only look alike: no group
 alone = []

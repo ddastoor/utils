@@ -22,6 +22,11 @@
    "from": "images/coffee.png"
   },
   {
+   "path": "Downloads/IMG_20261102_190712-exif.jpg",
+   "time": "2026-11-05T09:00:00Z",
+   "from": "images/coffee-orientation6.jpg"
+  },
+  {
    "path": "Camera/IMG_20261106_090102.png",
    "time": "2026-11-06T09:01:02Z",
    "from": "images/chelsea.png"
@@ -60,6 +65,21 @@
   {
    "path": "WhatsApp Images/IMG-20261112-WA0031.jpg",
    "time": "2026-11-12T16:25:00Z"
+  },
+  {
+   "path": "Screenshots/Screenshot_20261106-090130_KaveriPay.png",
+   "time": "2026-11-06T09:01:30Z",
+   "from": "realcheck/receipt-genuine.png"
+  },
+  {
+   "path": "WhatsApp Images/IMG-20261106-WA0007.jpg",
+   "time": "2026-11-06T09:20:00Z",
+   "from": "realcheck/IMG-20261106-WA0007.jpg"
+  },
+  {
+   "path": "Screenshots/Screenshot_20261106-091544_KaveriPay.png",
+   "time": "2026-11-06T09:15:44Z",
+   "from": "realcheck/receipt-photoshop.png"
   },
   {
    "path": "Screenshots/Screenshot_20261106-090102_Pay.png",
@@ -120,12 +140,14 @@
    "members": {
     "Camera/IMG_20261102_190712 (1).jpg": "The same file",
     "WhatsApp Images/IMG-20261103-WA0007.jpg": "The same picture",
-    "Downloads/coffee.png": "The same picture"
+    "Downloads/coffee.png": "The same picture",
+    "Downloads/IMG_20261102_190712-exif.jpg": "The same picture"
    },
    "marked": [
     "Camera/IMG_20261102_190712 (1).jpg",
     "WhatsApp Images/IMG-20261103-WA0007.jpg",
-    "Downloads/coffee.png"
+    "Downloads/coffee.png",
+    "Downloads/IMG_20261102_190712-exif.jpg"
    ]
   },
   {
@@ -171,6 +193,18 @@
    },
    "marked": [
     "WhatsApp Images/IMG-20261112-WA0031.jpg"
+   ]
+  },
+  {
+   "name": "receipt",
+   "keeper": "Screenshots/Screenshot_20261106-090130_KaveriPay.png",
+   "kind": "edited",
+   "members": {
+    "WhatsApp Images/IMG-20261106-WA0007.jpg": "The same picture",
+    "Screenshots/Screenshot_20261106-091544_KaveriPay.png": "An edited copy"
+   },
+   "marked": [
+    "WhatsApp Images/IMG-20261106-WA0007.jpg"
    ]
   }
  ],

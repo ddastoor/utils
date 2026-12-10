@@ -13,7 +13,9 @@
 .dp-progress[hidden] { display: none; }
 .dp-notes:empty { display: none; }
 .dp-notes p { margin: 0; }
-.dp-failed summary { cursor: pointer; }
+.dp-failed summary, .dp-lic summary { cursor: pointer; }
+.dp-lic p { margin: 6px 0; }
+.dp-lic pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 0.8125rem/1.45 var(--mono); background: var(--surface-2); color: var(--text); padding: 10px; border-radius: var(--radius-sm); }
 .dp-failed ul { margin: 6px 0 0; padding-left: 20px; overflow-wrap: anywhere; max-height: 240px; overflow: auto; }
 
 /* the groups */
