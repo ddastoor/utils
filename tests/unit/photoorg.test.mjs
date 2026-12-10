@@ -34,7 +34,7 @@ export default async (t, { load }) => {
     // ---------------------------------------------------------------- the folder read in one run, against the native exiftool
     const { ZeroPerl, MemoryFileSystem } = await import('@6over3/zeroperl-ts');
     const fs = new MemoryFileSystem({ '/': '' }), out = { text: '' }, dec = new TextDecoder();
-    const perl = await ZeroPerl.create({ fileSystem: fs, stdout: (d) => { out.text += typeof d === 'string' ? d : dec.decode(d, { stream: true }); }, stderr: () => {} });
+    const perl = await ZeroPerl.create({ env: P.PERL_ENV, fileSystem: fs, stdout: (d) => { out.text += typeof d === 'string' ? d : dec.decode(d, { stream: true }); }, stderr: () => {} });
     const run = { perl, fs, out };
     const files = truth.files.map((f) => {
       const bytes = readFileSync(new URL(f.from ? f.from : `photoorg/${f.path}`, FIX));
@@ -224,6 +224,25 @@ export default async (t, { load }) => {
     t.ok(vw.unchanged || vw.tags?.['QuickTime:CreateDate'] === '2026:11:02 13:45:00', `the video's date written (${vw.unchanged ? 'it had it already' : vw.tags?.['QuickTime:CreateDate']})`);
     const bad2 = await P.writeDates(run, new Uint8Array(files.find((x) => x.name === 'broken.jpg').bytes), 'jpg', L.shiftOps({ 'ExifIFD:DateTimeOriginal': '2026:11:02 10:00:00' }, 60));
     t.ok(!!bad2.error && !bad2.bytes, `a file that is no picture is not written (${bad2.error})`);
+
+    // a large video: written into a file made ready for it, read through windows — in a second, Perl's memory as it was
+    // (the first writer, through zeroperl's file system and then a Perl string, took 15 s and 3 GB for a 92 MB video)
+    const bigP = join(tmp, 'big.mp4');
+    let madeBig = false;
+    try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=size=1280x720:rate=30', '-t', '6', '-c:v', 'libx264', '-b:v', '16M', '-preset', 'ultrafast', '-metadata', 'creation_time=2026-11-02T13:45:00Z', bigP], { stdio: 'ignore' }); madeBig = true; } catch { /* no ffmpeg */ }
+    if (madeBig) {
+      const { openAsBlob } = await import('node:fs');
+      const big = await openAsBlob(bigP);
+      const mem0 = perl.exports?.memory?.buffer?.byteLength ?? 0;
+      const [bt] = await P.readBatch(run, [{ data: big, ext: 'mp4' }]);
+      const t1 = performance.now();
+      let cur = null, last = bt;
+      for (let k = 0; k < 3; k++) { const r = await P.writeDates(run, cur ?? big, 'mp4', L.shiftOps(last, 600)); cur = r.bytes; last = r.tags; }
+      const took = performance.now() - t1, mem1 = perl.exports?.memory?.buffer?.byteLength ?? 0;
+      t.ok(last['QuickTime:CreateDate'] === '2026:11:02 14:15:00' && Buffer.from(mdat(cur)).equals(Buffer.from(mdat(readFileSync(bigP)))),
+        `a ${(big.size / 1048576).toFixed(1)} MB video shifted three times by 10 minutes: ${last['QuickTime:CreateDate']}, its media data byte for byte the original's (${Math.round(took)} ms)`);
+      t.ok(mem1 - mem0 < 64 << 20, `Perl's memory as it was (${Math.round(mem0 / 1048576)} → ${Math.round(mem1 / 1048576)} MB)`);
+    }
 
     // ---------------------------------------------------------------- the list
     const rows = L.csvRows(items, plan({}), cams, new Map([[0, 'renamed']]));

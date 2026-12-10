@@ -5,6 +5,11 @@
 // slice at a time — only the bytes ExifTool asks for); the worker (src/workers/photoorg.worker.ts) and the unit suite (Node)
 // run the same scripts.
 
+/** The interpreter's environment: files opened without Perl's buffer (PerlIO's :unix layer), so that ExifTool's 64 KB reads are
+ *  one read each, not eight of 8 KB (each an asynchronous call out of WebAssembly). ExifTool reads these files with read and
+ *  seek, never line by line. */
+export const PERL_ENV = { PERLIO: ':unix' };
+
 /** What these runs need of zeroperl: an interpreter, its file system and what it printed. */
 export interface PerlRun {
   perl: { eval(code: string, args?: string[]): Promise<{ success: boolean; error?: string }>; setVariable(name: string, value: string): void; flush(): void };
@@ -28,6 +33,7 @@ use strict; use warnings;
 use Image::ExifTool;
 use JSON::PP;
 my $J = JSON::PP->new->utf8->canonical;
+no warnings 'redefine';
 sub jv { my $v = shift; return $v + 0 if $v =~ /^-?(\d|[1-9]\d{1,14})(\.\d{1,16})?(e[-+]?\d{1,3})?$/i; return "$v"; }
 my @tags = split /,/, $main::q_tags;
 my $et = Image::ExifTool->new;
@@ -54,13 +60,15 @@ print $J->encode(\@out);
 `;
 
 /** One file's change: its dates shifted (the tags given, each by `shift` — "Y:M:D h:m:s" — forwards or back), set, or taken
- *  out; written to `dst`, then the new file's dates read back. Prints {result, error, warning, tags}. */
+ *  out; the new file written into `dst` through a handle — a file the page made ready, as long as the old one and a margin:
+ *  zeroperl's memory file system copies a file whole each time a write makes it longer (ExifTool writes 64 KB at a time — the
+ *  time grew with the square of the size), and a new file made in a Perl string grew Perl's memory past 2 GB for a 92 MB
+ *  video. Prints {result, length, error, warning}. */
 export const WRITE_SCRIPT = String.raw`
 use strict; use warnings;
 use Image::ExifTool;
 use JSON::PP;
 my $J = JSON::PP->new->utf8->canonical;
-sub jv { my $v = shift; return $v + 0 if $v =~ /^-?(\d|[1-9]\d{1,14})(\.\d{1,16})?(e[-+]?\d{1,3})?$/i; return "$v"; }
 my $q = $J->decode($main::q_json);
 my $et = Image::ExifTool->new;
 $et->Options(LargeFileSupport => 1);
@@ -74,27 +82,52 @@ for my $op (@{$q->{ops}}) {
 }
 my %out;
 if (@err) { $out{error} = join('; ', @err); $out{result} = 0; print $J->encode(\%out); exit 0; }
-my $r = $et->WriteInfo($q->{src}, $q->{dst});
+my $fh;
+unless (open($fh, '+<:raw', $q->{dst})) { $out{error} = "the new file could not be opened: $!"; $out{result} = 0; print $J->encode(\%out); exit 0; }
+my $r = $et->WriteInfo($q->{src}, $fh);
+$out{length} = tell($fh);
+close $fh;
 $out{result} = $r;
 my $e = $et->GetValue('Error'); my $w = $et->GetValue('Warning');
 $out{error} = "$e" if defined $e; $out{warning} = "$w" if defined $w;
-if ($r) {
-  my $rd = Image::ExifTool->new;
-  $rd->Options(Duplicates => 1);
-  my $info = $rd->ImageInfo($r == 2 ? $q->{src} : $q->{dst}, split(/,/, $q->{tags}));
-  my %t;
-  for my $k (keys %$info) { my $v = $info->{$k}; next if ref $v; my $b = $k; $b =~ s/ \(\d+\)$//; $t{$rd->GetGroup($k, 1) . ":$b"} //= jv($v); }
-  $out{tags} = \%t;
-}
 print $J->encode(\%out);
 `;
+
+/** A file as zeroperl reads it. zeroperl asks for each read's bytes with `slice(a, b).arrayBuffer()`, a read of the file each time
+ *  (8 – 64 KB: 1,400 for a 92 MB video, 15 s in Node); this answers them from windows of the file — 64 KB, twice as long each
+ *  time the reads go on where the last ended (to 8 MB), small again after a jump (a photo's few reads at its start, a video's at
+ *  its end). */
+export function windowed(f: Blob): Blob {
+  const w = new Blob();
+  let win: Uint8Array | null = null, at = 0, span = 64 << 10, next = -1;
+  const size = f.size;
+  Object.defineProperty(w, 'size', { value: size });
+  Object.defineProperty(w, 'slice', {
+    value: (start = 0, end = size) => {
+      const a = Math.max(0, Math.min(size, start)), b = Math.max(a, Math.min(size, end));
+      return {
+        size: b - a,
+        arrayBuffer: async (): Promise<ArrayBuffer> => {
+          if (!(win && a >= at && b <= at + win.length)) {
+            span = a === next ? Math.min(span * 2, 8 << 20) : 64 << 10;
+            const to = Math.min(size, Math.max(b, a + span));
+            win = new Uint8Array(await f.slice(a, to).arrayBuffer()); at = a;
+          }
+          next = b;
+          return win.slice(a - at, b - at).buffer;
+        },
+      };
+    },
+  });
+  return w;
+}
 
 export type Tags = Record<string, string | number>;
 
 /** The tags of a batch of files (each a File or bytes): its order kept; a file ExifTool cannot read has its Error. */
 export async function readBatch(run: PerlRun, files: Array<{ data: Blob | Uint8Array; ext: string }>, start = 0): Promise<Tags[]> {
   const paths = files.map((f, i) => `/in/${start + i}.${f.ext || 'bin'}`);
-  files.forEach((f, i) => run.fs.addFile(paths[i], f.data));
+  files.forEach((f, i) => run.fs.addFile(paths[i], f.data instanceof Blob ? windowed(f.data) : f.data));
   try {
     run.out.text = '';
     run.perl.setVariable('q_tags', READ_TAGS.join(','));
@@ -115,22 +148,26 @@ export type DateOp = { tag: string; shift: string; sign: 1 | -1 } | { tag: strin
  *  found nothing to change (result 2). */
 export async function writeDates(run: PerlRun, data: Blob | Uint8Array, ext: string, ops: DateOp[]): Promise<{ bytes?: Uint8Array; unchanged?: boolean; tags?: Tags; error?: string; warning?: string }> {
   const src = `/w/src.${ext || 'bin'}`, dst = `/w/dst.${ext || 'bin'}`;
-  run.fs.addFile(src, data);
+  const size = data instanceof Blob ? data.size : data.length;
+  run.fs.addFile(src, data instanceof Blob ? windowed(data) : data);
+  run.fs.addFile(dst, new Uint8Array(size + Math.max(1 << 20, Math.ceil(size / 50))));
+  let a: any;
   try {
     run.out.text = '';
-    run.perl.setVariable('q_json', JSON.stringify({ src, dst, ops, tags: READ_TAGS.join(',') }));
+    run.perl.setVariable('q_json', JSON.stringify({ src, dst, ops }));
     const r = await run.perl.eval(WRITE_SCRIPT);
     run.perl.flush();
-    let a: any;
     try { a = JSON.parse(run.out.text); } catch { return { error: `ExifTool stopped: ${r.error || 'no answer'}` }; }
     if (!a.result) return { error: a.error || 'ExifTool could not write the file', warning: a.warning };
-    if (a.result === 2) return { unchanged: true, tags: a.tags, warning: a.warning };
+    if (a.result === 2) return { unchanged: true, warning: a.warning };
     const node = run.fs.lookup(dst);
-    if (!node || node.type !== 'file') return { error: 'ExifTool wrote no file' };
-    const c = node.content;
-    const bytes = c instanceof Uint8Array ? c : new Uint8Array(await (c as Blob).arrayBuffer());
-    return { bytes, tags: a.tags, warning: a.warning };
+    if (!node || node.type !== 'file' || !(node.content instanceof Uint8Array) || !(a.length > 0) || a.length > node.content.length) return { error: 'ExifTool wrote no file' };
+    a.bytes = (node.content as Uint8Array).subarray(0, a.length);
   } finally {
     for (const p of [src, dst]) { try { run.fs.removeFile(p); } catch { /* gone */ } }
   }
+  // the dates read back from the new file
+  const [tags] = await readBatch(run, [{ data: a.bytes, ext }]);
+  if (tags.Error) return { error: `the new file could not be read back: ${tags.Error}` };
+  return { bytes: a.bytes, tags, warning: a.warning };
 }
