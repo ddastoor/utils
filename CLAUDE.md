@@ -118,7 +118,8 @@ that affects it.
 >    Backup Checker (0.38 MB — devcore-backup.wasm 0.35 MB with Unicode's normalisation tables; the tab 32 KB, its styles 3 KB; hash-wasm already on the
 >    site): **675.2 MB**; with the Duplicate Photo Finder (86 KB — imgproc.wasm 22 KB more with Meta's PDQ ported to C and the check of a
 >    pair, `pdq.c` and `dup.c`; the tab 28 KB, its styles 5 KB, its worker 32 KB; hash-wasm and libheif already on the site): **675.3 MB**; with the
->    Photo Organizer (47 KB — the tab 39 KB, its styles 3 KB, its worker 5 KB; ExifTool already on the site): **675.4 MB**.
+>    Photo Organizer (47 KB — the tab 39 KB, its styles 3 KB, its worker 5 KB; ExifTool already on the site): **675.4 MB**; with the
+>    Statement PDF Unlocker (13 KB — the tab 12 KB, its styles 0.1 KB; MuPDF and fflate already on the site): **675.4 MB**.
 > 4. **Wait for the owner's decision.** Build nothing until the owner has decided.
 
 > ## ⚠️ STANDING RULE #1 — WebAssembly first (owner; permanent; applies to every line of new code)
@@ -422,7 +423,7 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
 Platform is PC + mobile unless marked **PC**. Tab ids are the URL hash (`#/<id>`).
 
 **The authoritative, always-current list is `docs/TOOLS.md`, generated from `src/registry.ts` (`npm run docs`).**
-Current total: **230 tabs in 11 categories — 157 PC + mobile, 70 PC only, 3 Mobile only** (regenerate with
+Current total: **231 tabs in 11 categories — 158 PC + mobile, 70 PC only, 3 Mobile only** (regenerate with
 `npm run docs` after every registry change; the owner asked for the registry to always be noted).
 The per-category notes below record decisions; when they disagree with the registry, the registry wins.
 
@@ -536,6 +537,7 @@ warned. Resume: the photo is a JPEG (quality 85); file names are made safe (`saf
 | `pdf-sign` | Sign PDF | both |
 | `pdf-fill` | Fill PDF Form | both |
 | `pdf-unlock` | Unlock PDF (known password) | both |
+| `statement-unlock` | Statement PDF Unlocker | both — **BUILT** (10 Dec 2026; potentials #190 — §3 "Statement PDF Unlocker": the password built from the user's own details by the issuer's documented format, tried locally with MuPDF, an unlocked copy saved) |
 | `pdf-protect` | Protect PDF (AES-256) | both |
 | `pdf2text` | PDF → Text | both |
 | `pdf-pagenum` | PDF Page Numbers | both |
@@ -4508,6 +4510,42 @@ docs/WASM-AUDIT.md 124 – 135; unit `tests/unit/pdfpages.test.mjs`, read back b
 - **Unlock / Protect:** a digitally signed PDF (an e-Aadhaar) is unlocked or protected with a warning that the copy no
   longer proves the signature (`signatureCount`); a password outside SASLprep's tables (₹, emoji) is warned about.
 
+### Statement PDF Unlocker — BUILT (potentials #190; owner's pick of 10 Dec 2026 — the first of group 1 of the third suggested order)
+(`statement-unlock` in `src/tools/pdfpass.ts` + `pdfpass.css`, the rules and the candidates `src/lib/pdfpass.ts` (no DOM), the open
+`tryPasswords` in `src/lib/pdf.ts`; unit `tests/unit/pdfpass.test.mjs` 34, e2e `tests/e2e/pdfpass.e2e.mjs` 32; fixtures
+`tests/fixtures/pdfpass/` — 15 locked PDFs of our own making, each with a marker inside it, and `truth.json` — by `python3
+scripts/make-pdfpass-pdfs.py` (reportlab + pypdf).) The owner's words (potentials #190): "a bank or card statement, an e-Aadhaar, a
+Form 16 or an AIS that is locked with a password built from your own details — the password made from the details you type by the
+issuer's documented rule, tried here on the device; the unlocked copy saved".
+- **The password is never guessed:** it is **built from the details the user types** by the rule the issuer publishes (its help page),
+  and tried locally with MuPDF — no brute force, no dictionary, nothing sent anywhere. **The user's own documents**, opened with
+  **the user's own details**.
+- **The rules** (`RULES`, each `{ id, label, make(details) }`): e-Aadhaar — the first 4 letters of the name in capitals and the birth
+  year (PRIY1995); AIS / ITR-V — the PAN in small letters and the date of birth DDMMYYYY (abcde1234f01011995); Form 26AS — DDMMYYYY;
+  CDSL CAS — the PAN in capitals; SBI e-mailed statement — the last 5 of the mobile number and DDMMYY; HDFC — the Customer ID; Axis —
+  the first 4 of the name in capitals and DDMM; ICICI / Kotak account statement — DDMMYYYY; PNB / Indian Bank — the account number;
+  CIBIL — DDMMYYYY; a credit card — the card's last 4 and DDMMYYYY, DDMM and the last 4, or the first 4 of the name and the last 4;
+  CAMS / KFintech — the password the user set (asked for). `parseDob` reads an ISO date (the box's `type="date"`) into day, month and
+  year; a rule that a detail does not reach (no mobile for SBI) makes nothing.
+- **The issuers** (`ISSUERS` / `ISSUER`, grouped — banks, cards, tax, depositories, mutual funds, Aadhaar): each names the rules it uses
+  (its own format tried first), the details it needs (`needs`) and a note with the published format. `candidates(issuerId, details)`:
+  the custom password first (where one is typed), then the issuer's own rules, then every other rule — deduped, each `{ pw, ruleId,
+  label }` — so a statement whose issuer the user is unsure of still opens if any documented format fits.
+- **The tab:** files chosen (several at once; kept as `{ name, bytes }`), a grouped "Kind of document" list (optgroups by issuer), the
+  detail boxes it needs (`fieldsFor(issuerId)` — name, date of birth, PAN, mobile, Customer ID, account number, the card's last 4, or a
+  password of one's own; each `autocomplete="off"`), the issuer's note; **Unlock** runs `candidates` + `tryPasswords` on each file:
+  **opened** — "opened with <the format's name>", the signed-PDF warning where a signature would be lost (`signatureCount`), **Save the
+  unlocked copy** (a copy with no password); **needs no password** — said, nothing to do; **none of the formats fit** — said, with what
+  to check (the details, or that CAMS / KFintech use a password of one's own). Several opened → **Save all N unlocked copies (.zip)**
+  (fflate). The details and the files are kept while the page is open; nothing is stored or sent. **No camera** (no picture picker:
+  it takes PDFs). **Lazy:** at open the tab's code (12 KB, 0.1 KB of styles); MuPDF with the first Unlock.
+- **Measured** (e2e, every unlocked copy read back by pypdf in Node, `python3 -I`): each fixture opened by its issuer's own format
+  (the password built from its details), the copy saved with no encryption and its marker still inside it; a wrong date of birth opens
+  nothing (no false unlock); the restrictions-only PDF (AES-256, owner password, empty user password) and a plain PDF say "opens without
+  a password already"; a PDF whose password no rule builds says "none of the formats"; two files → "Save all 2" and both open; no page
+  errors; the phone has no sideways scroll. Unit: `parseDob`; every rule re-derived independently and held to each fixture's password;
+  the candidates deduped and custom-first; `fieldsFor` in canonical order; the issuers well-formed.
+
 ### PDF Redact — BUILT (potentials #61; owner's pick of 27 Nov 2026 — group 2 of the suggested order)
 (`pdf-redact` in `src/tools/pdfredact.ts`, the library `src/lib/redact.ts` and `src/lib/redact-pictures.ts` (no DOM: the unit suite
 runs them in Node on the real MuPDF, Tesseract and zxing-cpp); unit `tests/unit/redact.test.mjs` 26, e2e
@@ -7071,6 +7109,9 @@ and pixel comparison is imgproc.wasm's (`pdq.c`, `dup.c`), the exact copies' fin
 Dec 2026 (Photo Organizer, potentials #63): `src/lib/photoorg.ts` — which of a file's dates is its date taken (a list in order of trust), a pattern filled in,
 the names (a sort and a set of names taken), shifts written as ExifTool takes them, the CSV; the tab renames with the browser's File System Access; every
 date read, shifted or written is ExifTool's (Perl on zeroperl), the Perl that drives it ours (`src/lib/photoorg-perl.ts`; `docs/WASM-AUDIT.md`, tab 236).
+Dec 2026 (Statement PDF Unlocker, potentials #190): `src/lib/pdfpass.ts` — the password built from the user's typed details by an issuer's documented rule
+(a few string joins and a date split a rule), the candidates deduped, the fields a kind needs; the open and the try are MuPDF's (`tryPasswords` in
+`src/lib/pdf.ts`: `authenticatePassword` per candidate — no engine of our own, no brute force; `docs/WASM-AUDIT.md`, tab 237).
 Dec 2026 (Backup Checker, potentials #112): `src/lib/backup.ts` — the two folders' lists packed for the engine (the browser's TextEncoder), its answers
 typed, the verdict, the report and the list written as text; `src/lib/folderscan.ts` (shared with the Folder Space Map since) — the folders walked with the
 browser's File System Access, entries or the input's files, a read made anew from a part of one (`reScan`: a copy found inside the original left out); the

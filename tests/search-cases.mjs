@@ -36,6 +36,7 @@ export default [
   ['sign pdf', 'pdf-sign'], ['signature on pdf', 'pdf-sign'], ['esign', 'pdf-sign'],
   ['fill pdf form', 'pdf-fill'], ['type on pdf', 'pdf-fill'],
   ['unlock pdf', 'pdf-unlock'], ['remove pdf password', 'pdf-unlock'], ['aadhaar pdf password', 'pdf-unlock'],
+  ['statement pdf unlocker', 'statement-unlock'], ['open protected bank statement', 'statement-unlock'], ['e-aadhaar password', 'statement-unlock'], ['cibil report password', 'statement-unlock'], ['ais pdf password', 'statement-unlock'], ['credit card statement password', 'statement-unlock'],
   ['protect pdf', 'pdf-protect'], ['password protect pdf', 'pdf-protect'], ['encrypt pdf', 'pdf-protect'],
   ['pdf to text', 'pdf2text'], ['extract text from pdf', 'pdf2text'],
   ['page numbers', 'pdf-pagenum'], ['number pdf pages', 'pdf-pagenum'],

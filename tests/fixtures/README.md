@@ -399,3 +399,10 @@ generates media with the project's own ffmpeg.wasm and Chromium). Used only by t
   with "from"), WhatsApp images and a screenshot dated only by their names (the flower, the coffee photo, `images/page.png`), a scan with only its last
   edit (`images/book-page.jpg`), a download with only its file's date (the flower), a text file named .jpg, a text file. `truth.json`: each file's date
   taken (wall-clock; "utc …" a UTC time shown in the computer's zone; "file …" the file's own date, set by the suites), its source and camera.
+- `pdfpass/` — the Statement PDF Unlocker's 15 locked PDFs and `truth.json`, made by `python3 scripts/make-pdfpass-pdfs.py` (needs reportlab
+  and pypdf): a one-page PDF with a unique marker (`MARK-<case>-7788`) inside it, locked with a password an issuer's documented rule builds
+  — aadhaar (name4caps + birth year), aadhaar-short, ais (PAN lower + DDMMYYYY), itrv, cdsl (PAN caps), sbi (mobile5 + DDMMYY), hdfc
+  (Customer ID), axis (name4caps + DDMM), icici (DDMMYYYY), card, cibil (DDMMYYYY), cams (a password of one's own) — and three that no rule
+  opens on the owner's details: restrictions (AES-256, owner password, empty user password — opens without one), plain (unencrypted),
+  unknown (a password no rule builds). `truth.json`: each file's issuer, the details that build its password, the rule's id, and the password
+  itself (so the unit suite can hold every rule to it). The PDFs are never committed with a real person's details — the details are made up.

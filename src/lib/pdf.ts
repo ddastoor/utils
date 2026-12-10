@@ -49,6 +49,20 @@ export async function openPdf(bytes: Uint8Array, password?: string): Promise<MDo
   }
   return doc;
 }
+/** Open a (possibly encrypted) PDF without failing on a missing password, and try each candidate against it in order.
+ *  Returns the authenticated doc and the index that opened it, or `{ index: -1 }`. For the Statement PDF Unlocker:
+ *  the candidates are built from the user's own details by the issuer's own documented rule (src/lib/pdfpass.ts), and
+ *  tried here on the device — nothing is sent anywhere, and a wrong candidate simply does not authenticate. */
+export async function tryPasswords(bytes: Uint8Array, candidates: string[]): Promise<{ doc: MDoc; needsPassword: boolean; index: number }> {
+  const m = await mupdf();
+  let d: any;
+  try { d = m.Document.openDocument(bytes, 'application/pdf'); } catch (e: any) { throw new Error(`Not a readable PDF (${e?.message || e}).`); }
+  const doc = d.asPDF();
+  if (!doc) throw new Error('Not a PDF file.');
+  if (!doc.needsPassword()) return { doc, needsPassword: false, index: -1 };
+  for (let i = 0; i < candidates.length; i++) if (doc.authenticatePassword(candidates[i])) return { doc, needsPassword: true, index: i };
+  return { doc, needsPassword: true, index: -1 };
+}
 /** How many digital signatures the PDF carries (signature fields whose /V is a signature dictionary). Any rewrite —
  *  unlocking, protecting — makes them stop proving anything, so the tabs say so. */
 export function signatureCount(doc: any): number {

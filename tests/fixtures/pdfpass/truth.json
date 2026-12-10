@@ -1,0 +1,186 @@
+[
+ {
+  "file": "aadhaar.pdf",
+  "issuer": "aadhaar",
+  "details": {
+   "name": "Priya Nair",
+   "dob": "1995-03-10"
+  },
+  "password": "PRIY1995",
+  "rule": "aadhaar",
+  "encryption": "AES-128",
+  "protected": true,
+  "marker": "MARK-AADHAAR-7788"
+ },
+ {
+  "file": "aadhaar-short.pdf",
+  "issuer": "aadhaar",
+  "details": {
+   "name": "Jia",
+   "dob": "1999-07-02"
+  },
+  "password": "JIA1999",
+  "rule": "aadhaar",
+  "encryption": "RC4-128",
+  "protected": true,
+  "marker": "MARK-AADHAAR-SHORT-7788"
+ },
+ {
+  "file": "ais.pdf",
+  "issuer": "ais",
+  "details": {
+   "pan": "ABCDE1234F",
+   "dob": "1991-01-21"
+  },
+  "password": "abcde1234f21011991",
+  "rule": "pan_dob_lower",
+  "encryption": "AES-256",
+  "protected": true,
+  "marker": "MARK-AIS-7788"
+ },
+ {
+  "file": "itrv.pdf",
+  "issuer": "itrv",
+  "details": {
+   "pan": "PQRSX9876K",
+   "dob": "1988-12-05"
+  },
+  "password": "pqrsx9876k05121988",
+  "rule": "pan_dob_lower",
+  "encryption": "AES-128",
+  "protected": true,
+  "marker": "MARK-ITRV-7788"
+ },
+ {
+  "file": "cdsl.pdf",
+  "issuer": "cdsl",
+  "details": {
+   "pan": "ABCDE1234F"
+  },
+  "password": "ABCDE1234F",
+  "rule": "pan_upper",
+  "encryption": "AES-256",
+  "protected": true,
+  "marker": "MARK-CDSL-7788"
+ },
+ {
+  "file": "sbi.pdf",
+  "issuer": "sbi",
+  "details": {
+   "mobile": "+91 98765 43210",
+   "dob": "1995-03-10"
+  },
+  "password": "43210100395",
+  "rule": "mobile5_dob6",
+  "encryption": "RC4-128",
+  "protected": true,
+  "marker": "MARK-SBI-7788"
+ },
+ {
+  "file": "hdfc.pdf",
+  "issuer": "hdfc",
+  "details": {
+   "customerId": "51234567"
+  },
+  "password": "51234567",
+  "rule": "customerId",
+  "encryption": "AES-128",
+  "protected": true,
+  "marker": "MARK-HDFC-7788"
+ },
+ {
+  "file": "axis.pdf",
+  "issuer": "axis",
+  "details": {
+   "name": "Rahul Verma",
+   "dob": "1990-10-03"
+  },
+  "password": "RAHU0310",
+  "rule": "name4u_ddmm",
+  "encryption": "RC4-128",
+  "protected": true,
+  "marker": "MARK-AXIS-7788"
+ },
+ {
+  "file": "icici.pdf",
+  "issuer": "icici",
+  "details": {
+   "dob": "1992-06-15"
+  },
+  "password": "15061992",
+  "rule": "dob8",
+  "encryption": "AES-128",
+  "protected": true,
+  "marker": "MARK-ICICI-7788"
+ },
+ {
+  "file": "card.pdf",
+  "issuer": "card",
+  "details": {
+   "cardLast4": "4321",
+   "dob": "1990-10-03"
+  },
+  "password": "432103101990",
+  "rule": "card4_ddmmyyyy",
+  "encryption": "AES-128",
+  "protected": true,
+  "marker": "MARK-CARD-7788"
+ },
+ {
+  "file": "cibil.pdf",
+  "issuer": "cibil",
+  "details": {
+   "dob": "1985-08-12"
+  },
+  "password": "12081985",
+  "rule": "dob8",
+  "encryption": "AES-256",
+  "protected": true,
+  "marker": "MARK-CIBIL-7788"
+ },
+ {
+  "file": "cams.pdf",
+  "issuer": "cams",
+  "details": {
+   "custom": "MySecret@2026"
+  },
+  "password": "MySecret@2026",
+  "rule": "custom",
+  "encryption": "AES-128",
+  "protected": true,
+  "marker": "MARK-CAMS-7788"
+ },
+ {
+  "file": "restrictions.pdf",
+  "issuer": "general",
+  "details": {},
+  "password": "",
+  "rule": "",
+  "encryption": "AES-256-owner",
+  "protected": true,
+  "marker": "MARK-RESTRICTIONS-7788"
+ },
+ {
+  "file": "plain.pdf",
+  "issuer": "general",
+  "details": {},
+  "password": null,
+  "rule": "",
+  "encryption": "none",
+  "protected": false,
+  "marker": "MARK-PLAIN-7788"
+ },
+ {
+  "file": "unknown.pdf",
+  "issuer": "general",
+  "details": {
+   "name": "Priya Nair",
+   "dob": "1995-03-10"
+  },
+  "password": "Zx9!kLmQ",
+  "rule": "",
+  "encryption": "AES-256",
+  "protected": true,
+  "marker": "MARK-UNKNOWN-7788"
+ }
+]

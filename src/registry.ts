@@ -107,6 +107,7 @@ export const TOOLS: Tool[] = [
   t('pdf-compare', 'PDF Compare', 'Two versions of a contract or agreement compared word by word: the changes marked on their pages side by side.', 'documents', 'GitCompareArrows', () => import('./tools/pdfcompare').then((m) => m.mount)),
   t('pdf-tables', 'PDF Tables → Excel', 'The tables of a bank statement or a bill as Excel or CSV — rows and columns as printed, amounts as numbers.', 'documents', 'FileSpreadsheet', () => import('./tools/pdftables').then((m) => m.mount)),
   t('pdf-unlock', 'Unlock PDF', 'Remove the password from a PDF you can open.', 'documents', 'LockOpen', () => import('./tools/pdf-secure').then((m) => m.unlock)),
+  t('statement-unlock', 'Statement PDF Unlocker', 'Open a password-protected e-Aadhaar, e-PAN, AIS, ITR-V, bank or card statement, CAS or CIBIL report — type your own details, the password is built by the issuer’s format and tried here, and a copy that opens without a password is saved.', 'documents', 'KeyRound', () => import('./tools/pdfpass').then((m) => m.unlockStatement)),
   t('pdf-protect', 'Protect PDF', 'Add a password to a PDF (AES-256).', 'documents', 'FileLock', () => import('./tools/pdf-secure').then((m) => m.protect)),
   t('pdf2text', 'PDF → Text', 'Extract all text from a PDF.', 'documents', 'FileText', () => pdf().then((m) => m.pdf2text)),
   t('pdf-pagenum', 'PDF Page Numbers', 'Add page numbers to a PDF.', 'documents', 'ListOrdered', () => pdf().then((m) => m.pagenum)),

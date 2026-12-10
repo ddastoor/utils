@@ -2683,3 +2683,21 @@ Looked at first (STANDING RULE #1):
 - **Measured:** every tag of the test folder as the native exiftool 12.76 reads it, the shifts of a JPEG, a DNG, a sidecar, an MP4 and a MOV read back by
   it — a JPEG's other bytes and a video's media data and streams (FFmpeg's hashes) unchanged (`tests/unit/photoorg.test.mjs`); in the browser every
   rename, shift and date written read back by the native exiftool (`tests/e2e/photoorg.e2e.mjs`).
+
+### 237. `statement-unlock` — Statement PDF Unlocker (10 Dec 2026; potentials #190)
+- **What it computes:** the password of a locked statement, e-Aadhaar, Form 16 / AIS / 26AS or card bill — built from the user's own
+  typed details (name, date of birth, PAN, mobile, Customer ID, account number, the card's last 4, or a password of one's own) by the
+  issuer's **documented** rule — and the open of the PDF with it.
+- **Existing modules:** **MuPDF** (on the site for every PDF tab) opens a password-protected PDF (`needsPassword()` /
+  `authenticatePassword(pw)`, which may be called repeatedly on one document) and saves a copy without a password. There is no
+  WebAssembly module — and no need for one — that turns a person's details into an issuer's password: that is a handful of documented
+  string rules, not an algorithm.
+- **Decision (rule 1):** MuPDF for the open and the save; the candidates are deterministic TypeScript (`src/lib/pdfpass.ts`: 14 rules,
+  one per documented format, grouped by issuer; `candidates()` = the custom password, then the issuer's own rules, then every other
+  rule, deduped). **No engine of our own, and no brute force:** only the few passwords the user's details can build by a published rule
+  are tried, locally; the file and the details never leave the device.
+- **Our TypeScript** (`src/lib/pdfpass.ts`, the tab, `tryPasswords` in `src/lib/pdf.ts`): the rules (string joins and a date split), the
+  dedup, the fields each kind needs; the open and the try are MuPDF's. Glue around MuPDF, no compute.
+- **Measured:** each fixture opened by its issuer's own documented format, the saved copy read back by **pypdf** (no encryption, its
+  marker still inside it); a wrong date of birth opens nothing; a restrictions-only PDF and a plain PDF say "opens without a password
+  already"; a password no rule builds says "none of the formats" (`tests/unit/pdfpass.test.mjs`, `tests/e2e/pdfpass.e2e.mjs`).

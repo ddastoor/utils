@@ -15,7 +15,27 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Photo Organizer (#63) BUILT — group 7 done
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Statement PDF Unlocker (#190) BUILT — third suggestion, group 1 begun
+- **Owner, 10 Dec 2026:** shown the full remaining list (CLAUDE.md "The process"), said **"Build in whichever order you feel fit"** — so
+  the apps of `docs/potentials.md` are built in Claude's third suggested order (its twelve groups; each new-model/engine app gets its
+  size check first). **Group 1 (India's files and papers) begun with #190.**
+- **Built:** `statement-unlock` (Documents, **PC + mobile**; CLAUDE.md §3 "Statement PDF Unlocker"; docs/WASM-AUDIT.md 237; docs/BUGHUNT.md
+  "Statement PDF Unlocker"): a locked bank or card statement, e-Aadhaar, Form 16 / AIS / 26AS, CAMS / KFintech / depository statement →
+  **the password built from the user's own typed details** (name, date of birth, PAN, mobile, Customer ID, account number, the card's
+  last 4, or a password of one's own) **by the issuer's documented rule**, tried **locally with MuPDF** (`tryPasswords` in
+  `src/lib/pdf.ts`: `authenticatePassword` per candidate) — **no brute force, no dictionary, nothing sent**; the unlocked copy saved
+  (several files → a .zip). The signed-PDF warning where a signature would be lost; "opens without a password already" and "none of the
+  formats" said. `src/lib/pdfpass.ts` (14 rules grouped by issuer, `candidates()` custom-first then the issuer's then every rule,
+  deduped). Size **675.4 MB** (+13 KB — MuPDF and fflate already on the site). 231 tabs (158 PC + mobile, 70 PC only, 3 mobile only).
+  Unit `pdfpass` 34 (every rule re-derived and held to each fixture's password); e2e `pdfpass` 32 (every unlocked copy read back by
+  pypdf in Node — no encryption, its marker kept). Fixtures `tests/fixtures/pdfpass/` — 15 locked PDFs + truth.json by
+  `scripts/make-pdfpass-pdfs.py` (reportlab + pypdf).
+- **Next:** run the sweeps with the new tab (lazy, no-external, a11y, every-tab, camera, touch-targets, shell, junk-files,
+  engine-download) and the Windows check with the `statement-unlock` suite; record the results here. Then group 1 carries on — **189
+  Aadhaar Offline e-KYC Reader**, then 193, 192, 191, 194, 195, 196, 197, 198. The PDF → EPUB long tail (to-do #42) stays for later at
+  the owner's word.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Photo Organizer (#63) BUILT — group 7 done
 - **Built:** `photoorg` (Images, **PC only**; CLAUDE.md §3 "Photo Organizer"; docs/WASM-AUDIT.md 236; docs/BUGHUNT.md "Photo Organizer"): a folder of
   photos and videos (File System Access; read only through the folder input or a dropped folder) → every file's date taken read by **ExifTool's library
   driven by our Perl scripts in one interpreter a worker** (`src/lib/photoorg-perl.ts`; zeroperl, the EXIF tab's — nothing new on the site): the camera's

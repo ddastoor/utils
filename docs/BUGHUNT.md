@@ -5580,3 +5580,12 @@ pictures; after, 0 lost of 10,966, none inside, 0 of 804 maths pairs out of plac
   line inside it fails whatever its length — shown failing on the old band before the fix.
 - **PDF for Kindle's "drawn exactly" check** compared sub-pixel glyph positions (a 1/50 px nudge: 0.4 → 8.8 of 255): it allows a
   pixel of give now — the measure was unsound, the pieces were right.
+
+## Statement PDF Unlocker (10 Dec 2026; potentials #190)
+- **The e2e suite's strict-mode failure — `.pp-ok resolved to 2 elements`:** the suite's `go()` went from the home page straight to the
+  tab's URL, and the hash router did not remount the tab, so one row's files and results carried into the next row's assertions. Fixed
+  `go()` to `page.goto('about:blank')` first, then the tab URL — a clean mount for every case. (A test bug, not a tab bug; the tab works
+  — the fix is a test that would have caught it.)
+- **The unit suite's truth loop ran `unknown.pdf`** (a PDF whose password no rule builds, on purpose): skipped now with the other
+  non-password rows (`if (!row.protected || !row.password || !row.rule) continue;`), and `fieldsFor('ais')` returns the canonical order
+  `['dob','pan']`, not `['pan','dob']` — the expectation was wrong, the code right.
