@@ -416,7 +416,11 @@ Wayland) and **mobile browsers** (Android Chrome, iPhone Safari).
   then "All n apps" opens it again; folded stays folded through other apps and categories, after a reload and in other
   tabs (`src/applist.ts`: `localStorage` key `superutils.applist.v1` = "folded"; open is the default and stored as
   nothing; private mode: for the visit). Software's tool rows on a PC: about 330 px given back to the app; a phone: one
-  row. e2e `applist` 20.
+  row. **On a phone the toggle is a compact, quieter chevron, set off from the category tabs by a full-height left
+  divider** (to-do #43; owner, 10 Dec 2026: the bordered "Hide apps" pill "spoiling the aesthetic a bit" crowded the
+  active category tab — now icon-forward and lighter; the PC look is unchanged, and the label "Hide apps" / "All n apps"
+  stays as the button's accessible name — `.tab-fold` in `src/styles.css`'s `@media (max-width: 760px)`). e2e `applist`
+  20.
 - **Camera wherever a picture is taken in (owner, 20 Nov 2026; standing):** "in all apps that offer to upload an image,
   also add the option of taking a photo if it's a phone app, and take the photo with a webcam if it's a PC app". Every
   picture picker is `imageInput` or `imagePicker` (`src/lib/imgtools.ts` — the camera is built in); a new one without a

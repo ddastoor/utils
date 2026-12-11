@@ -64,7 +64,7 @@ function applyFold() {
   toolBar.hidden = !has || folded;
   foldBtn.setAttribute('aria-expanded', String(!folded));
   foldBtn.title = folded ? `Show the list of apps of ${shown.of}` : `Hide the list of apps of ${shown.of} — more room for the app in use`;
-  clear(foldBtn).append(ic(folded ? 'ChevronDown' : 'ChevronUp'), h('span', null, folded ? `All ${shown.n} app${shown.n === 1 ? '' : 's'}` : 'Hide apps'));
+  clear(foldBtn).append(ic(folded ? 'ChevronDown' : 'ChevronUp'), h('span', { class: 'fold-label' }, folded ? `All ${shown.n} app${shown.n === 1 ? '' : 's'}` : 'Hide apps'));
   if (has && !folded) centerActive(toolBar);
 }
 foldBtn.addEventListener('click', () => setAppListFolded(!appListFolded()));

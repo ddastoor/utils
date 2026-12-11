@@ -15,7 +15,23 @@ changes to main, and also … make the site live off of main"). The old working 
 merged into main (fast-forward, 1d5e8dc) and is no longer pushed to. **The site is published from main since 27 Nov 2026**
 (the owner allowed main in the `github-pages` environment; first deploy 754d1b5 — CLAUDE.md §7, Deploy).
 
-## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 (latest) — Credit Report Reader (#194) BUILT — third suggestion, group 1 continues
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 11 Dec 2026 (latest) — to-do #43: the mobile "Hide apps" toggle made lighter
+- **Owner picked to-do #43** (10 Dec 2026: "On mobile, this hide apps drop down is spoiling the aesthetic a bit.. can you
+  improve?"). On a phone the folding-list toggle (#27) is now a compact, quieter **chevron** (up when open, down when
+  folded) — no bordered pill — set off from the category tabs by a full-height **left divider** on a clean surface strip,
+  so it no longer crowds the active category tab. The **PC look is unchanged**; the visible "Hide apps" / "All n apps"
+  label is now `sr-only` so it stays the button's accessible name, with `aria-expanded` and the 44 px touch target. Mobile
+  only: `src/styles.css` `.tab-fold` in the `@media (max-width: 760px)` block; the label span in `src/main.ts`. Docs:
+  CLAUDE.md §2 (the folding list), todo.md Done #43.
+- **Verified:** build clean; mobile screenshot at 390 px (the chevron set apart from the active category tab, no sideways
+  scroll); e2e green — `applist` 20, `a11y` 8, `touch-targets` 4, `scroll-focus` 10, `shell` 72 (114/114). **Committed and
+  pushed to main.**
+- **Next steps:** todo.md's remaining open items are **#42** (PDF → EPUB corpus long tail, in progress) and **#44** (Long
+  Screenshot Stitcher cross-link) — both wait for the owner's pick (the standing rule: never start a todo.md item unasked).
+  The autonomous `docs/potentials.md` queue continues with **group 1 — #195 Rent Agreement Maker**, then #196 RTI
+  Application Maker, #197 Affidavits & Annexures, #198 Cheque Writer (≈ 0 MB each), then the later groups.
+
+## ▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶▶ 10 Dec 2026 — Credit Report Reader (#194) BUILT — third suggestion, group 1 continues
 - **Built:** `creditreport` — **Credit Report Reader** (Documents, **PC + mobile**; CLAUDE.md §3 "Credit Report Reader"; §2 Documents table;
   docs/WASM-AUDIT.md 237f). A **CIBIL / Experian / Equifax / CRIF** consumer report **PDF** (free once a year from each bureau) read on the device
   → the **score** and band, **every loan and card** (lender, type, status, limit, balance, overdue, card utilisation), the **payment history month by
